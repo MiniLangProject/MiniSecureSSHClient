@@ -87,6 +87,34 @@ Design rules:
 - **R4.** Cryptographic material for a session is used inside the SSH engine and
   discarded afterwards; the engine does not expose it.
 
+### 4.1 Platform building blocks
+
+Base: MiniLang 1.3.3 (`MiniLangCompilerML`, self-hosted compiler, native Win64),
+MiniGui for the user interface.
+
+| Area | Module | Use in this project |
+| --- | --- | --- |
+| Crypto | `std.crypto` | SHA-256/384, HMAC-SHA-256/384, HKDF-SHA-256/384, PBKDF2-HMAC-SHA-256/384, `secureRandom`, `constantTimeEquals`, `secureZero`, `x25519` / `x25519PublicKey` |
+| AEAD | `std.crypto.aes_gcm` | `seal` / `open` with AAD and tag length - vault records and encrypted log chunks |
+| Signatures | `std.crypto.ecdsa_p256` | host key verification for `ecdsa-sha2-nistp256` keys |
+| Network | `std.net` | TCP client sockets |
+| Concurrency | `std.threading`, `std.concurrent.*` | one reader thread per session, thread pool, channels for the UI queue |
+| TLS | `std.tls` | only if an HTTP/SSE MCP transport is chosen |
+| Process | `std.process` | starting and supervising the MCP bridge process |
+| GUI | MiniGui (`MiniGuiLib/minigui.ml`) | window, controls, events, tab bar |
+
+Crypto and protocol gaps that must be closed before M2:
+
+| Gap | Impact | Preferred fix |
+| --- | --- | --- |
+| No Ed25519 signature verification | `ssh-ed25519` host keys cannot be checked | add CNG-backed Ed25519 verify to `std.crypto` |
+| No RSA / `rsa-sha2-*` verification | RSA-only servers cannot be verified | add CNG-backed RSA verify |
+| No ECDSA P-256 signing or key generation (only `verify` exists) | cannot create or use ECDSA client keys yet | add CNG-backed sign/keygen |
+| No SQLite binding | storage [OPEN: O1] | bind `winsqlite3.dll` (SQLite 3.53.4, ships with Windows 10/11) or MiniSQL |
+
+All fixes stay inside the process. No gap may be solved by handing credentials to
+an external tool.
+
 ## 5. Security model
 
 ### 5.1 Threat model
@@ -124,19 +152,30 @@ These are testable requirements, not aspirations:
 
 ### 5.3 Key derivation and encryption
 
-- Master password -> KDF -> **MK** (256 bit master key), memory only, wiped on
-  lock/exit. KDF: Argon2id if available natively, otherwise scrypt or PBKDF2-HMAC
-  with documented parameters. **[OPEN: O2]**
-- Purpose-separated subkeys via HKDF-SHA-256 over MK, e.g.
-  `HKDF(MK, info = "profile-secret:" || profileId)`,
-  `HKDF(MK, info = "session-log:" || sessionId)`.
+Implemented with `std.crypto` (CNG on Windows, OpenSSL elsewhere):
+
+- Master password -> `pbkdf2Sha256(password, salt, iterations, 32)` -> **MK**
+  (256 bit master key), memory only, wiped with `secureZero` on lock/exit.
+  Salt from `secureRandom(16)` stored in `vault_meta`; iteration count is a
+  stored parameter (target ~250 000, measured at unlock on the reference machine).
+- Purpose-separated subkeys:
+  `hkdfSha256(MK, salt = vault_salt, info = "profile-secret:" || profileId, 32)`
+  and `hkdfSha256(MK, salt = vault_salt, info = "session-log:" || sessionId, 32)`.
   A subkey for one purpose must not decrypt data of another purpose.
-- Encryption: AES-256-GCM, random 96-bit nonce per record, nonce stored in clear
-  next to the ciphertext, AAD binds `recordType | recordId | field`.
+- Encryption: `aes_gcm.seal(key, nonce, plaintext, aad, 16)`, nonce from
+  `secureRandom(12)`, nonce stored in clear next to the ciphertext, AAD binds
+  `recordType | recordId | field | schemaVersion`.
 - Master password verification: decrypt a fixed magic block with the derived key
-  and compare; a wrong password must fail the check before any data is exposed.
+  and compare with `constantTimeEquals`; a wrong password fails before any data
+  is exposed.
+- In-memory hygiene: `secureZero` after every use of MK, subkeys and decrypted
+  secrets; no secret is ever placed in a `string` that gets logged.
+- Randomness: only `secureRandom` (CNG `BCryptGenRandom`), never `std.random`.
 - Database: SQLite file, secrets stored as BLOB ciphertext. **[OPEN: O1 - sqlite3
-  amalgamation via `extern` vs. MiniSQL]**
+  binding via `extern` vs. MiniSQL]**
+
+Note: Argon2id is not in `std.crypto`. PBKDF2 is the v1 choice; Argon2id can be
+added later behind the same interface (the KDF algorithm id is stored per vault).
 
 ### 5.4 sudo delegation
 
@@ -211,16 +250,37 @@ secrets (secrets are never part of a profile export).
 
 ### 7.4 SSH engine
 
-- Backend: native SSH library bound via MiniLang `extern` (for example libssh2 or
-  the OpenSSH libraries) - MiniLang `std` has no crypto and no SSH.
-  **[OPEN: O3]**
-- Required: TCP with IPv4/IPv6, version exchange, key exchange (curve25519-sha256
-  and ecdh variants), host key algorithms ed25519/rsa, encryption aes256-gcm and
-  chacha20-poly1305, `publickey` and `password` auth, shell + exec channels, PTY
-  allocation, window-change, port forwarding **off**.
-- Behaviour: host key check before authentication, hard failure on mismatch,
-  configurable timeouts, clean disconnect, no automatic reconnect with stale
-  host key state.
+Approach: implement the SSH-2 protocol in MiniLang on top of `std.crypto` and
+`std.net`, so credentials never leave the process and no third-party SSH library
+holds them. **[OPEN: O3 - fallback is binding a native library if a gap cannot be
+closed]**
+
+Primitives are never hand-written: hashes, HMAC, HKDF, AES-GCM, X25519 and
+signature verification all come from the platform crypto provider through
+`std.crypto`.
+
+Target algorithm set (v1):
+
+| Layer | Algorithms |
+| --- | --- |
+| Key exchange | `curve25519-sha256` (and `curve25519-sha256@libssh.org`) via `x25519` |
+| Host key | `ecdsa-sha2-nistp256` (available now); `ssh-ed25519` and `rsa-sha2-256/512` once the gaps in 4.1 are closed |
+| Cipher | `aes256-gcm@openssh.com` (packet length as AAD), fallback `aes256-ctr` + `hmac-sha2-256` |
+| Compression | none |
+| User auth | `password`, `keyboard-interactive`, `publickey` (ECDSA/Ed25519, RSA after the gap fix) |
+| Connection | one `session` channel per connection: PTY request, `env`, `shell`, `exec`, `window-change`, `exit-status`, stderr as extended data, keepalive |
+
+Explicitly not implemented: port forwarding, agent forwarding, X11 forwarding,
+`none` auth, rekeying beyond the mandatory limits (rekey support is required and
+planned, see 9).
+
+Behaviour: host key check before any authentication, hard failure on mismatch,
+configurable connect/auth timeouts, clean disconnect, no automatic reconnect with
+stale host key state.
+
+Verification: RFC test vectors for the key exchange and packet formats, interop
+tests against OpenSSH, and negative tests (bad MAC, truncated packet, replayed
+sequence number, host key mismatch).
 
 ### 7.5 Terminal emulator
 
@@ -336,6 +396,9 @@ enabled by the user, with a visible indicator).
 
 - Unit tests: KDF/verifier, subkey separation, AES-GCM round trip, AAD binding,
   tamper detection, memory wipe, redaction rules, VT emulator sequences.
+- Crypto test vectors before anything depends on them: PBKDF2 (RFC 8018), HKDF
+  (RFC 5869), AES-GCM (NIST SP 800-38D), X25519 (RFC 7748), ECDSA P-256
+  verification, plus the SSH key-exchange hash and packet-MAC vectors.
 - Negative security tests (must always fail):
   - no tool schema or tool result contains a secret field;
   - a tool call cannot be coerced into returning a password or private key;
@@ -369,9 +432,9 @@ enabled by the user, with a visible indicator).
 
 | ID | Decision | Options | Recommendation |
 | --- | --- | --- | --- |
-| O1 | Storage engine | sqlite3 amalgamation via `extern` / MiniSQL | sqlite3 (matches the requirement, small surface) |
-| O2 | KDF | Argon2id / scrypt / PBKDF2 | Argon2id if bindable, else scrypt |
-| O3 | SSH backend | libssh2 / OpenSSH libraries / pure MiniLang implementation | bind a maintained library; never hand-roll crypto |
+| O1 | Storage engine | `winsqlite3.dll` (system) / shipped `sqlite3.dll` / MiniSQL | `winsqlite3.dll` - real SQLite 3.53.4, no extra DLL to ship, no C build needed |
+| O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | PBKDF2 now, algorithm id stored so Argon2id can follow |
+| O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | pure MiniLang first, native binding only if a 4.1 gap blocks us |
 | O4 | MCP transport | stdio / local HTTP+SSE | stdio (simplest, no network listener) |
 | O5 | Platform | Windows only / cross-platform | Windows only for v1 (MiniLang is Win64) |
 | O6 | Key formats | OpenSSH only / + `.ppk` | OpenSSH first, `.ppk` later |
