@@ -51,6 +51,34 @@ set M=<compiler root>\MiniLangCompilerOptimization\MiniGui
 Diagnostics are written to dialogs (and, during development, to log files); the
 process has no standard output.
 
+## Try it
+
+The build directory contains everything the client needs: `msssh.exe`,
+`minigui_extra.dll` and `minigui_desktop.dll`.
+
+1. Start a server to talk to. Without any real SSH server, use the bundled test
+   peer:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File tools\dev-peer.ps1
+   ```
+
+   It prints `READY <port>` and the host-key fingerprint, and accepts the users
+   `tester`/`root` with the password `testpass`.
+
+2. Start `build\msssh.exe`. On the first run the unlock dialog switches to
+   "Anlegen": choose a master password (at least 8 characters). The vault is
+   stored in `%APPDATA%\MiniSecureSSHClient\vault.db`.
+
+3. "Neues Profil": name `Local`, host `127.0.0.1`, port from step 1, user
+   `tester`, password `testpass`.
+
+4. "Verbinden", confirm the host-key fingerprint shown in step 1, then type in
+   the terminal, e.g. `echo hallo` and Enter (`exit` ends the shell).
+
+A real SSH server works the same way; the client asks once per host whether to
+trust the host key.
+
 ## Working on this project
 
 Read `AGENTS.md` before changing anything. Keep documentation in English, keep
