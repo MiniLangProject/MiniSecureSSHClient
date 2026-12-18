@@ -2,16 +2,26 @@
 
 A deliberately small, security-focused SSH client.
 
-MiniSecureSSHClient is a new project. This repository currently contains only the
-scaffold: goals, working rules and an open decision list in `docs/ROADMAP.md`.
-Application code, the technology stack and the user interface are decided in the
-project chat before implementation starts.
+MiniSecureSSHClient is a Putty-style SSH client written in MiniLang with MiniGui.
+Server profiles and credentials live encrypted in an SQLite database behind one
+master password, so a connection is a single click and never asks for a password
+again. An MCP tool layer lets an AI work on the same servers - listing profiles,
+opening sessions, typing and reading in the console - while being structurally
+unable to obtain a password or a private key.
+
+The full behaviour is specified in `docs/SPEC.md`; decisions and milestones are in
+`docs/ROADMAP.md`. The repository currently contains the specification, not the
+implementation.
 
 ## Goals
 
 - Small, auditable code base instead of a feature-complete terminal emulator.
 - Secure by default: mandatory host-key verification, no silent downgrade of
   crypto settings, no inline password or key material on the command line.
+- Real terminal behaviour: PTY, xterm/VT sequences, tabs, resize, colours.
+- A hard secret boundary: credentials only inside the application process, never
+  in the MCP bridge, never in a tool result, never in a log.
+- Encrypted, automatic session logs for everything the user and the AI do.
 - Predictable session handling, clear error messages and an honest statement of
   what is and is not implemented.
 
@@ -19,12 +29,12 @@ project chat before implementation starts.
 
 - Replacing OpenSSH, PuTTY or a full terminal emulator.
 - Acting as an SSH server, bastion host or jump-host manager.
-- Storing private keys or passwords in the application itself.
+- Agent or X11 forwarding, port forwarding or SFTP in v1.
+- Storing private keys or passwords outside the encrypted vault.
 
 ## Status
 
-Scaffold only. See `docs/ROADMAP.md` for the open decisions (stack, UI, target
-platforms) and the planned first milestone.
+Specification (M0). See `docs/ROADMAP.md` for open decisions and milestones.
 
 ## Working on this project
 

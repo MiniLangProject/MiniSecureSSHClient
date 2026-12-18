@@ -1,32 +1,43 @@
 # MiniSecureSSHClient roadmap
 
-The project starts as a scaffold. The decisions below are open and are settled in
-the project chat before implementation begins.
+The target is specified in `docs/SPEC.md`. This file tracks decisions and
+progress; the spec is authoritative for behaviour.
+
+## Fixed decisions
+
+| Topic | Decision |
+| --- | --- |
+| Language | MiniLang (`.ml`), compiled to native Windows x64 |
+| UI | MiniGui |
+| Storage | SQLite, secrets encrypted with a master-password-derived key |
+| Encryption | AES-256-GCM, purpose-separated subkeys via HKDF, KDF to be chosen (O2) |
+| SSH | bound native library via MiniLang `extern` (library to be chosen, O3) |
+| Host keys | mandatory verification, TOFU with explicit confirmation, no bypass |
+| AI access | MCP bridge process without secrets, fixed tool allowlist |
+| Platform | Windows x64 for v1 |
 
 ## Open decisions
 
-| Topic | State | Notes |
+See section 14 of `docs/SPEC.md` (O1-O8). Each one is settled before the
+milestone that depends on it starts.
+
+## Milestones
+
+| # | Milestone | State |
 | --- | --- | --- |
-| Technology stack | open | Python (paramiko), .NET (SSH.NET), Rust or another audited library |
-| User interface | open | CLI, desktop window or browser-based client |
-| Target platforms | open | Windows first, cross-platform later, or cross-platform from the start |
-| Authentication | open | Key-based first; password and agent support considered separately |
-| Host-key storage | open | `known_hosts`-compatible file, OS key store or application-owned store |
-| Scope of terminal features | open | Plain command execution, interactive shell or full terminal emulation |
+| M0 | Specification and decisions | in progress |
+| M1 | Vault, profiles, MiniGui shell | planned |
+| M2 | First SSH connection with host key check | planned |
+| M3 | Interactive PTY terminal and tabs | planned |
+| M4 | Key manager | planned |
+| M5 | Encrypted session logs and audit trail | planned |
+| M6 | MCP bridge and tool layer | planned |
+| M7 | sudo delegation | planned |
+| M8 | Packaging and validation | planned |
 
-## Guiding constraints
+## Immediate next steps
 
-- Host-key verification is mandatory. There is no "ignore host key" option.
-- No private key, passphrase or password is stored in the repository or in the
-  application's own configuration.
-- Every network-facing feature ships with tests that cover failure paths
-  (unknown host key, changed key, auth failure, timeout).
-
-## Planned first milestone
-
-1. Decide stack, UI and authentication model; record the result here.
-2. Implement connecting to a host with host-key verification against a
-   `known_hosts`-style store, with a clear message on an unknown or changed key.
-3. Implement one authenticated command execution path end to end, including
-   correct handling of stderr, exit codes and timeouts.
-4. Add validation instructions to `AGENTS.md` once the stack is fixed.
+1. Settle O1 (storage) and O3 (SSH backend), because M1 and M2 depend on them.
+2. Build a minimal spike: MiniLang binary that links sqlite3 and an SSH library
+   and proves both work from MiniLang `extern` calls.
+3. Add the build and test commands to `AGENTS.md` once the spike defines them.

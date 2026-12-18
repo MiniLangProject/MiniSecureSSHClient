@@ -1,9 +1,11 @@
 # MiniSecureSSHClient development
 
-MiniSecureSSHClient is a small, security-focused SSH client. The repository is at
-scaffold stage: the stack, the user interface and the concrete scope are still
-open and are recorded in `docs/ROADMAP.md`. Do not invent a large feature set
-before those decisions are made in the project chat.
+MiniSecureSSHClient is a Putty-style SSH client written in MiniLang with MiniGui.
+It stores profiles and credentials encrypted in SQLite behind one master password
+and exposes an MCP tool layer so an AI can work on the servers without ever
+obtaining a credential. `docs/SPEC.md` is authoritative for behaviour and the
+security invariants; `docs/ROADMAP.md` tracks decisions and milestones. Read both
+before changing an interface.
 
 - Keep the project small and auditable. Prefer a narrow feature set with tests
   over broad SSH/terminal coverage.
