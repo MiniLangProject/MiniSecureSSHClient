@@ -25,8 +25,8 @@ milestone that depends on it starts.
 
 | # | Milestone | State |
 | --- | --- | --- |
-| M0 | Specification and decisions | in progress |
-| M1 | Vault, profiles, MiniGui shell | planned |
+| M0 | Specification and decisions | O1-O3 decided, O4-O8 open |
+| M1 | Vault, profiles, MiniGui shell | crypto and SQLite spikes green, implementation next |
 | M2 | First SSH connection with host key check | planned |
 | M3 | Interactive PTY terminal and tabs | planned |
 | M4 | Key manager | planned |
@@ -37,12 +37,7 @@ milestone that depends on it starts.
 
 ## Immediate next steps
 
-1. Settle O1 (storage binding), because M1 depends on it.
-2. Spike A - crypto: `std.crypto` against test vectors (PBKDF2, HKDF, AES-GCM,
-   X25519) on the target machine, including `secureZero` behaviour.
-3. Spike B - storage: sqlite via `extern` (open, exec, prepared statement, BLOB
-   round trip of an AES-GCM blob) or MiniSQL, whichever O1 selects.
-4. Spike C - SSH: version exchange, kexinit, `curve25519-sha256`, host key
-   verification and one AES-GCM packet against a local `sshd`.
-5. Add the build and test commands to `AGENTS.md` once the spikes fix the
-   toolchain.
+1. Spike C - SSH: version exchange, kexinit, `curve25519-sha256`, host key
+   verification (ecdsa/ed25519/rsa) and one AES-GCM packet against a local `sshd`.
+2. Then M1: vault (PBKDF2 + HKDF + AES-GCM), SQLite schema, profile CRUD, MiniGui
+   shell with the unlock dialog.

@@ -94,23 +94,29 @@ MiniGui for the user interface.
 
 | Area | Module | Use in this project |
 | --- | --- | --- |
-| Crypto | `std.crypto` | SHA-256/384, HMAC-SHA-256/384, HKDF-SHA-256/384, PBKDF2-HMAC-SHA-256/384, `secureRandom`, `constantTimeEquals`, `secureZero`, `x25519` / `x25519PublicKey` |
+| Crypto | `std.crypto` | SHA-256/384/512, HMAC-SHA-256/384/512, HKDF-SHA-256/384/512, PBKDF2-HMAC-SHA-256/384, `secureRandom`, `constantTimeEquals`, `secureZero`, `x25519` / `x25519PublicKey` |
 | AEAD | `std.crypto.aes_gcm` | `seal` / `open` with AAD and tag length - vault records and encrypted log chunks |
-| Signatures | `std.crypto.ecdsa_p256` | host key verification for `ecdsa-sha2-nistp256` keys |
+| Signatures | `std.crypto.ecdsa_p256`, `std.crypto.rsa`, `std.crypto.ed25519` | ECDSA P-256 keygen/sign/verify; RSA PKCS#1 v1.5 and PSS verify; Ed25519 (RFC 8032) verify |
 | Network | `std.net` | TCP client sockets |
 | Concurrency | `std.threading`, `std.concurrent.*` | one reader thread per session, thread pool, channels for the UI queue |
 | TLS | `std.tls` | only if an HTTP/SSE MCP transport is chosen |
 | Process | `std.process` | starting and supervising the MCP bridge process |
 | GUI | MiniGui (`MiniGuiLib/minigui.ml`) | window, controls, events, tab bar |
 
-Crypto and protocol gaps that must be closed before M2:
+Crypto and protocol gaps, checked against compiler 1.3.33 on 2026-12-18 (see
+`docs/VALIDATION.md`):
 
-| Gap | Impact | Preferred fix |
+| Gap | Impact | Decision |
 | --- | --- | --- |
-| No Ed25519 signature verification | `ssh-ed25519` host keys cannot be checked | add CNG-backed Ed25519 verify to `std.crypto` |
-| No RSA / `rsa-sha2-*` verification | RSA-only servers cannot be verified | add CNG-backed RSA verify |
-| No ECDSA P-256 signing or key generation (only `verify` exists) | cannot create or use ECDSA client keys yet | add CNG-backed sign/keygen |
-| No SQLite binding | storage [OPEN: O1] | bind `winsqlite3.dll` (SQLite 3.53.4, ships with Windows 10/11) or MiniSQL |
+| No Ed25519 signing or key generation (verify only) | Ed25519 client keys cannot be created or used | not needed for v1: client keys are ECDSA P-256 |
+| No RSA signing or key generation (verify only) | RSA client keys cannot be created or used | out of v1 |
+| No AES-CTR or ChaCha20-Poly1305 (only AES-GCM) | servers without `aes256-gcm@openssh.com` cannot be reached | v1 requires GCM, which current OpenSSH offers |
+| `std.net` is IPv4 only (`resolveIPv4`, no `getaddrinfo`) | IPv6-only hosts unreachable | v1 is IPv4 |
+| No JSON module | MCP is JSON-RPC 2.0 over stdio | written in this project (M6), or contributed to `std` |
+| `std.process` cannot spawn a child with pipes | the app cannot start and supervise the bridge itself | the MCP client starts the bridge (standard practice) |
+| No `select`/`poll` | one thread per connection instead of an event loop | `std.threading` + channels, acceptable for a handful of tabs |
+| No SQLite binding in `std` | storage | resolved: `winsqlite3.dll` binds via `extern`, verified with a sealed-BLOB roundtrip |
+| SSH protocol itself | nothing to build on | implemented in this project (M2), primitives are all available |
 
 All fixes stay inside the process. No gap may be solved by handing credentials to
 an external tool.
@@ -171,8 +177,8 @@ Implemented with `std.crypto` (CNG on Windows, OpenSSL elsewhere):
 - In-memory hygiene: `secureZero` after every use of MK, subkeys and decrypted
   secrets; no secret is ever placed in a `string` that gets logged.
 - Randomness: only `secureRandom` (CNG `BCryptGenRandom`), never `std.random`.
-- Database: SQLite file, secrets stored as BLOB ciphertext. **[OPEN: O1 - sqlite3
-  binding via `extern` vs. MiniSQL]**
+- Database: SQLite through `winsqlite3.dll`, secrets stored as BLOB ciphertext
+  (verified: `spikes/sqlite_binding/probe.ml`, see `docs/VALIDATION.md`).
 
 Note: Argon2id is not in `std.crypto`. PBKDF2 is the v1 choice; Argon2id can be
 added later behind the same interface (the KDF algorithm id is stored per vault).
@@ -252,8 +258,8 @@ secrets (secrets are never part of a profile export).
 
 Approach: implement the SSH-2 protocol in MiniLang on top of `std.crypto` and
 `std.net`, so credentials never leave the process and no third-party SSH library
-holds them. **[OPEN: O3 - fallback is binding a native library if a gap cannot be
-closed]**
+holds them. All primitives are verified on 1.3.33 (`docs/VALIDATION.md`); a native
+binding stays a fallback only if the protocol work hits a wall.
 
 Primitives are never hand-written: hashes, HMAC, HKDF, AES-GCM, X25519 and
 signature verification all come from the platform crypto provider through
@@ -264,10 +270,10 @@ Target algorithm set (v1):
 | Layer | Algorithms |
 | --- | --- |
 | Key exchange | `curve25519-sha256` (and `curve25519-sha256@libssh.org`) via `x25519` |
-| Host key | `ecdsa-sha2-nistp256` (available now); `ssh-ed25519` and `rsa-sha2-256/512` once the gaps in 4.1 are closed |
+| Host key | `ssh-ed25519`, `rsa-sha2-256/512`, `ecdsa-sha2-nistp256` - all three verified through `std.crypto` |
 | Cipher | `aes256-gcm@openssh.com` (packet length as AAD), fallback `aes256-ctr` + `hmac-sha2-256` |
 | Compression | none |
-| User auth | `password`, `keyboard-interactive`, `publickey` (ECDSA/Ed25519, RSA after the gap fix) |
+| User auth | `password`, `keyboard-interactive`, `publickey` with ECDSA P-256 keys (Ed25519/RSA client keys need signing support that 1.3.33 does not provide) |
 | Connection | one `session` channel per connection: PTY request, `env`, `shell`, `exec`, `window-change`, `exit-status`, stderr as extended data, keepalive |
 
 Explicitly not implemented: port forwarding, agent forwarding, X11 forwarding,
@@ -432,9 +438,9 @@ enabled by the user, with a visible indicator).
 
 | ID | Decision | Options | Recommendation |
 | --- | --- | --- | --- |
-| O1 | Storage engine | `winsqlite3.dll` (system) / shipped `sqlite3.dll` / MiniSQL | `winsqlite3.dll` - real SQLite 3.53.4, no extra DLL to ship, no C build needed |
-| O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | PBKDF2 now, algorithm id stored so Argon2id can follow |
-| O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | pure MiniLang first, native binding only if a 4.1 gap blocks us |
+| O1 | Storage engine | `winsqlite3.dll` (system) / shipped `sqlite3.dll` / MiniSQL | **decided**: `winsqlite3.dll` - SQLite 3.53.4, no extra DLL, verified 2026-12-18 |
+| O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | **decided**: PBKDF2 now, algorithm id stored so Argon2id can follow |
+| O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | **decided**: pure MiniLang; every primitive needed is verified in `docs/VALIDATION.md` |
 | O4 | MCP transport | stdio / local HTTP+SSE | stdio (simplest, no network listener) |
 | O5 | Platform | Windows only / cross-platform | Windows only for v1 (MiniLang is Win64) |
 | O6 | Key formats | OpenSSH only / + `.ppk` | OpenSSH first, `.ppk` later |

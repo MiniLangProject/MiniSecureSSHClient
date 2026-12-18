@@ -22,5 +22,34 @@ before changing an interface.
 - Do not commit generated credentials, private keys, test fixtures containing real
   hosts or build outputs.
 
-After the first implementation milestone, extend this file with the build, test
-and validation commands for the chosen stack.
+## Toolchain
+
+- Compiler: `K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML`
+  (1.3.33), binary `build\mlc_win64.exe`. Use this tree.
+- Do **not** build against `K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerML`
+  (1.3.3): it has no SHA-512, no ECDSA signing, no RSA and no Ed25519.
+- GUI: `K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui`
+  (0.4.0, `.mson` layout plus MiniLang handlers).
+- Language and library documentation: `docs\LANGUAGE_REFERENCE.md`,
+  `docs\NATIVE_LIBRARIES.md`, `docs\NATIVE_PRIMITIVES.md` in the compiler tree.
+
+## Build and test
+
+`std` is resolved with `-I <compiler root>`. No C toolchain is needed: `extern`
+binds `winsqlite3.dll` directly.
+
+```
+# compile a program
+<compiler>\build\mlc_win64.exe src\app.ml build\app.exe -I <compiler>
+
+# crypto baseline (SHA-2, HMAC, HKDF, AES-GCM, X25519, ECDSA, RSA, Ed25519)
+<compiler>\build\mlc_win64.exe <compiler>\tests\crypto_modern.ml build\crypto.exe -I <compiler>
+build\crypto.exe
+
+# storage and vault proof
+<compiler>\build\mlc_win64.exe spikes\sqlite_binding\probe.ml build\sqlite_probe.exe -I <compiler>
+build\sqlite_probe.exe
+```
+
+Record every claimed result in `docs/VALIDATION.md` with the date and the exact
+command. Do not claim a behaviour that has no entry there.
