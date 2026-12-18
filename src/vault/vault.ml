@@ -1,0 +1,251 @@
+// MiniSecureSSHClient - the encrypted vault.
+//
+// One master password, everything else follows from it:
+//   master key      = PBKDF2-HMAC-SHA-256(password, salt, iterations)
+//   purpose subkey  = HKDF-SHA-256(master key, salt, "<purpose>:<id>")
+//   secret storage  = AES-256-GCM(subkey, random nonce, plaintext, AAD)
+//
+// The master key exists only in memory and is wiped on lock. Nothing else in the
+// application ever sees the password again after unlock.
+package vault.vault
+
+import std.bytes as b
+import std.array as arr
+import std.crypto as crypto
+import std.crypto.aes_gcm as gcm
+import std.time as clock
+import storage.sqlite as sqlite
+
+const SCHEMA_VERSION = 1
+const KDF_PBKDF2_SHA256 = "pbkdf2-sha256"
+const DEFAULT_ITERATIONS = 250000
+const NONCE_LENGTH = 12
+const TAG_LENGTH = 16
+const VERIFIER_TEXT = "MiniSecureSSHClient verifier v1"
+const VERIFIER_AAD = "vault-verifier"
+
+struct Vault
+  db,
+  masterKey,
+  salt,
+  iterations,
+  unlocked
+end struct
+
+struct Sealed
+  nonce,
+  sealed
+end struct
+
+function _error(code, message)
+  return error(code, "vault: " + message)
+end function
+
+function _now()
+  return clock.datetime.nowUnixMillisUtc()
+end function
+
+function _deriveMasterKey(password, salt, iterations)
+  return crypto.pbkdf2Sha256(bytes(password), salt, iterations, 32)
+end function
+
+function _ensureSchema(db)
+  sqlite.exec(db, "create table if not exists vault_meta (" +
+    "id integer primary key check (id = 1), " +
+    "schema_version integer not null, " +
+    "kdf text not null, " +
+    "salt blob not null, " +
+    "iterations integer not null, " +
+    "verifier_nonce blob not null, " +
+    "verifier blob not null, " +
+    "created_at integer not null)")
+  sqlite.exec(db, "create table if not exists profiles (" +
+    "id integer primary key, " +
+    "name text not null unique, " +
+    "host text not null, " +
+    "port integer not null, " +
+    "username text not null, " +
+    "auth_method text not null, " +
+    "key_id integer, " +
+    "notes text, " +
+    "sudo_mode text not null default 'manual', " +
+    "created_at integer not null, " +
+    "updated_at integer not null)")
+  sqlite.exec(db, "create table if not exists profile_secrets (" +
+    "profile_id integer not null references profiles(id) on delete cascade, " +
+    "field text not null, " +
+    "nonce blob not null, " +
+    "sealed blob not null, " +
+    "primary key (profile_id, field))")
+  sqlite.exec(db, "create table if not exists host_keys (" +
+    "host_key text primary key, " +
+    "key_type text not null, " +
+    "fingerprint text not null, " +
+    "first_seen integer not null, " +
+    "last_seen integer not null)")
+  sqlite.exec(db, "create table if not exists ssh_keys (" +
+    "id integer primary key, " +
+    "label text not null unique, " +
+    "key_type text not null, " +
+    "public_blob blob not null, " +
+    "private_nonce blob not null, " +
+    "private_sealed blob not null, " +
+    "created_at integer not null)")
+  sqlite.exec(db, "create table if not exists audit_log (" +
+    "id integer primary key, " +
+    "at_time integer not null, " +
+    "actor text not null, " +
+    "tool text not null, " +
+    "arguments text, " +
+    "result text, " +
+    "session_id text)")
+  sqlite.exec(db, "create table if not exists sessions_meta (" +
+    "id text primary key, " +
+    "profile_id integer not null references profiles(id) on delete cascade, " +
+    "opened_at integer not null, " +
+    "closed_at integer, " +
+    "log_path text)")
+end function
+
+// Create a new vault. Fails if the file already holds a vault.
+function create(path, password)
+  if typeof(password) != "string" or len(password) < 8 then
+    return _error(4200, "master password must have at least 8 characters")
+  end if
+  db = sqlite.open(path)
+  existing = sqlite.queryRow(db, "select count(*) from sqlite_master where type = 'table' and name = 'vault_meta'", [])
+  if typeof(existing) == "array" and existing[0] > 0 then
+    sqlite.close(db)
+    return _error(4201, "a vault already exists in " + path)
+  end if
+  _ensureSchema(db)
+  salt = crypto.secureRandom(16)
+  iterations = DEFAULT_ITERATIONS
+  masterKey = _deriveMasterKey(password, salt, iterations)
+  nonce = crypto.secureRandom(NONCE_LENGTH)
+  sealed = gcm.seal(masterKey, nonce, bytes(VERIFIER_TEXT), bytes(VERIFIER_AAD), TAG_LENGTH)
+  sqlite.run(db, "insert into vault_meta(id, schema_version, kdf, salt, iterations, verifier_nonce, verifier, created_at) values(1, ?, ?, ?, ?, ?, ?, ?)",
+    [SCHEMA_VERSION, KDF_PBKDF2_SHA256, salt, iterations, nonce, sealed, _now()])
+  return Vault(db, masterKey, salt, iterations, true)
+end function
+
+// Open and unlock an existing vault. A wrong password fails before any data is read.
+function unlock(path, password)
+  db = sqlite.open(path)
+  row = sqlite.queryRow(db, "select schema_version, kdf, salt, iterations, verifier_nonce, verifier from vault_meta where id = 1", [])
+  if typeof(row) != "array" then
+    sqlite.close(db)
+    return _error(4202, "no vault metadata in " + path)
+  end if
+  version = row[0]
+  kdf = row[1]
+  salt = row[2]
+  iterations = row[3]
+  nonce = row[4]
+  sealed = row[5]
+  if version != SCHEMA_VERSION then
+    sqlite.close(db)
+    return _error(4203, "unsupported vault schema version " + version)
+  end if
+  if kdf != KDF_PBKDF2_SHA256 then
+    sqlite.close(db)
+    return _error(4204, "unsupported key derivation " + kdf)
+  end if
+  masterKey = _deriveMasterKey(password, salt, iterations)
+  plaintext = try(gcm.open(masterKey, nonce, sealed, bytes(VERIFIER_AAD), TAG_LENGTH))
+  if typeof(plaintext) == "error" then
+    crypto.secureZero(masterKey)
+    sqlite.close(db)
+    return _error(4205, "wrong master password")
+  end if
+  matches = crypto.constantTimeEquals(plaintext, bytes(VERIFIER_TEXT))
+  crypto.secureZero(plaintext)
+  if not matches then
+    crypto.secureZero(masterKey)
+    sqlite.close(db)
+    return _error(4205, "wrong master password")
+  end if
+  return Vault(db, masterKey, salt, iterations, true)
+end function
+
+// Drop all key material and close the database.
+function lock(vault)
+  if vault == void then return 0 end if
+  if typeof(vault.masterKey) == "bytes" then
+    crypto.secureZero(vault.masterKey)
+  end if
+  vault.masterKey = bytes(32, 0)
+  vault.unlocked = false
+  sqlite.close(vault.db)
+  vault.db = void
+  return 0
+end function
+
+function _requireUnlocked(vault)
+  if vault == void or not vault.unlocked then return _error(4206, "vault is locked") end if
+  return true
+end function
+
+// Purpose-separated subkey, so one leaked subkey cannot decrypt another purpose.
+function subkey(vault, purpose)
+  _requireUnlocked(vault)
+  return crypto.hkdfSha256(vault.masterKey, vault.salt, bytes(purpose), 32)
+end function
+
+function sealWithKey(key, plaintext, aad)
+  nonce = crypto.secureRandom(NONCE_LENGTH)
+  sealed = gcm.seal(key, nonce, plaintext, bytes(aad), TAG_LENGTH)
+  return Sealed(nonce, sealed)
+end function
+
+function openWithKey(key, nonce, sealed, aad)
+  return gcm.open(key, nonce, sealed, bytes(aad), TAG_LENGTH)
+end function
+
+function _secretPurpose(profileId)
+  return "profile-secret:" + profileId
+end function
+
+function _secretAad(profileId, field)
+  return "profile:" + profileId + ":" + field
+end function
+
+// Store (or replace) one encrypted profile secret. Only the vault can read it.
+function setProfileSecret(vault, profileId, field, value)
+  _requireUnlocked(vault)
+  key = subkey(vault, _secretPurpose(profileId))
+  boxed = sealWithKey(key, value, _secretAad(profileId, field))
+  crypto.secureZero(key)
+  sqlite.run(vault.db, "insert or replace into profile_secrets(profile_id, field, nonce, sealed) values(?, ?, ?, ?)",
+    [profileId, field, boxed.nonce, boxed.sealed])
+  return true
+end function
+
+function getProfileSecret(vault, profileId, field)
+  _requireUnlocked(vault)
+  row = sqlite.queryRow(vault.db, "select nonce, sealed from profile_secrets where profile_id = ? and field = ?", [profileId, field])
+  if typeof(row) != "array" then return void end if
+  key = subkey(vault, _secretPurpose(profileId))
+  plaintext = openWithKey(key, row[0], row[1], _secretAad(profileId, field))
+  crypto.secureZero(key)
+  return plaintext
+end function
+
+function hasProfileSecret(vault, profileId, field)
+  _requireUnlocked(vault)
+  row = sqlite.queryRow(vault.db, "select count(*) from profile_secrets where profile_id = ? and field = ?", [profileId, field])
+  return typeof(row) == "array" and row[0] > 0
+end function
+
+function clearProfileSecret(vault, profileId, field)
+  _requireUnlocked(vault)
+  sqlite.run(vault.db, "delete from profile_secrets where profile_id = ? and field = ?", [profileId, field])
+  return true
+end function
+
+function audit(vault, actor, tool, arguments, result, sessionId)
+  if vault == void or vault.db == void then return false end if
+  sqlite.run(vault.db, "insert into audit_log(at_time, actor, tool, arguments, result, session_id) values(?, ?, ?, ?, ?, ?)",
+    [_now(), actor, tool, arguments, result, sessionId])
+  return true
+end function

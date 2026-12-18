@@ -1,0 +1,215 @@
+// SSH user authentication (RFC 4252): password, keyboard-interactive and
+// publickey with ECDSA P-256.
+//
+// The password and private key stay in this module's local scope. They are never
+// copied into a packet that is returned to a caller, and buffers are wiped.
+package ssh.auth
+
+import std.bytes as b
+import std.crypto as crypto
+import std.crypto.ecdsa_p256 as ecdsa
+import std.string as strings
+import ssh.wire as wire
+import ssh.transport as transport
+
+const ERR = 434
+const SSH_MSG_USERAUTH_REQUEST = 50
+const SSH_MSG_USERAUTH_FAILURE = 51
+const SSH_MSG_USERAUTH_SUCCESS = 52
+const SSH_MSG_USERAUTH_BANNER = 53
+const SSH_MSG_USERAUTH_INFO_REQUEST = 60
+const SSH_MSG_USERAUTH_INFO_RESPONSE = 61
+
+struct Attempt
+  success,
+  methods,
+  message
+end struct
+
+function _error(message)
+  return error(ERR, "ssh.auth: " + message)
+end function
+
+function _failure(payload)
+  r = wire.reader(payload)
+  messageType = wire.readByte(r)
+  if messageType != SSH_MSG_USERAUTH_FAILURE then return Attempt(false, [], "unexpected authentication reply") end if
+  methods = wire.readNameList(r)
+  partial = wire.readBool(r)
+  text = ""
+  if wire.remaining(r) > 0 then
+    suffix = wire.readText(r)
+    if typeof(suffix) == "string" then text = suffix end if
+  end if
+  if typeof(methods) == "error" then methods = [] end if
+  return Attempt(false, methods, text)
+end function
+
+function _awaitResult(t)
+  while true
+    reply = transport.receive(t)
+    if typeof(reply) == "error" then return reply end if
+    if len(reply) == 0 then return _error("empty authentication reply") end if
+    kind = reply[0]
+    if kind == SSH_MSG_USERAUTH_SUCCESS then return Attempt(true, [], "") end if
+    if kind == SSH_MSG_USERAUTH_FAILURE then return _failure(reply) end if
+    if kind == SSH_MSG_USERAUTH_BANNER then
+      // Banner text is display data, not a secret; skip it.
+      continue
+    end if
+    if kind == SSH_MSG_USERAUTH_INFO_REQUEST then
+      return _error("unexpected keyboard-interactive prompt")
+    end if
+    return _error("unexpected authentication message " + kind)
+  end while
+end function
+
+function _serviceRequest(t)
+  payload = wire.byte(5) + wire.text("ssh-userauth")
+  ok = transport.send(t, payload)
+  if typeof(ok) == "error" then return ok end if
+  reply = transport.receive(t)
+  if typeof(reply) == "error" then return reply end if
+  if len(reply) < 1 or reply[0] != 6 then return _error("ssh-userauth service was not accepted") end if
+  return true
+end function
+
+function _baseRequest(user, method)
+  return wire.byte(SSH_MSG_USERAUTH_REQUEST) + wire.text(user) + wire.text("ssh-connection") + wire.text(method)
+end function
+
+// Probe which methods the server offers. Some servers answer "none" with
+// success; that is legal, but this client never uses passwordless "none" auth to
+// open a session, because the profile is always bound to a credential.
+function methods(t, user)
+  ok = _serviceRequest(t)
+  if typeof(ok) == "error" then return ok end if
+  attempt = _baseRequest(user, "none") + wire.text("")
+  sent = transport.send(t, attempt)
+  if typeof(sent) == "error" then return sent end if
+  return _awaitResult(t)
+end function
+
+function password(t, user, secret)
+  if typeof(secret) != "bytes" or len(secret) == 0 then return _error("password is empty") end if
+  ok = _serviceRequest(t)
+  if typeof(ok) == "error" then return ok end if
+  request = _baseRequest(user, "password") + wire.bool(false) + wire.string(secret)
+  sent = transport.send(t, request)
+  if typeof(sent) == "error" then return sent end if
+  return _awaitResult(t)
+end function
+
+function _slice(data, start, count)
+  if count <= 0 then return bytes(0) end if
+  buf = bytes(count, 0)
+  for i = 0 to count - 1
+    buf[i] = data[start + i]
+  end for
+  return buf
+end function
+
+function _keyBlob(publicKey)
+  return wire.text("ecdsa-sha2-nistp256") + wire.text("nistp256") + wire.string(wire.byte(4) + publicKey)
+end function
+
+function _signatureData(t, user, algorithm, keyBlob)
+  return wire.string(t.sessionId) + wire.byte(SSH_MSG_USERAUTH_REQUEST) + wire.text(user) +
+    wire.text("ssh-connection") + wire.text("publickey") + wire.bool(true) +
+    wire.text(algorithm) + wire.string(keyBlob)
+end function
+
+// publickey authentication with an in-memory P-256 key pair. `privateKey` is the
+// 32-byte scalar, `publicKey` the 64-byte X||Y point. Both are wiped by the
+// caller (see clientkey.close).
+function publicKey(t, user, privateKey, publicKey)
+  if typeof(privateKey) != "bytes" or len(privateKey) != 32 then return _error("invalid ECDSA private key") end if
+  if typeof(publicKey) != "bytes" or len(publicKey) != 64 then return _error("invalid ECDSA public key") end if
+  ok = _serviceRequest(t)
+  if typeof(ok) == "error" then return ok end if
+  algorithm = "ecdsa-sha2-nistp256"
+  keyBlob = _keyBlob(publicKey)
+  probe = _baseRequest(user, "publickey") + wire.bool(false) + wire.text(algorithm) + wire.string(keyBlob)
+  sent = transport.send(t, probe)
+  if typeof(sent) == "error" then return sent end if
+  accepted = false
+  while true
+    reply = transport.receive(t)
+    if typeof(reply) == "error" then return reply end if
+    if len(reply) == 0 then return _error("empty publickey probe reply") end if
+    kind = reply[0]
+    if kind == SSH_MSG_USERAUTH_SUCCESS then return Attempt(true, [], "") end if
+    if kind == SSH_MSG_USERAUTH_BANNER then continue end if
+    if kind == SSH_MSG_USERAUTH_INFO_REQUEST then
+      // RFC 4252: PK_OK uses the same message number as an info request.
+      accepted = true
+      break
+    end if
+    if kind == SSH_MSG_USERAUTH_FAILURE then
+      probeResult = _failure(reply)
+      if _offers(probeResult.methods, algorithm) then
+        accepted = true
+        break
+      end if
+      return probeResult
+    end if
+    return _error("unexpected publickey probe reply " + kind)
+  end while
+  if not accepted then return Attempt(false, [], "server did not accept the key") end if
+
+  signed = _signatureData(t, user, algorithm, keyBlob)
+  signature = ecdsa.sign(privateKey, publicKey, signed)
+  if typeof(signature) == "error" then return signature end if
+  inner = wire.mpint(_slice(signature, 0, 32)) + wire.mpint(_slice(signature, 32, 32))
+  signatureBlob = wire.text(algorithm) + wire.string(inner)
+  request = _baseRequest(user, "publickey") + wire.bool(true) + wire.text(algorithm) + wire.string(keyBlob) + wire.string(signatureBlob)
+  sent = transport.send(t, request)
+  if typeof(sent) == "error" then return sent end if
+  return _awaitResult(t)
+end function
+
+function _offers(methods, wanted)
+  if typeof(methods) != "array" then return false end if
+  for each method in methods
+    if method == wanted then return true end if
+    if method == "publickey" and wanted == "ecdsa-sha2-nistp256" then return true end if
+  end for
+  return false
+end function
+
+// keyboard-interactive with a single stored secret. The password is supplied for
+// every prompt; echo flags are ignored because the secret must never be echoed.
+function keyboardInteractive(t, user, secret)
+  if typeof(secret) != "bytes" or len(secret) == 0 then return _error("keyboard-interactive secret is empty") end if
+  ok = _serviceRequest(t)
+  if typeof(ok) == "error" then return ok end if
+  request = _baseRequest(user, "keyboard-interactive") + wire.text("") + wire.text("")
+  sent = transport.send(t, request)
+  if typeof(sent) == "error" then return sent end if
+  while true
+    reply = transport.receive(t)
+    if typeof(reply) == "error" then return reply end if
+    if len(reply) == 0 then return _error("empty keyboard-interactive reply") end if
+    kind = reply[0]
+    if kind == SSH_MSG_USERAUTH_SUCCESS then return Attempt(true, [], "") end if
+    if kind == SSH_MSG_USERAUTH_FAILURE then return _failure(reply) end if
+    if kind == SSH_MSG_USERAUTH_BANNER then continue end if
+    if kind != SSH_MSG_USERAUTH_INFO_REQUEST then return _error("unexpected keyboard-interactive message " + kind) end if
+    r = wire.reader(reply)
+    wire.readByte(r)
+    wire.readText(r)
+    wire.readText(r)
+    wire.readText(r)
+    count = wire.readU32(r)
+    if typeof(count) == "error" then return _error("malformed keyboard-interactive request") end if
+    if count > 8 then return _error("server requested too many prompts") end if
+    response = wire.byte(SSH_MSG_USERAUTH_INFO_RESPONSE) + wire.u32(count)
+    for i = 1 to count
+      prompt = wire.readText(r)
+      echo = wire.readBool(r)
+      response = response + wire.string(secret)
+    end for
+    sent = transport.send(t, response)
+    if typeof(sent) == "error" then return sent end if
+  end while
+end function

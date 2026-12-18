@@ -1,0 +1,95 @@
+// Profile metadata. Secrets never live here - they go through vault.setProfileSecret
+// so that only the vault can decrypt them.
+package storage.profiles
+
+import std.array as arr
+import std.time as clock
+import storage.sqlite as sqlite
+import vault.vault as vault
+
+struct Profile
+  id,
+  name,
+  host,
+  port,
+  username,
+  authMethod,
+  keyId,
+  notes,
+  sudoMode,
+  createdAt,
+  updatedAt
+end struct
+
+function _error(code, message)
+  return error(code, "profiles: " + message)
+end function
+
+function _now()
+  return clock.datetime.nowUnixMillisUtc()
+end function
+
+function _rowToProfile(row)
+  return Profile(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10])
+end function
+
+const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, notes, sudo_mode, created_at, updated_at"
+
+function create(v, name, host, port, username, authMethod)
+  timestamp = _now()
+  sqlite.run(v.db, "insert into profiles(name, host, port, username, auth_method, key_id, notes, sudo_mode, created_at, updated_at) values(?, ?, ?, ?, ?, null, null, 'manual', ?, ?)",
+    [name, host, port, username, authMethod, timestamp, timestamp])
+  return sqlite.lastInsertId(v.db)
+end function
+
+function get(v, id)
+  row = sqlite.queryRow(v.db, "select " + SELECT_COLUMNS + " from profiles where id = ?", [id])
+  if typeof(row) != "array" then return void end if
+  return _rowToProfile(row)
+end function
+
+function findByName(v, name)
+  row = sqlite.queryRow(v.db, "select " + SELECT_COLUMNS + " from profiles where name = ?", [name])
+  if typeof(row) != "array" then return void end if
+  return _rowToProfile(row)
+end function
+
+function list(v)
+  stmt = sqlite.prepare(v.db, "select " + SELECT_COLUMNS + " from profiles order by name")
+  items = []
+  while true
+    rc = sqlite.step(stmt)
+    if rc == sqlite.SQLITE_DONE then break end if
+    row = []
+    for index = 0 to 10
+      kind = sqlite.columnType(stmt, index)
+      if kind == sqlite.COLUMN_INTEGER then
+        row = arr.append(row, sqlite.columnInt(stmt, index))
+      else if kind == sqlite.COLUMN_TEXT then
+        row = arr.append(row, sqlite.columnText(stmt, index))
+      else
+        row = arr.append(row, void)
+      end if
+    end for
+    items = arr.append(items, _rowToProfile(row))
+  end while
+  sqlite.finalize(stmt)
+  return items
+end function
+
+function update(v, profile)
+  sqlite.run(v.db, "update profiles set name = ?, host = ?, port = ?, username = ?, auth_method = ?, key_id = ?, notes = ?, sudo_mode = ?, updated_at = ? where id = ?",
+    [profile.name, profile.host, profile.port, profile.username, profile.authMethod, profile.keyId, profile.notes, profile.sudoMode, _now(), profile.id])
+  return sqlite.changes(v.db) > 0
+end function
+
+function remove(v, id)
+  sqlite.run(v.db, "delete from profiles where id = ?", [id])
+  return sqlite.changes(v.db) > 0
+end function
+
+function count(v)
+  row = sqlite.queryRow(v.db, "select count(*) from profiles", [])
+  if typeof(row) != "array" then return 0 end if
+  return row[0]
+end function

@@ -98,12 +98,88 @@ Result: native helper libraries built with MSVC, `tools\minigui.exe` rebuilt wit
 compiler 1.3.33, application linked (4 035 072 bytes). Build-level compatibility
 with 1.3.33 is proven; runtime behaviour of our own windows is not tested yet.
 
+## 2026-12-18 - vault, storage and SSH interop
+
+### Vault
+
+```
+mlc_win64.exe tests\test_vault.ml <tmp>\test_vault.exe -I src -I <compiler>
+test_vault.exe <tmp>\vault_test.db
+```
+
+All checks passed: wrong master password rejected, profiles encrypted at rest,
+audit rows written, secrets wiped on lock.
+
+### Profiles, host keys and SSH key store
+
+```
+mlc_win64.exe tests\test_storage.ml <tmp>\test_storage.exe -I src -I <compiler>
+test_storage.exe <tmp>\storage_test.db
+```
+
+Result (`storage: all checks passed`) covers:
+
+- profile create/get/find/update/delete and duplicate-name rejection,
+- profile secrets encrypted and removed with the profile,
+- TOFU host-key store: unknown/matching/changed fingerprints,
+- ECDSA P-256 key generation, `ssh_keys` row with plaintext public blob and
+  AES-GCM sealed private scalar under the `ssh-key:<id>` subkey,
+- private key decrypts to the original scalar after lock/unlock.
+
+### SSH against a local paramiko peer
+
+Peer: `tests/interop/paramiko_server.py` (paramiko 5.0.0, Python 3.11) on
+`127.0.0.1`, users `tester`/`root`, password `testpass`.
+
+```
+mlc_win64.exe tests\test_ssh.ml <tmp>\test_ssh.exe -I src -I <compiler>
+test_ssh.exe 127.0.0.1 <port> password tester testpass
+test_ssh.exe 127.0.0.1 <port> exec tester testpass "uname -a"
+test_ssh.exe 127.0.0.1 <port> key tester
+```
+
+Verified:
+
+| Scenario | Result |
+| --- | --- |
+| kex `curve25519-sha256`, `aes256-gcm@openssh.com` | handshake completes |
+| host key `ecdsa-sha2-nistp256` | signature verified, `SHA256:` fingerprint printed |
+| host key `ssh-rsa` (`rsa-sha2-256`) | signature verified |
+| host key `ssh-ed25519` | signature verified |
+| password authentication | success reply parsed |
+| session channel + `exec` request | request accepted, stdout/stderr/exit-status/eof/close events delivered |
+| publickey authentication (ECDSA P-256 client key) | accepted by the peer |
+
+Framing facts confirmed against paramiko's `Packetizer` and used in
+`src/ssh/transport.ml`:
+
+- `aes256-gcm@openssh.com` treats the 4-byte packet length as cleartext AAD; the
+  length field itself is never encrypted, the ciphertext plus 16-byte tag follow.
+- Padding is computed with `addlen = 4` in AEAD mode, i.e.
+  `padding = block - ((len(payload) + 1) mod block)`.
+- The receive path must read `length + 16` bytes (ciphertext + tag), not
+  `length` bytes, and must not re-check `(length + 4) % block` in AEAD mode.
+- The GCM nonce is 12 bytes with the low 8 bytes incremented big-endian per
+  packet, shared between the length and body of one packet.
+
+Interop issues found and fixed:
+
+- ECDSA signatures over the userauth request must be encoded as two mpints
+  (leading zero byte when the high bit is set), not as fixed 32-byte strings.
+- An `SSH_MSG_USERAUTH_PK_OK` reply reuses message number 60, the same as
+  `SSH_MSG_USERAUTH_INFO_REQUEST`; the publickey probe must treat it as
+  acceptance instead of starting keyboard-interactive.
+- Channel data can arrive before the `CHANNEL_SUCCESS` reply, so
+  `session.ml` buffers `CHANNEL_DATA`/`CHANNEL_EXTENDED_DATA` while waiting for
+  a request reply.
+
 ## Not yet verified
 
 | Item | Why it matters | When |
 | --- | --- | --- |
-| Ed25519 and RSA signing/key generation | blocks Ed25519/RSA client keys | not planned for v1, ECDSA P-256 covers the requirement |
-| SSH transport (kex, packet layer, rekey) | core of M2 | spike C |
+| Ed25519 and RSA signing/key generation for client keys | not required for v1, ECDSA P-256 covers the requirement | not planned |
+| SSH rekeying and key re-exchange | long sessions | M2 |
+| SSH against OpenSSH (not only paramiko) | interop beyond one implementation | M2 |
 | Terminal emulator behaviour | core of M3 | M3 |
 | MiniGui runtime with our layouts, tabs, PTY input | core of M3 | M3 |
 | Encrypted session log append/rotation | M5 | M5 |

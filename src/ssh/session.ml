@@ -1,0 +1,263 @@
+// One SSH session channel: PTY request, shell or exec, data in both directions,
+// stderr, window changes and exit status (RFC 4254).
+package ssh.session
+
+import std.bytes as b
+import ssh.wire as wire
+import ssh.transport as transport
+
+const ERR = 436
+const CHANNEL_WINDOW = 2 * 1024 * 1024
+const MAX_PACKET = 32768
+
+struct Channel
+  transport,
+  localId,
+  remoteId,
+  remoteWindow,
+  remoteMaxPacket,
+  closed,
+  exitCode,
+  exitSignal,
+  pending
+end struct
+
+struct Event
+  kind,
+  data,
+  code
+end struct
+
+function _error(message)
+  return error(ERR, "ssh.session: " + message)
+end function
+
+function _slice(data, start, count)
+  if count <= 0 then return bytes(0) end if
+  buf = bytes(count, 0)
+  for i = 0 to count - 1
+    buf[i] = data[start + i]
+  end for
+  return buf
+end function
+
+function open(t)
+  payload = wire.byte(90) + wire.text("session") + wire.u32(0) + wire.u32(CHANNEL_WINDOW) + wire.u32(MAX_PACKET)
+  sent = transport.send(t, payload)
+  if typeof(sent) == "error" then return sent end if
+
+  while true
+    reply = transport.receive(t)
+    if typeof(reply) == "error" then return reply end if
+    if len(reply) == 0 then return _error("empty channel reply") end if
+    kind = reply[0]
+    if kind == 91 then
+      r = wire.reader(_slice(reply, 1, len(reply) - 1))
+      recipient = wire.readU32(r)
+      sender = wire.readU32(r)
+      window = wire.readU32(r)
+      packet = wire.readU32(r)
+      if typeof(sender) == "error" then return _error("malformed channel confirmation") end if
+      return Channel(t, recipient, sender, window, packet, false, void, void, [])
+    end if
+    if kind == 92 then
+      r = wire.reader(_slice(reply, 1, len(reply) - 1))
+      recipient = wire.readU32(r)
+      code = wire.readU32(r)
+      text = wire.readText(r)
+      return _error("server refused the session channel (" + code + " " + text + ")")
+    end if
+    if kind == 2 then return _error("server disconnected during channel open") end if
+    if kind == 4 then return _error("key exchange requested during channel open") end if
+  end while
+end function
+
+function _request(ch, name)
+  payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text(name) + wire.bool(true)
+  sent = transport.send(ch.transport, payload)
+  if typeof(sent) == "error" then return sent end if
+  while true
+    reply = transport.receive(ch.transport)
+    if typeof(reply) == "error" then return reply end if
+    if len(reply) == 0 then return _error("empty channel request reply") end if
+    kind = reply[0]
+    if kind == 99 then return true end if
+    if kind == 100 then return _error("server rejected channel request " + name) end if
+    if kind == 94 or kind == 95 then
+      // Data can arrive before the request reply; keep it for the caller.
+      _consumeData(ch, reply)
+      continue
+    end if
+    if kind == 2 then return _error("server disconnected during " + name) end if
+  end while
+end function
+
+function requestPty(ch, term, columns, rows)
+  payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text("pty-req") + wire.bool(true)
+  payload = payload + wire.text(term) + wire.u32(columns) + wire.u32(rows) + wire.u32(0) + wire.u32(0)
+  payload = payload + wire.string(bytes(0))
+  sent = transport.send(ch.transport, payload)
+  if typeof(sent) == "error" then return sent end if
+  while true
+    reply = transport.receive(ch.transport)
+    if typeof(reply) == "error" then return reply end if
+    if len(reply) == 0 then return _error("empty pty reply") end if
+    kind = reply[0]
+    if kind == 99 then return true end if
+    if kind == 100 then return _error("server rejected the PTY request") end if
+    if kind == 94 or kind == 95 then
+      _consumeData(ch, reply)
+      continue
+    end if
+    if kind == 2 then return _error("server disconnected during PTY setup") end if
+  end while
+end function
+
+function requestShell(ch)
+  return _request(ch, "shell")
+end function
+
+function requestExec(ch, command)
+  payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text("exec") + wire.bool(true) + wire.text(command)
+  sent = transport.send(ch.transport, payload)
+  if typeof(sent) == "error" then return sent end if
+  while true
+    reply = transport.receive(ch.transport)
+    if typeof(reply) == "error" then return reply end if
+    if len(reply) == 0 then return _error("empty exec reply") end if
+    kind = reply[0]
+    if kind == 99 then return true end if
+    if kind == 100 then return _error("server rejected exec") end if
+    if kind == 94 or kind == 95 then
+      _consumeData(ch, reply)
+      continue
+    end if
+    if kind == 2 then return _error("server disconnected during exec") end if
+  end while
+end function
+
+function _consumeData(ch, payload)
+  r = wire.reader(_slice(payload, 1, len(payload) - 1))
+  recipient = wire.readU32(r)
+  stream = 0
+  if payload[0] == 95 then stream = wire.readU32(r) end if
+  data = wire.readString(r)
+  if typeof(data) == "error" then return 0 end if
+  kind = "data"
+  if payload[0] == 95 then kind = "stderr" end if
+  ch.pending = ch.pending + [Event(kind, data, stream)]
+  adjust = wire.byte(93) + wire.u32(ch.remoteId) + wire.u32(len(data))
+  transport.send(ch.transport, adjust)
+  return len(data)
+end function
+
+function resize(ch, columns, rows)
+  payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text("window-change") + wire.bool(true)
+  payload = payload + wire.u32(columns) + wire.u32(rows) + wire.u32(0) + wire.u32(0)
+  return transport.send(ch.transport, payload)
+end function
+
+// Sends data, splitting it into packets the server accepts. This is a best
+// effort write: the remote window is tracked, but a server that stalls the
+// window makes the caller wait for the next read event instead.
+function write(ch, data)
+  if typeof(data) == "string" then data = bytes(data) end if
+  if typeof(data) != "bytes" then return _error("write expects bytes") end if
+  total = 0
+  while total < len(data)
+    chunk = len(data) - total
+    if chunk > ch.remoteMaxPacket then chunk = ch.remoteMaxPacket end if
+    if chunk > ch.remoteWindow then chunk = ch.remoteWindow end if
+    if chunk <= 0 then return _error("remote window is exhausted") end if
+    part = _slice(data, total, chunk)
+    payload = wire.byte(94) + wire.u32(ch.remoteId) + wire.string(part)
+    sent = transport.send(ch.transport, payload)
+    if typeof(sent) == "error" then return sent end if
+    ch.remoteWindow = ch.remoteWindow - chunk
+    total = total + chunk
+  end while
+  return total
+end function
+
+// Blocks until one channel event arrives. Kinds: "data", "stderr", "exit",
+// "eof", "close". A "close" event is final.
+function read(ch)
+  if len(ch.pending) > 0 then
+    event = ch.pending[0]
+    rest = []
+    index = 1
+    while index < len(ch.pending)
+      rest = rest + [ch.pending[index]]
+      index = index + 1
+    end while
+    ch.pending = rest
+    return event
+  end if
+  while true
+    packet = transport.receive(ch.transport)
+    if typeof(packet) == "error" then return packet end if
+    if len(packet) == 0 then return _error("empty packet") end if
+    kind = packet[0]
+
+    if kind == 94 or kind == 95 then
+      r = wire.reader(_slice(packet, 1, len(packet) - 1))
+      recipient = wire.readU32(r)
+      stream = 0
+      if kind == 95 then stream = wire.readU32(r) end if
+      data = wire.readString(r)
+      if typeof(data) == "error" then return _error("malformed channel data") end if
+      adjust = wire.byte(93) + wire.u32(ch.remoteId) + wire.u32(len(data))
+      transport.send(ch.transport, adjust)
+      if kind == 95 then return Event("stderr", data, stream) end if
+      return Event("data", data, 0)
+    end if
+
+    if kind == 93 then
+      r = wire.reader(_slice(packet, 1, len(packet) - 1))
+      recipient = wire.readU32(r)
+      amount = wire.readU32(r)
+      if typeof(amount) == "int" then ch.remoteWindow = ch.remoteWindow + amount end if
+      continue
+    end if
+
+    if kind == 96 then return Event("eof", bytes(0), 0) end if
+
+    if kind == 97 then
+      ch.closed = true
+      return Event("close", bytes(0), ch.exitCode)
+    end if
+
+    if kind == 98 then
+      r = wire.reader(_slice(packet, 1, len(packet) - 1))
+      recipient = wire.readU32(r)
+      request = wire.readText(r)
+      wantReply = wire.readBool(r)
+      if request == "exit-status" then
+        code = wire.readU32(r)
+        ch.exitCode = code
+        return Event("exit", bytes(0), code)
+      end if
+      if request == "exit-signal" then
+        signal = wire.readText(r)
+        ch.exitSignal = signal
+        return Event("exit", bytes(0), -1)
+      end if
+      if wantReply then
+        transport.send(ch.transport, wire.byte(100) + wire.u32(ch.remoteId))
+      end if
+      continue
+    end if
+
+    if kind == 2 then return Event("close", bytes(0), ch.exitCode) end if
+    if kind == 4 then return Event("close", bytes(0), ch.exitCode) end if
+    // Ignore global requests, debug and other session-transparent messages.
+  end while
+end function
+
+function close(ch)
+  if ch == void or ch.closed then return 0 end if
+  ch.closed = true
+  payload = wire.byte(97) + wire.u32(ch.remoteId)
+  transport.send(ch.transport, payload)
+  return 0
+end function
