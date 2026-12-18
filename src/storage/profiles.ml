@@ -37,28 +37,36 @@ const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, not
 
 function create(v, name, host, port, username, authMethod)
   timestamp = _now()
-  sqlite.run(v.db, "insert into profiles(name, host, port, username, auth_method, key_id, notes, sudo_mode, created_at, updated_at) values(?, ?, ?, ?, ?, null, null, 'manual', ?, ?)",
-    [name, host, port, username, authMethod, timestamp, timestamp])
+  written = try(sqlite.run(v.db, "insert into profiles(name, host, port, username, auth_method, key_id, notes, sudo_mode, created_at, updated_at) values(?, ?, ?, ?, ?, null, null, 'manual', ?, ?)",
+    [name, host, port, username, authMethod, timestamp, timestamp]))
+  if typeof(written) == "error" then return written end if
   return sqlite.lastInsertId(v.db)
 end function
 
 function get(v, id)
-  row = sqlite.queryRow(v.db, "select " + SELECT_COLUMNS + " from profiles where id = ?", [id])
+  row = try(sqlite.queryRow(v.db, "select " + SELECT_COLUMNS + " from profiles where id = ?", [id]))
+  if typeof(row) == "error" then return row end if
   if typeof(row) != "array" then return void end if
   return _rowToProfile(row)
 end function
 
 function findByName(v, name)
-  row = sqlite.queryRow(v.db, "select " + SELECT_COLUMNS + " from profiles where name = ?", [name])
+  row = try(sqlite.queryRow(v.db, "select " + SELECT_COLUMNS + " from profiles where name = ?", [name]))
+  if typeof(row) == "error" then return row end if
   if typeof(row) != "array" then return void end if
   return _rowToProfile(row)
 end function
 
 function list(v)
-  stmt = sqlite.prepare(v.db, "select " + SELECT_COLUMNS + " from profiles order by name")
+  stmt = try(sqlite.prepare(v.db, "select " + SELECT_COLUMNS + " from profiles order by name"))
+  if typeof(stmt) == "error" then return stmt end if
   items = []
   while true
-    rc = sqlite.step(stmt)
+    rc = try(sqlite.step(stmt))
+    if typeof(rc) == "error" then
+      sqlite.finalize(stmt)
+      return rc
+    end if
     if rc == sqlite.SQLITE_DONE then break end if
     row = []
     for index = 0 to 10
@@ -78,18 +86,20 @@ function list(v)
 end function
 
 function update(v, profile)
-  sqlite.run(v.db, "update profiles set name = ?, host = ?, port = ?, username = ?, auth_method = ?, key_id = ?, notes = ?, sudo_mode = ?, updated_at = ? where id = ?",
-    [profile.name, profile.host, profile.port, profile.username, profile.authMethod, profile.keyId, profile.notes, profile.sudoMode, _now(), profile.id])
+  written = try(sqlite.run(v.db, "update profiles set name = ?, host = ?, port = ?, username = ?, auth_method = ?, key_id = ?, notes = ?, sudo_mode = ?, updated_at = ? where id = ?",
+    [profile.name, profile.host, profile.port, profile.username, profile.authMethod, profile.keyId, profile.notes, profile.sudoMode, _now(), profile.id]))
+  if typeof(written) == "error" then return written end if
   return sqlite.changes(v.db) > 0
 end function
 
 function remove(v, id)
-  sqlite.run(v.db, "delete from profiles where id = ?", [id])
+  written = try(sqlite.run(v.db, "delete from profiles where id = ?", [id]))
+  if typeof(written) == "error" then return written end if
   return sqlite.changes(v.db) > 0
 end function
 
 function count(v)
-  row = sqlite.queryRow(v.db, "select count(*) from profiles", [])
+  row = try(sqlite.queryRow(v.db, "select count(*) from profiles", []))
   if typeof(row) != "array" then return 0 end if
   return row[0]
 end function

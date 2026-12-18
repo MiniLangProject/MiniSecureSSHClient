@@ -1,0 +1,159 @@
+// MiniSecureSSHClient - encrypted per-session log.
+//
+// Every session writes one append-only file. Each entry is sealed on its own so
+// that a truncated or edited file is detected entry by entry instead of silently
+// decrypting to garbage:
+//
+//   [u32 LE payload length][12 byte nonce][ciphertext + 16 byte tag]
+//   payload length = 12 + len(ciphertext) + 16
+//   plaintext      = "<unix millis>|<kind>|<text>"
+//
+// The key is a purpose subkey of the vault master key, so a log file is useless
+// without the master password. The session id is bound in as additional
+// authenticated data: a log cannot be moved to another session.
+package log.sessionlog
+
+import std.array as arr
+import std.bytes as b
+import std.crypto as crypto
+import std.crypto.aes_gcm as gcm
+import std.fs as fs
+import std.string as str
+import std.time as clock
+import vault.vault as vault
+
+const NONCE_LENGTH = 12
+const TAG_LENGTH = 16
+const LENGTH_FIELD = 4
+const MAX_ENTRY_BYTES = 1048576
+
+struct SessionLog
+  path,
+  sessionId,
+  key
+end struct
+
+struct Entry
+  atMillis,
+  kind,
+  text
+end struct
+
+function _error(code, message)
+  return error(code, "sessionlog: " + message)
+end function
+
+function _purpose(sessionId)
+  return "session-log:" + sessionId
+end function
+
+function _aad(sessionId)
+  return "session-log:" + sessionId + ":entry"
+end function
+
+// Starts (or resumes) the log for one session. The caller owns the key and must
+// call close() when the session ends.
+function open(v, sessionId, path)
+  if typeof(sessionId) != "string" or len(sessionId) == 0 then
+    return _error(4800, "session id must not be empty")
+  end if
+  if typeof(path) != "string" or len(path) == 0 then
+    return _error(4801, "log path must not be empty")
+  end if
+  key = try(vault.subkey(v, _purpose(sessionId)))
+  if typeof(key) == "error" then return key end if
+  return SessionLog(path, sessionId, key)
+end function
+
+// Appends one entry. The caller decides what goes in: the log never receives
+// secrets because the app only passes text it would show on screen.
+function append(log, kind, text)
+  if log == void or log.key == void then return _error(4802, "log is closed") end if
+  plaintext = "" + clock.datetime.nowUnixMillisUtc() + "|" + kind + "|" + text
+  if len(plaintext) > MAX_ENTRY_BYTES then
+    plaintext = str.substr(plaintext, 0, MAX_ENTRY_BYTES)
+  end if
+  nonce = crypto.secureRandom(NONCE_LENGTH)
+  sealed = try(gcm.seal(log.key, nonce, bytes(plaintext), bytes(_aad(log.sessionId)), TAG_LENGTH))
+  if typeof(sealed) == "error" then return sealed end if
+  payloadLength = NONCE_LENGTH + len(sealed)
+  frame = bytes(LENGTH_FIELD + payloadLength)
+  b.writeU32LE(frame, 0, payloadLength)
+  i = 0
+  while i < NONCE_LENGTH
+    frame[4 + i] = nonce[i]
+    i = i + 1
+  end while
+  i = 0
+  while i < len(sealed)
+    frame[LENGTH_FIELD + NONCE_LENGTH + i] = sealed[i]
+    i = i + 1
+  end while
+  written = try(fs.appendAllBytes(log.path, frame))
+  if typeof(written) == "error" then return written end if
+  return true
+end function
+
+// Reads and verifies every entry. Any broken frame is an error, never a
+// silently skipped record.
+function read(v, sessionId, path)
+  if typeof(sessionId) != "string" or len(sessionId) == 0 then
+    return _error(4800, "session id must not be empty")
+  end if
+  raw = try(fs.readAllBytes(path))
+  if typeof(raw) == "error" then return raw end if
+  key = try(vault.subkey(v, _purpose(sessionId)))
+  if typeof(key) == "error" then return key end if
+  entries = []
+  offset = 0
+  while offset < len(raw)
+    if offset + 4 > len(raw) then
+      crypto.secureZero(key)
+      return _error(4803, "truncated frame header at " + offset)
+    end if
+    payloadLength = b.readU32LE(raw, offset)
+    if payloadLength < NONCE_LENGTH + TAG_LENGTH then
+      crypto.secureZero(key)
+      return _error(4804, "invalid frame length at " + offset)
+    end if
+    if offset + 4 + payloadLength > len(raw) then
+      crypto.secureZero(key)
+      return _error(4803, "truncated frame body at " + offset)
+    end if
+    nonce = slice(raw, offset + 4, NONCE_LENGTH)
+    sealed = slice(raw, offset + 4 + NONCE_LENGTH, payloadLength - NONCE_LENGTH)
+    plaintext = try(gcm.open(key, nonce, sealed, bytes(_aad(sessionId)), TAG_LENGTH))
+    if typeof(plaintext) == "error" then
+      crypto.secureZero(key)
+      return _error(4805, "log entry at " + offset + " is not authentic")
+    end if
+    entries = _appendEntry(entries, decode(plaintext))
+    offset = offset + 4 + payloadLength
+  end while
+  crypto.secureZero(key)
+  return entries
+end function
+
+function _appendEntry(entries, line)
+  first = str.indexOf(line, "|", 0)
+  if first < 0 then return entries end if
+  rest = str.substr(line, first + 1, len(line) - first - 1)
+  second = str.indexOf(rest, "|", 0)
+  if second < 0 then return entries end if
+  atMillis = toNumber(str.substr(line, 0, first))
+  if typeof(atMillis) != "int" then return entries end if
+  kind = str.substr(rest, 0, second)
+  text = str.substr(rest, second + 1, len(rest) - second - 1)
+  return arr.append(entries, Entry(atMillis, kind, text))
+end function
+
+// Wipes the key. Safe to call twice.
+function close(log)
+  if log == void then return true end if
+  if log.key != void then crypto.secureZero(log.key) end if
+  log.key = void
+  return true
+end function
+
+
+

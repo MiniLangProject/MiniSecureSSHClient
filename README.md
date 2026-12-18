@@ -36,6 +36,21 @@ implementation.
 
 Specification (M0). See `docs/ROADMAP.md` for open decisions and milestones.
 
+## Build
+
+The client is a window application, not a console program. Build it with the
+`windows` subsystem so Windows does not open a console next to the window:
+
+```
+set C=<compiler root>\MiniLangCompilerOptimization\MiniLangCompilerML
+set M=<compiler root>\MiniLangCompilerOptimization\MiniGui
+%C%\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I %M% -I %C% --subsystem windows
+```
+
+`build\msssh.exe` needs `minigui_extra.dll` and `minigui_desktop.dll` next to it.
+Diagnostics are written to dialogs (and, during development, to log files); the
+process has no standard output.
+
 ## Working on this project
 
 Read `AGENTS.md` before changing anything. Keep documentation in English, keep

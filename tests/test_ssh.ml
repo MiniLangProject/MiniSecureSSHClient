@@ -8,7 +8,7 @@ import ssh.auth as auth
 import ssh.session as session
 import ssh.clientkey as clientkey
 import std.bytes as b
-
+import std.string as str
 function expect(condition, label)
   if condition then
     print "[OK]   " + label
@@ -103,6 +103,53 @@ function main(args)
     clientkey.close(key)
     transport.close(t)
     print "ssh publickey: all checks passed"
+    return 0
+  end if
+
+  if mode == "shell" then
+    user = args[3]
+    secret = args[4]
+    attempt = auth.password(t, user, bytes(secret))
+    expect(typeof(attempt) != "error", "password authentication did not error")
+    if typeof(attempt) == "error" then return attempt end if
+    expect(attempt.success, "password authentication succeeded")
+    ch = session.open(t)
+    expect(typeof(ch) != "error", "session channel opened")
+    if typeof(ch) == "error" then return ch end if
+    pty = session.requestPty(ch, "xterm-256color", 80, 24)
+    expect(typeof(pty) != "error", "pty request accepted")
+    started = session.requestShell(ch)
+    expect(typeof(started) != "error", "shell request accepted")
+
+    transcript = bytes(0)
+    sentEcho = false
+    sentExit = false
+    while true
+      event = session.read(ch)
+      if typeof(event) == "error" then return event end if
+      if event.kind == "data" then
+        transcript = transcript + event.data
+        text = b.decodeUtf8(transcript)
+        if not sentEcho and str.contains(text, "welcome") then
+          written = session.write(ch, bytes("echo hi\n"))
+          expect(typeof(written) != "error", "shell input accepted")
+          sentEcho = true
+        end if
+        if sentEcho and not sentExit and str.contains(text, "echo:echo hi") then
+          session.write(ch, bytes("exit\n"))
+          sentExit = true
+        end if
+      end if
+      if event.kind == "close" then break end if
+    end while
+    text = b.decodeUtf8(transcript)
+    print "transcript: " + text
+    expect(str.contains(text, "welcome"), "shell banner received")
+    expect(str.contains(text, "echo:echo hi"), "shell echo received")
+    expect(sentExit, "shell exit sent")
+    session.close(ch)
+    transport.close(t)
+    print "ssh shell: all checks passed"
     return 0
   end if
 

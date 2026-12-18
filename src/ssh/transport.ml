@@ -62,6 +62,10 @@ function _readExact(t, count)
     n = net.tcpRecvInto(t.sock, buf, got, count - got)
     if typeof(n) == "error" then return n end if
     if n == 0 then return _error(4330, "connection closed while reading") end if
+    // std.net compares recv() against -1 after the value has been widened to a
+    // 64-bit int, so a failed receive can arrive as 4294967295 instead of an
+    // error value. Validate the range here and report the Winsock code.
+    if typeof(n) != "int" or n < 0 or n > count - got then return _error(4331, "recv failed (" + "" + net.lastError() + ")") end if
     got = got + n
   end while
   return buf
@@ -365,6 +369,12 @@ function connect(host, port, timeoutMs = 15000)
   if len(serverNewKeys) != 1 or serverNewKeys[0] != 21 then return _error(4350, "expected NEWKEYS from server") end if
   t.inEncrypted = true
 
+  // The handshake needs a deadline, an interactive session does not: the reader
+  // thread waits for the next packet for as long as the session lives. Leaving
+  // the handshake timeout in place makes recv fail with WSAETIMEDOUT (10060)
+  // after a period of silence and tears the session down.
+  net.setReceiveTimeout(sock, 0)
+  net.setSendTimeout(sock, 0)
   return t
 end function
 
@@ -384,6 +394,8 @@ function receive(t)
   return _readPacket(t)
 end function
 
-function send(t, payload)
+// Sends one packet. Synchronized because the reader thread answers window
+// adjustments while the GUI thread forwards typed input.
+function synchronized send(t, payload)
   return _sendPacket(t, payload)
 end function

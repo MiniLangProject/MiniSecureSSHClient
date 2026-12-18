@@ -173,6 +173,80 @@ Interop issues found and fixed:
   `session.ml` buffers `CHANNEL_DATA`/`CHANNEL_EXTENDED_DATA` while waiting for
   a request reply.
 
+## 2026-12-19 - window application build
+
+The client is built as a GUI image so Windows never opens a console window next
+to the application:
+
+```
+mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <MiniGui> -I <compiler> --subsystem windows
+```
+
+Evidence:
+
+| Check | Result |
+| --- | --- |
+| PE optional header `Subsystem` of `build\msssh.exe` | `2` (IMAGE_SUBSYSTEM_WINDOWS_GUI) |
+| `Application.create` + unlock dialog + vault creation | unchanged, `vault.db` written (53248 bytes) |
+| Diagnostics | the process has no stdout; startup errors use a dialog |
+
+## 2026-12-19 - GUI end-to-end session (M1, M2, M3)
+
+The complete path was exercised for the first time: unlock the vault, store a
+profile and its password, connect, accept the host key, type into the PTY shell
+and disconnect.
+
+Build and peer:
+
+```
+mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <MiniGui> -I <compiler> --subsystem windows
+python tests\interop\paramiko_server.py --port 2242 --password testpass
+```
+
+The GUI ran with `APPDATA` pointed at a fresh temporary directory; the
+automation clicks the real controls (`BM_CLICK` via `PostMessage`) and types by
+posting `WM_CHAR` to the terminal window.
+
+| Step | Observed result |
+| --- | --- |
+| unlock dialog, empty password | switches to "create vault" mode, `vault.db` created (53248 bytes) |
+| "Neues Profil" with name/host/port/user/password | profile row and `profile_secrets` row written; list box shows the entry after the dialog closes |
+| "Verbinden" | TCP connect, version exchange, X25519 KEX, host-key check |
+| host-key dialog | `ecdsa-sha2-nistp256 SHA256:...`, "Ja" stores the fingerprint and continues |
+| session | status `Verbunden: tester@127.0.0.1:2242`, `MiniSecureTerminal` child window created, PTY size sent |
+| remote output | `welcome` / `$ ` rendered in the terminal, cursor visible |
+| typing `echo hallo aus der GUI` + Enter | bytes reach the PTY; the peer answers `echo:echo hallo aus der GUI`, rendered on screen |
+| screenshot | `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-terminal-e2e.png` |
+| "Trennen" | status `Sitzung getrennt: Local`, tab button disabled |
+
+Defects found and fixed during this run:
+
+- The 15 s handshake deadline stayed active on the session socket, so the reader
+  thread failed with `WSAETIMEDOUT` (10060) after a period of silence and the
+  session died. `transport.connect` now clears the receive/send deadlines after
+  `NEWKEYS`.
+- `std.net.tcpRecvInto` returned `4294967295` instead of an error value when
+  `recv` failed (the `-1` comparison happens after widening to 64 bit).
+  `_readExact` now validates the byte count and reports the Winsock code
+  (`ssh: recv failed (10060)`), so a broken socket is no longer mistaken for a
+  packet.
+- `MiniGui.Control.setItems` does not fill a native `LISTBOX`; the shell fills it
+  with `clearItems`/`addItem` (LB_ADDSTRING).
+- `vault.setProfileSecret` expects bytes; the profile dialog passes a string and
+  the secret is decoded before use.
+- The test peer only split shell input on `\n`; a terminal sends `\r` for Enter,
+  so `tests/interop/paramiko_server.py` now accepts CR, LF and CRLF.
+
+Regression run after these transport changes (`build\mlc_win64.exe <test> -I src
+-I <compiler>`, peer on port 2243):
+
+| Test | Result |
+| --- | --- |
+| `test_vt.exe` | `vt: all checks passed` |
+| `test_sessionlog.exe <tmp>\sessionlog.db` | `sessionlog: all checks passed` |
+| `test_session_thread.exe 127.0.0.1 2243 tester testpass` | `app.channel: all checks passed` |
+| `test_ssh.exe ... password` / `exec` / `key` | all checks passed |
+
 ## Not yet verified
 
 | Item | Why it matters | When |

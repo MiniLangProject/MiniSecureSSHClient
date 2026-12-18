@@ -1,0 +1,113 @@
+// Headless test for the threaded SSH session wrapper: connects to the local
+// paramiko peer, drives a shell through the reader thread and checks state.
+import ssh.transport as transport
+import ssh.auth as auth
+import ssh.session as sshsess
+import app.channel as session
+import std.bytes as b
+import std.string as str
+import std.time as time
+
+function expect(condition, label)
+  if condition then
+    print "[OK]   " + label
+  else
+    print "[FAIL] " + label
+    return error(1, label)
+  end if
+  return 0
+end function
+
+function parsePort(text)
+  raw = bytes(text)
+  value = 0
+  for each ch in raw
+    if ch < 48 or ch > 57 then return error(1, "invalid port " + text) end if
+    value = value * 10 + (ch - 48)
+  end for
+  if value < 1 or value > 65535 then return error(1, "invalid port " + text) end if
+  return value
+end function
+
+// Polls the session until the accumulated text contains `needle`.
+function waitFor(sess, needle, timeoutMs)
+  collected = bytes(0)
+  waited = 0
+  while waited < timeoutMs
+    chunk = session.feed(sess)
+    if len(chunk) > 0 then collected = collected + chunk end if
+    text = b.decodeUtf8(collected)
+    if str.contains(text, needle) then return text end if
+    time.sleep(20)
+    waited = waited + 20
+  end while
+  return b.decodeUtf8(collected)
+end function
+
+function main(args)
+  if len(args) < 4 then return error(1, "usage: test_session_thread.exe <host> <port> <user> <password>") end if
+  host = args[0]
+  port = parsePort(args[1])
+  user = args[2]
+  secret = args[3]
+
+  t = transport.connect(host, port)
+  expect(typeof(t) != "error", "transport handshake")
+  if typeof(t) == "error" then return t end if
+
+  attempt = auth.password(t, user, bytes(secret))
+  expect(typeof(attempt) != "error", "password authentication did not error")
+  if typeof(attempt) == "error" then return attempt end if
+  expect(attempt.success, "password authentication succeeded")
+
+  ch = sshsess.open(t)
+  expect(typeof(ch) != "error", "session channel opened")
+  if typeof(ch) == "error" then return ch end if
+  pty = sshsess.requestPty(ch, "xterm-256color", 80, 24)
+  expect(typeof(pty) != "error", "PTY request accepted")
+  if typeof(pty) == "error" then return pty end if
+  shell = sshsess.requestShell(ch)
+  expect(typeof(shell) != "error", "shell request accepted")
+  if typeof(shell) == "error" then return shell end if
+
+  sess = session.start(ch)
+  expect(typeof(sess) != "error", "reader thread started")
+  if typeof(sess) == "error" then return sess end if
+  expect(session.state(sess) == "open", "session state is open")
+
+  banner = waitFor(sess, "welcome", 5000)
+  expect(str.contains(banner, "welcome"), "reader thread delivers the banner")
+  expect(str.contains(banner, "$ "), "prompt is delivered")
+
+  written = session.send(sess, bytes("ping\r\n"))
+  expect(typeof(written) != "error", "typing into the session succeeds")
+  answer = waitFor(sess, "echo:ping", 5000)
+  expect(str.contains(answer, "echo:ping"), "reader thread delivers the command answer")
+
+  moved = session.resize(sess, 100, 40)
+  expect(typeof(moved) != "error", "window change is sent")
+
+  session.send(sess, bytes("exit\r\n"))
+  closing = waitFor(sess, "bye", 5000)
+  expect(str.contains(closing, "bye"), "exit command is answered")
+
+  waited = 0
+  while waited < 5000
+    if session.state(sess) != "open" then break end if
+    session.feed(sess)
+    time.sleep(20)
+    waited = waited + 20
+  end while
+  expect(session.state(sess) == "closed", "session reports the closed state")
+
+  events = session.takeEvents(sess)
+  found = false
+  for each event in events
+    if str.startsWith(event, "close:") then found = true end if
+  end for
+  expect(found, "close event is queued for the UI")
+
+  session.dispose(sess)
+  print "app.channel: all checks passed"
+  return 0
+end function

@@ -46,18 +46,33 @@ they decide M6.
 | # | Milestone | State |
 | --- | --- | --- |
 | M0 | Specification and decisions | O1-O3 decided, O4-O8 open |
-| M1 | Vault, profiles, MiniGui shell | crypto and SQLite spikes green, implementation next |
-| M2 | First SSH connection with host key check | planned |
-| M3 | Interactive PTY terminal and tabs | planned |
-| M4 | Key manager | planned |
-| M5 | Encrypted session logs and audit trail | planned |
+| M1 | Vault, profiles, MiniGui shell | vault, profiles, host keys, key store, unlock dialog, profile list and profile dialog done |
+| M2 | First SSH connection with host key check | done against a local paramiko peer (kex, host key verify, AES-GCM packets, password/publickey auth, exec, PTY shell) |
+| M3 | Interactive PTY terminal and tabs | done: native terminal control, VT screen model, PTY shell in a tab, resize, typed input, GUI end-to-end run against paramiko |
+| M4 | Key manager | storage layer and key dialog done, end-to-end use in a session open |
+| M5 | Encrypted session logs and audit trail | log format and test done, wiring into the GUI next |
 | M6 | MCP bridge and tool layer | planned |
 | M7 | sudo delegation | planned |
 | M8 | Packaging and validation | planned |
 
+## SSH transport decisions (spike C result)
+
+| Topic | Decision |
+| --- | --- |
+| AEAD framing | `aes256-gcm@openssh.com` keeps the 4-byte packet length in clear as AAD; read `length + 16` bytes per packet and never re-check block alignment in AEAD mode |
+| Padding | `padding = block - ((len(payload) + 1) mod block)` in AEAD mode (paramiko `addlen = 4`) |
+| Userauth ECDSA | signature blob is `string algorithm, string (mpint r, mpint s)`; mpints need a leading zero byte when the high bit is set |
+| Publickey probe | message 60 is both `PK_OK` and `INFO_REQUEST`; a key probe treats it as acceptance and must not start keyboard-interactive |
+| Channel event order | `CHANNEL_DATA` may arrive before `CHANNEL_SUCCESS`, so request helpers buffer data events for the caller |
+| Socket deadlines | the 15 s handshake deadline (`net.setReceiveTimeout`) is cleared after `NEWKEYS`; an interactive session must wait indefinitely, otherwise `recv` fails with `WSAETIMEDOUT` (10060) after a period of silence |
+| Failed `recv` | `std.net.tcpRecvInto` widens the `int` return before comparing with `-1`, so a failed receive can surface as `4294967295`; `_readExact` validates the byte count and reports the Winsock code |
+| Process image | built with `--subsystem windows` so no console window opens next to the application |
+
 ## Immediate next steps
 
-1. Spike C - SSH: version exchange, kexinit, `curve25519-sha256`, host key
-   verification (ecdsa/ed25519/rsa) and one AES-GCM packet against a local `sshd`.
-2. Then M1: vault (PBKDF2 + HKDF + AES-GCM), SQLite schema, profile CRUD, MiniGui
-   shell with the unlock dialog.
+1. M5: wire `log.sessionlog` into the GUI - open a log per tab, record
+   `event`/`input`/`output`/`tool` entries, close and `secureZero` on disconnect.
+2. M2 follow-up: rekeying and an OpenSSH `sshd` interop run.
+3. M6: MCP bridge (stdio JSON-RPC 2.0, no-secret tool allowlist).
+4. M7: sudo delegation.
+5. M8: packaging (window-subsystem build, MiniGui DLLs next to the executable).

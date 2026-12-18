@@ -34,36 +34,46 @@ end function
 // Stores a freshly generated key pair. The private scalar is encrypted before it
 // touches SQLite and is wiped from the caller's key object afterwards.
 function create(v, key)
-  existing = sqlite.queryRow(v.db, "select count(*) from ssh_keys where label = ?", [key.label])
+  existing = try(sqlite.queryRow(v.db, "select count(*) from ssh_keys where label = ?", [key.label]))
+  if typeof(existing) == "error" then return existing end if
   if typeof(existing) == "array" and existing[0] > 0 then return _error(4501, "key label already exists") end if
   placeholder = bytes(0)
-  sqlite.run(v.db, "insert into ssh_keys(label, key_type, public_blob, private_nonce, private_sealed, created_at) values(?, ?, ?, ?, ?, ?)",
-    [key.label, key.algorithm, key.publicBlob, placeholder, placeholder, clock.datetime.nowUnixMillisUtc()])
+  written = try(sqlite.run(v.db, "insert into ssh_keys(label, key_type, public_blob, private_nonce, private_sealed, created_at) values(?, ?, ?, ?, ?, ?)",
+    [key.label, key.algorithm, key.publicBlob, placeholder, placeholder, clock.datetime.nowUnixMillisUtc()]))
+  if typeof(written) == "error" then return written end if
   id = sqlite.lastInsertId(v.db)
   subkey = vault.subkey(v, _purpose(id))
   boxed = vault.sealWithKey(subkey, key.privateKey, _aad(id))
   crypto.secureZero(subkey)
-  sqlite.run(v.db, "update ssh_keys set private_nonce = ?, private_sealed = ? where id = ?", [boxed.nonce, boxed.sealed, id])
+  stored = try(sqlite.run(v.db, "update ssh_keys set private_nonce = ?, private_sealed = ? where id = ?", [boxed.nonce, boxed.sealed, id]))
+  if typeof(stored) == "error" then return stored end if
   return id
 end function
 
 function get(v, id)
-  row = sqlite.queryRow(v.db, "select id, label, key_type, public_blob, created_at from ssh_keys where id = ?", [id])
+  row = try(sqlite.queryRow(v.db, "select id, label, key_type, public_blob, created_at from ssh_keys where id = ?", [id]))
+  if typeof(row) == "error" then return row end if
   if typeof(row) != "array" then return void end if
   return KeyRecord(row[0], row[1], row[2], row[3], "", row[4])
 end function
 
 function findByName(v, label)
-  row = sqlite.queryRow(v.db, "select id, label, key_type, public_blob, created_at from ssh_keys where label = ?", [label])
+  row = try(sqlite.queryRow(v.db, "select id, label, key_type, public_blob, created_at from ssh_keys where label = ?", [label]))
+  if typeof(row) == "error" then return row end if
   if typeof(row) != "array" then return void end if
   return KeyRecord(row[0], row[1], row[2], row[3], "", row[4])
 end function
 
 function list(v)
-  stmt = sqlite.prepare(v.db, "select id, label, key_type, public_blob, created_at from ssh_keys order by label")
+  stmt = try(sqlite.prepare(v.db, "select id, label, key_type, public_blob, created_at from ssh_keys order by label"))
+  if typeof(stmt) == "error" then return stmt end if
   items = []
   while true
-    rc = sqlite.step(stmt)
+    rc = try(sqlite.step(stmt))
+    if typeof(rc) == "error" then
+      sqlite.finalize(stmt)
+      return rc
+    end if
     if rc == sqlite.SQLITE_DONE then break end if
     items = arr.append(items, KeyRecord(sqlite.columnInt(stmt, 0), sqlite.columnText(stmt, 1), sqlite.columnText(stmt, 2), sqlite.columnBlob(stmt, 3), "", sqlite.columnInt(stmt, 4)))
   end while
@@ -74,7 +84,8 @@ end function
 // Decrypts the private scalar for the SSH engine. Only the engine calls this,
 // and it wipes the result after signing.
 function loadPrivate(v, id)
-  row = sqlite.queryRow(v.db, "select private_nonce, private_sealed from ssh_keys where id = ?", [id])
+  row = try(sqlite.queryRow(v.db, "select private_nonce, private_sealed from ssh_keys where id = ?", [id]))
+  if typeof(row) == "error" then return row end if
   if typeof(row) != "array" then return _error(4502, "key not found") end if
   subkey = vault.subkey(v, _purpose(id))
   privateKey = vault.openWithKey(subkey, row[0], row[1], _aad(id))
@@ -94,6 +105,7 @@ function fingerprint(record)
 end function
 
 function remove(v, id)
-  sqlite.run(v.db, "delete from ssh_keys where id = ?", [id])
+  written = try(sqlite.run(v.db, "delete from ssh_keys where id = ?", [id]))
+  if typeof(written) == "error" then return written end if
   return sqlite.changes(v.db) > 0
 end function

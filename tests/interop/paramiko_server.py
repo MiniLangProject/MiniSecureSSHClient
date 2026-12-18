@@ -23,7 +23,7 @@ class Server(paramiko.ServerInterface):
         self.password = password
         self.authorized_fingerprint = authorized_fingerprint
         self.event = threading.Event()
-        self.shell_requested = False
+        self.shell_event = threading.Event()
 
     def check_auth_password(self, username, password):
         if username in ("tester", "root") and password == self.password:
@@ -53,7 +53,7 @@ class Server(paramiko.ServerInterface):
         return True
 
     def check_channel_shell_request(self, channel):
-        self.shell_requested = True
+        self.shell_event.set()
         return True
 
     def check_channel_exec_request(self, channel, command):
@@ -68,6 +68,36 @@ class Server(paramiko.ServerInterface):
         return True
 
 
+def serve_shell(channel):
+    channel.send(b"welcome\r\n$ ")
+    buffer = b""
+    while True:
+        data = channel.recv(4096)
+        if not data:
+            break
+        buffer += data
+        # A real terminal sends CR for Enter; be liberal and accept CR, LF and
+        # CRLF so the peer behaves like a line-oriented shell.
+        while True:
+            index = -1
+            for terminator in (b"\r\n", b"\r", b"\n"):
+                found = buffer.find(terminator)
+                if found != -1 and (index == -1 or found < index):
+                    index = found
+                    length = len(terminator)
+            if index == -1:
+                break
+            line = buffer[:index]
+            buffer = buffer[index + length:]
+            command = line.decode("utf-8", "replace").strip()
+            if command in ("exit", "quit"):
+                channel.send(b"bye\r\n")
+                channel.send_exit_status(0)
+                channel.close()
+                return
+            channel.send(("echo:%s\r\n$ " % command).encode())
+
+
 def serve_client(conn, host_key, password, authorized_fingerprint):
     transport = paramiko.Transport(conn)
     transport.add_server_key(host_key)
@@ -77,30 +107,17 @@ def serve_client(conn, host_key, password, authorized_fingerprint):
         channel = transport.accept(20)
         if channel is None:
             return
-        if not server.shell_requested:
+        # The accept() call returns before the shell/exec request arrives, so the
+        # decision has to wait for the request itself.
+        if server.shell_event.wait(10):
+            serve_shell(channel)
+        else:
+            # exec mode: the request handler writes the output in its own thread
             while channel.active:
                 if not channel.recv(4096):
                     break
             # Give the exec thread's final packets time to leave the transport.
-            time.sleep(0.5)
-            return
-        if channel.active:
-            channel.send(b"welcome\r\n$ ")
-            buffer = b""
-            while True:
-                data = channel.recv(4096)
-                if not data:
-                    break
-                buffer += data
-                while b"\n" in buffer:
-                    line, buffer = buffer.split(b"\n", 1)
-                    command = line.decode("utf-8", "replace").strip()
-                    if command in ("exit", "quit"):
-                        channel.send(b"bye\r\n")
-                        channel.send_exit_status(0)
-                        channel.close()
-                        return
-                    channel.send(("echo:%s\r\n$ " % command).encode())
+            time.sleep(0.3)
     except Exception as exc:  # noqa: BLE001 - test server
         print("client error: %s" % exc, file=sys.stderr)
     finally:
