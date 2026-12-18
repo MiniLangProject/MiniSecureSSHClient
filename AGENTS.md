@@ -21,6 +21,9 @@ before changing an interface.
   larger change.
 - Do not commit generated credentials, private keys, test fixtures containing real
   hosts or build outputs.
+- `import ... as <alias>` is file-local since 1.3.33: an alias declared in an
+  imported file is not visible in the importer. Declare every import you use in
+  the file that uses it.
 
 ## Toolchain
 

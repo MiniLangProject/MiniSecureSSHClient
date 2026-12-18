@@ -108,12 +108,12 @@ Crypto and protocol gaps, checked against compiler 1.3.33 on 2026-12-18 (see
 
 | Gap | Impact | Decision |
 | --- | --- | --- |
-| No Ed25519 signing or key generation (verify only) | Ed25519 client keys cannot be created or used | not needed for v1: client keys are ECDSA P-256 |
-| No RSA signing or key generation (verify only) | RSA client keys cannot be created or used | out of v1 |
-| No AES-CTR or ChaCha20-Poly1305 (only AES-GCM) | servers without `aes256-gcm@openssh.com` cannot be reached | v1 requires GCM, which current OpenSSH offers |
-| `std.net` is IPv4 only (`resolveIPv4`, no `getaddrinfo`) | IPv6-only hosts unreachable | v1 is IPv4 |
-| No JSON module | MCP is JSON-RPC 2.0 over stdio | written in this project (M6), or contributed to `std` |
-| `std.process` cannot spawn a child with pipes | the app cannot start and supervise the bridge itself | the MCP client starts the bridge (standard practice) |
+| No Ed25519 signing or key generation (verify only) | Ed25519 client keys cannot be created or used | 1.3.34 adds `ed25519.keyPair`/`sign`; adopted only if signing is constant-time, otherwise client keys stay ECDSA P-256 |
+| No RSA signing or key generation (verify only) | RSA client keys cannot be created or used | 1.3.34 adds `rsa.generateKeyPair`/`signPkcs1`/`signPss`; optional for v1 |
+| No JSON module | MCP is JSON-RPC 2.0 over stdio | `std.json` arrives in 1.3.34; M6 waits for it, no hand-written parser |
+| `std.process` cannot spawn a child with pipes | the app cannot start and supervise the bridge itself | `process.spawn` arrives in 1.3.34 |
+| No AES-CTR or ChaCha20-Poly1305 (only AES-GCM) | servers without `aes256-gcm@openssh.com` cannot be reached | 1.3.34 adds both; until then v1 uses GCM only |
+| `std.net` is IPv4 only (`resolveIPv4`, no `getaddrinfo`) | IPv6-only hosts unreachable | 1.3.34 adds IPv6 and generic resolution |
 | No `select`/`poll` | one thread per connection instead of an event loop | `std.threading` + channels, acceptable for a handful of tabs |
 | No SQLite binding in `std` | storage | resolved: `winsqlite3.dll` binds via `extern`, verified with a sealed-BLOB roundtrip |
 | SSH protocol itself | nothing to build on | implemented in this project (M2), primitives are all available |
@@ -405,6 +405,11 @@ enabled by the user, with a visible indicator).
 - Crypto test vectors before anything depends on them: PBKDF2 (RFC 8018), HKDF
   (RFC 5869), AES-GCM (NIST SP 800-38D), X25519 (RFC 7748), ECDSA P-256
   verification, plus the SSH key-exchange hash and packet-MAC vectors.
+- Signing keys are only accepted for client keys if the primitive is
+  constant-time. The portable Ed25519 *verify* fallback is fine because it only
+  touches public data; a soft Ed25519 *sign* path would leak the private key to a
+  local observer and is therefore rejected. Client keys stay ECDSA P-256 (CNG)
+  until constant-time Ed25519 signing is proven.
 - Negative security tests (must always fail):
   - no tool schema or tool result contains a secret field;
   - a tool call cannot be coerced into returning a password or private key;
