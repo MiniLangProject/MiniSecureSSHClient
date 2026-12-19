@@ -42,8 +42,11 @@ before changing an interface.
 binds `winsqlite3.dll` directly.
 
 ```
-# compile a program
-<compiler>\build\mlc_win64.exe src\app.ml build\app.exe -I <compiler>
+# the application (packed; --pack is the compiler's built-in LZ4 packer)
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+
+# unpacked image for debugging (same sources, no --pack)
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh-debug.exe -I src -I <minigui> -I <compiler> --subsystem windows
 
 # crypto baseline (SHA-2, HMAC, HKDF, AES-GCM, X25519, ECDSA, RSA, Ed25519)
 <compiler>\build\mlc_win64.exe <compiler>\tests\crypto_modern.ml build\crypto.exe -I <compiler>

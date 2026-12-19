@@ -79,7 +79,11 @@ function _ensureSchema(db)
       "notes text, " +
       "sudo_mode text not null default 'manual', " +
       "created_at integer not null, " +
-      "updated_at integer not null)",
+      "updated_at integer not null, " +
+      "last_connected_at integer, " +
+      "os_id text, " +
+      "os_name text, " +
+      "host_fingerprint text)",
     "create table if not exists profile_secrets (" +
       "profile_id integer not null references profiles(id) on delete cascade, " +
       "field text not null, " +
@@ -119,6 +123,13 @@ function _ensureSchema(db)
     result = _execChecked(db, statement)
     if typeof(result) == "error" then return result end if
   end for
+  // Migration for vaults created before the server overview tracked connection
+  // metadata. Adding an existing column fails with a duplicate-column error,
+  // which is exactly the no-op this needs.
+  try(sqlite.exec(db, "alter table profiles add column last_connected_at integer"))
+  try(sqlite.exec(db, "alter table profiles add column os_id text"))
+  try(sqlite.exec(db, "alter table profiles add column os_name text"))
+  try(sqlite.exec(db, "alter table profiles add column host_fingerprint text"))
   return 0
 end function
 

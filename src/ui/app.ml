@@ -17,8 +17,10 @@ import ssh.auth as auth
 import ssh.session as sshsess
 import ssh.clientkey as clientkey
 import app.channel as appsession
+import app.probe as probe
 import log.sessionlog as sessionlog
 import ui.terminal as terminal
+import ui.table as table
 import ui.chrome as chrome
 import ui.button as button
 import ui.prompt as prompt
@@ -147,13 +149,38 @@ function _profileAtIndex(index)
   return _profiles[index]
 end function
 
-function _profileItems()
+function _textOrEmpty(value)
+  if typeof(value) == "string" then return value end if
+  return ""
+end function
+
+// Unix milliseconds as local "TT.MM.JJJJ HH:MM". The stored value is UTC; the
+// current local offset is applied so the column matches the user's clock.
+function _lastConnected(ms)
+  if typeof(ms) != "int" or ms <= 0 then return "—" end if
+  utcNow = time.datetime.nowUtc()
+  localNow = time.datetime.nowLocal()
+  offset = 0
+  if typeof(utcNow) == "struct" and typeof(localNow) == "struct" then
+    offset = time.datetime.toUnixMillis(localNow) - time.datetime.toUnixMillis(utcNow)
+  end if
+  stamp = time.datetime.fromUnixMillis(ms + offset)
+  if typeof(stamp) != "struct" then return "—" end if
+  date = stamp.date
+  clock = stamp.time
+  return _pad2(date.day) + "." + _pad2(date.month) + "." + date.year + " " + _pad2(clock.hour) + ":" + _pad2(clock.minute)
+end function
+
+function _profileRows()
   global _profiles
-  items = []
+  rows = []
   for each profile in _profiles
-    items = items + [profile.name + "   —   " + profile.username + "@" + profile.host + ":" + profile.port]
+    osId = _textOrEmpty(profile.osId)
+    osName = _textOrEmpty(profile.osName)
+    fingerprint = _textOrEmpty(profile.hostFingerprint)
+    rows = rows + [[profile.name, profile.username + "@" + profile.host + ":" + profile.port, _lastConnected(profile.lastConnectedAt), osId, osName, fingerprint]]
   end for
-  return items
+  return rows
 end function
 
 // The native Win32 ListBox is filled with LB_ADDSTRING; Control.setItems only
@@ -170,7 +197,7 @@ end function
 function _selectedProfile()
   global _profileList
   if _profileList is void then return void end if
-  return _profileAtIndex(MiniGui.Control.getSelectedIndex(_profileList))
+  return _profileAtIndex(table.selected(_profileList))
 end function
 
 // ---------------------------------------------------------------------------
@@ -229,7 +256,7 @@ function layoutShell()
   listTop = top + TOOLBAR_H + 14
   listHeight = rect[3] - TOOLBAR_H - 14 - HINT_H - 8
   if listHeight < 60 then listHeight = 60 end if
-  MiniGui.Control.setBounds(_profileList, left, listTop, width, listHeight)
+  table.move(_profileList, left, listTop, width, listHeight)
   MiniGui.Control.setBounds(_hint, left, listTop + listHeight + 8, width, HINT_H)
 
   for each tab in _sessions
@@ -339,7 +366,7 @@ function refreshProfiles()
   listed = try(profiles.list(_vault))
   if typeof(listed) == "error" then return listed end if
   _profiles = listed
-  _fillList(_profileList, _profileItems())
+  table.setRows(_profileList, _profileRows())
   return 0
 end function
 
@@ -680,7 +707,7 @@ function _showProfilePage(visible)
   global _bEdit
   global _bDelete
   global _bKeys
-  MiniGui.Control.setVisible(_profileList, visible)
+  table.show(_profileList, visible)
   MiniGui.Control.setVisible(_hint, visible)
   button.show(_bConnect, visible)
   button.show(_bNew, visible)
@@ -963,6 +990,16 @@ function _connectProfile(profile)
     return 0
   end if
 
+  // Identify the server before the interactive shell starts. The probe uses a
+  // short exec channel; on any failure the SSH banner remains the fallback.
+  osId = ""
+  osName = ""
+  detected = try(probe.describe(handshake))
+  if typeof(detected) != "error" then
+    osId = detected[0]
+    osName = detected[1]
+  end if
+
   channel = try(sshsess.open(handshake))
   if typeof(channel) == "error" then
     transport.close(handshake)
@@ -1013,6 +1050,12 @@ function _connectProfile(profile)
   tab.summary = profile.username + "@" + profile.host + ":" + profile.port
   started = time.datetime.nowUnixMillisUtc()
   if typeof(started) == "int" then tab.connectedAt = started end if
+  // Persist what the connection taught us: last use, OS badge and the verified
+  // host key fingerprint shown in the profile table.
+  connectedAt = 0
+  if typeof(started) == "int" then connectedAt = started end if
+  try(profiles.setConnectionInfo(_vault, profile.id, connectedAt, osId, osName, handshake.hostKeyFingerprint))
+  refreshProfiles()
   logInfo = _openLog(profile.id)
   if typeof(logInfo) == "error" then
     _setStatus("Sitzungsprotokoll nicht verfügbar: " + logInfo.message, "error")
@@ -1335,14 +1378,11 @@ function _buildProfilePage(app, win)
   global _bDelete
   global _bKeys
 
-  list = MiniGui.ListBox.create(app, win, "profiles", "", MARGIN, 140, 400, 400, [], -1)
-  MiniGui.Control.setBackground(list, "#161a20")
-  MiniGui.Control.setForeground(list, "#d5dae4")
-  MiniGui.Control.setFont(list, "Segoe UI", 15, 400)
+  list = table.create(win.handle, MARGIN, 140, 400, 400)
+  if typeof(list) == "error" then return list end if
   _profileList = list
-  MiniGui.Events.bindSelectionChanged(app, list, onProfileSelected, void)
 
-  hint = MiniGui.Label.create(app, win, "hint", "Profil wählen und „Verbinden“ drücken. Passwörter bleiben verschlüsselt im Tresor.", MARGIN, 560, 600, HINT_H)
+  hint = MiniGui.Label.create(app, win, "hint", "Name doppelklicken oder „Verbinden“ drücken. Passwörter bleiben verschlüsselt im Tresor.", MARGIN, 560, 600, HINT_H)
   MiniGui.Control.setBackground(hint, "#14171c")
   MiniGui.Control.setForeground(hint, "#8d95a3")
   MiniGui.Control.setFont(hint, "Segoe UI", 13, 400)
@@ -1396,7 +1436,12 @@ function run(args)
   end if
   _chrome = shell
 
-  _buildProfilePage(app, win)
+  built = try(_buildProfilePage(app, win))
+  if typeof(built) == "error" then
+    MiniGui.Dialog.showError(app, "Profilübersicht", built.message)
+    MiniGui.Application.dispose(app)
+    return 1
+  end if
   MiniGui.Events.bindResized(app, win, onWindowResized, void)
   layoutShell()
   activateTab(TAB_PROFILE)
@@ -1432,6 +1477,7 @@ function run(args)
     if button.takeClick(_bEdit) then _guard(try(onEditProfile(void, void)), "Bearbeiten") end if
     if button.takeClick(_bDelete) then _guard(try(onDeleteProfile(void, void)), "Löschen") end if
     if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), "Schlüssel") end if
+    if table.takeActivated(_profileList) then _guard(try(onConnect(void, void)), "Verbinden") end if
     syncClientSize()
     _guard(try(_pumpShell()), "Sitzung")
     time.sleep(15)
@@ -1450,6 +1496,7 @@ function run(args)
   button.destroy(_bEdit)
   button.destroy(_bDelete)
   button.destroy(_bKeys)
+  table.destroy(_profileList)
   for each tab in _sessions
     if typeof(tab.term) == "struct" then terminal.destroy(tab.term) end if
   end for

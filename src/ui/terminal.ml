@@ -26,6 +26,7 @@ const WM_KILLFOCUS = 8
 const WM_LBUTTONDOWN = 513
 const WM_LBUTTONUP = 514
 const WM_MOUSEMOVE = 512
+const WM_CAPTURECHANGED = 533
 const WM_RBUTTONUP = 517
 const CF_UNICODETEXT = 13
 const GMEM_MOVEABLE = 2
@@ -53,6 +54,8 @@ const VK_F1 = 112
 const VK_F4 = 115
 const VK_RMENU = 165
 const IDC_IBEAM = 32513
+const SCROLLBAR_W = 10
+const SCROLLBAR_MIN_THUMB = 24
 const WS_CLIPSIBLINGS = 0x04000000
 const SW_HIDE = 0
 const SW_SHOW = 5
@@ -102,6 +105,8 @@ extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
 extern function FillRect(hdc as ptr, rect as bytes, brush as ptr) from "user32.dll" returns int
 extern function TextOutW(hdc as ptr, x as int, y as int, text as wstr, count as int) from "gdi32.dll" returns bool
 extern function GetTextExtentPoint32W(hdc as ptr, text as wstr, count as int, size as bytes) from "gdi32.dll" returns bool
+extern function SetCapture(hwnd as ptr) from "user32.dll" returns ptr
+extern function ReleaseCapture() from "user32.dll" returns bool
 extern function GetKeyboardState(state as bytes) from "user32.dll" returns bool
 
 struct Term
@@ -127,7 +132,9 @@ struct Term
   selAnchorCol,
   selLine,
   selCol,
-  dragging
+  dragging,
+  sbDragging,
+  sbGrab
 end struct
 
 function _error(code, message)
@@ -441,6 +448,53 @@ function _ensureBuffer(state, screenDc, width, height)
   return 0
 end function
 
+// Geometry of the console scrollbar for a scrollback of `history` lines on a
+// track of `trackHeight` pixels. The thumb is proportional to the visible rows
+// and sits at the bottom while the live screen is shown (offset 0). Returns
+// [visible, top, height]; the bar only exists when there is history to scroll.
+function scrollbarGeometry(history, rows, offset, trackHeight)
+  if history <= 0 or rows <= 0 or trackHeight <= 0 then return [false, 0, 0] end if
+  back = offset
+  if back < 0 then back = 0 end if
+  if back > history then back = history end if
+  total = history + rows
+  thumb = (trackHeight * rows) div total
+  if thumb < SCROLLBAR_MIN_THUMB then thumb = SCROLLBAR_MIN_THUMB end if
+  if thumb > trackHeight then thumb = trackHeight end if
+  span = trackHeight - thumb
+  top = (span * (history - back)) div history
+  return [true, top, thumb]
+end function
+
+function _scrollbarHit(state, lParam)
+  if len(state.vt.scrollback) <= 0 then return false end if
+  rect = bytes(16, 0)
+  GetClientRect(state.hwnd, rect)
+  width = b.readU32LE(rect, 8)
+  if width <= 0 then return false end if
+  x = lParam & 0xFFFF
+  return x >= width - SCROLLBAR_W
+end function
+
+// Mouse y in client coordinates, sign-extended for drags above the window.
+function _mouseY(lParam)
+  y = (lParam >> 16) & 0xFFFF
+  if y >= 32768 then y = y - 65536 end if
+  return y
+end function
+
+function _paintScrollbar(state, hdc, width, height)
+  history = len(state.vt.scrollback)
+  geometry = scrollbarGeometry(history, state.vt.rows, state.scrollOffset, height)
+  if not geometry[0] then return 0 end if
+  track = _colorRef(20, 23, 28)
+  thumb = _colorRef(74, 82, 96)
+  if state.sbDragging then thumb = _colorRef(126, 138, 158) end if
+  _fillRect(hdc, width - SCROLLBAR_W, 0, SCROLLBAR_W, height, track)
+  _fillRect(hdc, width - SCROLLBAR_W + 2, geometry[1], SCROLLBAR_W - 4, geometry[2], thumb)
+  return 0
+end function
+
 function _paint(state)
   screenDc = GetDC(state.hwnd)
   if screenDc == 0 then return 0 end if
@@ -518,6 +572,7 @@ function _paint(state)
   end if
 
   if oldFont != 0 then SelectObject(hdc, oldFont) end if
+  _paintScrollbar(state, hdc, width, height)
   if state.memDC != 0 then BitBlt(screenDc, 0, 0, width, height, state.memDC, 0, 0, 0x00CC0020) end if
   ReleaseDC(state.hwnd, screenDc)
   return 0
@@ -746,6 +801,33 @@ function _wndProc(hwnd, msg, wParam, lParam)
   end if
   if msg == WM_LBUTTONDOWN then
     SetFocus(hwnd)
+    // The scrollbar overlays the right edge of the console. A press there
+    // scrolls (thumb drag or page step) instead of starting a text selection.
+    if _scrollbarHit(state, lParam) then
+      rect = bytes(16, 0)
+      GetClientRect(hwnd, rect)
+      height = b.readU32LE(rect, 12)
+      history = len(state.vt.scrollback)
+      geometry = scrollbarGeometry(history, state.vt.rows, state.scrollOffset, height)
+      y = _mouseY(lParam)
+      if geometry[0] then
+        if y >= geometry[1] and y < geometry[1] + geometry[2] then
+          state.sbDragging = true
+          state.sbGrab = y - geometry[1]
+          SetCapture(hwnd)
+        else
+          if y < geometry[1] then
+            state.scrollOffset = state.scrollOffset + state.vt.rows
+          else
+            state.scrollOffset = state.scrollOffset - state.vt.rows
+          end if
+          if state.scrollOffset < 0 then state.scrollOffset = 0 end if
+          if state.scrollOffset > history then state.scrollOffset = history end if
+        end if
+        InvalidateRect(hwnd, void, false)
+      end if
+      return 0
+    end if
     at = _cellFromPoint(state, lParam)
     state.dragging = true
     state.selActive = false
@@ -757,6 +839,26 @@ function _wndProc(hwnd, msg, wParam, lParam)
     return 0
   end if
   if msg == WM_MOUSEMOVE then
+    if state.sbDragging then
+      rect = bytes(16, 0)
+      GetClientRect(hwnd, rect)
+      height = b.readU32LE(rect, 12)
+      history = len(state.vt.scrollback)
+      geometry = scrollbarGeometry(history, state.vt.rows, state.scrollOffset, height)
+      if geometry[0] then
+        span = height - geometry[2]
+        if span <= 0 then
+          state.scrollOffset = 0
+        else
+          target = _mouseY(lParam) - state.sbGrab
+          if target < 0 then target = 0 end if
+          if target > span then target = span end if
+          state.scrollOffset = (history * (span - target)) div span
+        end if
+      end if
+      InvalidateRect(hwnd, void, false)
+      return 0
+    end if
     if state.dragging then
       at = _cellFromPoint(state, lParam)
       if at[0] != state.selLine or at[1] != state.selCol then
@@ -770,6 +872,12 @@ function _wndProc(hwnd, msg, wParam, lParam)
   end if
   // PuTTY semantics: finishing a drag copies the marked text automatically.
   if msg == WM_LBUTTONUP then
+    if state.sbDragging then
+      state.sbDragging = false
+      ReleaseCapture()
+      InvalidateRect(hwnd, void, false)
+      return 0
+    end if
     if state.dragging then
       state.dragging = false
       if state.selActive then _copyToClipboard(hwnd, _selectionText(state)) end if
@@ -781,6 +889,13 @@ function _wndProc(hwnd, msg, wParam, lParam)
   if msg == WM_RBUTTONUP then
     SetFocus(hwnd)
     _paste(state)
+    return 0
+  end if
+  if msg == WM_CAPTURECHANGED then
+    if state.sbDragging then
+      state.sbDragging = false
+      InvalidateRect(hwnd, void, false)
+    end if
     return 0
   end if
   if msg == WM_KEYDOWN or msg == WM_SYSKEYDOWN then
@@ -888,7 +1003,7 @@ function create(parent, x, y, width, height)
   if not _ensureClass() then return _error(1, "cannot register the terminal window class") end if
   if width < 8 or height < 8 then return _error(2, "terminal area is too small") end if
   screen = vt.new(80, 24)
-  state = Term(0, screen, 0, 8, 16, 80, 24, [], "", 0, true, false, false, 0, 0, 0, 0, false, 0, 0, 0, 0, false)
+  state = Term(0, screen, 0, 8, 16, 80, 24, [], "", 0, true, false, false, 0, 0, 0, 0, false, 0, 0, 0, 0, false, false, 0)
   raw = nativeRawValue(state)
   hwnd = CreateWindowExW(0, CLASS_NAME, "", STYLE, x, y, width, height, parent, void, void, raw)
   if hwnd == 0 then return _error(3, "CreateWindowExW failed") end if

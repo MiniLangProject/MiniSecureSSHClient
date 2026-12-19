@@ -35,8 +35,11 @@ The full behaviour is specified in `docs/SPEC.md`; decisions and milestones are 
 
 Milestones M1-M5 are implemented and validated against a local paramiko peer:
 vault, profiles, host keys, key store, SSH transport with mandatory host-key
-verification, PTY terminal in tabs and encrypted session logs. The MCP bridge
-(M6) and sudo delegation (M7) are next; `docs/ROADMAP.md` tracks the details.
+verification, PTY terminal in tabs and encrypted session logs. The profile page
+is a dark server overview table - name with OS badge, `user@host:port`, last
+connected, detected system and the verified host-key fingerprint; double-click
+or Enter connects. The MCP bridge (M6) and sudo delegation (M7) are next;
+`docs/ROADMAP.md` tracks the details.
 
 ## Build
 
@@ -46,8 +49,13 @@ The client is a window application, not a console program. Build it with the
 ```
 set C=<compiler root>\MiniLangCompilerOptimization\MiniLangCompilerML
 set M=<compiler root>\MiniLangCompilerOptimization\MiniGui
-%C%\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I %M% -I %C% --subsystem windows
+%C%\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I %M% -I %C% --subsystem windows --pack
 ```
+
+`--pack` is the compiler's built-in LZ4 packer and needs no external tool; it
+turns the 16 MB image into roughly 3.8 MB. Drop `--pack` (and use a different
+output name) for an unpacked image when debugging startup. Packing changes only
+file size and startup decompression, not behaviour.
 
 `build\msssh.exe` needs `minigui_extra.dll` and `minigui_desktop.dll` next to it.
 Diagnostics are written to dialogs (and, during development, to log files); the

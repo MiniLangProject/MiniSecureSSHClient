@@ -46,21 +46,25 @@ they decide M6.
 | # | Milestone | State |
 | --- | --- | --- |
 | M0 | Specification and decisions | O1-O3 decided, O4-O8 open |
-| M1 | Vault, profiles, MiniGui shell | vault, profiles, host keys, key store, unlock dialog, profile list and profile dialog done |
+| M1 | Vault, profiles, MiniGui shell | vault, profiles, host keys, key store, unlock dialog, dark server overview table and profile dialog done |
 | M2 | First SSH connection with host key check | done against a local paramiko peer (kex, host key verify, AES-GCM packets, password/publickey auth, exec, PTY shell) |
-| M3 | Interactive PTY terminal and tabs | done: native terminal control, VT screen model, PTY shell in a tab, resize, typed input, GUI end-to-end run against paramiko |
+| M3 | Interactive PTY terminal and tabs | done: native terminal control, VT screen model, PTY shell in a tab, resize, typed input, scrollbar with drag/wheel, GUI end-to-end run against paramiko and WSL sshd |
 | M4 | Key manager | storage layer and key dialog done, end-to-end use in a session open |
 | M5 | Encrypted session logs and audit trail | done: one log per session opened/closed by the GUI, input/output/event entries, `secureZero` on close, `logdump` tool for reading |
 | M6 | MCP bridge and tool layer | planned |
 | M7 | sudo delegation | planned |
-| M8 | Packaging and validation | planned |
+| M8 | Packaging and validation | partially done: window-subsystem build and packed image; installer and release notes pending |
 
 ## Shell layout and visual design (v1.1)
 
 | Topic | Decision |
 | --- | --- |
 | Tabs | `Profile` is always tab 0; every session adds one tab and becomes active right after connect |
-| Tab switching | one page switch driven by the tab index: the profile page (list, hint, flat buttons) or exactly one terminal is visible |
+| Tab switching | one page switch driven by the tab index: the profile page (table, hint, flat buttons) or exactly one terminal is visible |
+| Profile table | `src/ui/table.ml` is a custom-painted control instead of a native list box: header, columns Name / Benutzer@Adresse / Zuletzt verbunden / System / Fingerprint, alternating rows, hover, focus ring, keyboard navigation and a scrollbar that only appears when rows overflow |
+| Double-click connect | the table sets an activation flag on double-click or Enter; the main loop calls the same `_connectProfile` path as the button, so host-key checks and vault reads are unchanged |
+| Connection metadata | `profiles.last_connected_at`, `os_id`, `os_name` and `host_fingerprint` are written after a successful authentication and shown in the table; existing vaults get them through idempotent `alter table` migration |
+| OS identification | `src/app/probe.ml` prefers `/etc/os-release` (`ID`, `ID_LIKE`, `PRETTY_NAME`) from a short exec channel and falls back to the SSH banner; unknown systems stay blank rather than showing a wrong badge |
 | Chrome | `src/ui/chrome.ml` draws the header, tab strip, disconnect action and status line; the status text is mirrored into the window title so UI automation can read it |
 | Buttons | `src/ui/button.ml` implements flat, hoverable buttons (`normal`/`primary`/`danger`); MiniGui push buttons keep the classic theme and cannot be coloured |
 | Native window classes | `chrome`, `button` and `terminal` use `WS_CLIPSIBLINGS` and no `CS_OWNDC`: an own DC keeps a stale clip region and lets the chrome paint over its siblings (the reported "invisible buttons until hover") |
@@ -81,6 +85,7 @@ they decide M6.
 | Unlock window | `src/ui/unlock.ml` draws the master-password window itself (dark frame, masked native `EDIT` fields, `ui.button`); Enter confirms, Esc closes the application, Tab switches between the two fields while a vault is created |
 | Startup order | the shell is built and painted before the unlock window appears, so the application is visible behind the modal window instead of an empty frame under a stock dialog |
 | Console clipboard | PuTTY semantics: dragging with the left button marks text in absolute line coordinates and copies it on mouse up (CF_UNICODETEXT, CRLF, trailing blanks trimmed); right click pastes the clipboard and normalises line breaks to CR |
+| Console scrollbar | painted overlay at the right edge (`SCROLLBAR_W = 10`), proportional thumb with a 24 px minimum, drag, track paging and wheel; hidden entirely while the tab has no scrollback, so a fresh console stays clean |
 
 ## SSH transport decisions (spike C result)
 
@@ -95,7 +100,7 @@ they decide M6.
 | Failed `recv` | `std.net.tcpRecvInto` widens the `int` return before comparing with `-1`, so a failed receive can surface as `4294967295`; `_readExact` validates the byte count and reports the Winsock code |
 | Channel writes | `ssh.session.write` is `synchronized` and queues bytes the server window cannot take yet; they are flushed from `CHANNEL_WINDOW_ADJUST`. Concurrent writers (GUI input, reader-thread window adjusts) would otherwise interleave packets |
 | Peer reset | Winsock 10053/10054 after the channel produced data is a close (`close:reset`), not a session failure; `CHANNEL_CLOSE` is sent best effort |
-| Process image | built with `--subsystem windows` so no console window opens next to the application |
+| Process image | built with `--subsystem windows` so no console window opens next to the application, and with `--pack` (built-in LZ4, no external tool): 16 462 848 -> 3 861 552 bytes. `build\msssh-debug.exe` keeps the unpacked image for debugging |
 
 ## Immediate next steps
 
@@ -103,5 +108,6 @@ they decide M6.
    `app.channel`, with every tool call logged as a `tool` entry.
 2. M2 follow-up: rekeying and an OpenSSH `sshd` interop run.
 3. M7: sudo delegation.
-4. M8: packaging (window-subsystem build, MiniGui DLLs next to the executable).
+4. M8: finish packaging (MiniGui DLLs next to the executable, installer,
+   release notes); the window-subsystem and packed image are already in place.
 5. M5 follow-up: log rotation and a log browser in the GUI.

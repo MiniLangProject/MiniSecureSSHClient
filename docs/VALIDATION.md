@@ -671,6 +671,76 @@ Full suites after these changes: `test_vt`, `test_keymap`, `test_sessionlog`,
 `test_session_thread` (300000-byte burst), `test_ssh` (password/exec/key) - all
 checks passed.
 
+## 2026-12-19 - Server overview table, console scrollbar, packed image
+
+The profile list is no longer a native list box. `src/ui/table.ml` paints a dark
+table with a header and the columns Name (with an OS badge), `Benutzer@Adresse`,
+`Zuletzt verbunden`, `System` and `Fingerprint`. Selection, hover, keyboard
+(Home/End/PgUp/PgDn/arrows), wheel, a scrollbar that only appears when rows
+overflow, and double-click/Enter activation are handled by the control; the
+main loop polls `takeActivated` and connects the stored profile.
+
+A connection now records what it learned: `profiles.last_connected_at`,
+`os_id`, `os_name` and `host_fingerprint`. `src/app/probe.ml` identifies the
+server from the SSH banner and, once authenticated, from
+`cat /etc/os-release || uname -sr` on a short exec channel. Existing vaults are
+migrated with idempotent `alter table ... add column` statements; the values are
+read back with Python's `sqlite3` after the session.
+
+The console draws a scrollbar at the right edge only while the tab has
+scrollback. Thumb, track paging and wheel all move `scrollOffset`; the geometry
+is the pure `scrollbarGeometry` helper.
+
+Build (packed; `build\msssh.exe` is the shipped image, `build\msssh-debug.exe`
+the unpacked one):
+
+```
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+OK: packed ...\build\msssh.exe (16462848 -> 3861552 bytes)
+```
+
+Headless tests:
+
+```
+test_scrollbar  9 checks passed
+test_probe     20 checks passed      # banner, os-release, ID_LIKE, uname, families
+test_storage   24 checks passed      # 15-column profile select, keys survive lock/unlock
+```
+
+End-to-end against WSL `sshd` on port 2223 with the packed image:
+
+```
+unlock window: 17568902
+vault created: True
+table: 29494724
+empty table thumb pixels: 0
+profile dialog after save: 0
+table thumb pixels before connect: 0
+host key box: 6100954
+terminal after double-click: 6166490     # connected without the Verbinden button
+term thumb pixels (bottom): 330
+term thumb pixels (scrolled): 330
+table thumb pixels after connect: 0     # one row, nothing to scroll
+```
+
+Second run against an existing vault with a longer wait, to prove the scrollbar
+appears late and only with scrollback:
+
+```
+thumb pixels: before=0 after=330 scrolled=330
+```
+
+Stored row after the session:
+
+```
+('WSL Ubuntu', 1797682360467, 'ubuntu', 'Ubuntu 24.04.4 LTS', 'SHA256:X3YFycnNVUq16z1Gtqtixxh+mAnqcwcP6H2U5GCZjYE')
+```
+
+`msssh-table-connected.png` shows `19.12.2026 13:12`, the Ubuntu badge and
+`Ubuntu 24.04.4`; `msssh-console-no-scrollbar.png` shows a prompt without a
+scrollbar, `msssh-console-scrollbar.png`/`-up.png` the thumb before and after
+one wheel notch following `seq 1 300`.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

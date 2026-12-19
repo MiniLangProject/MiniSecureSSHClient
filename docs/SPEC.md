@@ -351,12 +351,16 @@ enabled by the user, with a visible indicator).
 
 ## 8. UI requirements (MiniGui)
 
-- Main window: profile list (left), terminal area with tabs (centre), status bar.
+- Main window: server overview table (left), terminal area with tabs (centre),
+  status bar. The table shows name (with an OS badge), `user@host:port`, last
+  successful connection, the detected system and the verified host-key
+  fingerprint; double-click or Enter connects, the buttons stay as fallback.
 - Unlock dialog at start: master password only, no other fields, no "remember".
 - Profile editor dialog: general (name, host, port, user), auth (method, key or
   password from vault), sudo mode, notes.
 - Terminal area: black background, monospaced font, scrollback, copy/paste,
-  find **[optional]**.
+  find **[optional]**. A scrollbar appears on the right edge only while the tab
+  has scrollback, so an empty console stays clean.
 - Visible AI indicator: when the MCP bridge is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
 - Dialogs: host key confirmation (fingerprint, algorithm, first/last seen),
@@ -380,6 +384,10 @@ enabled by the user, with a visible indicator).
 ## 10. Performance and limits
 
 - Target: startup to unlock dialog < 1 s, connect to shell prompt < 3 s on a LAN.
+- The shipped Windows image is compressed with the compiler's built-in LZ4
+  packer (`--pack`, no external tool). Packing changes only the file size and
+  startup decompression, not behaviour; an unpacked build stays available for
+  debugging.
 - Scrollback default 10 000 lines per tab, configurable.
 - Console read results capped (for example 64 KiB) with pagination/continuation.
 - No artificial limit on the number of tabs, but each tab owns one connection.
