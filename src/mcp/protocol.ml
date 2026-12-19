@@ -1,0 +1,204 @@
+// JSON-RPC 2.0 glue for the MCP bridge: request parsing, response envelopes and
+// the fixed tool catalogue. Everything here is pure, so the stdio bridge and the
+// local pipe transport share one definition and can be tested headlessly.
+//
+// The catalogue is the security boundary: it is a fixed allowlist of tools that
+// operate on metadata, public keys and console text. No tool returns a password,
+// a passphrase, a private key, a key file or the master password.
+package mcp.protocol
+
+import std.ds.hashmap as hm
+import std.json as json
+import std.string as str
+
+const PROTOCOL_VERSION = "2024-11-05"
+const SERVER_NAME = "MiniSecureSSHClient"
+const SERVER_VERSION = "0.7.0"
+// Local named pipe the GUI hosts and the stdio bridge connects to. The default
+// Windows security descriptor keeps it owner-only; there is no TCP listener.
+const PIPE_NAME = "MiniSecureSSHClient.mcp"
+
+const PARSE_ERROR = -32700
+const INVALID_REQUEST = -32600
+const METHOD_NOT_FOUND = -32601
+const INVALID_PARAMS = -32602
+const INTERNAL_ERROR = -32603
+
+struct Call
+  id,
+  method,
+  name,
+  arguments
+end struct
+
+function _error(message)
+  return error(490, "mcp.protocol: " + message)
+end function
+
+// Parses one newline-delimited JSON-RPC message. Notifications (no id) parse as
+// well; the transport decides whether a response is sent.
+function parse(line)
+  if typeof(line) != "string" then return _error("request is not text") end if
+  value = try(json.parse(line))
+  if typeof(value) == "error" then return _error("invalid JSON") end if
+  if typeof(value) != "struct" then return _error("request is not a JSON object") end if
+  method = value.get("method")
+  if typeof(method) != "string" then return _error("request has no method") end if
+  id = value.get("id")
+  name = void
+  arguments = void
+  if method == "tools/call" then
+    params = value.get("params")
+    if typeof(params) == "struct" then
+      name = params.get("name")
+      arguments = params.get("arguments")
+    end if
+    if typeof(name) != "string" then return _error("tools/call needs a tool name") end if
+  end if
+  return Call(id, method, name, arguments)
+end function
+
+function _envelope(id)
+  m = hm.HashMap.new()
+  m.set("jsonrpc", "2.0")
+  if typeof(id) == "void" then
+    m.set("id", void)
+  else
+    m.set("id", id)
+  end if
+  return m
+end function
+
+function ok(id, result)
+  m = _envelope(id)
+  m.set("result", result)
+  return json.stringify(m)
+end function
+
+function failure(id, code, message)
+  m = _envelope(id)
+  e = hm.HashMap.new()
+  e.set("code", code)
+  e.set("message", message)
+  m.set("error", e)
+  return json.stringify(m)
+end function
+
+function initializeResult()
+  m = hm.HashMap.new()
+  m.set("protocolVersion", PROTOCOL_VERSION)
+  capabilities = hm.HashMap.new()
+  capabilities.set("tools", hm.HashMap.new())
+  m.set("capabilities", capabilities)
+  info = hm.HashMap.new()
+  info.set("name", SERVER_NAME)
+  info.set("version", SERVER_VERSION)
+  m.set("serverInfo", info)
+  return m
+end function
+
+function _prop(kind, description)
+  p = hm.HashMap.new()
+  p.set("type", kind)
+  p.set("description", description)
+  return p
+end function
+
+function _tool(name, description, properties, required)
+  t = hm.HashMap.new()
+  t.set("name", name)
+  t.set("description", description)
+  schema = hm.HashMap.new()
+  schema.set("type", "object")
+  schema.set("properties", properties)
+  schema.set("required", required)
+  schema.set("additionalProperties", false)
+  t.set("inputSchema", schema)
+  return t
+end function
+
+
+// The fixed catalogue. Adding a tool means adding it here and in the UI
+// dispatcher; the negative test asserts that no name suggests a secret.
+function tools()
+  noProperties = hm.HashMap.new()
+
+  profilesProperties = hm.HashMap.new()
+  profilesList = _tool("profiles.list", "List stored server profiles: id, name, host, port, username, auth method, last connection time, detected system and verified host-key fingerprint. Never returns credentials or private keys.", noProperties, [])
+
+  profileProperties = hm.HashMap.new()
+  profileProperties.set("id", _prop("integer", "Profile id from profiles.list."))
+  profileGet = _tool("profile.get", "Read one profile summary by id. Never returns credentials or private keys.", profileProperties, ["id"])
+
+  sessionList = _tool("session.list", "List open console tabs: session id (tab index), profile id, title and whether the session is still connected.", noProperties, [])
+
+  openProperties = hm.HashMap.new()
+  openProperties.set("profile_id", _prop("integer", "Profile id from profiles.list."))
+  sessionOpen = _tool("session.open", "Open a connection to a stored profile using its vaulted credential. The session appears as a new tab and is visible in the UI. Needs user confirmation unless the AI mode allows all actions.", openProperties, ["profile_id"])
+
+  closeProperties = hm.HashMap.new()
+  closeProperties.set("session_id", _prop("integer", "Session id from session.list."))
+  sessionClose = _tool("session.close", "Close an open session tab. Needs user confirmation unless the AI mode allows all actions.", closeProperties, ["session_id"])
+
+  readProperties = hm.HashMap.new()
+  readProperties.set("session_id", _prop("integer", "Session id from session.list."))
+  readProperties.set("max_lines", _prop("integer", "Maximum number of trailing lines to return (default 200, at most 2000)."))
+  consoleRead = _tool("console.read", "Return the visible text of a session console, trailing lines first cut to max_lines. Logged to the session log. Never contains vault secrets.", readProperties, ["session_id"])
+
+  writeProperties = hm.HashMap.new()
+  writeProperties.set("session_id", _prop("integer", "Session id from session.list."))
+  writeProperties.set("text", _prop("string", "Bytes to send to the remote shell, as if typed. A trailing newline runs the command."))
+  consoleWrite = _tool("console.write", "Type text into a session console and send it to the server. The text is visible in the tab and written to the session log. Needs user confirmation unless the AI mode allows all actions.", writeProperties, ["session_id", "text"])
+
+  keysList = _tool("keys.list", "List stored SSH keys: id, label, algorithm, fingerprint and the public key in OpenSSH format. Private keys never leave the vault.", noProperties, [])
+
+  publicProperties = hm.HashMap.new()
+  publicProperties.set("key_id", _prop("integer", "Key id from keys.list."))
+  keyPublicGet = _tool("key.public.get", "Return one public key in OpenSSH format. There is no tool that returns a private key.", publicProperties, ["key_id"])
+
+  return [profilesList, profileGet, sessionList, sessionOpen, sessionClose, consoleRead, consoleWrite, keysList, keyPublicGet]
+end function
+
+function toolNames()
+  names = []
+  for each tool in tools()
+    names = names + [tool.get("name")]
+  end for
+  return names
+end function
+
+function toolsResult()
+  m = hm.HashMap.new()
+  m.set("tools", tools())
+  return m
+end function
+
+// MCP tools return content blocks; structured data travels as a JSON string in
+// one text block so every client can display it.
+function textResult(text, isError)
+  m = hm.HashMap.new()
+  item = hm.HashMap.new()
+  item.set("type", "text")
+  item.set("text", text)
+  m.set("content", [item])
+  m.set("isError", isError)
+  return m
+end function
+
+// Argument access helpers shared by the UI dispatcher.
+function argument(call, key)
+  if typeof(call.arguments) != "struct" then return void end if
+  return call.arguments.get(key)
+end function
+
+function argumentInt(call, key, fallback)
+  value = argument(call, key)
+  if typeof(value) != "int" then return fallback end if
+  return value
+end function
+
+function argumentText(call, key)
+  value = argument(call, key)
+  if typeof(value) != "string" then return "" end if
+  return value
+end function

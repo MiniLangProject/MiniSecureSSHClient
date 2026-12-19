@@ -48,6 +48,13 @@ binds `winsqlite3.dll` directly.
 # unpacked image for debugging (same sources, no --pack)
 <compiler>\build\mlc_win64.exe src\app\main.ml build\msssh-debug.exe -I src -I <minigui> -I <compiler> --subsystem windows
 
+# stdio MCP bridge (console subsystem: it owns stdin/stdout)
+<compiler>\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I <compiler>
+
+# MCP protocol and tool-catalogue tests
+<compiler>\build\mlc_win64.exe tests\test_mcp.ml build\test_mcp.exe -I src -I <compiler>
+build\test_mcp.exe
+
 # crypto baseline (SHA-2, HMAC, HKDF, AES-GCM, X25519, ECDSA, RSA, Ed25519)
 <compiler>\build\mlc_win64.exe <compiler>\tests\crypto_modern.ml build\crypto.exe -I <compiler>
 build\crypto.exe

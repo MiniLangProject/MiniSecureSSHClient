@@ -319,35 +319,44 @@ tab or status bar.
 
 ### 7.8 MCP bridge and tool layer
 
-Transport: stdio or local HTTP/SSE. **[OPEN: O4]** The bridge process holds no
-secrets (R2) and is started by the app or configured externally.
+Transport (O4 decided): the MCP client starts `build\msssh-mcp.exe` and speaks
+newline-delimited JSON-RPC 2.0 over stdio. That bridge process holds no vault,
+key or password. It forwards `tools/call` over the local named pipe
+`\\.\pipe\MiniSecureSSHClient.mcp`, which the running GUI hosts with the default
+owner-only Windows security descriptor (no TCP listener, no network exposure).
+The GUI executes every tool call on its UI thread, so the action is visible in
+the tab and written to the session log. The pipe exists only while the vault is
+unlocked; with the application closed or locked, a call returns a tool error.
+One MCP client is served at a time.
 
-Tool catalogue (v1):
+Implemented tool catalogue (M6):
 
 | Tool | Returns | Notes |
 | --- | --- | --- |
-| `profiles.list` | id, name, host, port, username, auth method, last seen | **no secrets** |
-| `profile.get` | same as above for one profile | redacted view only |
-| `profile.create` / `profile.update` / `profile.delete` | id / status | delete needs user confirmation in the UI |
-| `session.list` | open sessions with id, profile, state | |
-| `session.open` | session id | uses the stored credential internally |
-| `session.close` | status | |
-| `console.read` | text, with masking and size limits | logged |
-| `console.write` | status | the AI's input is visible in the tab and in the log |
-| `console.resize` | status | |
-| `console.watch` | stream of new output | live view, the intended long-running-command path |
-| `keys.list` | id, label, type, fingerprint, public key | public data only |
-| `key.public.get` | public key in OpenSSH format | |
-| `key.generate` | id, label, fingerprint, public key | private key stays in the vault |
-| `sudo.run` | exit code, output | only in `assist`/`nopasswd` mode, with approval rules from 5.4 |
+| `profiles.list` | id, name, host, port, username, auth method, last connection, OS, fingerprint | **no secrets** |
+| `profile.get` | same fields for one profile | redacted view only |
+| `session.list` | session id, profile id, title, connected, active | |
+| `session.open` | session id, title | uses the stored credential internally; confirmation according to the AI mode |
+| `session.close` | closed status | confirmation according to the AI mode |
+| `console.read` | visible console text, `max_lines` 1-2000 | logged as an AI event |
+| `console.write` | bytes sent | text is visible in the tab; logged as AI input |
+| `keys.list` | id, label, algorithm, fingerprint, public key | public data only |
+| `key.public.get` | one public key in OpenSSH format | |
+
+Planned extensions, not implemented yet: `profile.create/update/delete`,
+`console.resize`, `console.watch`, `key.generate`, `sudo.run`.
 
 Deliberately absent: any tool that returns a password, a private key, a
-passphrase, a key file, a session token or the master password. This absence is
-verified by an automated test (see section 12).
+passphrase, a key file, a session token or the master password. The catalogue is
+a fixed allowlist in `src/mcp/protocol.ml`; `tests\test_mcp.ml` fails if a tool
+name suggests a secret getter or if the catalogue grows accidentally.
 
-Permission modes for AI calls: `ask-always` (per call dialog), `allow-read`
-(read-only tools automatic, everything else confirmed), `allow-all` (explicitly
-enabled by the user, with a visible indicator).
+Permission modes for AI calls: `ask-always` (per call dialog for every tool),
+`allow-read` (read-only tools automatic, everything else confirmed), `allow-all`
+(explicitly enabled with a warning dialog). The mode is chosen on the profile
+page (`KI: Lesen` / `KI: Fragen` / `KI: Alles`), starts as `allow-read` on every
+launch and is session-scoped. The status line names the AI tool while it runs;
+a denied dialog leaves the session and the vault untouched.
 
 ## 8. UI requirements (MiniGui)
 
@@ -410,6 +419,10 @@ enabled by the user, with a visible indicator).
 
 - Unit tests: KDF/verifier, subkey separation, AES-GCM round trip, AAD binding,
   tamper detection, memory wipe, redaction rules, VT emulator sequences.
+- MCP: `tests\test_mcp.ml` checks request parsing, the JSON-RPC envelopes and a
+  fixed nine-tool catalogue; it fails if a tool name suggests a secret getter.
+  The GUI/pipe path is exercised end-to-end with a scripted stdio client (see
+  `docs\VALIDATION.md`).
 - Crypto test vectors before anything depends on them: PBKDF2 (RFC 8018), HKDF
   (RFC 5869), AES-GCM (NIST SP 800-38D), X25519 (RFC 7748), ECDSA P-256
   verification, plus the SSH key-exchange hash and packet-MAC vectors.
@@ -454,7 +467,7 @@ enabled by the user, with a visible indicator).
 | O1 | Storage engine | `winsqlite3.dll` (system) / shipped `sqlite3.dll` / MiniSQL | **decided**: `winsqlite3.dll` - SQLite 3.53.4, no extra DLL, verified 2026-12-18 |
 | O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | **decided**: PBKDF2 now, algorithm id stored so Argon2id can follow |
 | O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | **decided**: pure MiniLang; every primitive needed is verified in `docs/VALIDATION.md` |
-| O4 | MCP transport | stdio / local HTTP+SSE | stdio (simplest, no network listener) |
+| O4 | MCP transport | stdio / local HTTP+SSE | stdio bridge to the GUI over the local owner-only named pipe `\\.\pipe\MiniSecureSSHClient.mcp` (no network listener) |
 | O5 | Platform | Windows only / cross-platform | Windows only for v1 (MiniLang is Win64) |
 | O6 | Key formats | OpenSSH only / + `.ppk` | OpenSSH first, `.ppk` later |
 | O7 | UI language | German / English / both | German UI, English code and docs |

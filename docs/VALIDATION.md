@@ -741,6 +741,75 @@ Stored row after the session:
 scrollbar, `msssh-console-scrollbar.png`/`-up.png` the thumb before and after
 one wheel notch following `seq 1 300`.
 
+## 2026-12-19 - MCP bridge and tool layer (M6)
+
+The MCP client starts `build\msssh-mcp.exe`, which speaks newline-delimited
+JSON-RPC 2.0 on stdio and forwards `tools/call` to the running GUI over
+`\\.\pipe\MiniSecureSSHClient.mcp`. The GUI pipe thread only queues requests;
+the UI pump executes one call per pass, so the action appears in the tab and in
+the session log. The bridge holds no vault state.
+
+Build:
+
+```
+<compiler>\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I <compiler>
+OK: wrote ...\build\msssh-mcp.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+OK: packed ...\build\msssh.exe (18194432 -> 4256816 bytes)
+```
+
+Headless protocol/catalogue test:
+
+```
+<compiler>\build\mlc_win64.exe tests\test_mcp.ml build\test_mcp.exe -I src -I <compiler>
+build\test_mcp.exe
+mcp: all checks passed
+```
+
+35 checks cover request parsing (numeric/string ids, notifications, malformed
+JSON, missing method, missing tool name), the nine-tool catalogue, closed input
+schemas, JSON round trip, success/error envelopes, `initialize` content and the
+argument helpers. The test also fails if a tool name contains
+`password`/`passphrase`/`secret`/`private`/`credential`/`master`.
+
+End-to-end with a scripted stdio client while the GUI was unlocked and connected
+to the WSL peer on port 2223:
+
+```
+init: {"jsonrpc":"2.0","id":1,"result":{...,"serverInfo":{"name":"MiniSecureSSHClient","version":"0.7.0"}}}
+tools: profiles.list,profile.get,session.list,session.open,session.close,console.read,console.write,keys.list,key.public.get
+profiles: 1=WSL Ubuntu@127.0.0.1:2223
+
+# allow-read (default)
+profiles.list dialogs: 0
+open dialogs: 1
+open: {"session_id":1,"profile_id":1,"title":"WSL Ubuntu","connected":true}
+write dialogs: 1
+read text: "Last login: ...\ntester@NilsPC1:~$ echo MCP-OK\nMCP-OK\ntester@NilsPC1:~$"
+denied close: isError=true, text "The user denied session.close."
+sessions at end: session 1 still connected
+keys.private.get: isError=true, text "Unknown tool: keys.private.get."
+
+# ask-always (one click on KI)
+profiles.list dialogs: 1
+open dialogs: 1
+sessions dialogs: 1
+write dialogs: 1
+read dialogs: 1
+keys dialogs: 1
+
+# allow-all (second click, warning dialog confirmed)
+open dialogs: 0
+write dialogs: 0
+allow-all close dialogs: 0
+sessions at end: []
+```
+
+Screenshots: `msssh-mcp-allow-all.png` shows the `KI: Fragen` toolbar button and
+the status line `KI-Modus: Jede Aktion fragen.`; `msssh-mcp-session.png` shows
+the tab with the `echo MCP-OK` output produced through `console.write`.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

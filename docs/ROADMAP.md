@@ -18,8 +18,8 @@ progress; the spec is authoritative for behaviour.
 
 ## Open decisions
 
-See section 14 of `docs/SPEC.md` (O1-O8). Each one is settled before the
-milestone that depends on it starts.
+See section 14 of `docs/SPEC.md` (O1-O8). O4 (MCP transport) is decided: stdio
+bridge plus a local owner-only named pipe to the GUI.
 
 ## Toolchain dependency: MiniLang 1.3.34
 
@@ -51,7 +51,7 @@ they decide M6.
 | M3 | Interactive PTY terminal and tabs | done: native terminal control, VT screen model, PTY shell in a tab, resize, typed input, scrollbar with drag/wheel, GUI end-to-end run against paramiko and WSL sshd |
 | M4 | Key manager | storage layer and key dialog done, end-to-end use in a session open |
 | M5 | Encrypted session logs and audit trail | done: one log per session opened/closed by the GUI, input/output/event entries, `secureZero` on close, `logdump` tool for reading |
-| M6 | MCP bridge and tool layer | planned |
+| M6 | MCP bridge and tool layer | done: stdio bridge over a local owner-only named pipe, fixed nine-tool allowlist, UI-thread execution, session-log entries, three permission modes; verified end-to-end with the WSL test peer |
 | M7 | sudo delegation | planned |
 | M8 | Packaging and validation | partially done: window-subsystem build and packed image; installer and release notes pending |
 
@@ -86,6 +86,11 @@ they decide M6.
 | Startup order | the shell is built and painted before the unlock window appears, so the application is visible behind the modal window instead of an empty frame under a stock dialog |
 | Console clipboard | PuTTY semantics: dragging with the left button marks text in absolute line coordinates and copies it on mouse up (CF_UNICODETEXT, CRLF, trailing blanks trimmed); right click pastes the clipboard and normalises line breaks to CR |
 | Console scrollbar | painted overlay at the right edge (`SCROLLBAR_W = 10`), proportional thumb with a 24 px minimum, drag, track paging and wheel; hidden entirely while the tab has no scrollback, so a fresh console stays clean |
+| MCP transport | the MCP client starts `build\msssh-mcp.exe` (stdio, newline-delimited JSON-RPC 2.0); it holds no vault and forwards tool calls over `\\.\pipe\MiniSecureSSHClient.mcp`, hosted by the GUI with the default owner-only DACL. No TCP listener |
+| MCP execution | one background pipe thread accepts a client and queues requests; the UI pump executes at most one tool call per pass, so output, typing and repaints are not starved. Requests during a modal dialog wait in the queue |
+| MCP catalogue | fixed allowlist in `src/mcp/protocol.ml` with JSON input schemas: `profiles.list`, `profile.get`, `session.list`, `session.open`, `session.close`, `console.read`, `console.write`, `keys.list`, `key.public.get`; `tests\test_mcp.ml` rejects secret-sounding names |
+| MCP permissions | `allow-read` is the default on every launch; `ask-always` confirms every tool; `allow-all` needs an explicit warning dialog. The mode is session-scoped and shown by the `KI:` toolbar button and the status line |
+| MCP logging | `console.read` writes an `ai: console.read` event, `console.write` an `ai: <text>` input entry; session open/close reuse the normal connect/disconnect audit path. Tool calls never receive vault secrets |
 
 ## SSH transport decisions (spike C result)
 
@@ -100,14 +105,15 @@ they decide M6.
 | Failed `recv` | `std.net.tcpRecvInto` widens the `int` return before comparing with `-1`, so a failed receive can surface as `4294967295`; `_readExact` validates the byte count and reports the Winsock code |
 | Channel writes | `ssh.session.write` is `synchronized` and queues bytes the server window cannot take yet; they are flushed from `CHANNEL_WINDOW_ADJUST`. Concurrent writers (GUI input, reader-thread window adjusts) would otherwise interleave packets |
 | Peer reset | Winsock 10053/10054 after the channel produced data is a close (`close:reset`), not a session failure; `CHANNEL_CLOSE` is sent best effort |
-| Process image | built with `--subsystem windows` so no console window opens next to the application, and with `--pack` (built-in LZ4, no external tool): 16 462 848 -> 3 861 552 bytes. `build\msssh-debug.exe` keeps the unpacked image for debugging |
+| Process image | built with `--subsystem windows` so no console window opens next to the application, and with `--pack` (built-in LZ4, no external tool): 18 194 432 -> 4 256 816 bytes (M6 build). `build\msssh-debug.exe` keeps the unpacked image for debugging |
 
 ## Immediate next steps
 
-1. M6: MCP bridge (stdio JSON-RPC 2.0, no-secret tool allowlist) on top of
-   `app.channel`, with every tool call logged as a `tool` entry.
+1. M6 follow-ups: profile create/update/delete tools, `console.resize`, live
+   `console.watch`, `key.generate`, and a dedicated `tool` audit entry kind
+   (the current entries are `event`/`input` with an `ai:` prefix).
 2. M2 follow-up: rekeying and an OpenSSH `sshd` interop run.
-3. M7: sudo delegation.
+3. M7: sudo delegation (`sudo.run` stays out of the MCP catalogue until then).
 4. M8: finish packaging (MiniGui DLLs next to the executable, installer,
    release notes); the window-subsystem and packed image are already in place.
 5. M5 follow-up: log rotation and a log browser in the GUI.

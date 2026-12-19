@@ -1026,6 +1026,64 @@ function screen(state)
   return state.vt
 end function
 
+// Plain text of the last `maxLines` lines (scrollback first, then the live
+// screen), trailing blanks trimmed and lines separated by LF. The MCP
+// `console.read` tool uses this; it never exposes the input queue or anything
+// outside the visible console text.
+function visibleText(state, maxLines)
+  if state is void then return "" end if
+  if typeof(maxLines) != "int" or maxLines <= 0 then maxLines = 200 end if
+  if maxLines > 2000 then maxLines = 2000 end if
+  screen = state.vt
+  total = len(screen.scrollback) + screen.rows
+  first = total - maxLines
+  if first < 0 then first = 0 end if
+  lines = []
+  line = first
+  while line < total
+    row = bytes(0)
+    col = 0
+    while col < screen.cols
+      cell = _absCell(screen, line, col)
+      if cell.cp > 32 then
+        row = row + bytes(vt.glyphText(cell.cp))
+      else
+        row = row + bytes(1, 32)
+      end if
+      col = col + 1
+    end while
+    trim = len(row)
+    while trim > 0 and row[trim - 1] == 32
+      trim = trim - 1
+    end while
+    if trim < len(row) then
+      short = bytes(0)
+      i = 0
+      while i < trim
+        short = short + bytes(1, row[i])
+        i = i + 1
+      end while
+      row = short
+    end if
+    lines = lines + [b.decodeUtf8(row)]
+    line = line + 1
+  end while
+  // The live screen is usually taller than the text; drop the blank tail so a
+  // console read ends at the prompt instead of dozens of empty lines.
+  count = len(lines)
+  while count > 0 and len(lines[count - 1]) == 0
+    count = count - 1
+  end while
+  text = ""
+  i = 0
+  while i < count
+    if i > 0 then text = text + "\n" end if
+    text = text + lines[i]
+    i = i + 1
+  end while
+  return text
+end function
+
 // Feeds channel output into the terminal and schedules a repaint.
 function write(state, data)
   if state is void then return 0 end if

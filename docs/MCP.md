@@ -1,0 +1,123 @@
+# MCP bridge
+
+MiniSecureSSHClient exposes a small MCP server so an AI client can list stored
+servers, open and close sessions, read and type in the console, and read public
+SSH keys. The AI never receives a password, a passphrase, a private key, a key
+file or the master password - there is no tool that could return one.
+
+## Architecture
+
+```
+MCP client  --stdio JSON-RPC-->  msssh-mcp.exe  --local named pipe-->  msssh.exe
+                                                                       (UI thread,
+                                                                        vault, logs)
+```
+
+- `build\msssh-mcp.exe` is a small console program. It holds no vault, no key
+  and no session. With the GUI closed or the vault locked, a tool call returns
+  an error instead of data.
+- The GUI hosts `\\.\pipe\MiniSecureSSHClient.mcp` with the default Windows
+  security descriptor (the current user and administrators). There is no TCP
+  listener.
+- The GUI executes every tool call on its UI thread. The action is visible in
+  the tab and written to the encrypted session log.
+- One MCP client is served at a time; the bridge keeps the connection open for
+  the lifetime of the client process.
+
+## Start
+
+1. Start `build\msssh.exe` and unlock the vault.
+2. Configure the MCP client (below) to run `build\msssh-mcp.exe`.
+3. Keep the application open while the AI works.
+
+The bridge does not need the vault password; it cannot unlock anything.
+
+## Client configuration
+
+OpenCode (`opencode.json`):
+
+```json
+{
+  "mcp": {
+    "minisecuressh": {
+      "type": "local",
+      "command": ["K:\\KI-Projekte\\Anwendungsentwicklung mit KI\\MiniSecureSSHClient\\build\\msssh-mcp.exe"],
+      "enabled": true
+    }
+  }
+}
+```
+
+Claude Desktop and other stdio clients (`claude_desktop_config.json` style):
+
+```json
+{
+  "mcpServers": {
+    "minisecuressh": {
+      "command": "K:\\KI-Projekte\\Anwendungsentwicklung mit KI\\MiniSecureSSHClient\\build\\msssh-mcp.exe",
+      "args": []
+    }
+  }
+}
+```
+
+Use an absolute path; the client starts the process in its own working
+directory.
+
+## Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `profiles.list` | all profiles with id, name, host, port, user, auth method, last connection, detected OS and verified host-key fingerprint |
+| `profile.get` | one profile summary by id |
+| `session.list` | open tabs with session id, profile id, title, connected and active flags |
+| `session.open` | connect a stored profile; uses the vaulted credential internally |
+| `session.close` | disconnect and remove a session tab |
+| `console.read` | visible console text, last `max_lines` (default 200, max 2000) |
+| `console.write` | type text into the console; a trailing newline runs the command |
+| `keys.list` | public keys with id, label, algorithm and fingerprint |
+| `key.public.get` | one public key in OpenSSH format |
+
+All arguments are JSON objects with `additionalProperties: false`; the schema is
+part of `tools/list`. Tool failures come back as MCP content with
+`isError: true` (for example a denied dialog or a missing session), unknown
+tools as a JSON-RPC error.
+
+## Permission modes
+
+The profile page has a `KI:` button. It cycles:
+
+| Mode | Button | Behaviour |
+| --- | --- | --- |
+| `allow-read` | `KI: Lesen` | read tools run automatically; `session.open`, `session.close` and `console.write` ask with a yes/no dialog |
+| `ask-always` | `KI: Fragen` | every tool asks, including `profiles.list` and `console.read` |
+| `allow-all` | `KI: Alles` | no dialogs; enabling it requires an explicit warning confirmation |
+
+The mode starts as `allow-read` on every launch and is not persisted. The status
+line names the running tool (`KI: console.write …`) and the completed action.
+A denied dialog is a normal tool error; the session and the vault stay
+untouched.
+
+## Logging
+
+`console.read` appends an `ai: console.read (N lines)` event and
+`console.write` an `ai: <text>` input entry to the session's encrypted log.
+Opening or closing a session through the bridge reuses the normal
+connect/disconnect audit path.
+
+## Troubleshooting
+
+| Symptom | Cause |
+| --- | --- |
+| `MiniSecureSSHClient is not running or the vault is locked` | start the GUI and unlock it, then retry |
+| `The connection ... could not be opened` | server unreachable or host key changed; the status bar and dialog in the GUI show the reason |
+| `Session N is not connected` | the tab was closed or the connection ended |
+| `The user denied ...` | the confirmation dialog was answered with No, or dismissed |
+
+## Limits
+
+- Planned but not implemented: profile create/update/delete, `console.resize`,
+  streaming `console.watch`, `key.generate`, `sudo.run`.
+- The console tools work on the visible screen and scrollback; there is no
+  separate command channel.
+- One client at a time. A second MCP client waits until the first disconnects.

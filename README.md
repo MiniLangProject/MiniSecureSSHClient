@@ -33,13 +33,16 @@ The full behaviour is specified in `docs/SPEC.md`; decisions and milestones are 
 
 ## Status
 
-Milestones M1-M5 are implemented and validated against a local paramiko peer:
-vault, profiles, host keys, key store, SSH transport with mandatory host-key
-verification, PTY terminal in tabs and encrypted session logs. The profile page
-is a dark server overview table - name with OS badge, `user@host:port`, last
-connected, detected system and the verified host-key fingerprint; double-click
-or Enter connects. The MCP bridge (M6) and sudo delegation (M7) are next;
-`docs/ROADMAP.md` tracks the details.
+Milestones M1-M6 are implemented and validated against a local paramiko peer and
+WSL `sshd`: vault, profiles, host keys, key store, SSH transport with mandatory
+host-key verification, PTY terminal in tabs, encrypted session logs and the MCP
+tool layer. The profile page is a dark server overview table - name with OS
+badge, `user@host:port`, last connected, detected system and the verified
+host-key fingerprint; double-click or Enter connects. An AI client starts
+`build\msssh-mcp.exe` and works through a fixed nine-tool allowlist; every action
+runs in the visible tab and in the log, and no tool returns a password or a
+private key. Configuration and the security model are in `docs/MCP.md`. Sudo
+delegation (M7) is next; `docs/ROADMAP.md` tracks the details.
 
 ## Build
 
@@ -53,9 +56,16 @@ set M=<compiler root>\MiniLangCompilerOptimization\MiniGui
 ```
 
 `--pack` is the compiler's built-in LZ4 packer and needs no external tool; it
-turns the 16 MB image into roughly 3.8 MB. Drop `--pack` (and use a different
+turns the 18 MB image into roughly 4.3 MB. Drop `--pack` (and use a different
 output name) for an unpacked image when debugging startup. Packing changes only
 file size and startup decompression, not behaviour.
+
+The stdio bridge is a separate console executable (no `--subsystem windows`, it
+must own stdin/stdout):
+
+```
+%C%\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I %C%
+```
 
 `build\msssh.exe` needs `minigui_extra.dll` and `minigui_desktop.dll` next to it.
 Diagnostics are written to dialogs (and, during development, to log files); the

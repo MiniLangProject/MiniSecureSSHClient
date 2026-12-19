@@ -5,6 +5,8 @@ package ui.app
 
 import MiniGuiLib.minigui as MiniGui
 import std.bytes as b
+import std.ds.hashmap as hm
+import std.json as json
 import std.process as proc
 import std.string as str
 import std.time as time
@@ -19,6 +21,8 @@ import ssh.clientkey as clientkey
 import app.channel as appsession
 import app.probe as probe
 import log.sessionlog as sessionlog
+import mcp.pipe as mcpPipe
+import mcp.protocol as mcp
 import ui.terminal as terminal
 import ui.table as table
 import ui.chrome as chrome
@@ -107,10 +111,15 @@ _bNew = void
 _bEdit = void
 _bDelete = void
 _bKeys = void
+_bAi = void
 _profileForm = void
 _keyForm = void
 _statusKind = "idle"
 _clockTick = 0
+// AI permission mode: "ask-always", "allow-read" (default) or "allow-all".
+// The mode is deliberately session-scoped so a restart starts conservative.
+_aiMode = "allow-read"
+_aiServer = void
 
 function _error(code, message)
   return error(code, "ui.app: " + message)
@@ -252,6 +261,7 @@ function layoutShell()
   button.move(_bEdit, left + 290, top, 128, TOOLBAR_H)
   button.move(_bDelete, left + 426, top, 116, TOOLBAR_H)
   button.move(_bKeys, right - 164, top, 164, TOOLBAR_H)
+  button.move(_bAi, right - 164 - 160, top, 152, TOOLBAR_H)
 
   listTop = top + TOOLBAR_H + 14
   listHeight = rect[3] - TOOLBAR_H - 14 - HINT_H - 8
@@ -707,6 +717,7 @@ function _showProfilePage(visible)
   global _bEdit
   global _bDelete
   global _bKeys
+  global _bAi
   table.show(_profileList, visible)
   MiniGui.Control.setVisible(_hint, visible)
   button.show(_bConnect, visible)
@@ -714,6 +725,9 @@ function _showProfilePage(visible)
   button.show(_bEdit, visible)
   button.show(_bDelete, visible)
   button.show(_bKeys, visible)
+  // The AI mode control stays out of the terminal area; it belongs to the
+  // server overview where the user starts a connection.
+  button.show(_bAi, visible)
   return 0
 end function
 
@@ -1157,20 +1171,15 @@ function _reconnectTab(tab)
   return 0
 end function
 
-// Closes a tab. An open session is disconnected first and only after the user
-// confirmed it; an already disconnected tab is removed without a question.
-function _closeTab(index)
-  global _app
+// Removes a tab without asking. The caller owns the decision (button, context
+// menu or an approved AI call), so this path never shows a second dialog.
+function _removeTab(index)
   global _active
   global _sessions
   if index < 0 or index >= len(_sessions) then return 0 end if
   tab = _sessions[index]
   closedTitle = tab.title
   if not tab.closed then
-    message = "Die Sitzung " + tab.title + " wird beendet und der Tab geschlossen.\n\n"
-    message = message + "Verbindung trennen und Tab schließen?"
-    answer = MiniGui.Dialog.showMessage(_app, "Tab schließen", message, "yesNo", "question")
-    if answer != "yes" then return 0 end if
     appsession.dispose(tab.sess)
     tab.sess = void
     tab.closed = true
@@ -1214,6 +1223,22 @@ function _closeTab(index)
   layoutShell()
   _setStatus("Tab geschlossen: " + closedTitle)
   return 0
+end function
+
+// Closes a tab. An open session is disconnected only after the user confirmed
+// it; an already disconnected tab is removed without a question.
+function _closeTab(index)
+  global _app
+  global _sessions
+  if index < 0 or index >= len(_sessions) then return 0 end if
+  tab = _sessions[index]
+  if not tab.closed then
+    message = "Die Sitzung " + tab.title + " wird beendet und der Tab geschlossen.\n\n"
+    message = message + "Verbindung trennen und Tab schließen?"
+    answer = MiniGui.Dialog.showMessage(_app, "Tab schließen", message, "yesNo", "question")
+    if answer != "yes" then return 0 end if
+  end if
+  return _removeTab(index)
 end function
 
 function _showTabMenu(tabIndex)
@@ -1341,6 +1366,340 @@ function _guard(result, label)
   return 0
 end function
 
+// ---------------------------------------------------------------------------
+// MCP tool layer (AI bridge)
+// ---------------------------------------------------------------------------
+// The AI never talks to the vault directly. A thin stdio bridge process relays
+// JSON-RPC over the local named pipe; this dispatcher runs on the UI thread, so
+// every AI action is visible in the tab and written to the session log. The
+// tool catalogue in mcp.protocol is a fixed allowlist without secret getters.
+
+function _aiModeText()
+  global _aiMode
+  if _aiMode == "allow-all" then return "Alles erlauben" end if
+  if _aiMode == "ask-always" then return "Jede Aktion fragen" end if
+  return "Nur Lesen"
+end function
+
+function _aiModeLabel()
+  global _aiMode
+  if _aiMode == "allow-all" then return "KI: Alles" end if
+  if _aiMode == "ask-always" then return "KI: Fragen" end if
+  return "KI: Lesen"
+end function
+
+function _cycleAiMode()
+  global _app
+  global _aiMode
+  global _bAi
+  next = "allow-read"
+  if _aiMode == "allow-read" then
+    next = "ask-always"
+  else if _aiMode == "ask-always" then
+    next = "allow-all"
+  end if
+  if next == "allow-all" then
+    message = "Der Modus „Alles erlauben“ führt KI-Werkzeuge ohne Rückfrage aus, auch Konsolenbefehle und das Öffnen oder Schließen von Sitzungen.\n\n"
+    message = message + "Nur für einen vertrauenswürdigen MCP-Client aktivieren. Fortfahren?"
+    answer = MiniGui.Dialog.showMessage(_app, "KI-Modus", message, "yesNo", "question")
+    if answer != "yes" then return 0 end if
+  end if
+  _aiMode = next
+  if typeof(_bAi) == "struct" then button.setText(_bAi, _aiModeLabel()) end if
+  _setStatus("KI-Modus: " + _aiModeText() + ".", "ok")
+  return 0
+end function
+
+function _aiIsReadTool(name)
+  if name == "profiles.list" then return true end if
+  if name == "profile.get" then return true end if
+  if name == "session.list" then return true end if
+  if name == "console.read" then return true end if
+  if name == "keys.list" then return true end if
+  if name == "key.public.get" then return true end if
+  return false
+end function
+
+function _aiNeedsConfirmation(name)
+  global _aiMode
+  if _aiMode == "allow-all" then return false end if
+  if _aiMode == "allow-read" and _aiIsReadTool(name) then return false end if
+  return true
+end function
+
+// Read tools run silently in `allow-read`; writes and session changes need a
+// visible yes/no unless the user explicitly picked `allow-all`.
+function _aiConfirm(name, detail)
+  global _app
+  message = "Der KI-Client möchte „" + name + "“ ausführen.\n\n" + detail
+  message = message + "\n\nAktion erlauben?"
+  answer = MiniGui.Dialog.showMessage(_app, "KI-Aktion", message, "yesNo", "question")
+  return answer == "yes"
+end function
+
+function _aiProfileView(profile)
+  m = hm.HashMap.new()
+  m.set("id", profile.id)
+  m.set("name", profile.name)
+  m.set("host", profile.host)
+  m.set("port", profile.port)
+  m.set("username", profile.username)
+  m.set("auth_method", profile.authMethod)
+  m.set("key_id", profile.keyId)
+  m.set("sudo_mode", profile.sudoMode)
+  m.set("last_connected_at", profile.lastConnectedAt)
+  m.set("os_id", profile.osId)
+  m.set("os_name", profile.osName)
+  m.set("host_fingerprint", profile.hostFingerprint)
+  return m
+end function
+
+function _aiSessionById(id)
+  global _sessions
+  for each tab in _sessions
+    if tab.index == id then return tab end if
+  end for
+  return void
+end function
+
+function _aiKeyView(record)
+  m = hm.HashMap.new()
+  m.set("id", record.id)
+  m.set("label", record.label)
+  m.set("algorithm", record.keyType)
+  m.set("fingerprint", keystore.fingerprint(record))
+  m.set("public_key", keystore.publicLine(record))
+  return m
+end function
+
+// Text arrives with LF from JSON; a shell wants CR for Enter.
+function _aiInputBytes(text)
+  source = bytes(text)
+  result = bytes(0)
+  i = 0
+  while i < len(source)
+    c = source[i]
+    if c == 10 then
+      previous = 0
+      if i > 0 then previous = source[i - 1] end if
+      if previous != 13 then result = result + bytes(1, 13) end if
+    else if c == 13 then
+      result = result + bytes(1, 13)
+    else
+      result = result + bytes(1, c)
+    end if
+    i = i + 1
+  end while
+  return result
+end function
+
+function _aiProfilesList()
+  global _profiles
+  items = []
+  for each profile in _profiles
+    items = items + [_aiProfileView(profile)]
+  end for
+  return mcp.textResult(json.stringify(items), false)
+end function
+
+function _aiProfileGet(call)
+  id = mcp.argumentInt(call, "id", -1)
+  profile = _profileById(id)
+  if profile is void then return mcp.textResult("No profile with id " + id + ".", true) end if
+  return mcp.textResult(json.stringify(_aiProfileView(profile)), false)
+end function
+
+function _aiSessionList()
+  global _active
+  global _sessions
+  items = []
+  for each tab in _sessions
+    m = hm.HashMap.new()
+    m.set("session_id", tab.index)
+    m.set("profile_id", tab.profileId)
+    m.set("title", tab.title)
+    m.set("connected", not tab.closed)
+    m.set("active", tab.index == _active + 1)
+    items = items + [m]
+  end for
+  return mcp.textResult(json.stringify(items), false)
+end function
+
+function _aiSessionOpen(call)
+  global _sessions
+  id = mcp.argumentInt(call, "profile_id", -1)
+  profile = _profileById(id)
+  if profile is void then return mcp.textResult("No profile with id " + id + ".", true) end if
+  if _aiNeedsConfirmation("session.open") then
+    detail = "Verbindung zu „" + profile.name + "“ (" + profile.username + "@" + profile.host + ":" + profile.port + ") öffnen?"
+    if not _aiConfirm("session.open", detail) then return mcp.textResult("The user denied session.open.", true) end if
+  end if
+  before = len(_sessions)
+  try(_connectProfile(profile))
+  if len(_sessions) <= before then
+    return mcp.textResult("The connection to " + profile.name + " could not be opened. See the application status bar.", true)
+  end if
+  tab = _sessions[len(_sessions) - 1]
+  m = hm.HashMap.new()
+  m.set("session_id", tab.index)
+  m.set("profile_id", profile.id)
+  m.set("title", tab.title)
+  m.set("connected", not tab.closed)
+  return mcp.textResult(json.stringify(m), false)
+end function
+
+function _aiSessionClose(call)
+  id = mcp.argumentInt(call, "session_id", -1)
+  tab = _aiSessionById(id)
+  if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
+  if _aiNeedsConfirmation("session.close") then
+    detail = "Sitzung „" + tab.title + "“ trennen und den Tab schließen?"
+    if not _aiConfirm("session.close", detail) then return mcp.textResult("The user denied session.close.", true) end if
+  end if
+  title = tab.title
+  _removeTab(tab.index - 1)
+  m = hm.HashMap.new()
+  m.set("session_id", id)
+  m.set("title", title)
+  m.set("closed", true)
+  return mcp.textResult(json.stringify(m), false)
+end function
+
+function _aiConsoleRead(call)
+  id = mcp.argumentInt(call, "session_id", -1)
+  tab = _aiSessionById(id)
+  if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
+  if typeof(tab.term) != "struct" then return mcp.textResult("Session " + id + " has no console.", true) end if
+  maxLines = mcp.argumentInt(call, "max_lines", 200)
+  if maxLines <= 0 then maxLines = 200 end if
+  if maxLines > 2000 then maxLines = 2000 end if
+  text = terminal.visibleText(tab.term, maxLines)
+  try(sessionlog.append(tab.log, "event", "ai: console.read (" + maxLines + " lines)"))
+  m = hm.HashMap.new()
+  m.set("session_id", id)
+  m.set("title", tab.title)
+  m.set("connected", not tab.closed)
+  m.set("text", text)
+  return mcp.textResult(json.stringify(m), false)
+end function
+
+function _aiConsoleWrite(call)
+  id = mcp.argumentInt(call, "session_id", -1)
+  tab = _aiSessionById(id)
+  if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
+  text = mcp.argumentText(call, "text")
+  if len(text) == 0 then return mcp.textResult("console.write needs a non-empty text argument.", true) end if
+  if tab.closed or typeof(tab.sess) != "struct" then return mcp.textResult("Session " + id + " is not connected.", true) end if
+  if _aiNeedsConfirmation("console.write") then
+    detail = "In Sitzung „" + tab.title + "“ tippen:\n\n" + text
+    if not _aiConfirm("console.write", detail) then return mcp.textResult("The user denied console.write.", true) end if
+  end if
+  data = _aiInputBytes(text)
+  sent = try(appsession.send(tab.sess, data))
+  if typeof(sent) == "error" then return mcp.textResult("Sending failed: " + sent.message, true) end if
+  try(sessionlog.append(tab.log, "input", "ai: " + text))
+  m = hm.HashMap.new()
+  m.set("session_id", id)
+  m.set("sent_bytes", len(data))
+  return mcp.textResult(json.stringify(m), false)
+end function
+
+function _aiKeysList()
+  global _vault
+  records = try(keystore.list(_vault))
+  if typeof(records) == "error" then return records end if
+  items = []
+  for each record in records
+    items = items + [_aiKeyView(record)]
+  end for
+  return mcp.textResult(json.stringify(items), false)
+end function
+
+function _aiKeyPublicGet(call)
+  global _vault
+  id = mcp.argumentInt(call, "key_id", -1)
+  records = try(keystore.list(_vault))
+  if typeof(records) == "error" then return records end if
+  for each record in records
+    if record.id == id then return mcp.textResult(json.stringify(_aiKeyView(record)), false) end if
+  end for
+  return mcp.textResult("No key with id " + id + ".", true)
+end function
+
+function _aiDispatch(call)
+  name = call.name
+  if name == "profiles.list" then return _aiProfilesList() end if
+  if name == "profile.get" then return _aiProfileGet(call) end if
+  if name == "session.list" then return _aiSessionList() end if
+  if name == "session.open" then return _aiSessionOpen(call) end if
+  if name == "session.close" then return _aiSessionClose(call) end if
+  if name == "console.read" then return _aiConsoleRead(call) end if
+  if name == "console.write" then return _aiConsoleWrite(call) end if
+  if name == "keys.list" then return _aiKeysList() end if
+  if name == "key.public.get" then return _aiKeyPublicGet(call) end if
+  return mcp.textResult("Unknown tool: " + name + ". Call tools/list for the catalogue.", true)
+end function
+
+function _aiReadDetail(name)
+  if name == "profiles.list" then return "Liste der gespeicherten Server abrufen (ohne Passwörter)." end if
+  if name == "profile.get" then return "Ein Serverprofil lesen (ohne Passwort)." end if
+  if name == "session.list" then return "Offene Sitzungen auflisten." end if
+  if name == "console.read" then return "Konsolentext einer Sitzung lesen." end if
+  if name == "keys.list" then return "Öffentliche SSH-Schlüssel auflisten." end if
+  if name == "key.public.get" then return "Einen öffentlichen SSH-Schlüssel lesen." end if
+  return "Werkzeug ausführen."
+end function
+
+function _aiCall(call)
+  global _aiMode
+  name = call.name
+  // `ask-always` covers read tools too; write tools ask inside their handler
+  // because only there is the detail (profile name, exact console text) known.
+  if _aiMode == "ask-always" and _aiIsReadTool(name) then
+    if not _aiConfirm(name, _aiReadDetail(name)) then
+      _setStatus("KI: " + name + " abgelehnt.", "idle")
+      return mcp.textResult("The user denied " + name + ".", true)
+    end if
+  end if
+  _setStatus("KI: " + name + " …", "busy")
+  result = try(_aiDispatch(call))
+  if typeof(result) == "error" then
+    _setStatus("KI: " + name + " fehlgeschlagen.", "error")
+    return mcp.textResult(result.message, true)
+  end if
+  _setStatus("KI: " + name + " ausgeführt.", "ok")
+  return result
+end function
+
+// One newline-delimited JSON-RPC message from the pipe server.
+function _mcpHandleLine(line)
+  call = try(mcp.parse(line))
+  if typeof(call) == "error" then return mcp.failure(void, mcp.PARSE_ERROR, call.message) end if
+  if call.method == "initialize" then return mcp.ok(call.id, mcp.initializeResult()) end if
+  if call.method == "tools/list" then return mcp.ok(call.id, mcp.toolsResult()) end if
+  if call.method == "ping" then return mcp.ok(call.id, hm.HashMap.new()) end if
+  if call.method != "tools/call" then
+    if typeof(call.id) == "void" then return "" end if
+    return mcp.failure(call.id, mcp.METHOD_NOT_FOUND, "method not supported: " + call.method)
+  end if
+  result = try(_aiCall(call))
+  if typeof(result) == "error" then return mcp.ok(call.id, mcp.textResult(result.message, true)) end if
+  return mcp.ok(call.id, result)
+end function
+
+// Called from the UI pump: drains at most one queued AI request per pass so
+// terminal input and repaints keep their share of the loop.
+function _mcpPoll()
+  global _aiServer
+  if _aiServer is void then return 0 end if
+  request = mcpPipe.take(_aiServer)
+  if typeof(request) != "struct" then return 0 end if
+  answer = try(_mcpHandleLine(request.line))
+  if typeof(answer) == "error" then answer = mcp.failure(void, mcp.INTERNAL_ERROR, answer.message) end if
+  mcpPipe.respond(request, answer)
+  return 0
+end function
+
 function _pumpShell()
   global _chrome
   click = chrome.takeClick(_chrome)
@@ -1352,6 +1711,7 @@ function _pumpShell()
   menu = chrome.takeMenu(_chrome)
   if menu > 0 then _guard(try(_showTabMenu(menu)), "Tab-Menü") end if
   pumpSessions()
+  _guard(try(_mcpPoll()), "KI-Bridge")
   return 0
 end function
 
@@ -1377,6 +1737,7 @@ function _buildProfilePage(app, win)
   global _bEdit
   global _bDelete
   global _bKeys
+  global _bAi
 
   list = table.create(win.handle, MARGIN, 140, 400, 400)
   if typeof(list) == "error" then return list end if
@@ -1398,6 +1759,8 @@ function _buildProfilePage(app, win)
   _bDelete = remove
   keys = button.create(win.handle, 0, 0, 164, TOOLBAR_H, "SSH-Schlüssel", "normal")
   _bKeys = keys
+  ai = button.create(win.handle, 0, 0, 152, TOOLBAR_H, _aiModeLabel(), "normal")
+  _bAi = ai
   return 0
 end function
 
@@ -1409,6 +1772,7 @@ function run(args)
   global _vault
   global _sessions
   global _active
+  global _aiServer
 
   app = MiniGui.Application.create()
   _app = app
@@ -1459,10 +1823,22 @@ function run(args)
   end if
 
   refreshProfiles()
-  if len(_profiles) == 0 then
-    _setStatus("Noch keine Profile. „Neues Profil“ anlegen.")
+
+  // The AI bridge is only reachable while the vault is unlocked. It holds no
+  // secrets: every tool call runs here, on the UI thread, and is logged.
+  server = try(mcpPipe.start(mcp.PIPE_NAME))
+  if typeof(server) == "error" then
+    _setStatus("KI-Bridge nicht verfügbar: " + server.message, "error")
   else
-    _setStatus("Tresor entsperrt.")
+    _aiServer = server
+  end if
+
+  bridgeText = "KI-Bridge bereit (" + _aiModeText() + ")"
+  if typeof(server) == "error" then bridgeText = "KI-Bridge nicht verfügbar" end if
+  if len(_profiles) == 0 then
+    _setStatus(bridgeText + ". Noch keine Profile. „Neues Profil“ anlegen.")
+  else
+    _setStatus("Tresor entsperrt. " + bridgeText + ".")
   end if
 
   while IsWindow(win.handle)
@@ -1477,6 +1853,7 @@ function run(args)
     if button.takeClick(_bEdit) then _guard(try(onEditProfile(void, void)), "Bearbeiten") end if
     if button.takeClick(_bDelete) then _guard(try(onDeleteProfile(void, void)), "Löschen") end if
     if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), "Schlüssel") end if
+    if button.takeClick(_bAi) then _guard(try(_cycleAiMode()), "KI-Modus") end if
     if table.takeActivated(_profileList) then _guard(try(onConnect(void, void)), "Verbinden") end if
     syncClientSize()
     _guard(try(_pumpShell()), "Sitzung")
@@ -1497,6 +1874,9 @@ function run(args)
   button.destroy(_bDelete)
   button.destroy(_bKeys)
   table.destroy(_profileList)
+  button.destroy(_bAi)
+  mcpPipe.stop(_aiServer)
+  _aiServer = void
   for each tab in _sessions
     if typeof(tab.term) == "struct" then terminal.destroy(tab.term) end if
   end for
