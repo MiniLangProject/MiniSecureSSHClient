@@ -37,10 +37,10 @@ const VK_INSERT = 45
 const VK_DELETE = 46
 const VK_F1 = 112
 const IDC_IBEAM = 32513
-const CS_OWNDC = 32
+const WS_CLIPSIBLINGS = 0x04000000
 const SW_HIDE = 0
 const SW_SHOW = 5
-const STYLE = 0x40000000 | 0x10000000 // WS_CHILD | WS_VISIBLE
+const STYLE = 0x40000000 | 0x10000000 | WS_CLIPSIBLINGS // WS_CHILD | WS_VISIBLE
 
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" symbol "CreateWindowExW" returns ptr
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
@@ -465,7 +465,7 @@ function _ensureClass()
   namePtr = nativeBytesPtr(_classNameBytes)
   if namePtr == 0 then return false end if
   cls = bytes(72, 0)
-  _writeU32LE(cls, 0, CS_OWNDC)
+  _writeU32LE(cls, 0, 0)
   _writePtrLE(cls, 8, _procPtr)
   _writeU32LE(cls, 16, 0)
   _writeU32LE(cls, 20, 0)

@@ -348,6 +348,51 @@ Defects found while wiring the shell:
 - MiniGui's Win32 `pump` never delivers `WM_SIZE` to bound handlers; the shell
   compares the client size in its own loop (`syncClientSize`).
 
+## 2026-12-19 - invisible controls (own-DC clipping) and dialog layout
+
+Reported: "the buttons are invisible until the mouse moves over them" - after the
+modern shell landed, the toolbar was blank and clicks landed on the chrome
+instead of the button below the cursor.
+
+Cause: `chrome`, `button` and `terminal` registered their window classes with
+`CS_OWNDC`. An own DC keeps the clip region from its first use, so the chrome's
+`BeginPaint` no longer clipped to its *visible* region and painted its dark
+background over the toolbar, the profile list, the hint label and later the
+terminal. The controls only reappeared when something invalidated them again -
+a mouse hover invalidates the button, which is exactly what was observed.
+
+Fix:
+
+| File | Change |
+| --- | --- |
+| `src/ui/chrome.ml`, `src/ui/button.ml`, `src/ui/terminal.ml` | class style `CS_OWNDC` -> `0`, window style gains `WS_CLIPSIBLINGS` |
+| `src/ui/button.ml` | pre-fill the client rect with the page colour so the rounded corners do not keep stale pixels; `InvalidateRect` once after creation |
+| `src/ui/chrome.ml` | `InvalidateRect` once after creation (the first `WM_PAINT` is posted during creation and may be dropped) |
+| `src/ui/app.ml` | `_profileResult` reports `Profil gespeichert.` instead of leaving the stale empty-state text |
+| `src/ui/app.ml` | unlock dialog 580x380, profile dialog 600x420, Segoe UI fonts, buttons inside the client area (they were clipped) |
+
+Evidence (`gui_click.ps1`, fresh `APPDATA`, real hit-tested clicks):
+
+| Check | Before | After |
+| --- | --- | --- |
+| toolbar crop right after unlock, no user input | uniform dark, no buttons | `Verbinden`, `Neues Profil`, `Bearbeiten`, `Löschen`, `SSH-Schlüssel` drawn |
+| toolbar crop after forcing a chrome repaint | buttons erased | buttons unchanged |
+| real click on `Neues Profil` via `WindowFromPoint` | hit `MiniSecureChrome`, nothing happened | hit `MiniSecureButton`, the `Profil` dialog opens |
+| real click on `Verbinden` without a selection | no reaction | status `Bitte zuerst ein Profil auswählen.` |
+| save a profile | status still `Noch keine Profile. ...` | status `Profil gespeichert.` |
+
+Screenshots: `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-look.png` (profile page),
+`msssh-buttons-before.png` / `msssh-buttons-after-chrome.png` (toolbar),
+`msssh-unlock.png`, `msssh-profile-dialog.png`.
+
+The GUI end-to-end run was repeated after the change (peer on port 2262) and
+still reports `Verbunden: tester@127.0.0.1:2262`, a typed command echoed by the
+peer, tab switching, maximize reflow (client 1184 -> 2560, terminal
+1148 -> 2524), the encrypted 302-byte log without plaintext and
+`Sitzung getrennt: Local (getrennt)`. Regression suite: `test_vt`,
+`test_sessionlog`, `test_session_thread`, `test_ssh` (password/exec/key),
+`test_sqlite`, `test_vault`, `test_storage` - all checks passed.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

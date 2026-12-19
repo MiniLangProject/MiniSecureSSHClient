@@ -18,10 +18,10 @@ const WM_MOUSEMOVE = 512
 const WM_MOUSELEAVE = 675
 const WM_CAPTURECHANGED = 533
 const TME_LEAVE = 2
-const CS_OWNDC = 32
+const WS_CLIPSIBLINGS = 0x04000000
 const SW_HIDE = 0
 const SW_SHOW = 5
-const STYLE = 0x40000000 | 0x10000000 // WS_CHILD | WS_VISIBLE
+const STYLE = 0x40000000 | 0x10000000 | WS_CLIPSIBLINGS // WS_CHILD | WS_VISIBLE
 const DT_CENTER = 1
 const DT_VCENTER = 4
 const DT_SINGLELINE = 32
@@ -53,6 +53,7 @@ extern function DeleteObject(object as ptr) from "gdi32.dll" returns bool
 extern function SetTextColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
 extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
 extern function RoundRect(hdc as ptr, left as int, top as int, right as int, bottom as int, width as int, height as int) from "gdi32.dll" returns bool
+extern function FillRect(hdc as ptr, rect as bytes, brush as ptr) from "user32.dll" returns int
 extern function DrawTextW(hdc as ptr, text as wstr, count as int, rect as bytes, format as u32) from "user32.dll" returns int
 
 struct Btn
@@ -173,6 +174,15 @@ function _paint(state)
 
   brush = CreateSolidBrush(bg)
   pen = CreatePen(0, 1, border)
+  // The rounded corners leave part of the client rect untouched; without this
+  // pre-fill they keep whatever was on screen (white flecks). The buttons always
+  // sit on the page background.
+  page = CreateSolidBrush(_rgb(20, 23, 28))
+  fullRect = bytes(16, 0)
+  _writeU32LE(fullRect, 8, width)
+  _writeU32LE(fullRect, 12, height)
+  FillRect(hdc, fullRect, page)
+  DeleteObject(page)
   oldBrush = SelectObject(hdc, brush)
   oldPen = SelectObject(hdc, pen)
   RoundRect(hdc, 0, 0, width, height, 10, 10)
@@ -258,7 +268,7 @@ function _ensureClass()
   namePtr = nativeBytesPtr(_classNameBytes)
   if namePtr == 0 then return false end if
   cls = bytes(72, 0)
-  _writeU32LE(cls, 0, CS_OWNDC)
+  _writeU32LE(cls, 0, 0)
   _writePtrLE(cls, 8, _procPtr)
   _writeU32LE(cls, 16, 0)
   _writeU32LE(cls, 20, 0)
@@ -283,6 +293,9 @@ function create(parent, x, y, width, height, text, kind)
   state.hwnd = hwnd
   SetWindowLongPtrW(hwnd, GWLP_USERDATA, raw)
   state.font = CreateFontW(0 - 15, 0, 0, 0, 500, 0, 0, 0, 1, 0, 0, 5, 49, "Segoe UI")
+  // The first WM_PAINT is posted while the window is still being created, so it
+  // can be dropped; ask for one more paint once the state and font exist.
+  InvalidateRect(hwnd, void, true)
   _states = _states + [state]
   return state
 end function

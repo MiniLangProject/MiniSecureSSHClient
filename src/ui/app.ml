@@ -307,21 +307,31 @@ function onUnlockCancel(ui, event)
   return 0
 end function
 
+function _style(control, size, weight)
+  MiniGui.Control.setFont(control, "Segoe UI", size, weight)
+  return 0
+end function
+
 function _showUnlock(app)
   global _unlockDialog
   global _unlockForm
-  dialog = MiniGui.Dialog.createCustom(app, "unlock", "MiniSecureSSHClient - Entsperren", 520, 250)
+  dialog = MiniGui.Dialog.createCustom(app, "unlock", "MiniSecureSSHClient - Entsperren", 580, 380)
   win = dialog.window
-  MiniGui.Label.create(app, win, "unlock_title", "Hauptpasswort eingeben", 18, 16, 470, 24)
-  password = MiniGui.TextBox.create(app, win, "unlock_password", "", 18, 44, 470, 26)
+  title = MiniGui.Label.create(app, win, "unlock_title", "Hauptpasswort eingeben", 20, 18, 520, 26)
+  _style(title, 17, 600)
+  password = MiniGui.TextBox.create(app, win, "unlock_password", "", 20, 54, 520, 30)
+  _style(password, 14, 400)
   _maskPassword(password)
-  repeatLabel = MiniGui.Label.create(app, win, "unlock_repeat_label", "", 18, 78, 470, 22)
-  repeat = MiniGui.TextBox.create(app, win, "unlock_repeat", "", 18, 100, 470, 26)
+  repeatLabel = MiniGui.Label.create(app, win, "unlock_repeat_label", "", 20, 94, 520, 24)
+  _style(repeatLabel, 13, 600)
+  repeat = MiniGui.TextBox.create(app, win, "unlock_repeat", "", 20, 120, 520, 30)
+  _style(repeat, 14, 400)
   _maskPassword(repeat)
   MiniGui.Control.setVisible(repeat, false)
-  errorLabel = MiniGui.Label.create(app, win, "unlock_error", "", 18, 136, 470, 40)
-  ok = MiniGui.Button.create(app, win, "unlock_ok", "Entsperren", 300, 190, 110, 30)
-  cancel = MiniGui.Button.create(app, win, "unlock_cancel", "Beenden", 416, 190, 110, 30)
+  errorLabel = MiniGui.Label.create(app, win, "unlock_error", "", 20, 162, 520, 48)
+  _style(errorLabel, 13, 400)
+  ok = MiniGui.Button.create(app, win, "unlock_ok", "Entsperren", 336, 300, 118, 32)
+  cancel = MiniGui.Button.create(app, win, "unlock_cancel", "Beenden", 464, 300, 96, 32)
 
   form = UnlockForm(dialog, password, repeat, repeatLabel, errorLabel, ok, "unlock")
   MiniGui.Events.bindClick(app, ok, onUnlockClick, form)
@@ -427,22 +437,33 @@ end function
 
 function _showProfileDialog(app, profile)
   global _profileForm
-  dialog = MiniGui.Dialog.createCustom(app, "profile", "Profil", 560, 360)
+  dialog = MiniGui.Dialog.createCustom(app, "profile", "Profil", 600, 420)
   win = dialog.window
-  MiniGui.Label.create(app, win, "p_name_label", "Name", 16, 14, 200, 20)
-  nameBox = MiniGui.TextBox.create(app, win, "p_name", "", 16, 36, 512, 26)
-  MiniGui.Label.create(app, win, "p_host_label", "Host", 16, 70, 200, 20)
-  hostBox = MiniGui.TextBox.create(app, win, "p_host", "", 16, 92, 290, 26)
-  MiniGui.Label.create(app, win, "p_port_label", "Port", 320, 70, 80, 20)
-  portBox = MiniGui.TextBox.create(app, win, "p_port", "22", 320, 92, 80, 26)
-  MiniGui.Label.create(app, win, "p_user_label", "Benutzer", 16, 126, 200, 20)
-  userBox = MiniGui.TextBox.create(app, win, "p_user", "", 16, 148, 512, 26)
-  MiniGui.Label.create(app, win, "p_secret_label", "Passwort (wird verschlüsselt gespeichert)", 16, 182, 400, 20)
-  secretBox = MiniGui.TextBox.create(app, win, "p_secret", "", 16, 204, 512, 26)
+  a = MiniGui.Label.create(app, win, "p_name_label", "Name", 20, 16, 200, 22)
+  _style(a, 13, 600)
+  nameBox = MiniGui.TextBox.create(app, win, "p_name", "", 20, 40, 544, 30)
+  _style(nameBox, 14, 400)
+  b = MiniGui.Label.create(app, win, "p_host_label", "Host", 20, 80, 200, 22)
+  _style(b, 13, 600)
+  hostBox = MiniGui.TextBox.create(app, win, "p_host", "", 20, 104, 330, 30)
+  _style(hostBox, 14, 400)
+  c = MiniGui.Label.create(app, win, "p_port_label", "Port", 366, 80, 80, 22)
+  _style(c, 13, 600)
+  portBox = MiniGui.TextBox.create(app, win, "p_port", "22", 366, 104, 90, 30)
+  _style(portBox, 14, 400)
+  d = MiniGui.Label.create(app, win, "p_user_label", "Benutzer", 20, 144, 200, 22)
+  _style(d, 13, 600)
+  userBox = MiniGui.TextBox.create(app, win, "p_user", "", 20, 168, 544, 30)
+  _style(userBox, 14, 400)
+  e = MiniGui.Label.create(app, win, "p_secret_label", "Passwort (wird verschlüsselt gespeichert)", 20, 208, 400, 22)
+  _style(e, 13, 600)
+  secretBox = MiniGui.TextBox.create(app, win, "p_secret", "", 20, 232, 544, 30)
+  _style(secretBox, 14, 400)
   _maskPassword(secretBox)
-  errorLabel = MiniGui.Label.create(app, win, "p_error", "", 16, 238, 512, 40)
-  ok = MiniGui.Button.create(app, win, "p_ok", "Speichern", 296, 292, 110, 30)
-  cancel = MiniGui.Button.create(app, win, "p_cancel", "Abbrechen", 412, 292, 110, 30)
+  errorLabel = MiniGui.Label.create(app, win, "p_error", "", 20, 268, 544, 40)
+  _style(errorLabel, 13, 400)
+  ok = MiniGui.Button.create(app, win, "p_ok", "Speichern", 336, 330, 110, 32)
+  cancel = MiniGui.Button.create(app, win, "p_cancel", "Abbrechen", 454, 330, 110, 32)
 
   profileId = -1
   if profile != void then
@@ -465,6 +486,7 @@ end function
 function _profileResult(result)
   if result == "ok" then
     refreshProfiles()
+    _setStatus("Profil gespeichert.")
   end if
   return 0
 end function

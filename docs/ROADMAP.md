@@ -63,6 +63,8 @@ they decide M6.
 | Tab switching | one page switch driven by the tab index: the profile page (list, hint, flat buttons) or exactly one terminal is visible |
 | Chrome | `src/ui/chrome.ml` draws the header, tab strip, disconnect action and status line; the status text is mirrored into the window title so UI automation can read it |
 | Buttons | `src/ui/button.ml` implements flat, hoverable buttons (`normal`/`primary`/`danger`); MiniGui push buttons keep the classic theme and cannot be coloured |
+| Native window classes | `chrome`, `button` and `terminal` use `WS_CLIPSIBLINGS` and no `CS_OWNDC`: an own DC keeps a stale clip region and lets the chrome paint over its siblings (the reported "invisible buttons until hover") |
+| Dialogs | MiniGui dialogs are sized so that their buttons stay inside the client area; labels and text boxes use Segoe UI |
 | Resize | MiniGui's Win32 `pump` does not dispatch `WM_SIZE` to bound handlers, so the shell compares the client size in its own loop and reflows chrome, content and terminal |
 | Fonts and colours | dark palette (`#14171c` page, `#171b21` header, `#3b82f6` accent), Segoe UI 20/15/12 px |
 

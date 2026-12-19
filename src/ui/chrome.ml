@@ -20,10 +20,14 @@ const WM_SETCURSOR = 32
 const TME_LEAVE = 2
 const HTCLIENT = 1
 const IDC_HAND = 32649
-const CS_OWNDC = 32
+const WS_CLIPSIBLINGS = 0x04000000
 const SW_HIDE = 0
 const SW_SHOW = 5
-const STYLE = 0x40000000 | 0x10000000 // WS_CHILD | WS_VISIBLE
+const HWND_BOTTOM = 1
+const SWP_NOSIZE = 1
+const SWP_NOMOVE = 2
+const SWP_NOACTIVATE = 16
+const STYLE = 0x40000000 | 0x10000000 | WS_CLIPSIBLINGS // WS_CHILD | WS_VISIBLE
 const DT_LEFT = 0
 const DT_CENTER = 1
 const DT_VCENTER = 4
@@ -47,6 +51,7 @@ extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from 
 extern function GetWindowLongPtrW(hwnd as ptr, index as int) from "user32.dll" returns ptr
 extern function GetClientRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
 extern function MoveWindow(hwnd as ptr, x as int, y as int, width as int, height as int, repaint as bool) from "user32.dll" returns bool
+extern function SetWindowPos(hwnd as ptr, insertAfter as ptr, x as int, y as int, width as int, height as int, flags as u32) from "user32.dll" returns bool
 extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "user32.dll" returns bool
 extern function SetWindowTextW(hwnd as ptr, text as wstr) from "user32.dll" returns bool
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
@@ -393,7 +398,7 @@ function _ensureClass()
   namePtr = nativeBytesPtr(_classNameBytes)
   if namePtr == 0 then return false end if
   cls = bytes(72, 0)
-  _writeU32LE(cls, 0, CS_OWNDC)
+  _writeU32LE(cls, 0, 0)
   _writePtrLE(cls, 8, _procPtr)
   _writeU32LE(cls, 16, 0)
   _writeU32LE(cls, 20, 0)
@@ -418,9 +423,11 @@ function create(parent, x, y, width, height)
   if hwnd == 0 then return error(ERR, "ui.chrome: CreateWindowExW failed") end if
   state.hwnd = hwnd
   SetWindowLongPtrW(hwnd, GWLP_USERDATA, raw)
+  SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
   state.fontTitle = CreateFontW(0 - 20, 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 49, "Segoe UI")
   state.fontTab = CreateFontW(0 - 15, 0, 0, 0, 500, 0, 0, 0, 1, 0, 0, 5, 49, "Segoe UI")
   state.fontStatus = CreateFontW(0 - 12, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 49, "Segoe UI")
+  InvalidateRect(hwnd, void, true)
   _states = _states + [state]
   return state
 end function
@@ -489,7 +496,10 @@ function move(state, x, y, width, height)
   if state is void then return 0 end if
   state.width = width
   state.height = height
-  MoveWindow(state.hwnd, x, y, width, height, true)
+  // Keep the chrome at the bottom of the z-order. MoveWindow/ShowWindow raise a
+  // child window, and an opaque chrome on top would hide the buttons, the list
+  // and the terminal and swallow every click.
+  SetWindowPos(state.hwnd, HWND_BOTTOM, x, y, width, height, SWP_NOACTIVATE)
   InvalidateRect(state.hwnd, void, true)
   return 0
 end function
