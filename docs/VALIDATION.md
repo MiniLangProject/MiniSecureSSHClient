@@ -501,6 +501,176 @@ passed. The GUI end-to-end run also passes against the OpenSSH-like peer
 The test sshd and the temporary `tester` account were removed afterwards
 (`pkill -f 'sshd -p 2222'`, `userdel -r tester`).
 
+## 2026-12-19 - keyboard paths, VT charsets, tab context menu
+
+Machine: Windows 11 x64. Compiler 1.3.36, MiniGui 0.4.0. Real server: OpenSSH
+9.6 in WSL (`sshd -p 2223`, user `tester`/`testpass`, `htop` installed).
+
+### Control characters and special keys
+
+`src/terminal/vt.ml` forwarded no control characters, and
+`src/ui/terminal.ml` ignored `WM_SYSKEYDOWN`/`WM_SYSCHAR`, so Ctrl+C, Esc,
+F10, Shift+Tab and AltGr never reached the remote side.
+
+```
+mlc_win64.exe tests\test_keymap.ml build\test_keymap.exe -I src -I <compiler>
+build\test_keymap.exe
+```
+
+| Check | Result |
+| --- | --- |
+| deliverable control bytes (`Ctrl+C`=3, `Ctrl+D`=4, `Ctrl+Z`=26, `Esc`=27, `Backspace`=127) | 29 checks, all OK |
+| `keyText` modifier sequences (`CSI 1;<mod><final>`, Shift+Tab `CSI Z`, Alt prefix, AltGr passthrough) | all OK |
+| `WM_SYSCHAR`/`WM_SYSKEYDOWN` handling and `skipChar` swallow | covered by the same test |
+
+`test_vt` also gained charset checks (`ESC ( B` consumed, `ESC ( 0` maps
+`q` to `─`, `ESC ) 0` leaves G0 alone) and passes.
+
+GUI end-to-end with real `SendInput` (`gui_keys.ps1 -Port 2223`):
+
+```
+status after connect: 'Verbunden: tester@127.0.0.1:2223'
+status after keys:   'Verbunden: tester@127.0.0.1:2223'
+status after htop:   'Verbunden: tester@127.0.0.1:2223'
+app alive: True
+```
+
+`cat -v` shows `^[`, `^[[Z`, `^[[21~`, `@` and Ctrl+C interrupts it; F10
+leaves `htop` and the following `echo nach-htop` runs at the prompt.
+Screenshots: `msssh-keys-catv.png`, `msssh-keys-htop.png`,
+`msssh-keys-after-htop.png`.
+
+### Tab context menu
+
+Native `TrackPopupMenu`; the chrome records the right-clicked tab and the shell
+opens the menu (`Selbe Verbindung im neuen Tab`, `Verbindung trennen`,
+`Tab schließen`). Duplicate re-uses the stored profile and therefore the same
+host-key and credential path.
+
+`gui_tabmenu.ps1 -Port 2223` and `gui_tabclose_closed.ps1 -Port 2223`
+(real clicks and keystrokes):
+
+```
+terminals after connect: 1
+saw menu: True
+terminals after duplicate: 2
+duplicated: True
+saw menu (close): True
+confirm dialog: True
+terminals after close: 1
+status after close: 'Tab geschlossen: WSL'
+app alive: True
+
+probe menu while connected: True
+disconnected: True
+saw menu (closed tab): True
+dialog shown when already disconnected: False
+terminals after close: 0
+closed without confirmation: True
+status after close: 'Tab geschlossen: WSL (getrennt)'
+```
+
+Screenshots: `msssh-tabmenu.png` (open tab), `msssh-tabmenu-duplicated.png`
+(two `WSL` tabs, the new one active), `msssh-tabclose-confirm.png`
+(confirmation for a live session), `msssh-tabmenu-closed.png` (one tab left),
+`msssh-tabclose-disconnected.png` (profile page after the last tab closed).
+
+Full suites after the change: `test_vt`, `test_keymap`, `test_sessionlog`,
+`test_session_thread` (300000-byte burst), `test_ssh` (password/exec/key) -
+all checks passed.
+
+## 2026-12-19 - dark unlock window, tab lamps, clipboard in the console
+
+Machine: Windows 11 x64. Compiler 1.3.36, MiniGui 0.4.0. Real server: OpenSSH
+9.6 in WSL (`sshd -p 2223`, user `tester`/`testpass`).
+
+### Master password window in the shell design
+
+`src/ui/unlock.ml` replaces the stock MiniGui dialog: an own window class
+(`MiniSecureUnlock`) paints frame, title, hint and error line in the dark
+palette, hosts masked native `EDIT` fields (dark through `WM_CTLCOLOREDIT`) and
+reuses `ui.button`. Enter confirms, Esc closes the application, Tab moves
+between the two fields when a new vault is created. `run()` now builds and
+paints the shell first (`chrome`, profile page, status `Hauptpasswort
+eingeben …`) and only then shows the modal window, so the application is
+visible behind it instead of a bare light dialog on an empty frame.
+
+`gui_unlock_clip.ps1` (fresh `APPDATA`, real keystrokes against WSL OpenSSH):
+
+```
+dark unlock appeared: True
+unlock phase 0 with 1 field(s)
+unlock phase 1 with 2 field(s)
+vault created, unlock closed: True
+status after unlock: 'Noch keine Profile. "Neues Profil" anlegen.'
+password prompt: True
+connected: True
+```
+
+`gui_persist.ps1` (create, close with `WM_CLOSE`, start again):
+
+```
+size while running: 53248
+exited cleanly: True
+size after close: 53248
+second start shows unlock: True
+unlocked on second start: True
+```
+
+`gui_unlock_existing.ps1` (existing vault, wrong password first):
+
+```
+unlock appeared on existing vault: True
+unlock stayed open after a wrong password: True
+unlocked with the right password: True
+```
+
+The error line reads `Entsperren fehlgeschlagen: vault: wrong master password`
+in the same dark window. Screenshots: `msssh-unlock-dark.png`,
+`msssh-unlock-shell-behind.png`, `msssh-unlock-wrong-password.png`,
+`msssh-profile-after-unlock.png`.
+
+### Clipboard in the console (PuTTY semantics)
+
+`src/ui/terminal.ml` tracks a selection in absolute line coordinates
+(scrollback + screen), paints it in `#264F78` and copies it to the clipboard
+(CF_UNICODETEXT) when the drag ends; trailing blanks are trimmed and lines are
+joined with CRLF. Right click pastes the clipboard into the session and
+normalises line breaks to CR.
+
+```
+clipboard after drag holds the selection: True
+clipboard text: 'tester@NilsPC1:~$ echo SELECTME-42 | SELECTME-42 | tester@NilsPC1:~$'
+server saw paste: 'PASTED-99'      # clipboard was 'echo PASTED-99 > /tmp/msssh_paste_marker'
+app alive: True
+```
+
+Screenshots: `msssh-console-selection.png` (marked rows highlighted),
+`msssh-console-paste.png` (pasted command at the prompt).
+
+### Tab lamps, reconnect and repaint
+
+`chrome.setTabs` now receives one lamp state per tab: green for a live session,
+red for a closed one. The tab menu gained `Verbindung neu aufbauen`, which drops
+the old tab and reconnects the stored profile in place. Terminal and chrome
+paint into an off-screen bitmap and blit once, which removes the clear-then-draw
+flash on every keystroke and output chunk.
+
+```
+disconnected: True                       # lamp red, status 'Sitzung getrennt'
+saw menu: True
+reconnected: True
+terminals after reconnect: 1
+status after reconnect: 'Verbunden: tester@127.0.0.1:2223 - seit 11.20.00 (0 h 00 min 00 sec)'
+```
+
+Screenshots: `msssh-tab-lamp-green.png`, `msssh-tab-lamp-red.png`,
+`msssh-tab-reconnected.png`.
+
+Full suites after these changes: `test_vt`, `test_keymap`, `test_sessionlog`,
+`test_session_thread` (300000-byte burst), `test_ssh` (password/exec/key) - all
+checks passed.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

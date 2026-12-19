@@ -5,6 +5,7 @@
 package ui.terminal
 
 import std.bytes as b
+import std.memory as mem
 import terminal.vt as vt
 
 #if TARGET_OS == "windows"
@@ -17,14 +18,27 @@ const WM_ERASEBKGND = 20
 const WM_SIZE = 5
 const WM_CHAR = 258
 const WM_KEYDOWN = 256
+const WM_SYSKEYDOWN = 260
+const WM_SYSCHAR = 262
 const WM_MOUSEWHEEL = 522
 const WM_SETFOCUS = 7
 const WM_KILLFOCUS = 8
 const WM_LBUTTONDOWN = 513
+const WM_LBUTTONUP = 514
+const WM_MOUSEMOVE = 512
+const WM_RBUTTONUP = 517
+const CF_UNICODETEXT = 13
+const GMEM_MOVEABLE = 2
 const WM_GETDLGCODE = 135
 const DLGC_WANTALLKEYS = 4
 const DLGC_WANTARROWS = 1
 const DLGC_WANTCHARS = 128
+const VK_CANCEL = 3
+const VK_TAB = 9
+const VK_SHIFT = 16
+const VK_CONTROL = 17
+const VK_MENU = 18
+const VK_SPACE = 32
 const VK_UP = 38
 const VK_DOWN = 40
 const VK_LEFT = 37
@@ -36,6 +50,8 @@ const VK_NEXT = 34
 const VK_INSERT = 45
 const VK_DELETE = 46
 const VK_F1 = 112
+const VK_F4 = 115
+const VK_RMENU = 165
 const IDC_IBEAM = 32513
 const WS_CLIPSIBLINGS = 0x04000000
 const SW_HIDE = 0
@@ -61,6 +77,21 @@ extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" return
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
 extern function GetDC(hwnd as ptr) from "user32.dll" returns ptr
 extern function ReleaseDC(hwnd as ptr, hdc as ptr) from "user32.dll" returns int
+extern function CreateCompatibleDC(hdc as ptr) from "gdi32.dll" returns ptr
+extern function CreateCompatibleBitmap(hdc as ptr, width as int, height as int) from "gdi32.dll" returns ptr
+extern function DeleteDC(hdc as ptr) from "gdi32.dll" returns bool
+extern function BitBlt(dest as ptr, x as int, y as int, width as int, height as int, src as ptr, srcX as int, srcY as int, rop as u32) from "gdi32.dll" returns bool
+extern function OpenClipboard(owner as ptr) from "user32.dll" returns bool
+extern function CloseClipboard() from "user32.dll" returns bool
+extern function EmptyClipboard() from "user32.dll" returns bool
+extern function IsClipboardFormatAvailable(format as u32) from "user32.dll" returns bool
+extern function GetClipboardData(format as u32) from "user32.dll" returns ptr
+extern function SetClipboardData(format as u32, data as ptr) from "user32.dll" returns ptr
+extern function GlobalAlloc(flags as u32, size as int) from "kernel32.dll" returns ptr
+extern function GlobalLock(handle as ptr) from "kernel32.dll" returns ptr
+extern function GlobalUnlock(handle as ptr) from "kernel32.dll" returns bool
+extern function GlobalSize(handle as ptr) from "kernel32.dll" returns int
+extern function GlobalFree(handle as ptr) from "kernel32.dll" returns ptr
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
 extern function SelectObject(hdc as ptr, object as ptr) from "gdi32.dll" returns ptr
@@ -71,6 +102,7 @@ extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
 extern function FillRect(hdc as ptr, rect as bytes, brush as ptr) from "user32.dll" returns int
 extern function TextOutW(hdc as ptr, x as int, y as int, text as wstr, count as int) from "gdi32.dll" returns bool
 extern function GetTextExtentPoint32W(hdc as ptr, text as wstr, count as int, size as bytes) from "gdi32.dll" returns bool
+extern function GetKeyboardState(state as bytes) from "user32.dll" returns bool
 
 struct Term
   hwnd,
@@ -84,7 +116,18 @@ struct Term
   title,
   scrollOffset,
   sizeDirty,
-  focused
+  focused,
+  skipChar,
+  memDC,
+  memBmp,
+  memW,
+  memH,
+  selActive,
+  selAnchorLine,
+  selAnchorCol,
+  selLine,
+  selCol,
+  dragging
 end struct
 
 function _error(code, message)
@@ -277,30 +320,89 @@ function _appendText(state, text)
   return _appendInput(state, bytes(text))
 end function
 
-function _keySequence(state, key)
-  if key == VK_UP then return _appendText(state, "\x1b[A") end if
-  if key == VK_DOWN then return _appendText(state, "\x1b[B") end if
-  if key == VK_RIGHT then return _appendText(state, "\x1b[C") end if
-  if key == VK_LEFT then return _appendText(state, "\x1b[D") end if
-  if key == VK_HOME then return _appendText(state, "\x1b[H") end if
-  if key == VK_END then return _appendText(state, "\x1b[F") end if
-  if key == VK_INSERT then return _appendText(state, "\x1b[2~") end if
-  if key == VK_DELETE then return _appendText(state, "\x1b[3~") end if
-  if key == VK_PRIOR then return _appendText(state, "\x1b[5~") end if
-  if key == VK_NEXT then return _appendText(state, "\x1b[6~") end if
-  if key == VK_F1 then return _appendText(state, "\x1bOP") end if
-  if key == VK_F1 + 1 then return _appendText(state, "\x1bOQ") end if
-  if key == VK_F1 + 2 then return _appendText(state, "\x1bOR") end if
-  if key == VK_F1 + 3 then return _appendText(state, "\x1bOS") end if
-  if key == VK_F1 + 4 then return _appendText(state, "\x1b[15~") end if
-  if key == VK_F1 + 5 then return _appendText(state, "\x1b[17~") end if
-  if key == VK_F1 + 6 then return _appendText(state, "\x1b[18~") end if
-  if key == VK_F1 + 7 then return _appendText(state, "\x1b[19~") end if
-  if key == VK_F1 + 8 then return _appendText(state, "\x1b[20~") end if
-  if key == VK_F1 + 9 then return _appendText(state, "\x1b[21~") end if
-  if key == VK_F1 + 10 then return _appendText(state, "\x1b[23~") end if
-  if key == VK_F1 + 11 then return _appendText(state, "\x1b[24~") end if
+// xterm modifier code: 1 plus Shift(1), Alt(2), Ctrl(4). A modified key is
+// encoded as CSI 1;<code><final>, which is what ncurses (htop, mc, vim) and
+// readline understand.
+function _modifier(shift, ctrl, alt)
+  code = 1
+  if shift then code = code + 1 end if
+  if alt then code = code + 2 end if
+  if ctrl then code = code + 4 end if
+  return code
+end function
+
+// VT/xterm sequence for a special key. Empty when the key is ordinary text and
+// has to be taken from the WM_CHAR message instead.
+function keyText(key, shift, ctrl, alt)
+  m = _modifier(shift, ctrl, alt)
+  if m == 1 then
+    if key == VK_UP then return "\x1b[A" end if
+    if key == VK_DOWN then return "\x1b[B" end if
+    if key == VK_RIGHT then return "\x1b[C" end if
+    if key == VK_LEFT then return "\x1b[D" end if
+    if key == VK_HOME then return "\x1b[H" end if
+    if key == VK_END then return "\x1b[F" end if
+    if key == VK_INSERT then return "\x1b[2~" end if
+    if key == VK_DELETE then return "\x1b[3~" end if
+    if key == VK_PRIOR then return "\x1b[5~" end if
+    if key == VK_NEXT then return "\x1b[6~" end if
+    if key == VK_F1 then return "\x1bOP" end if
+    if key == VK_F1 + 1 then return "\x1bOQ" end if
+    if key == VK_F1 + 2 then return "\x1bOR" end if
+    if key == VK_F1 + 3 then return "\x1bOS" end if
+    if key == VK_F1 + 4 then return "\x1b[15~" end if
+    if key == VK_F1 + 5 then return "\x1b[17~" end if
+    if key == VK_F1 + 6 then return "\x1b[18~" end if
+    if key == VK_F1 + 7 then return "\x1b[19~" end if
+    if key == VK_F1 + 8 then return "\x1b[20~" end if
+    if key == VK_F1 + 9 then return "\x1b[21~" end if
+    if key == VK_F1 + 10 then return "\x1b[23~" end if
+    if key == VK_F1 + 11 then return "\x1b[24~" end if
+    return ""
+  end if
+  if key == VK_UP then return "\x1b[1;" + m + "A" end if
+  if key == VK_DOWN then return "\x1b[1;" + m + "B" end if
+  if key == VK_RIGHT then return "\x1b[1;" + m + "C" end if
+  if key == VK_LEFT then return "\x1b[1;" + m + "D" end if
+  if key == VK_HOME then return "\x1b[1;" + m + "H" end if
+  if key == VK_END then return "\x1b[1;" + m + "F" end if
+  if key == VK_INSERT then return "\x1b[2;" + m + "~" end if
+  if key == VK_DELETE then return "\x1b[3;" + m + "~" end if
+  if key == VK_PRIOR then return "\x1b[5;" + m + "~" end if
+  if key == VK_NEXT then return "\x1b[6;" + m + "~" end if
+  if key == VK_F1 then return "\x1b[1;" + m + "P" end if
+  if key == VK_F1 + 1 then return "\x1b[1;" + m + "Q" end if
+  if key == VK_F1 + 2 then return "\x1b[1;" + m + "R" end if
+  if key == VK_F1 + 3 then return "\x1b[1;" + m + "S" end if
+  if key == VK_F1 + 4 then return "\x1b[15;" + m + "~" end if
+  if key == VK_F1 + 5 then return "\x1b[17;" + m + "~" end if
+  if key == VK_F1 + 6 then return "\x1b[18;" + m + "~" end if
+  if key == VK_F1 + 7 then return "\x1b[19;" + m + "~" end if
+  if key == VK_F1 + 8 then return "\x1b[20;" + m + "~" end if
+  if key == VK_F1 + 9 then return "\x1b[21;" + m + "~" end if
+  if key == VK_F1 + 10 then return "\x1b[23;" + m + "~" end if
+  if key == VK_F1 + 11 then return "\x1b[24;" + m + "~" end if
+  return ""
+end function
+
+function _appendKey(state, text)
+  if len(text) == 0 then return 0 end if
+  _appendText(state, text)
+  InvalidateRect(state.hwnd, void, false)
   return 0
+end function
+
+// Reads the modifier state of the message being handled. GetKeyState cannot be
+// used safely here because it returns a 16-bit value; GetKeyboardState fills a
+// full 256-byte table with the high bit marking a pressed key.
+function _modifiers()
+  keys = bytes(256, 0)
+  GetKeyboardState(keys)
+  shift = (keys[VK_SHIFT] & 128) != 0
+  ctrl = (keys[VK_CONTROL] & 128) != 0
+  alt = (keys[VK_MENU] & 128) != 0
+  rightAlt = (keys[VK_RMENU] & 128) != 0
+  return [shift, ctrl, alt, rightAlt]
 end function
 
 function _fillRect(hdc, x, y, width, height, color)
@@ -315,13 +417,44 @@ function _fillRect(hdc, x, y, width, height, color)
   return 0
 end function
 
+// Keeps one off-screen bitmap for the terminal's size. Painting into it and
+// blitting once removes the clear-then-draw flash of every keystroke and every
+// output chunk.
+function _ensureBuffer(state, screenDc, width, height)
+  if state.memDC != 0 and state.memW == width and state.memH == height then return 0 end if
+  if state.memBmp != 0 then DeleteObject(state.memBmp) end if
+  if state.memDC != 0 then DeleteDC(state.memDC) end if
+  state.memBmp = 0
+  state.memDC = 0
+  dc = CreateCompatibleDC(screenDc)
+  if dc == 0 then return 0 end if
+  bmp = CreateCompatibleBitmap(screenDc, width, height)
+  if bmp == 0 then
+    DeleteDC(dc)
+    return 0
+  end if
+  SelectObject(dc, bmp)
+  state.memDC = dc
+  state.memBmp = bmp
+  state.memW = width
+  state.memH = height
+  return 0
+end function
+
 function _paint(state)
-  hdc = GetDC(state.hwnd)
-  if hdc == 0 then return 0 end if
+  screenDc = GetDC(state.hwnd)
+  if screenDc == 0 then return 0 end if
   rect = bytes(16, 0)
   GetClientRect(state.hwnd, rect)
   width = b.readU32LE(rect, 8)
   height = b.readU32LE(rect, 12)
+  if width <= 0 or height <= 0 then
+    ReleaseDC(state.hwnd, screenDc)
+    return 0
+  end if
+  _ensureBuffer(state, screenDc, width, height)
+  hdc = state.memDC
+  if hdc == 0 then hdc = screenDc end if
   _fillRect(hdc, 0, 0, width, height, _colorRef(0, 0, 0))
 
   oldFont = 0
@@ -336,7 +469,8 @@ function _paint(state)
   row = 0
   while row < screen.rows
     y = row * state.cellH
-    // Backgrounds of non-default cells.
+    // Backgrounds of non-default cells and of the current selection.
+    selected = _selectionColumns(state, _lineAt(state, row))
     col = 0
     while col < screen.cols
       cell = _cellFor(screen, back, row, col)
@@ -344,6 +478,9 @@ function _paint(state)
       if bg != 0 then _fillRect(hdc, col * state.cellW, y, state.cellW, state.cellH, bg) end if
       col = col + 1
     end while
+    if selected[0] >= 0 then
+      _fillRect(hdc, selected[0] * state.cellW, y, (selected[1] - selected[0]) * state.cellW, state.cellH, _colorRef(38, 79, 120))
+    end if
     // Glyphs, grouped by color to reduce state changes.
     col = 0
     while col < screen.cols
@@ -381,7 +518,8 @@ function _paint(state)
   end if
 
   if oldFont != 0 then SelectObject(hdc, oldFont) end if
-  ReleaseDC(state.hwnd, hdc)
+  if state.memDC != 0 then BitBlt(screenDc, 0, 0, width, height, state.memDC, 0, 0, 0x00CC0020) end if
+  ReleaseDC(state.hwnd, screenDc)
   return 0
 end function
 
@@ -397,6 +535,183 @@ function _cellFor(screen, back, row, col)
     return screen.cells[live * screen.cols + col]
   end if
   return vt.historyCell(screen, line, col)
+end function
+
+// Absolute line number of a visible row while `scrollOffset` lines are shown
+// from the scrollback.
+function _lineAt(state, row)
+  return len(state.vt.scrollback) + row - state.scrollOffset
+end function
+
+function _absCell(screen, line, col)
+  history = len(screen.scrollback)
+  if line < 0 then return vt.blankCell() end if
+  if line < history then return vt.historyCell(screen, line, col) end if
+  live = line - history
+  if live >= screen.rows then return vt.blankCell() end if
+  return screen.cells[live * screen.cols + col]
+end function
+
+// Converts a mouse message position into [absolute line, column].
+function _cellFromPoint(state, lParam)
+  x = lParam & 0xFFFF
+  y = (lParam >> 16) & 0xFFFF
+  col = x div state.cellW
+  row = y div state.cellH
+  if col < 0 then col = 0 end if
+  if col >= state.cols then col = state.cols - 1 end if
+  if row < 0 then row = 0 end if
+  if row >= state.rows then row = state.rows - 1 end if
+  return [_lineAt(state, row), col]
+end function
+
+// Ordered selection corners as [firstLine, firstCol, lastLine, lastCol].
+function _selBounds(state)
+  firstLine = state.selAnchorLine
+  firstCol = state.selAnchorCol
+  lastLine = state.selLine
+  lastCol = state.selCol
+  if lastLine < firstLine or (lastLine == firstLine and lastCol < firstCol) then
+    firstLine = state.selLine
+    firstCol = state.selCol
+    lastLine = state.selAnchorLine
+    lastCol = state.selAnchorCol
+  end if
+  return [firstLine, firstCol, lastLine, lastCol]
+end function
+
+// Highlighted columns of one absolute line as [from, to); [-1, -1] when the
+// line is outside the selection.
+function _selectionColumns(state, line)
+  if not state.selActive then return [-1, -1] end if
+  bounds = _selBounds(state)
+  if line < bounds[0] or line > bounds[2] then return [-1, -1] end if
+  colFrom = 0
+  colTo = state.cols
+  if line == bounds[0] then colFrom = bounds[1] end if
+  if line == bounds[2] then colTo = bounds[3] + 1 end if
+  if colTo > state.cols then colTo = state.cols end if
+  if colTo <= colFrom then return [-1, -1] end if
+  return [colFrom, colTo]
+end function
+
+// Selection as UTF-8 bytes with CRLF between lines and trailing blanks
+// trimmed, which is what PuTTY puts on the clipboard.
+function _selectionText(state)
+  if not state.selActive then return bytes(0) end if
+  bounds = _selBounds(state)
+  firstLine = bounds[0]
+  firstCol = bounds[1]
+  lastLine = bounds[2]
+  lastCol = bounds[3]
+  buffer = bytes(0)
+  line = firstLine
+  while line <= lastLine
+    colFrom = 0
+    colTo = state.cols
+    if line == firstLine then colFrom = firstCol end if
+    if line == lastLine then colTo = lastCol + 1 end if
+    if colTo > state.cols then colTo = state.cols end if
+    text = bytes(0)
+    col = colFrom
+    while col < colTo
+      cell = _absCell(state.vt, line, col)
+      if cell.cp > 32 then
+        text = text + bytes(vt.glyphText(cell.cp))
+      else
+        text = text + bytes(1, 32)
+      end if
+      col = col + 1
+    end while
+    trim = len(text)
+    while trim > 0 and text[trim - 1] == 32
+      trim = trim - 1
+    end while
+    i = 0
+    while i < trim
+      buffer = buffer + bytes(1, text[i])
+      i = i + 1
+    end while
+    if line < lastLine then
+      buffer = buffer + bytes(1, 13)
+      buffer = buffer + bytes(1, 10)
+    end if
+    line = line + 1
+  end while
+  return buffer
+end function
+
+function _copyToClipboard(hwnd, data)
+  if typeof(data) != "bytes" or len(data) == 0 then return 0 end if
+  text = b.decodeUtf8(data)
+  if len(text) == 0 then return 0 end if
+  if not OpenClipboard(hwnd) then return 0 end if
+  EmptyClipboard()
+  payload = _utf16z(text)
+  handle = GlobalAlloc(GMEM_MOVEABLE, len(payload))
+  if handle != 0 then
+    destination = GlobalLock(handle)
+    if destination != 0 then
+      try(mem.writeNative(destination, payload))
+      GlobalUnlock(handle)
+      SetClipboardData(CF_UNICODETEXT, handle)
+    else
+      GlobalFree(handle)
+    end if
+  end if
+  CloseClipboard()
+  return 0
+end function
+
+function _clipboardText(hwnd)
+  if not IsClipboardFormatAvailable(CF_UNICODETEXT) then return "" end if
+  if not OpenClipboard(hwnd) then return "" end if
+  handle = GetClipboardData(CF_UNICODETEXT)
+  text = ""
+  if handle != 0 then
+    size = GlobalSize(handle)
+    if size > 0 then
+      source = GlobalLock(handle)
+      if source != 0 then
+        data = try(mem.readNative(source, size))
+        GlobalUnlock(handle)
+        if typeof(data) == "bytes" then text = b.decodeUtf16Z(data) end if
+      end if
+    end if
+  end if
+  CloseClipboard()
+  return text
+end function
+
+// Clipboard text as terminal input: line breaks become a single CR, which is
+// what a shell expects from a paste.
+function _pasteText(text)
+  data = bytes(text)
+  buffer = bytes(0)
+  i = 0
+  while i < len(data)
+    byte = data[i]
+    if byte == 10 then
+      previous = 0
+      if i > 0 then previous = data[i - 1] end if
+      if previous != 13 then buffer = buffer + bytes(1, 13) end if
+    else if byte == 13 then
+      buffer = buffer + bytes(1, 13)
+    else
+      buffer = buffer + bytes(1, byte)
+    end if
+    i = i + 1
+  end while
+  return buffer
+end function
+
+function _paste(state)
+  text = _clipboardText(state.hwnd)
+  if len(text) == 0 then return 0 end if
+  _appendInput(state, _pasteText(text))
+  state.scrollOffset = 0
+  InvalidateRect(state.hwnd, void, false)
+  return 0
 end function
 
 function _wndProc(hwnd, msg, wParam, lParam)
@@ -431,14 +746,100 @@ function _wndProc(hwnd, msg, wParam, lParam)
   end if
   if msg == WM_LBUTTONDOWN then
     SetFocus(hwnd)
+    at = _cellFromPoint(state, lParam)
+    state.dragging = true
+    state.selActive = false
+    state.selAnchorLine = at[0]
+    state.selAnchorCol = at[1]
+    state.selLine = at[0]
+    state.selCol = at[1]
+    InvalidateRect(hwnd, void, false)
     return 0
   end if
-  if msg == WM_KEYDOWN then
-    _keySequence(state, wParam)
-    if len(state.input) > 0 then InvalidateRect(hwnd, void, false) end if
+  if msg == WM_MOUSEMOVE then
+    if state.dragging then
+      at = _cellFromPoint(state, lParam)
+      if at[0] != state.selLine or at[1] != state.selCol then
+        state.selLine = at[0]
+        state.selCol = at[1]
+        state.selActive = at[0] != state.selAnchorLine or at[1] != state.selAnchorCol
+        InvalidateRect(hwnd, void, false)
+      end if
+    end if
+    return 0
+  end if
+  // PuTTY semantics: finishing a drag copies the marked text automatically.
+  if msg == WM_LBUTTONUP then
+    if state.dragging then
+      state.dragging = false
+      if state.selActive then _copyToClipboard(hwnd, _selectionText(state)) end if
+      InvalidateRect(hwnd, void, false)
+    end if
+    return 0
+  end if
+  // PuTTY semantics: right click pastes the clipboard into the session.
+  if msg == WM_RBUTTONUP then
+    SetFocus(hwnd)
+    _paste(state)
+    return 0
+  end if
+  if msg == WM_KEYDOWN or msg == WM_SYSKEYDOWN then
+    flags = _modifiers()
+    shift = flags[0]
+    ctrl = flags[1]
+    alt = flags[2]
+    // Alt+F4 belongs to the window manager, not to the remote shell.
+    if msg == WM_SYSKEYDOWN and alt and wParam == VK_F4 then
+      return DefWindowProcW(hwnd, msg, wParam, lParam)
+    end if
+    // Shift+Tab sends the back-tab sequence. Windows still queues WM_CHAR 9
+    // for it, which must be swallowed or the shell would receive a tab as well.
+    if wParam == VK_TAB and shift then
+      _appendKey(state, "\x1b[Z")
+      state.skipChar = true
+      return 0
+    end if
+    // Ctrl+Break is the traditional interrupt and has no WM_CHAR message.
+    if wParam == VK_CANCEL then
+      buf = bytes(1, 3)
+      _appendInput(state, buf)
+      return 0
+    end if
+    // Alt+Space keeps its Windows meaning (system menu).
+    if msg == WM_SYSKEYDOWN and alt and wParam == VK_SPACE then
+      return DefWindowProcW(hwnd, msg, wParam, lParam)
+    end if
+    _appendKey(state, keyText(wParam, shift, ctrl, alt))
+    return 0
+  end if
+  if msg == WM_SYSCHAR then
+    flags = _modifiers()
+    ctrl = flags[1]
+    alt = flags[2]
+    // AltGr is reported as Ctrl+Alt and produces WM_SYSCHAR for @, €, {, },
+    // [, ], \ and | on a German keyboard. Those characters are text, not an
+    // Escape-prefixed key.
+    if ctrl and alt then
+      _appendInput(state, vt.inputBytes(wParam))
+      return 0
+    end if
+    if alt and wParam == VK_SPACE then return DefWindowProcW(hwnd, msg, wParam, lParam) end if
+    // Alt+<key> is the meta prefix: Escape followed by the character.
+    text = vt.inputBytes(wParam)
+    if len(text) > 0 then
+      _appendText(state, "\x1b")
+      _appendInput(state, text)
+      InvalidateRect(hwnd, void, false)
+    end if
     return 0
   end if
   if msg == WM_CHAR then
+    // A key that was already translated in WM_KEYDOWN (Shift+Tab) must not be
+    // delivered twice.
+    if state.skipChar then
+      state.skipChar = false
+      return 0
+    end if
     data = vt.inputBytes(wParam)
     _appendInput(state, data)
     return 0
@@ -487,7 +888,7 @@ function create(parent, x, y, width, height)
   if not _ensureClass() then return _error(1, "cannot register the terminal window class") end if
   if width < 8 or height < 8 then return _error(2, "terminal area is too small") end if
   screen = vt.new(80, 24)
-  state = Term(0, screen, 0, 8, 16, 80, 24, [], "", 0, true, false)
+  state = Term(0, screen, 0, 8, 16, 80, 24, [], "", 0, true, false, false, 0, 0, 0, 0, false, 0, 0, 0, 0, false)
   raw = nativeRawValue(state)
   hwnd = CreateWindowExW(0, CLASS_NAME, "", STYLE, x, y, width, height, parent, void, void, raw)
   if hwnd == 0 then return _error(3, "CreateWindowExW failed") end if
@@ -566,6 +967,14 @@ end function
 
 function destroy(state)
   if state is void then return 0 end if
+  if state.memBmp != 0 then
+    DeleteObject(state.memBmp)
+    state.memBmp = 0
+  end if
+  if state.memDC != 0 then
+    DeleteDC(state.memDC)
+    state.memDC = 0
+  end if
   if state.font != 0 then
     DeleteObject(state.font)
     state.font = 0

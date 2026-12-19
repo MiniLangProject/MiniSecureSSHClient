@@ -72,6 +72,15 @@ they decide M6.
 | Interop peer | `tests/interop/paramiko_server.py` reproduces OpenSSH's zero initial window by default (`--window-size 0`, credit granted in `check_channel_pty_request`) |
 | Resize | MiniGui's Win32 `pump` does not dispatch `WM_SIZE` to bound handlers, so the shell compares the client size in its own loop and reflows chrome, content and terminal |
 | Fonts and colours | dark palette (`#14171c` page, `#171b21` header, `#3b82f6` accent), Segoe UI 20/15/12 px |
+| Keyboard paths | `vt.inputBytes` forwards control characters 1-31 and 127 and maps Backspace to 127; the terminal handles `WM_SYSKEYDOWN`/`WM_SYSCHAR` for F10, Alt+key and AltGr, reads modifiers through `GetKeyboardState`, and emits xterm modifier sequences (`CSI 1;<mod><final>`, Shift+Tab `CSI Z`) from the pure `keyText` function |
+| AltGr | Ctrl+Alt is treated as AltGr and passes the produced character without an `ESC` prefix; Alt+Space and Alt+F4 keep their Windows meaning |
+| VT charsets | `ESC ( 0` selects the DEC graphics charset; ncurses uses `ESC ( B`/`ESC ( 0` for box drawing, so `htop`/`mc` render frames |
+| Tab context menu | right-click on a session tab opens a native `TrackPopupMenu`: duplicate the stored profile in a new tab, reconnect in place, disconnect, close. Closing a live session asks first; a disconnected tab closes without a question. Duplicate and reconnect go through the same `_connectProfile` path so host-key checks and credential handling are unchanged |
+| Tab lamps | each session tab carries a state lamp: green while the session is open, red once it ended; the profile tab has none |
+| Repaint | terminal and chrome draw into one off-screen bitmap per size and blit it once in `WM_PAINT`, which removes the flash of the previous clear-then-draw pass |
+| Unlock window | `src/ui/unlock.ml` draws the master-password window itself (dark frame, masked native `EDIT` fields, `ui.button`); Enter confirms, Esc closes the application, Tab switches between the two fields while a vault is created |
+| Startup order | the shell is built and painted before the unlock window appears, so the application is visible behind the modal window instead of an empty frame under a stock dialog |
+| Console clipboard | PuTTY semantics: dragging with the left button marks text in absolute line coordinates and copies it on mouse up (CF_UNICODETEXT, CRLF, trailing blanks trimmed); right click pastes the clipboard and normalises line breaks to CR |
 
 ## SSH transport decisions (spike C result)
 

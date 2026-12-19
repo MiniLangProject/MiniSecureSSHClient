@@ -21,6 +21,8 @@ import log.sessionlog as sessionlog
 import ui.terminal as terminal
 import ui.chrome as chrome
 import ui.button as button
+import ui.prompt as prompt
+import ui.unlock as unlock
 
 const EM_SETPASSWORDCHAR = 0x00CC
 const MARGIN = 18
@@ -32,6 +34,23 @@ const TAB_PROFILE = 0
 extern function SendMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
 extern function IsWindow(hwnd as ptr) from "user32.dll" returns bool
 extern function CreateDirectoryW(path as wstr, security as ptr) from "kernel32.dll" returns bool
+extern function CreatePopupMenu() from "user32.dll" returns ptr
+extern function AppendMenuW(menu as ptr, flags as u32, id as u32, text as wstr) from "user32.dll" returns bool
+extern function DestroyMenu(menu as ptr) from "user32.dll" returns bool
+extern function TrackPopupMenu(menu as ptr, flags as u32, x as int, y as int, reserved as int, owner as ptr, rect as ptr) from "user32.dll" returns int
+extern function GetCursorPos(point as bytes) from "user32.dll" returns bool
+extern function SetForegroundWindow(hwnd as ptr) from "user32.dll" returns bool
+extern function PostMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns bool
+
+const MF_STRING = 0
+const MF_SEPARATOR = 0x800
+const TPM_RIGHTBUTTON = 2
+const TPM_RETURNCMD = 0x100
+const WM_NULL = 0
+const CMD_DUPLICATE = 1001
+const CMD_DISCONNECT = 1002
+const CMD_CLOSE_TAB = 1003
+const CMD_RECONNECT = 1004
 
 struct Tab
   title,
@@ -43,17 +62,10 @@ struct Tab
   logPath,
   pendingIn,
   pendingOut,
-  pendingAt
-end struct
-
-struct UnlockForm
-  dialog,
-  password,
-  repeat,
-  repeatLabel,
-  errorLabel,
-  okButton,
-  mode
+  pendingAt,
+  profileId,
+  connectedAt,
+  summary
 end struct
 
 struct ProfileForm
@@ -93,10 +105,10 @@ _bNew = void
 _bEdit = void
 _bDelete = void
 _bKeys = void
-_unlockDialog = void
-_unlockForm = void
 _profileForm = void
 _keyForm = void
+_statusKind = "idle"
+_clockTick = 0
 
 function _error(code, message)
   return error(code, "ui.app: " + message)
@@ -104,6 +116,8 @@ end function
 
 function _setStatus(text, kind = "idle")
   global _chrome
+  global _statusKind
+  _statusKind = kind
   if _chrome is void then return 0 end if
   chrome.setStatus(_chrome, kind, text)
   return 0
@@ -250,98 +264,67 @@ end function
 // Unlock
 // ---------------------------------------------------------------------------
 
-function _unlockVault(hasVault, password)
-  global _dbPath
-  if hasVault then
-    opened = try(vault.unlock(_dbPath, password))
-    return opened
-  end if
-  created = try(vault.create(_dbPath, password))
-  return created
-end function
-
-function onUnlockClick(ui, event)
+// Dark unlock flow. The shell is already painted when this runs, so the user
+// sees the application and the modal window instead of a bare system dialog.
+// Returns true once the vault is open.
+function _showUnlock(app)
   global _vault
-  form = ui
-  if form.mode == "create" then
-    first = MiniGui.Control.getText(form.password)
-    second = MiniGui.Control.getText(form.repeat)
-    if len(first) < 8 then
-      MiniGui.Control.setText(form.errorLabel, "Das Hauptpasswort braucht mindestens 8 Zeichen.")
-      return 0
+  global _win
+  owner = 0
+  if _win is not void then owner = _win.handle end if
+  mode = "unlock"
+  title = "MiniSecureSSHClient entsperren"
+  hint = "Hauptpasswort eingeben"
+  okText = "Entsperren"
+  errorText = ""
+  while true
+    answer = try(unlock.ask(app, owner, mode == "create", title, hint, errorText, okText))
+    if typeof(answer) == "error" then
+      _setStatus("Entsperren fehlgeschlagen: " + answer.message, "error")
+      return false
     end if
-    if first != second then
-      MiniGui.Control.setText(form.errorLabel, "Die beiden Passwörter stimmen nicht überein.")
-      return 0
+    if not answer[0] then return false end if
+    first = answer[1]
+    second = answer[2]
+    if mode == "create" then
+      if len(first) < 8 then
+        errorText = "Das Hauptpasswort braucht mindestens 8 Zeichen."
+        continue
+      end if
+      if first != second then
+        errorText = "Die beiden Passwörter stimmen nicht überein."
+        continue
+      end if
+      created = try(vault.create(_dbPath, first))
+      if typeof(created) == "error" then
+        errorText = created.message
+        continue
+      end if
+      _vault = created
+      return true
     end if
-    created = try(_unlockVault(false, first))
-    if typeof(created) == "error" then
-      MiniGui.Control.setText(form.errorLabel, created.message)
-      return 0
+    opened = try(vault.unlock(_dbPath, first))
+    if typeof(opened) == "error" then
+      if opened.code == 4202 then
+        mode = "create"
+        title = "Neuen Tresor anlegen"
+        hint = "Hauptpasswort festlegen (mindestens 8 Zeichen)"
+        okText = "Anlegen"
+        errorText = ""
+        continue
+      end if
+      errorText = "Entsperren fehlgeschlagen: " + opened.message
+      continue
     end if
-    _vault = created
-    MiniGui.Dialog.close(form.dialog, "ok")
-    return 0
-  end if
-  opened = try(_unlockVault(true, MiniGui.Control.getText(form.password)))
-  if typeof(opened) == "error" then
-    if opened.code == 4202 then
-      form.mode = "create"
-      MiniGui.Control.setText(form.repeatLabel, "Passwort wiederholen")
-      MiniGui.Control.setVisible(form.repeat, true)
-      MiniGui.Control.setText(form.okButton, "Anlegen")
-      MiniGui.Control.setText(form.errorLabel, "Neuer Tresor: Hauptpasswort festlegen (mindestens 8 Zeichen).")
-      return 0
-    end if
-    MiniGui.Control.setText(form.errorLabel, "Entsperren fehlgeschlagen: " + opened.message)
-    return 0
-  end if
-  _vault = opened
-  MiniGui.Dialog.close(form.dialog, "ok")
-  return 0
-end function
-
-function onUnlockCancel(ui, event)
-  form = ui
-  MiniGui.Dialog.close(form.dialog, "cancel")
-  return 0
+    _vault = opened
+    return true
+  end while
+  return false
 end function
 
 function _style(control, size, weight)
   MiniGui.Control.setFont(control, "Segoe UI", size, weight)
   return 0
-end function
-
-function _showUnlock(app)
-  global _unlockDialog
-  global _unlockForm
-  dialog = MiniGui.Dialog.createCustom(app, "unlock", "MiniSecureSSHClient - Entsperren", 580, 380)
-  win = dialog.window
-  title = MiniGui.Label.create(app, win, "unlock_title", "Hauptpasswort eingeben", 20, 18, 520, 26)
-  _style(title, 17, 600)
-  password = MiniGui.TextBox.create(app, win, "unlock_password", "", 20, 54, 520, 30)
-  _style(password, 14, 400)
-  _maskPassword(password)
-  repeatLabel = MiniGui.Label.create(app, win, "unlock_repeat_label", "", 20, 94, 520, 24)
-  _style(repeatLabel, 13, 600)
-  repeat = MiniGui.TextBox.create(app, win, "unlock_repeat", "", 20, 120, 520, 30)
-  _style(repeat, 14, 400)
-  _maskPassword(repeat)
-  MiniGui.Control.setVisible(repeat, false)
-  errorLabel = MiniGui.Label.create(app, win, "unlock_error", "", 20, 162, 520, 48)
-  _style(errorLabel, 13, 400)
-  ok = MiniGui.Button.create(app, win, "unlock_ok", "Entsperren", 336, 300, 118, 32)
-  cancel = MiniGui.Button.create(app, win, "unlock_cancel", "Beenden", 464, 300, 96, 32)
-
-  form = UnlockForm(dialog, password, repeat, repeatLabel, errorLabel, ok, "unlock")
-  MiniGui.Events.bindClick(app, ok, onUnlockClick, form)
-  MiniGui.Events.bindClick(app, cancel, onUnlockCancel, form)
-  MiniGui.Control.focus(password)
-  _unlockDialog = dialog
-  _unlockForm = form
-  result = MiniGui.Dialog.showModal(dialog)
-  if result != "ok" then return false end if
-  return true
 end function
 
 // ---------------------------------------------------------------------------
@@ -657,6 +640,21 @@ function _tabTitles()
   return titles
 end function
 
+// One lamp state per tab: the profile tab has none, a live session is green and
+// an ended one is red.
+function _tabStates()
+  global _sessions
+  states = ["none"]
+  for each tab in _sessions
+    if tab.closed then
+      states = states + ["closed"]
+    else
+      states = states + ["connected"]
+    end if
+  end for
+  return states
+end function
+
 function _activeTab()
   global _active
   global _sessions
@@ -668,7 +666,7 @@ function _syncChrome()
   global _chrome
   global _active
   if _chrome is void then return 0 end if
-  chrome.setTabs(_chrome, _tabTitles(), _active + 1)
+  chrome.setTabs(_chrome, _tabTitles(), _tabStates(), _active + 1)
   tab = _activeTab()
   chrome.setAction(_chrome, tab != void and not tab.closed)
   return 0
@@ -716,19 +714,76 @@ function activateTab(tabIndex)
   _syncChrome()
   if not tab.closed then
     terminal.focus(tab.term)
-    _setStatus("Sitzung: " + tab.title, "ok")
+    now = time.datetime.nowUnixMillisUtc()
+    _setStatus(_connectedLine(tab, now), "ok")
   else
     _setStatus(tab.title + " ist getrennt.")
   end if
   return 0
 end function
 
-function _newTab(title, sess, term, log, logPath)
+function _newTab(title, sess, term, log, logPath, profileId)
   global _sessions
   index = len(_sessions) + 1
-  tab = Tab(title, sess, term, false, index, log, logPath, "", "", 0)
+  tab = Tab(title, sess, term, false, index, log, logPath, "", "", 0, profileId, 0, "")
   _sessions = _sessions + [tab]
   return tab
+end function
+
+// ---------------------------------------------------------------------------
+// Connection clock
+// ---------------------------------------------------------------------------
+
+function _pad2(value)
+  if value < 10 then return "0" + ("" + value) end if
+  return "" + value
+end function
+
+// "aa h bb min cc sec", e.g. "0 h 05 min 09 sec".
+function _humanDuration(ms)
+  total = ms div 1000
+  if total < 0 then total = 0 end if
+  hours = total div 3600
+  minutes = (total div 60) % 60
+  seconds = total % 60
+  return "" + hours + " h " + _pad2(minutes) + " min " + _pad2(seconds) + " sec"
+end function
+
+// "Verbunden: user@host:port · seit HH.MM.SS (aa h bb min cc sec)".
+// The clock is local wall time; the duration is measured from the moment the
+// shell request succeeded, so it does not drift with wall-clock changes.
+function _connectedLine(tab, now)
+  global _profiles
+  stamp = time.datetime.nowLocal()
+  clockText = "??.??.??"
+  if typeof(stamp) == "struct" then
+    clockText = _pad2(stamp.time.hour) + "." + _pad2(stamp.time.minute) + "." + _pad2(stamp.time.second)
+  end if
+  elapsed = 0
+  if typeof(now) == "int" and tab.connectedAt > 0 then elapsed = now - tab.connectedAt end if
+  summary = tab.summary
+  if summary == "" then
+    profile = _profileById(tab.profileId)
+    if profile is not void then summary = profile.username + "@" + profile.host + ":" + profile.port end if
+  end if
+  return "Verbunden: " + summary + " - seit " + clockText + " (" + _humanDuration(elapsed) + ")"
+end function
+
+// Keeps the duration of the active session ticking. It only touches the status
+// line while the last message was an informational one, so errors and input
+// warnings stay visible.
+function _refreshConnectedClock()
+  global _statusKind
+  global _clockTick
+  tab = _activeTab()
+  if tab is void or tab.closed then return 0 end if
+  if _statusKind != "ok" then return 0 end if
+  now = time.datetime.nowUnixMillisUtc()
+  if typeof(now) != "int" then return 0 end if
+  if now - _clockTick < 1000 then return 0 end if
+  _clockTick = now
+  _setStatus(_connectedLine(tab, now), "ok")
+  return 0
 end function
 
 // ---------------------------------------------------------------------------
@@ -812,9 +867,12 @@ end function
 // Sessions
 // ---------------------------------------------------------------------------
 
-function _askSecret(title, prompt)
+function _askSecret(title, promptText)
   global _app
-  return MiniGui.Dialog.showInput(_app, title, prompt, "")
+  global _win
+  owner = 0
+  if _win is not void then owner = _win.handle end if
+  return prompt.ask(_app, owner, title, promptText, true)
 end function
 
 function _confirmHostKey(app, transportHandle, host, port)
@@ -843,14 +901,21 @@ function _confirmHostKey(app, transportHandle, host, port)
 end function
 
 function onConnect(ui, event)
-  global _app
-  global _vault
-  global _sessions
   profile = _selectedProfile()
   if profile is void then
     _setStatus("Bitte zuerst ein Profil auswählen.")
     return 0
   end if
+  return _connectProfile(profile)
+end function
+
+// Opens a session for a stored profile. Used by "Verbinden" and by the tab
+// context menu ("Selbe Verbindung im neuen Tab"); both take the same path so a
+// duplicate tab cannot bypass host-key verification or the credential handling.
+function _connectProfile(profile)
+  global _app
+  global _vault
+  global _sessions
   secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
   plain = ""
   if typeof(secret) == "bytes" then plain = decode(secret) end if
@@ -944,7 +1009,10 @@ function onConnect(ui, event)
     try(appsession.resize(sess, screen.cols, screen.rows))
   end if
 
-  tab = _newTab(profile.name, sess, term, void, "")
+  tab = _newTab(profile.name, sess, term, void, "", profile.id)
+  tab.summary = profile.username + "@" + profile.host + ":" + profile.port
+  started = time.datetime.nowUnixMillisUtc()
+  if typeof(started) == "int" then tab.connectedAt = started end if
   logInfo = _openLog(profile.id)
   if typeof(logInfo) == "error" then
     _setStatus("Sitzungsprotokoll nicht verfügbar: " + logInfo.message, "error")
@@ -956,10 +1024,11 @@ function onConnect(ui, event)
   end if
   layoutShell()
   activateTab(tab.index)
+  line = _connectedLine(tab, started)
   if tab.log is void then
-    _setStatus("Verbunden: " + profile.username + "@" + profile.host + ":" + profile.port + " (ohne Protokoll)", "ok")
+    _setStatus(line + " (ohne Protokoll)", "ok")
   else
-    _setStatus("Verbunden: " + profile.username + "@" + profile.host + ":" + profile.port, "ok")
+    _setStatus(line, "ok")
   end if
   return 0
 end function
@@ -987,11 +1056,167 @@ function onDisconnect(ui, event)
   return 0
 end function
 
+// ---------------------------------------------------------------------------
+// Tab context menu
+// ---------------------------------------------------------------------------
+
+function _profileById(id)
+  global _profiles
+  for each profile in _profiles
+    if profile.id == id then return profile end if
+  end for
+  return void
+end function
+
+function _duplicateTab(tab)
+  if tab is void then return 0 end if
+  profile = _profileById(tab.profileId)
+  if profile is void then
+    _setStatus("Zu diesem Tab gibt es kein Profil mehr - bitte neu anlegen.", "error")
+    return 0
+  end if
+  return _connectProfile(profile)
+end function
+
+// Rebuilds the connection in place: the old tab is dropped and a fresh session
+// with the stored profile becomes active, so the lamp starts green again.
+function _reconnectTab(tab)
+  global _active
+  global _sessions
+  if tab is void then return 0 end if
+  profile = _profileById(tab.profileId)
+  if profile is void then
+    _setStatus("Zu diesem Tab gibt es kein Profil mehr - bitte neu anlegen.", "error")
+    return 0
+  end if
+  oldIndex = -1
+  i = 0
+  while i < len(_sessions)
+    if _sessions[i] == tab then oldIndex = i end if
+    i = i + 1
+  end while
+  if not tab.closed then
+    appsession.dispose(tab.sess)
+    tab.sess = void
+    tab.closed = true
+    try(sessionlog.append(tab.log, "event", "disconnect"))
+    _flushLog(tab, true)
+    _closeLog(tab)
+  end if
+  before = len(_sessions)
+  _connectProfile(profile)
+  if oldIndex >= 0 and len(_sessions) > before then
+    // The new session is the last tab; removing the old one renumbers and
+    // reactivates the new tab because _active points past oldIndex.
+    _closeTab(oldIndex)
+    _setStatus(_connectedLine(_activeTab(), time.datetime.nowUnixMillisUtc()), "ok")
+  end if
+  return 0
+end function
+
+// Closes a tab. An open session is disconnected first and only after the user
+// confirmed it; an already disconnected tab is removed without a question.
+function _closeTab(index)
+  global _app
+  global _active
+  global _sessions
+  if index < 0 or index >= len(_sessions) then return 0 end if
+  tab = _sessions[index]
+  closedTitle = tab.title
+  if not tab.closed then
+    message = "Die Sitzung " + tab.title + " wird beendet und der Tab geschlossen.\n\n"
+    message = message + "Verbindung trennen und Tab schließen?"
+    answer = MiniGui.Dialog.showMessage(_app, "Tab schließen", message, "yesNo", "question")
+    if answer != "yes" then return 0 end if
+    appsession.dispose(tab.sess)
+    tab.sess = void
+    tab.closed = true
+    try(sessionlog.append(tab.log, "event", "disconnect"))
+    _flushLog(tab, true)
+    _closeLog(tab)
+  end if
+  if typeof(tab.term) == "struct" then
+    terminal.destroy(tab.term)
+    tab.term = void
+  end if
+
+  // Remove the tab and give the remaining ones their positional index again.
+  remaining = []
+  i = 0
+  while i < len(_sessions)
+    if i != index then
+      entry = _sessions[i]
+      entry.index = len(remaining) + 1
+      remaining = remaining + [entry]
+    end if
+    i = i + 1
+  end while
+  _sessions = remaining
+
+  wasProfile = _active < 0
+  if _active == index then
+    _active = index
+    if _active > len(_sessions) - 1 then _active = len(_sessions) - 1 end if
+  else if _active > index then
+    _active = _active - 1
+  end if
+  if wasProfile then
+    _syncChrome()
+    _showProfilePage(true)
+  else if _active < 0 then
+    activateTab(TAB_PROFILE)
+  else
+    activateTab(_active + 1)
+  end if
+  layoutShell()
+  _setStatus("Tab geschlossen: " + closedTitle)
+  return 0
+end function
+
+function _showTabMenu(tabIndex)
+  global _active
+  global _win
+  global _sessions
+  if _win is void then return 0 end if
+  if tabIndex <= 0 or tabIndex > len(_sessions) then return 0 end if
+  tab = _sessions[tabIndex - 1]
+  menu = CreatePopupMenu()
+  if menu == 0 then return 0 end if
+  AppendMenuW(menu, MF_STRING, CMD_DUPLICATE, "Selbe Verbindung im neuen Tab")
+  AppendMenuW(menu, MF_STRING, CMD_RECONNECT, "Verbindung neu aufbauen")
+  if not tab.closed then
+    AppendMenuW(menu, MF_STRING, CMD_DISCONNECT, "Verbindung trennen")
+  end if
+  AppendMenuW(menu, MF_SEPARATOR, 0, "")
+  AppendMenuW(menu, MF_STRING, CMD_CLOSE_TAB, "Tab schließen")
+  point = bytes(8, 0)
+  GetCursorPos(point)
+  x = b.readU32LE(point, 0)
+  y = b.readU32LE(point, 4)
+  if x >= 2147483648 then x = x - 4294967296 end if
+  if y >= 2147483648 then y = y - 4294967296 end if
+  SetForegroundWindow(_win.handle)
+  choice = TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_RETURNCMD, x, y, 0, _win.handle, void)
+  DestroyMenu(menu)
+  // A popup menu leaves the owner waiting for a message; without this the next
+  // click on the tab strip would be ignored.
+  PostMessageW(_win.handle, WM_NULL, 0, 0)
+  if choice == CMD_DUPLICATE then return _duplicateTab(tab) end if
+  if choice == CMD_RECONNECT then return _reconnectTab(tab) end if
+  if choice == CMD_DISCONNECT then
+    activateTab(tabIndex)
+    return onDisconnect(void, void)
+  end if
+  if choice == CMD_CLOSE_TAB then return _closeTab(tabIndex - 1) end if
+  return 0
+end function
+
 // Moves reader output into the visible terminal, forwards typing and keeps the
 // remote terminal size in sync.
 function pumpSessions()
   global _sessions
   global _active
+  _refreshConnectedClock()
   i = 0
   while i < len(_sessions)
     tab = _sessions[i]
@@ -1081,6 +1306,8 @@ function _pumpShell()
   else if click >= 0 then
     activateTab(click)
   end if
+  menu = chrome.takeMenu(_chrome)
+  if menu > 0 then _guard(try(_showTabMenu(menu)), "Tab-Menü") end if
   pumpSessions()
   return 0
 end function
@@ -1158,11 +1385,9 @@ function run(args)
   _win = win
   MiniGui.Window.show(win)
 
-  if not _showUnlock(app) then
-    MiniGui.Application.dispose(app)
-    return 1
-  end if
-
+  // The shell and the profile page are built and painted before the modal
+  // unlock window appears: the user sees the application, not a bare dialog on
+  // an empty frame.
   shell = try(chrome.create(win.handle, 0, 0, _clientWidth(), _clientHeight()))
   if typeof(shell) == "error" then
     MiniGui.Dialog.showError(app, "Oberfläche", shell.message)
@@ -1175,10 +1400,24 @@ function run(args)
   MiniGui.Events.bindResized(app, win, onWindowResized, void)
   layoutShell()
   activateTab(TAB_PROFILE)
+  _setStatus("Hauptpasswort eingeben …", "busy")
+  i = 0
+  while i < 40
+    MiniGui.Application.pump(app, false)
+    time.sleep(10)
+    i = i + 1
+  end while
+
+  if not _showUnlock(app) then
+    MiniGui.Application.dispose(app)
+    return 1
+  end if
 
   refreshProfiles()
   if len(_profiles) == 0 then
     _setStatus("Noch keine Profile. „Neues Profil“ anlegen.")
+  else
+    _setStatus("Tresor entsperrt.")
   end if
 
   while IsWindow(win.handle)

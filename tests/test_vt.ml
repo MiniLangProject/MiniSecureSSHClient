@@ -83,6 +83,15 @@ function main(args)
   vt.feed(z, bytes("\r\n\tY"))
   expect(vt.line(z, 1) == "        Y", "tab advances to the next tab stop")
 
+  // Charset designation: ncurses uses ESC ( B and ESC ( 0 around box drawing.
+  ch = vt.new(20, 2)
+  feedText(ch, "\x1b(Babc")
+  expect(vt.line(ch, 0) == "abc", "ESC ( B is consumed instead of printing B")
+  feedText(ch, "\x1b(0q\x1b(B")
+  expect(vt.line(ch, 0) == "abc─", "ESC ( 0 maps q to a box-drawing character")
+  feedText(ch, "\x1b)0x")
+  expect(vt.line(ch, 0) == "abc─x", "ESC ) 0 leaves the G0 charset alone")
+
   // Resize keeps the top-left content.
   r = vt.new(10, 3)
   feedText(r, "abcdefghij")

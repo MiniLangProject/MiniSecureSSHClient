@@ -28,6 +28,7 @@ const ST_ESC = 1
 const ST_CSI = 2
 const ST_OSC = 3
 const ST_OSC_ESC = 4
+const ST_ESC_DESIGNATE = 5
 
 struct Screen
   cols,
@@ -60,12 +61,14 @@ struct Screen
   mainCol,
   cursorVisible,
   autoWrap,
+  charset,
+  escByte,
   dirty
 end struct
 
 function new(cols = 80, rows = 24)
   s = Screen(cols, rows, [], 0, 0, DEFAULT_FG, DEFAULT_BG, 0, 0, 0, DEFAULT_FG, DEFAULT_BG, 0,
-    0, rows - 1, false, ST_TEXT, [], 0, false, 0, 0, 0, [], false, [], 0, 0, true, true, true)
+    0, rows - 1, false, ST_TEXT, [], 0, false, 0, 0, 0, [], false, [], 0, 0, true, true, 0, 0, true)
   s.cells = _blankCells(s)
   return s
 end function
@@ -598,6 +601,13 @@ function _escDispatch(s, byte)
     s.state = ST_OSC
     return 0
   end if
+  if byte >= 32 and byte <= 47 then
+    // Designator such as ESC ( B (ASCII) or ESC ( 0 (line drawing). The next
+    // byte selects the charset and must not be printed as text.
+    s.state = ST_ESC_DESIGNATE
+    s.escByte = byte
+    return 0
+  end if
   if byte == 68 then
     _lineFeed(s)
   else if byte == 69 then
@@ -662,6 +672,44 @@ function _feedUtf8(s, byte)
   return code
 end function
 
+// Maps the VT100 graphics charset (selected with ESC ( 0) to Unicode. ncurses
+// switches to it for box drawing, so apps such as htop and mc need it.
+function _acsCode(byte)
+  if byte == 95 then return 32 end if
+  if byte == 96 then return 9670 end if
+  if byte == 97 then return 9618 end if
+  if byte == 98 then return 9225 end if
+  if byte == 99 then return 9228 end if
+  if byte == 100 then return 9229 end if
+  if byte == 101 then return 9226 end if
+  if byte == 102 then return 176 end if
+  if byte == 103 then return 177 end if
+  if byte == 104 then return 9252 end if
+  if byte == 105 then return 9227 end if
+  if byte == 106 then return 9496 end if
+  if byte == 107 then return 9488 end if
+  if byte == 108 then return 9484 end if
+  if byte == 109 then return 9492 end if
+  if byte == 110 then return 9532 end if
+  if byte == 111 then return 9146 end if
+  if byte == 112 then return 9147 end if
+  if byte == 113 then return 9472 end if
+  if byte == 114 then return 9148 end if
+  if byte == 115 then return 9149 end if
+  if byte == 116 then return 9500 end if
+  if byte == 117 then return 9508 end if
+  if byte == 118 then return 9524 end if
+  if byte == 119 then return 9516 end if
+  if byte == 120 then return 9474 end if
+  if byte == 121 then return 8804 end if
+  if byte == 122 then return 8805 end if
+  if byte == 123 then return 960 end if
+  if byte == 124 then return 8800 end if
+  if byte == 125 then return 163 end if
+  if byte == 126 then return 183 end if
+  return -1
+end function
+
 // Feeds raw bytes from the SSH channel into the screen.
 function feed(s, data)
   if typeof(data) == "string" then data = bytes(data) end if
@@ -686,11 +734,26 @@ function feed(s, data)
         s.cursorCol = next
         s.wrapPending = false
       else if byte >= 32 then
-        code = _feedUtf8(s, byte)
-        if code >= 0 then _putChar(s, code) end if
+        if s.charset == 1 and byte >= 95 then
+          code = _acsCode(byte)
+          if code >= 0 then _putChar(s, code) end if
+        else
+          code = _feedUtf8(s, byte)
+          if code >= 0 then _putChar(s, code) end if
+        end if
       end if
     else if s.state == ST_ESC then
       _escDispatch(s, byte)
+    else if s.state == ST_ESC_DESIGNATE then
+      // ESC ( 0 selects the graphics charset; ESC ( B returns to ASCII.
+      if s.escByte == 40 then
+        if byte == 48 then
+          s.charset = 1
+        else
+          s.charset = 0
+        end if
+      end if
+      s.state = ST_TEXT
     else if s.state == ST_CSI then
       if byte >= 48 and byte <= 57 then
         s.csiValue = s.csiValue * 10 + (byte - 48)
@@ -783,7 +846,7 @@ function glyphText(cp)
   return _utf8(cp)
 end function
 
-// UTF-8 bytes for one UTF-16 code unit as delivered by WM_CHAR.
+// UTF-8 bytes for one UTF-16 code unit as delivered by WM_CHAR/WM_SYSCHAR.
 function inputBytes(code)
   if code == 13 then return bytes("\r") end if
   if code == 8 then
@@ -791,6 +854,18 @@ function inputBytes(code)
     return buf
   end if
   if code == 9 then return bytes("\t") end if
-  if code < 32 then return bytes(0) end if
+  // Control characters are input, not text. Ctrl+C (3), Ctrl+D (4), Ctrl+Z
+  // (26), Escape (27) and the rest must reach the remote application instead
+  // of being dropped, otherwise an interactive program cannot be interrupted
+  // or left.
+  if code == 0 then return bytes(0) end if
+  if code >= 1 and code <= 31 then
+    buf = bytes(1, code)
+    return buf
+  end if
+  if code == 127 then
+    buf = bytes(1, 127)
+    return buf
+  end if
   return bytes(_utf8(code))
 end function

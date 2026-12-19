@@ -16,6 +16,7 @@ const WM_SIZE = 5
 const WM_MOUSEMOVE = 512
 const WM_MOUSELEAVE = 675
 const WM_LBUTTONDOWN = 513
+const WM_RBUTTONUP = 517
 const WM_SETCURSOR = 32
 const TME_LEAVE = 2
 const HTCLIENT = 1
@@ -63,6 +64,10 @@ extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" return
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
 extern function GetDC(hwnd as ptr) from "user32.dll" returns ptr
 extern function ReleaseDC(hwnd as ptr, hdc as ptr) from "user32.dll" returns int
+extern function CreateCompatibleDC(hdc as ptr) from "gdi32.dll" returns ptr
+extern function CreateCompatibleBitmap(hdc as ptr, width as int, height as int) from "gdi32.dll" returns ptr
+extern function DeleteDC(hdc as ptr) from "gdi32.dll" returns bool
+extern function BitBlt(dest as ptr, x as int, y as int, width as int, height as int, src as ptr, srcX as int, srcY as int, rop as u32) from "gdi32.dll" returns bool
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
 extern function CreatePen(style as int, width as int, color as u32) from "gdi32.dll" returns ptr
@@ -81,16 +86,22 @@ struct Chrome
   height,
   tabs,
   widths,
+  states,
   active,
   actionVisible,
   hover,
   actionHover,
   pending,
+  menuPending,
   statusKind,
   statusText,
   fontTitle,
   fontTab,
-  fontStatus
+  fontStatus,
+  memDC,
+  memBmp,
+  memW,
+  memH
 end struct
 
 function _rgb(r, g, bl)
@@ -238,14 +249,38 @@ function _tabAt(state, x, y)
   return -1
 end function
 
+function _ensureBuffer(state, screenDc, width, height)
+  if state.memDC != 0 and state.memW == width and state.memH == height then return 0 end if
+  if state.memBmp != 0 then DeleteObject(state.memBmp) end if
+  if state.memDC != 0 then DeleteDC(state.memDC) end if
+  state.memBmp = 0
+  state.memDC = 0
+  dc = CreateCompatibleDC(screenDc)
+  if dc == 0 then return 0 end if
+  bmp = CreateCompatibleBitmap(screenDc, width, height)
+  if bmp == 0 then
+    DeleteDC(dc)
+    return 0
+  end if
+  SelectObject(dc, bmp)
+  state.memDC = dc
+  state.memBmp = bmp
+  state.memW = width
+  state.memH = height
+  return 0
+end function
+
 function _paint(state)
   paint = bytes(72, 0)
-  hdc = BeginPaint(state.hwnd, paint)
-  if hdc == 0 then return 0 end if
+  screenDc = BeginPaint(state.hwnd, paint)
+  if screenDc == 0 then return 0 end if
   rect = bytes(16, 0)
   GetClientRect(state.hwnd, rect)
   width = _readI32LE(rect, 8)
   height = _readI32LE(rect, 12)
+  _ensureBuffer(state, screenDc, width, height)
+  hdc = state.memDC
+  if hdc == 0 then hdc = screenDc end if
 
   _fill(hdc, 0, 0, width, height, _rgb(20, 23, 28))
   _fill(hdc, 0, 0, width, HEADER_H, _rgb(23, 27, 33))
@@ -269,13 +304,31 @@ function _paint(state)
     end if
     isActive = i == state.active
     isHover = i == state.hover
+    textLeft = left
+    textWidth = w
+    lamp = "none"
+    if i < len(state.states) then lamp = state.states[i] end if
+    if i > 0 and (lamp == "connected" or lamp == "closed") then
+      // Reserve room on the left for the status lamp and center the title in
+      // the remaining space.
+      textLeft = left + 16
+      textWidth = w - 16
+    end if
     if isActive then
       _pill(hdc, left, TAB_Y, w, TAB_H, _rgb(35, 42, 54), _rgb(49, 58, 73))
       _fill(hdc, left + 14, TAB_Y + TAB_H - 5, w - 28, 2, _rgb(59, 130, 246))
-      _text(hdc, left, TAB_Y, w, TAB_H, state.tabs[i], _rgb(242, 246, 252), DT_CENTER)
     else
       if isHover then _pill(hdc, left, TAB_Y, w, TAB_H, _rgb(27, 32, 40), _rgb(35, 42, 52)) end if
-      _text(hdc, left, TAB_Y, w, TAB_H, state.tabs[i], _rgb(152, 161, 176), DT_CENTER)
+    end if
+    if i > 0 and lamp == "connected" then
+      _pill(hdc, left + 10, TAB_Y + TAB_H div 2 - 4, 8, 8, _rgb(46, 160, 67), _rgb(46, 160, 67))
+    else if i > 0 and lamp == "closed" then
+      _pill(hdc, left + 10, TAB_Y + TAB_H div 2 - 4, 8, 8, _rgb(248, 81, 73), _rgb(248, 81, 73))
+    end if
+    if isActive then
+      _text(hdc, textLeft, TAB_Y, textWidth, TAB_H, state.tabs[i], _rgb(242, 246, 252), DT_CENTER)
+    else
+      _text(hdc, textLeft, TAB_Y, textWidth, TAB_H, state.tabs[i], _rgb(152, 161, 176), DT_CENTER)
     end if
     i = i + 1
   end while
@@ -310,6 +363,7 @@ function _paint(state)
   _text(hdc, 34, height - STATUS_H, width - 50, STATUS_H, state.statusText, textColor, DT_LEFT)
   if statusFont != 0 then SelectObject(hdc, statusFont) end if
 
+  if state.memDC != 0 then BitBlt(screenDc, 0, 0, width, height, state.memDC, 0, 0, 0x00CC0020) end if
   EndPaint(state.hwnd, paint)
   return 0
 end function
@@ -377,6 +431,13 @@ function _wndProc(hwnd, msg, wParam, lParam)
     end if
     return 0
   end if
+  if msg == WM_RBUTTONUP then
+    x = lParam & 65535
+    y = (lParam >> 16) & 65535
+    tab = _tabAt(state, x, y)
+    if tab >= 0 then state.menuPending = tab end if
+    return 0
+  end if
   if msg == WM_SETCURSOR then
     if (lParam & 65535) == HTCLIENT then
       SetCursor(LoadCursorW(void, IDC_HAND))
@@ -417,7 +478,7 @@ function create(parent, x, y, width, height)
   global _states
   if not _ensureClass() then return error(ERR, "ui.chrome: cannot register the window class") end if
   if width < 200 or height < 200 then return error(ERR, "ui.chrome: area is too small") end if
-  state = Chrome(0, width, height, ["Profile"], [TAB_MIN], 0, false, -1, false, -1, "idle", "Bereit.", 0, 0, 0)
+  state = Chrome(0, width, height, ["Profile"], [TAB_MIN], ["none"], 0, false, -1, false, -1, -1, "idle", "Bereit.", 0, 0, 0, 0, 0, 0, 0)
   raw = nativeRawValue(state)
   hwnd = CreateWindowExW(0, CLASS_NAME, "", STYLE, x, y, width, height, parent, void, void, raw)
   if hwnd == 0 then return error(ERR, "ui.chrome: CreateWindowExW failed") end if
@@ -432,9 +493,10 @@ function create(parent, x, y, width, height)
   return state
 end function
 
-function setTabs(state, titles, active)
+function setTabs(state, titles, states, active)
   if state is void then return 0 end if
   state.tabs = titles
+  state.states = states
   widths = []
   for each title in titles
     widths = widths + [_measure(state, title)]
@@ -484,6 +546,15 @@ function takeClick(state)
   return pending
 end function
 
+// Returns the pending menu request: >= 0 is a tab index, -1 means nothing
+// happened. The value is consumed.
+function takeMenu(state)
+  if state is void then return -1 end if
+  pending = state.menuPending
+  state.menuPending = -1
+  return pending
+end function
+
 function headerHeight(state)
   return HEADER_H
 end function
@@ -521,6 +592,10 @@ end function
 
 function destroy(state)
   if state is void then return 0 end if
+  if state.memBmp != 0 then DeleteObject(state.memBmp) end if
+  if state.memDC != 0 then DeleteDC(state.memDC) end if
+  state.memBmp = 0
+  state.memDC = 0
   if state.fontTitle != 0 then DeleteObject(state.fontTitle) end if
   if state.fontTab != 0 then DeleteObject(state.fontTab) end if
   if state.fontStatus != 0 then DeleteObject(state.fontStatus) end if
@@ -544,7 +619,7 @@ function create(parent, x, y, width, height)
   return error(ERR, "ui.chrome: only Windows is supported")
 end function
 
-function setTabs(state, titles, active)
+function setTabs(state, titles, states, active)
   return 0
 end function
 
@@ -561,6 +636,10 @@ function setStatus(state, kind, text)
 end function
 
 function takeClick(state)
+  return -1
+end function
+
+function takeMenu(state)
   return -1
 end function
 
