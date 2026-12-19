@@ -1103,6 +1103,44 @@ the run) opened and drove every window; `PrintWindow` renders are in
 - `msssh-dark-key-confirm.png` - dark delete confirmation
 - `msssh-dark-main.png` - main window after the run, status `Profil gelöscht.`
 
+### Profile table column layout
+
+The old layout used fixed pixel guesses (`last = 150`, `os = 165`,
+`fingerprint = 235`, capped at a third of the window), so the fingerprint column
+was narrower than a `SHA256:` value and the text was hard-clipped at the right
+edge. `src/ui/table.ml` now measures instead of guessing:
+
+- `_textWidth` wraps `GetTextExtentPoint32W` with the header or row font.
+- `_fitColumns` starts from the widest of header and every value per column, adds
+  two pixels of slack and gives spare width to name and address (55/45). A full
+  fingerprint (50 characters, about 420 px with the row font) therefore gets its
+  real width at the default 1200 px window.
+- On a narrower window the shrink order is System (floor 62 px, the badge already
+  shows the distro) -> `Zuletzt verbunden` (floor 125 px, keeps the header) -> name
+  (150) -> address (130) -> fingerprint (240). Values ellipsize, the headers stay
+  readable.
+- The scrollbar width is subtracted from the usable width while rows overflow, so
+  the last column is never drawn underneath it.
+- The duplicated OS badge in the System column is gone; that column now carries
+  only the readable release (`Ubuntu 24.04.4`).
+
+Build (same commands as above) and tests (`test_probe`, `test_mcp`,
+`test_storage`, `test_sudo`, `test_scrollbar`) all pass unchanged.
+
+GUI run (`%TEMP%\opencode\table_shot.ps1`, vault copy restored after the run)
+captured the table at three widths; the two probes added by the script exercise
+long name/address values:
+
+- `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-table.png` - 1200 px: fingerprint
+  `SHA256:X3YFycnNVUq16z1Gtqtixxh+mAnqcwcP6H2U5GCZjYE` complete, no ellipsis
+- `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-table-1000.png` - 1000 px: headers
+  intact, timestamp complete, System/name/address ellipsized, fingerprint complete
+- `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-table-1500.png` - 1500 px: spare width
+  goes to name and address
+- `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-table-fp-zoom.png` - 4x crop of the
+  fingerprint, character by character identical to the value `profiles.list`
+  returns (50 characters, checked with `%TEMP%\opencode\table_fp.ps1`)
+
 ## Not yet verified
 
 | Item | Why it matters | When |

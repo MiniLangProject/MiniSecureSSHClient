@@ -407,6 +407,13 @@ a denied dialog leaves the session and the vault untouched.
   status bar. The table shows name (with an OS badge), `user@host:port`, last
   successful connection, the detected system and the verified host-key
   fingerprint; double-click or Enter connects, the buttons stay as fallback.
+  Column widths are measured from the real content with the row and header fonts
+  (not fixed guesses), so a full `SHA256:` fingerprint stays complete at the
+  default window size; spare width goes to name and address. On a narrow window
+  the System column and the timestamp give way first, then the name and the
+  address, and only then the fingerprint, which keeps the values readable with
+  the same ellipsis rule everywhere. The scrollbar, when present, is excluded
+  from the usable width.
 - Unlock dialog at start: master password only, no other fields, no "remember".
 - Profile editor dialog: general (name, host, port, user), auth (method, key or
   password from vault), sudo mode, notes.

@@ -71,6 +71,7 @@ extern function ReleaseDC(hwnd as ptr, hdc as ptr) from "user32.dll" returns int
 extern function SetCapture(hwnd as ptr) from "user32.dll" returns ptr
 extern function ReleaseCapture() from "user32.dll" returns bool
 extern function DrawTextW(hdc as ptr, text as wstr, count as int, rect as bytes, format as u32) from "user32.dll" returns int
+extern function GetTextExtentPoint32W(hdc as ptr, text as wstr, count as int, size as bytes) from "gdi32.dll" returns bool
 extern function CreateCompatibleDC(hdc as ptr) from "gdi32.dll" returns ptr
 extern function CreateCompatibleBitmap(hdc as ptr, width as int, height as int) from "gdi32.dll" returns ptr
 extern function DeleteDC(hdc as ptr) from "gdi32.dll" returns bool
@@ -176,20 +177,108 @@ function _text(hdc, x, y, width, height, text, color, align)
   return 0
 end function
 
-function _columnWidths(width)
-  last = 150
-  os = 165
-  fingerprint = 235
-  if width < 980 then
-    last = 120
-    os = 110
-    fingerprint = 170
+// Width of a string in the given font; the column layout is derived from the
+// real content instead of fixed guesses, so a full `SHA256:` fingerprint stays
+// readable while short columns do not waste space.
+function _textWidth(hdc, font, text)
+  if hdc == 0 or text == "" then return 0 end if
+  old = 0
+  if font != 0 then old = SelectObject(hdc, font) end if
+  size = bytes(8, 0)
+  width = 0
+  if GetTextExtentPoint32W(hdc, text, len(text), size) then width = _readI32LE(size, 0) end if
+  if old != 0 then SelectObject(hdc, old) end if
+  return width
+end function
+
+// Columns: each one is as wide as its header and widest value need, so a full
+// `SHA256:` fingerprint is never clipped while short columns do not waste space.
+// Spare width goes back to name and address. On a narrow window the System
+// column and the timestamp give way first, then the name, then the address.
+function _fitColumns(state, hdc, width)
+  headFont = state.fontHead
+  rowFont = state.fontRow
+  name = _textWidth(hdc, headFont, "Name") + PAD_LEFT + 26
+  address = _textWidth(hdc, headFont, "Benutzer@Adresse") + PAD_COL
+  last = _textWidth(hdc, headFont, "Zuletzt verbunden") + PAD_COL
+  os = _textWidth(hdc, headFont, "System") + PAD_COL
+  fingerprint = _textWidth(hdc, headFont, "Fingerprint") + PAD_COL
+  for each row in state.rows
+    value = _textWidth(hdc, rowFont, row[0]) + PAD_LEFT + 26 + PAD_COL
+    if value > name then name = value end if
+    value = _textWidth(hdc, rowFont, row[1]) + PAD_COL
+    if value > address then address = value end if
+    value = _textWidth(hdc, rowFont, row[2]) + PAD_COL
+    if value > last then last = value end if
+    value = _textWidth(hdc, rowFont, _osLabel(row[4], row[3])) + PAD_COL
+    if value > os then os = value end if
+    value = _textWidth(hdc, rowFont, row[5]) + PAD_COL
+    if value > fingerprint then fingerprint = value end if
+  end for
+  // A couple of pixels of slack: DrawText would otherwise ellipsize a value
+  // that just fits because of GDI rounding.
+  name = name + 2
+  address = address + 2
+  last = last + 2
+  os = os + 2
+  fingerprint = fingerprint + 2
+  if name < 150 then name = 150 end if
+  if address < 130 then address = 130 end if
+  if last < 122 then last = 122 end if
+  if os < 110 then os = 110 end if
+  if fingerprint < 240 then fingerprint = 240 end if
+
+  // Keep the same right margin as the left one.
+  outer = width - PAD_COL
+  if outer < 240 then outer = width end if
+  total = name + address + last + os + fingerprint
+  if total <= outer then
+    spare = outer - total
+    name = name + spare * 55 div 100
+    address = address + spare - spare * 55 div 100
+    return [name, address, last, os, fingerprint]
   end if
-  if fingerprint > width div 3 then fingerprint = width div 3 end if
-  name = (width - last - os - fingerprint) * 38 div 100
-  if name < 120 then name = 120 end if
-  address = width - last - os - fingerprint - name
-  if address < 120 then address = 120 end if
+  over = total - outer
+  // Shrink priority: the System column (the badge already names the distro)
+  // gives way first, then the timestamp, then the profile name and the address.
+  // The fingerprint keeps its room the longest so it never ends in an ellipsis
+  // while a short profile name would have fit. The last three floors keep the
+  // column headers readable.
+  if over > 0 then
+    take = over
+    if take > os - 62 then take = os - 62 end if
+    os = os - take
+    over = over - take
+  end if
+  if over > 0 then
+    take = over
+    if take > last - 125 then take = last - 125 end if
+    last = last - take
+    over = over - take
+  end if
+  if over > 0 then
+    take = over
+    if take > name - 150 then take = name - 150 end if
+    name = name - take
+    over = over - take
+  end if
+  if over > 0 then
+    take = over
+    if take > address - 130 then take = address - 130 end if
+    address = address - take
+    over = over - take
+  end if
+  if over > 0 then
+    take = over
+    if take > fingerprint - 240 then take = fingerprint - 240 end if
+    fingerprint = fingerprint - take
+    over = over - take
+  end if
+  if over > 0 then
+    // Window narrower than the fixed parts: share by weight and let it clip.
+    scale = outer * 100 div total
+    return [name * scale div 100, address * scale div 100, last * scale div 100, os * scale div 100, fingerprint * scale div 100]
+  end if
   return [name, address, last, os, fingerprint]
 end function
 
@@ -333,7 +422,10 @@ function _paint(state)
   if hdc == 0 then hdc = screenDc end if
 
   _fillRect(hdc, 0, 0, width, height, _rgb(22, 26, 32))
-  widths = _columnWidths(width)
+  // The scrollbar sits on the right edge; keep the last column clear of it.
+  availWidth = width
+  if len(state.rows) > _visibleRows(height) then availWidth = width - SCROLLBAR_W end if
+  widths = _fitColumns(state, hdc, availWidth)
   nameW = widths[0]
   middleW = widths[1]
   lastW = widths[2]
@@ -393,12 +485,9 @@ function _paint(state)
       address = row[1]
       _text(hdc, nameW + PAD_COL, y, middleW - PAD_COL, ROW_H, address, middleColor, DT_LEFT)
       _text(hdc, lastX + PAD_COL, y, lastW - PAD_COL, ROW_H, row[2], lastColor, DT_LEFT)
-      if osId != "" then
-        _badge(state, hdc, osX + PAD_COL, y + (ROW_H - 18) div 2, osId)
-        _text(hdc, osX + PAD_COL + 26, y, osW - PAD_COL - 26, ROW_H, _osLabel(osName, osId), middleColor, DT_LEFT)
-      else
-        _text(hdc, osX + PAD_COL, y, osW - PAD_COL, ROW_H, "—", lastColor, DT_LEFT)
-      end if
+      // The OS badge already sits in front of the profile name, so the System
+      // column carries the readable release and does not repeat the icon.
+      _text(hdc, osX + PAD_COL, y, osW - PAD_COL, ROW_H, _osLabel(osName, osId), middleColor, DT_LEFT)
       fingerprint = row[5]
       if fingerprint == "" then
         _text(hdc, fpX + PAD_COL, y, fpW - PAD_COL, ROW_H, "—", lastColor, DT_LEFT)

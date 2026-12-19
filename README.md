@@ -38,7 +38,9 @@ WSL `sshd`: vault, profiles, host keys, key store, SSH transport with mandatory
 host-key verification, PTY terminal in tabs, encrypted session logs, the MCP
 tool layer and sudo delegation. The profile page is a dark server overview table
 - name with OS badge, `user@host:port`, last connected, detected system and the
-verified host-key fingerprint; double-click or Enter connects. The system badge
+verified host-key fingerprint; double-click or Enter connects. Column widths are
+measured from the actual values, so the full fingerprint stays readable. The
+system badge
 comes from the SSH banner and the MOTD the login already prints, so no probe
 channel steals the login banner. Every dialog - unlock, profile create/edit,
 delete confirmations, the SSH key manager and the public-key view - uses the same
