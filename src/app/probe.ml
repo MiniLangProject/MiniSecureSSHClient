@@ -1,11 +1,11 @@
-// Server identification for the overview table. The SSH banner is a free hint;
-// once authenticated, `cat /etc/os-release` (or `uname`) gives the exact
-// distribution. A failed probe never blocks the session: the banner wins.
+// Server identification for the overview table. The SSH banner and the text the
+// server prints after login (the MOTD, which starts with "Welcome to ...") are
+// free hints; both are parsed here. No extra exec channel is opened, because
+// OpenSSH starts the PAM session - and prints the MOTD - only once per
+// connection: a probe channel would swallow the banner the user wants to see.
 package app.probe
 
-import std.bytes as b
 import std.string as str
-import ssh.session as sshsess
 
 function _strip(value)
   return str.trim(str.replaceAll(str.trim(value), "\"", ""))
@@ -21,7 +21,7 @@ function canonical(raw)
   if str.contains(id, "alpine") then return "alpine" end if
   if str.contains(id, "arch") then return "arch" end if
   if str.contains(id, "suse") or str.contains(id, "sles") then return "suse" end if
-  if str.contains(id, "rhel") or str.contains(id, "centos") or str.contains(id, "rocky") or str.contains(id, "almalinux") then return "rhel" end if
+  if str.contains(id, "rhel") or str.contains(id, "centos") or str.contains(id, "rocky") or str.contains(id, "almalinux") or str.contains(id, "red hat") then return "rhel" end if
   if str.contains(id, "freebsd") then return "freebsd" end if
   if str.contains(id, "windows") then return "windows" end if
   if str.contains(id, "linux") then return "linux" end if
@@ -82,31 +82,33 @@ function fromBanner(serverVersion)
   return ["", ""]
 end function
 
-// Runs the probe on an authenticated transport. Never returns an error: an
-// unreachable probe simply leaves the banner guess in place.
-function describe(t)
-  fallback = fromBanner(t.serverVersion)
-  channel = try(sshsess.open(t))
-  if typeof(channel) == "error" then return fallback end if
-  started = try(sshsess.requestExec(channel, "cat /etc/os-release 2>/dev/null || uname -sr 2>/dev/null"))
-  if typeof(started) == "error" then
-    sshsess.close(channel)
-    return fallback
-  end if
-  output = bytes(0)
-  guard = 0
-  while guard < 4096
-    guard = guard + 1
-    event = try(sshsess.read(channel))
-    if typeof(event) == "error" then break end if
-    if event.kind == "data" then output = output + event.data end if
-    if event.kind == "close" then break end if
+function _hasDigit(text)
+  digits = "0123456789"
+  i = 0
+  while i < len(digits)
+    if str.indexOf(text, str.substr(digits, i, 1), 0) >= 0 then return true end if
+    i = i + 1
   end while
-  sshsess.close(channel)
-  text = b.decodeUtf8(output)
-  release = fromRelease(text)
-  if release[0] != "" then return release end if
-  id = canonical(text)
-  if id != "" then return [id, _defaultName(id)] end if
-  return fallback
+  return false
+end function
+
+// Parses the first text a server prints after login. The MOTD of Ubuntu,
+// Debian, Alpine and similar systems starts with "Welcome to <name> ..." and
+// carries the exact release ("Ubuntu 24.04.5 LTS"). Only a name with a version
+// digit is accepted, so a partially received line does not replace a better
+// cached name; the SSH banner remains the fallback in the caller.
+function fromLoginText(text)
+  if typeof(text) != "string" or len(text) == 0 then return ["", ""] end if
+  lines = str.split(text, "\n")
+  for each line in lines
+    trimmed = str.trim(str.replaceAll(line, "\r", ""))
+    if str.startsWith(str.toLowerAscii(trimmed), "welcome to ") then
+      name = str.trim(str.substr(trimmed, 11, len(trimmed) - 11))
+      cut = str.indexOf(name, "(", 0)
+      if cut >= 0 then name = str.trim(str.substr(name, 0, cut)) end if
+      id = canonical(name)
+      if id != "" and _hasDigit(name) then return [id, name] end if
+    end if
+  end for
+  return ["", ""]
 end function

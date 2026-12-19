@@ -998,6 +998,111 @@ read(12, "uid=0(root) gid=0(root) groups=0(root)\r\n", 16384) = 40
 - `msssh-sudo-dialog.png` - the `sudo-Delegation` approval dialog
 - `msssh-sudo-profile.png` - profile dialog with sudo mode, window and allowlist
 
+## 2026-12-19 - login banner/MOTD repaired, profile and key dialogs in the shell design
+
+### Why the MOTD disappeared
+
+After a successful authentication the client opened an extra exec channel to run
+`cat /etc/os-release` for the system badge. OpenSSH starts the PAM session - and
+prints the login banner/MOTD - for the first channel that requests a shell or a
+PTY. The probe channel took that slot, so the user's terminal opened after the
+MOTD had already been consumed and showed only a prompt.
+
+The probe channel is gone. `src/app/probe.ml` now parses only data the session
+already carries: `fromBanner(serverVersion)` for the first guess and
+`fromLoginText(text)` for the first server text after login. `fromLoginText`
+accepts a `Welcome to <name>` line only when the name contains a version digit,
+so a truncated line cannot overwrite a better cached name. `src/ui/app.ml`
+refines the badge from the terminal text within 8 s and keeps the banner value
+otherwise.
+
+### Build
+
+```
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+OK: wrote build\msssh.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh-debug.exe -I src -I <minigui> -I <compiler> --subsystem windows
+OK: wrote build\msssh-debug.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+
+<compiler>\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I <compiler>
+OK: wrote build\msssh-mcp.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+```
+
+217 canonical objects; `build\msssh-debug.exe` is the unpacked image used for
+the GUI runs below.
+
+### Unit tests
+
+```
+<compiler>\build\mlc_win64.exe tests\test_probe.ml build\test_probe.exe -I src -I <compiler>
+build\test_probe.exe
+probe: all checks passed
+
+<compiler>\build\mlc_win64.exe tests\test_mcp.ml build\test_mcp.exe -I src -I <compiler>
+build\test_mcp.exe
+mcp: all checks passed
+
+<compiler>\build\mlc_win64.exe tests\test_storage.ml build\test_storage.exe -I src -I <compiler>
+build\test_storage.exe <temp>\storage_check.db
+storage: all checks passed
+
+<compiler>\build\mlc_win64.exe tests\test_sudo.ml build\test_sudo.exe -I src -I <compiler>
+build\test_sudo.exe
+sudo: all checks passed
+```
+
+### Login banner end-to-end (WSL Ubuntu 24.04.4, OpenSSH 9.6p1 on 127.0.0.1:2223)
+
+A full MCP session with `session.open`, `console.read` and `console.write`
+(`%TEMP%\opencode\gui_mcp.ps1`, vault copy in `%TEMP%\opencode\appdata_table`)
+now shows the complete MOTD in the tab before the prompt:
+
+```
+Welcome to Ubuntu 24.04.4 LTS (GNU/Linux 6.18.33.1-microsoft-standard-WSL2 x86_64)
+...
+System information as of Sat Dec 19 ...
+Last login: ...
+tester@NilsPC1:~$ echo MCP-OK
+MCP-OK
+tester@NilsPC1:~$
+```
+
+The overview row keeps `os=ubuntu name=Ubuntu 24.04.4 LTS` while the profile is
+disconnected, i.e. the value survives without a connected session. Screenshot:
+`C:\Users\nilsk\Dropbox\ide3-bilder\msssh-mcp-session.png`.
+
+### Dark dialogs
+
+`src/ui/form.ml` is the shared modal form: borderless owned popup, painted panel,
+title/subtitle/headline/note/error labels, native `EDIT` (single-line, password,
+read-only multiline) and `COMBOBOX` fields recoloured via `WM_CTLCOLOR*`, an
+owner-drawn combo list and closed field, a `WM_NCPAINT`/`WM_PAINT` overlay that
+replaces the light system arrow and border with the palette (`#0f1217` field,
+`#333a46` border, `#98a1b0` chevron), and `ui.button` buttons. `form.ask`
+recolours and synchronously repaints the whole window tree before entering its
+pump loop (`RedrawWindow` with `RDW_ALLCHILDREN | RDW_UPDATENOW`), so the first
+frame is complete.
+
+Rewired to it: profile create/edit (inline validation instead of closing the
+dialog), profile delete confirmation, SSH key manager (list, generate name,
+public-key view, delete confirmation), and the generic alert used on those
+paths. `Copy` into the public-key view uses the read-only multiline field.
+
+GUI run (`%TEMP%\opencode\darkform_check.ps1`, same vault copy, restored after
+the run) opened and drove every window; `PrintWindow` renders are in
+`C:\Users\nilsk\Dropbox\ide3-bilder\`:
+
+- `msssh-dark-profile.png` - profile form, both combos filled, buttons painted
+- `msssh-dark-profile-dropdown.png` - owner-drawn sudo list (`#0f1217`, blue selection)
+- `msssh-dark-profile-edit.png` - edit form with prefilled values
+- `msssh-dark-profile-error.png` - inline error `Bitte einen Namen angeben.`
+- `msssh-dark-key-name.png` - dark name prompt for a new key
+- `msssh-dark-keys-generated.png` - key list after generate
+- `msssh-dark-key-public.png` - public-key view (selectable, read-only)
+- `msssh-dark-key-confirm.png` - dark delete confirmation
+- `msssh-dark-main.png` - main window after the run, status `Profil gelöscht.`
+
 ## Not yet verified
 
 | Item | Why it matters | When |

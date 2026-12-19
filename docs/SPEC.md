@@ -273,6 +273,13 @@ CRUD for profiles and secrets, validation (host, port range, auth method),
 duplicate detection, grouping/favourites, export/import of profiles **without**
 secrets (secrets are never part of a profile export).
 
+The system column is filled from data the connection already produces: the SSH
+banner (`SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5`) and, once the user is logged
+in, the first server text (the MOTD, `Welcome to Ubuntu 24.04.4 LTS ...`). No
+extra exec channel is opened for the probe, because OpenSSH starts the PAM
+session and prints the MOTD only once per connection - a probe channel would
+consume the login banner the user expects to see.
+
 ### 7.3 Key manager
 
 - Generate: ed25519 (recommended) and RSA (>= 3072) key pairs.
@@ -403,6 +410,12 @@ a denied dialog leaves the session and the vault untouched.
 - Unlock dialog at start: master password only, no other fields, no "remember".
 - Profile editor dialog: general (name, host, port, user), auth (method, key or
   password from vault), sudo mode, notes.
+- Dialogs share the application's dark palette. The profile editor, the SSH key
+  manager (list, generate, public key view, delete confirm) and the destructive
+  confirmations are drawn by `ui.form`: borderless owned popup, painted panel,
+  labels and error line, native EDIT/COMBOBOX/LISTBOX children recoloured via
+  `WM_CTLCOLOR*`, owner-drawn combo rows and buttons from `ui.button`. No light
+  system dialog frame appears anywhere in the flow.
 - Terminal area: black background, monospaced font, scrollback, copy/paste,
   find **[optional]**. A scrollbar appears on the right edge only while the tab
   has scrollback, so an empty console stays clean.

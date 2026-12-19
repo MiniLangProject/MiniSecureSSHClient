@@ -30,6 +30,7 @@ import ui.chrome as chrome
 import ui.button as button
 import ui.prompt as prompt
 import ui.unlock as unlock
+import ui.form as darkform
 
 const EM_SETPASSWORDCHAR = 0x00CC
 const MARGIN = 18
@@ -81,28 +82,29 @@ struct Tab
   sudoSeenText,
   sudoAllowedUntil,
   sudoSendAt,
-  sudoSendCommand
+  sudoSendCommand,
+  osDeadline
 end struct
 
 struct ProfileForm
-  dialog,
-  name,
-  host,
-  port,
-  user,
-  secret,
-  sudoMode,
-  sudoWindow,
-  sudoAllowlist,
-  errorLabel,
+  form,
+  nameEdit,
+  hostEdit,
+  portEdit,
+  userEdit,
+  secretEdit,
+  sudoModeBox,
+  sudoWindowBox,
+  allowlistEdit,
+  errorIndex,
   profileId
 end struct
 
 struct KeyForm
-  dialog,
+  form,
   list,
   items,
-  errorLabel
+  statusIndex
 end struct
 
 // UI state. The shell is single threaded; the SSH reader threads only touch
@@ -135,7 +137,7 @@ _aiMode = "allow-read"
 _aiServer = void
 
 function _error(code, message)
-  return error(code, "ui.app: " + message)
+  return error(code, message)
 end function
 
 function _setStatus(text, kind = "idle")
@@ -144,12 +146,6 @@ function _setStatus(text, kind = "idle")
   _statusKind = kind
   if _chrome is void then return 0 end if
   chrome.setStatus(_chrome, kind, text)
-  return 0
-end function
-
-function _maskPassword(box)
-  if box is void then return 0 end if
-  SendMessageW(box.handle, EM_SETPASSWORDCHAR, 42, 0)
   return 0
 end function
 
@@ -203,17 +199,6 @@ function _profileRows()
     rows = rows + [[profile.name, profile.username + "@" + profile.host + ":" + profile.port, _lastConnected(profile.lastConnectedAt), osId, osName, fingerprint]]
   end for
   return rows
-end function
-
-// The native Win32 ListBox is filled with LB_ADDSTRING; Control.setItems only
-// reaches the extension-control backend, which does not own a plain LISTBOX.
-function _fillList(list, items)
-  if list is void then return 0 end if
-  MiniGui.Control.clearItems(list)
-  for each item in items
-    MiniGui.Control.addItem(list, item)
-  end for
-  return 0
 end function
 
 function _selectedProfile()
@@ -372,11 +357,6 @@ function _showUnlock(app)
   return false
 end function
 
-function _style(control, size, weight)
-  MiniGui.Control.setFont(control, "Segoe UI", size, weight)
-  return 0
-end function
-
 // ---------------------------------------------------------------------------
 // Profiles
 // ---------------------------------------------------------------------------
@@ -402,24 +382,19 @@ function onProfileSelected(ui, event)
   return 0
 end function
 
-function _showProfileError(form, message)
-  MiniGui.Control.setText(form.errorLabel, message)
-  return 0
-end function
-
 function _readProfileForm(form)
-  name = str.trim(MiniGui.Control.getText(form.name))
-  host = str.trim(MiniGui.Control.getText(form.host))
-  port = parsePort(MiniGui.Control.getText(form.port))
-  user = str.trim(MiniGui.Control.getText(form.user))
-  secret = MiniGui.Control.getText(form.secret)
-  modeIndex = MiniGui.Control.getSelectedIndex(form.sudoMode)
+  name = str.trim(darkform.text(form.nameEdit))
+  host = str.trim(darkform.text(form.hostEdit))
+  port = parsePort(darkform.text(form.portEdit))
+  user = str.trim(darkform.text(form.userEdit))
+  secret = darkform.text(form.secretEdit)
+  modeIndex = darkform.comboIndex(form.sudoModeBox)
   if modeIndex < 0 then modeIndex = 0 end if
   mode = sudo.modeFromIndex(modeIndex)
-  windowIndex = MiniGui.Control.getSelectedIndex(form.sudoWindow)
+  windowIndex = darkform.comboIndex(form.sudoWindowBox)
   if windowIndex < 0 then windowIndex = 0 end if
   windowSeconds = sudo.windowSeconds(windowIndex)
-  allowlist = str.trim(MiniGui.Control.getText(form.sudoAllowlist))
+  allowlist = str.trim(darkform.text(form.allowlistEdit))
   if name == "" then return _error(4801, "Bitte einen Namen angeben.") end if
   if host == "" then return _error(4802, "Bitte einen Host angeben.") end if
   if port < 0 then return _error(4803, "Der Port muss zwischen 1 und 65535 liegen.") end if
@@ -427,14 +402,24 @@ function _readProfileForm(form)
   return [name, host, port, user, secret, mode, windowSeconds, allowlist]
 end function
 
-function onProfileSave(ui, event)
-  form = ui
-  values = _readProfileForm(form)
-  if typeof(values) == "error" then
-    _showProfileError(form, values.message)
-    return 0
-  end if
+function _profileError(form, message)
+  darkform.setLabel(form.form, form.errorIndex, message)
+  return 0
+end function
+
+// Runs when the profile form is submitted (Enter or "Speichern"). Returning
+// "ok" closes the form; "" keeps it open so the inline error stays visible.
+function _onProfileAction(ui, id)
+  global _profileForm
   global _vault
+  form = _profileForm
+  if form is void then return "cancel" end if
+  if id == "cancel" then return "cancel" end if
+  values = try(_readProfileForm(form))
+  if typeof(values) == "error" then
+    _profileError(form, values.message)
+    return ""
+  end if
   name = values[0]
   host = values[1]
   port = values[2]
@@ -446,20 +431,20 @@ function onProfileSave(ui, event)
   if form.profileId < 0 then
     created = try(profiles.create(_vault, name, host, port, user, "password"))
     if typeof(created) == "error" then
-      _showProfileError(form, created.message)
-      return 0
+      _profileError(form, created.message)
+      return ""
     end if
     form.profileId = created
     policy = try(profiles.setSudoPolicy(_vault, created, mode, allowlist, windowSeconds))
     if typeof(policy) == "error" then
-      _showProfileError(form, "sudo-Regel konnte nicht gespeichert werden: " + policy.message)
-      return 0
+      _profileError(form, "sudo-Regel konnte nicht gespeichert werden: " + policy.message)
+      return ""
     end if
   else
     existing = try(profiles.get(_vault, form.profileId))
     if existing is void then
-      _showProfileError(form, "Das Profil existiert nicht mehr.")
-      return 0
+      _profileError(form, "Das Profil existiert nicht mehr.")
+      return ""
     end if
     existing.name = name
     existing.host = host
@@ -470,32 +455,27 @@ function onProfileSave(ui, event)
     existing.sudoWindowSeconds = windowSeconds
     updated = try(profiles.update(_vault, existing))
     if typeof(updated) == "error" then
-      _showProfileError(form, updated.message)
-      return 0
+      _profileError(form, updated.message)
+      return ""
     end if
   end if
   if len(secret) > 0 then
     stored = try(vault.setProfileSecret(_vault, form.profileId, "password", secret))
     if typeof(stored) == "error" then
-      _showProfileError(form, "Passwort konnte nicht gespeichert werden: " + stored.message)
-      return 0
+      _profileError(form, "Passwort konnte nicht gespeichert werden: " + stored.message)
+      return ""
     end if
   end if
-  MiniGui.Dialog.close(form.dialog, "ok")
-  return 0
+  return "ok"
 end function
 
-function onProfileCancel(ui, event)
-  form = ui
-  MiniGui.Dialog.close(form.dialog, "cancel")
-  return 0
-end function
-
+// Dark profile form in the shell's palette (ui.form). The native edit and
+// combo controls stay keyboard-native; the frame, labels and buttons are drawn
+// by the application, so the popup matches the main window instead of looking
+// like a light system dialog.
 function _showProfileDialog(app, profile)
   global _profileForm
-  // Initial values go into the creation call. MiniGui's custom dialog is
-  // shown after this function returns, and text assigned to an already created
-  // child afterwards is not visible in the native edit control.
+  global _win
   profileName = ""
   profileHost = ""
   profilePort = "22"
@@ -504,6 +484,7 @@ function _showProfileDialog(app, profile)
   sudoWindowIndex = 0
   sudoAllowlistText = ""
   profileId = -1
+  title = "Neues Profil"
   if profile != void then
     profileId = profile.id
     profileName = profile.name
@@ -513,59 +494,40 @@ function _showProfileDialog(app, profile)
     sudoModeIndex = sudo.modeIndex(profile.sudoMode)
     sudoWindowIndex = sudo.windowIndex(profile.sudoWindowSeconds)
     sudoAllowlistText = profile.sudoAllowlist
+    title = "Profil bearbeiten"
   end if
-
-  dialog = MiniGui.Dialog.createCustom(app, "profile", "Profil", 600, 612)
-  win = dialog.window
-  a = MiniGui.Label.create(app, win, "p_name_label", "Name", 20, 16, 200, 22)
-  _style(a, 13, 600)
-  nameBox = MiniGui.TextBox.create(app, win, "p_name", profileName, 20, 40, 544, 30)
-  _style(nameBox, 14, 400)
-  b = MiniGui.Label.create(app, win, "p_host_label", "Host", 20, 80, 200, 22)
-  _style(b, 13, 600)
-  hostBox = MiniGui.TextBox.create(app, win, "p_host", profileHost, 20, 104, 330, 30)
-  _style(hostBox, 14, 400)
-  c = MiniGui.Label.create(app, win, "p_port_label", "Port", 366, 80, 80, 22)
-  _style(c, 13, 600)
-  portBox = MiniGui.TextBox.create(app, win, "p_port", profilePort, 366, 104, 90, 30)
-  _style(portBox, 14, 400)
-  d = MiniGui.Label.create(app, win, "p_user_label", "Benutzer", 20, 144, 200, 22)
-  _style(d, 13, 600)
-  userBox = MiniGui.TextBox.create(app, win, "p_user", profileUser, 20, 168, 544, 30)
-  _style(userBox, 14, 400)
-  e = MiniGui.Label.create(app, win, "p_secret_label", "Passwort (leer = unverändert; wird verschlüsselt gespeichert)", 20, 208, 544, 22)
-  _style(e, 13, 600)
-  secretBox = MiniGui.TextBox.create(app, win, "p_secret", "", 20, 232, 544, 30)
-  _style(secretBox, 14, 400)
-  _maskPassword(secretBox)
-
-  sudoLabel = MiniGui.Label.create(app, win, "p_sudo_label", "sudo-Delegation", 20, 276, 260, 22)
-  _style(sudoLabel, 13, 600)
+  owner = _win.handle
+  state = darkform.create(owner, title, "Zugangsdaten und sudo-Regel für diesen Server", 600, 578)
+  if typeof(state) == "error" then
+    darkform.alert(app, owner, "Profil", state.message)
+    return "cancel"
+  end if
+  darkform.label(state, "Name", 24, 80, 552, 20, "head")
+  nameEdit = darkform.edit(state, 24, 102, 552, 32, profileName, "text")
+  darkform.label(state, "Host", 24, 142, 340, 20, "head")
+  hostEdit = darkform.edit(state, 24, 164, 340, 32, profileHost, "text")
+  darkform.label(state, "Port", 376, 142, 200, 20, "head")
+  portEdit = darkform.edit(state, 376, 164, 200, 32, profilePort, "text")
+  darkform.label(state, "Benutzer", 24, 204, 552, 20, "head")
+  userEdit = darkform.edit(state, 24, 226, 552, 32, profileUser, "text")
+  darkform.label(state, "Passwort (leer = unverändert; wird verschlüsselt gespeichert)", 24, 266, 552, 20, "head")
+  secretEdit = darkform.edit(state, 24, 288, 552, 32, "", "password")
+  darkform.label(state, "sudo-Delegation", 24, 328, 280, 20, "head")
   sudoModes = ["Keine (manuell)", "Passwort einfügen (assist)", "NOPASSWD (Serverregel)"]
-  sudoMode = MiniGui.ComboBox.create(app, win, "p_sudo_mode", "", 20, 300, 280, 28, sudoModes, sudoModeIndex)
-  _style(sudoMode, 13, 400)
-  windowLabel = MiniGui.Label.create(app, win, "p_sudo_window_label", "Bestätigung", 316, 276, 248, 22)
-  _style(windowLabel, 13, 600)
+  sudoModeBox = darkform.combo(state, 24, 350, 280, sudoModes, sudoModeIndex)
+  darkform.label(state, "Bestätigung", 316, 328, 260, 20, "head")
   sudoWindows = ["Jedes Mal fragen", "5 Minuten erlauben", "15 Minuten erlauben", "60 Minuten erlauben"]
-  sudoWindow = MiniGui.ComboBox.create(app, win, "p_sudo_window", "", 316, 300, 248, 28, sudoWindows, sudoWindowIndex)
-  _style(sudoWindow, 13, 400)
-  allowLabel = MiniGui.Label.create(app, win, "p_sudo_allow_label", "Erlaubte Befehle für die KI (optional, Komma-getrennt)", 20, 340, 544, 22)
-  _style(allowLabel, 13, 600)
-  sudoAllowlist = MiniGui.TextBox.create(app, win, "p_sudo_allow", sudoAllowlistText, 20, 364, 544, 30)
-  _style(sudoAllowlist, 13, 400)
-  note = MiniGui.Label.create(app, win, "p_sudo_note", "assist fügt das gespeicherte Passwort nach Bestätigung ein; es wird nie angezeigt oder protokolliert. nopasswd erwartet eine sudoers-Regel auf dem Server.", 20, 404, 544, 50)
-  _style(note, 12, 400)
-  errorLabel = MiniGui.Label.create(app, win, "p_error", "", 20, 466, 544, 38)
-  _style(errorLabel, 13, 400)
-  ok = MiniGui.Button.create(app, win, "p_ok", "Speichern", 336, 516, 110, 32)
-  cancel = MiniGui.Button.create(app, win, "p_cancel", "Abbrechen", 454, 516, 110, 32)
-
-  form = ProfileForm(dialog, nameBox, hostBox, portBox, userBox, secretBox, sudoMode, sudoWindow, sudoAllowlist, errorLabel, profileId)
-  MiniGui.Events.bindClick(app, ok, onProfileSave, form)
-  MiniGui.Events.bindClick(app, cancel, onProfileCancel, form)
-  MiniGui.Control.focus(nameBox)
+  sudoWindowBox = darkform.combo(state, 316, 350, 260, sudoWindows, sudoWindowIndex)
+  darkform.label(state, "Erlaubte Befehle für die KI (optional, Komma-getrennt)", 24, 390, 552, 20, "head")
+  allowlistEdit = darkform.edit(state, 24, 412, 552, 32, sudoAllowlistText, "text")
+  darkform.label(state, "assist fügt das gespeicherte Passwort nach Bestätigung ein; es wird nie angezeigt oder protokolliert. nopasswd erwartet eine sudoers-Regel auf dem Server.", 24, 452, 552, 34, "note")
+  errorIndex = darkform.label(state, "", 24, 492, 552, 20, "error")
+  darkform.addButton(state, 312, 526, 140, 34, "Speichern", "primary", "ok")
+  darkform.addButton(state, 464, 526, 112, 34, "Abbrechen", "normal", "cancel")
+  form = ProfileForm(state, nameEdit, hostEdit, portEdit, userEdit, secretEdit, sudoModeBox, sudoWindowBox, allowlistEdit, errorIndex, profileId)
   _profileForm = form
-  result = MiniGui.Dialog.showModal(dialog)
+  result = darkform.ask(app, owner, state, _onProfileAction)
+  _profileForm = void
   return result
 end function
 
@@ -597,16 +559,18 @@ end function
 function onDeleteProfile(ui, event)
   global _app
   global _vault
+  global _win
   profile = _selectedProfile()
   if profile is void then
     _setStatus("Bitte zuerst ein Profil auswählen.")
     return 0
   end if
-  answer = MiniGui.Dialog.showMessage(_app, "Profil löschen", "Profil „" + profile.name + "“ wirklich löschen?", "yesNo", "question")
-  if answer != "yes" then return 0 end if
+  owner = _win.handle
+  confirmed = darkform.confirm(_app, owner, "Profil löschen", "Profil „" + profile.name + "“ wirklich löschen?", "Löschen", "danger")
+  if not confirmed then return 0 end if
   removed = try(profiles.remove(_vault, profile.id))
   if typeof(removed) == "error" then
-    MiniGui.Dialog.showError(_app, "Löschen fehlgeschlagen", removed.message)
+    darkform.alert(_app, owner, "Löschen fehlgeschlagen", removed.message)
     return 0
   end if
   refreshProfiles()
@@ -618,114 +582,113 @@ end function
 // Key manager
 // ---------------------------------------------------------------------------
 
-function _keyItems()
-  global _vault
-  items = []
-  records = try(keystore.list(_vault))
-  if typeof(records) == "error" then return items end if
-  for each record in records
-    items = items + [record.label + "  (" + record.keyType + ")"]
-  end for
-  return items
-end function
-
 function refreshKeys()
   global _keyForm
+  global _vault
   if _keyForm is void then return 0 end if
-  _keyForm.items = try(keystore.list(_vault))
-  _fillList(_keyForm.list, _keyItems())
+  records = try(keystore.list(_vault))
+  if typeof(records) == "error" then records = [] end if
+  selected = darkform.listIndex(_keyForm.list)
+  labels = []
+  for each record in records
+    labels = labels + [record.label + "  (" + record.keyType + ")"]
+  end for
+  _keyForm.items = records
+  darkform.setList(_keyForm.form, _keyForm.list, labels, selected)
   return 0
 end function
 
-function onKeyGenerate(ui, event)
+function _keyStatus(form, text, kind)
+  darkform.setLabel(form.form, form.statusIndex, text)
+  darkform.setLabelKind(form.form, form.statusIndex, kind)
+  return 0
+end function
+
+// Runs for every key-manager button. Only "Schließen" closes the window; the
+// other actions refresh the list and keep the form open.
+function _onKeyAction(ui, id)
   global _app
   global _vault
   global _keyForm
-  label = MiniGui.Dialog.showInput(_app, "Neuer Schlüssel", "Bezeichnung für den Schlüssel", "id_ecdsa")
-  if label == "" then return 0 end if
-  pair = try(clientkey.generate(str.trim(label), ""))
-  if typeof(pair) == "error" then
-    MiniGui.Dialog.showError(_app, "Schlüssel erzeugen fehlgeschlagen", pair.message)
-    return 0
+  form = _keyForm
+  if form is void then return "" end if
+  if id == "close" then return "close" end if
+  if id == "cancel" then return "cancel" end if
+  owner = darkform.window(form.form)
+  if id == "generate" then
+    label = prompt.ask(_app, owner, "Neuer Schlüssel", "Bezeichnung für den Schlüssel", false)
+    if label == "" then return "" end if
+    pair = try(clientkey.generate(str.trim(label), ""))
+    if typeof(pair) == "error" then
+      _keyStatus(form, pair.message, "error")
+      return ""
+    end if
+    created = try(keystore.create(_vault, pair))
+    clientkey.close(pair)
+    if typeof(created) == "error" then
+      _keyStatus(form, created.message, "error")
+      return ""
+    end if
+    refreshKeys()
+    _keyStatus(form, "Schlüssel erzeugt. Öffentlicher Teil über „Öffentlicher Schlüssel“ ansehen.", "note")
+    return ""
   end if
-  id = try(keystore.create(_vault, pair))
-  if typeof(id) == "error" then
-    MiniGui.Dialog.showError(_app, "Schlüssel speichern fehlgeschlagen", id.message)
-    return 0
+  if id == "public" then
+    index = darkform.listIndex(form.list)
+    if index < 0 or index >= len(form.items) then
+      _keyStatus(form, "Bitte zuerst einen Schlüssel auswählen.", "error")
+      return ""
+    end if
+    record = form.items[index]
+    line = try(keystore.publicLine(record))
+    if typeof(line) == "error" then
+      _keyStatus(form, line.message, "error")
+      return ""
+    end if
+    darkform.showText(_app, owner, "Öffentlicher Schlüssel " + record.label, "Der Text ist auswählbar; Strg+C kopiert ihn.", line)
+    return ""
   end if
-  clientkey.close(pair)
-  refreshKeys()
-  MiniGui.Control.setText(_keyForm.errorLabel, "Schlüssel erzeugt. Öffentlichen Teil über „Öffentlicher Schlüssel“ kopieren.")
-  return 0
-end function
-
-function onKeyPublic(ui, event)
-  global _app
-  global _keyForm
-  if _keyForm is void then return 0 end if
-  index = MiniGui.Control.getSelectedIndex(_keyForm.list)
-  if index < 0 or index >= len(_keyForm.items) then
-    MiniGui.Control.setText(_keyForm.errorLabel, "Bitte zuerst einen Schlüssel auswählen.")
-    return 0
+  if id == "remove" then
+    index = darkform.listIndex(form.list)
+    if index < 0 or index >= len(form.items) then
+      _keyStatus(form, "Bitte zuerst einen Schlüssel auswählen.", "error")
+      return ""
+    end if
+    record = form.items[index]
+    confirmed = darkform.confirm(_app, owner, "Schlüssel löschen", "Schlüssel „" + record.label + "“ wirklich löschen?", "Löschen", "danger")
+    if not confirmed then return "" end if
+    removed = try(keystore.remove(_vault, record.id))
+    if typeof(removed) == "error" then
+      _keyStatus(form, removed.message, "error")
+      return ""
+    end if
+    refreshKeys()
+    _keyStatus(form, "Schlüssel gelöscht.", "note")
+    return ""
   end if
-  record = _keyForm.items[index]
-  line = try(keystore.publicLine(record))
-  if typeof(line) == "error" then
-    MiniGui.Control.setText(_keyForm.errorLabel, line.message)
-    return 0
-  end if
-  MiniGui.Dialog.showInfo(_app, "Öffentlicher Schlüssel " + record.label, line)
-  return 0
-end function
-
-function onKeyDelete(ui, event)
-  global _app
-  global _vault
-  global _keyForm
-  if _keyForm is void then return 0 end if
-  index = MiniGui.Control.getSelectedIndex(_keyForm.list)
-  if index < 0 or index >= len(_keyForm.items) then
-    MiniGui.Control.setText(_keyForm.errorLabel, "Bitte zuerst einen Schlüssel auswählen.")
-    return 0
-  end if
-  record = _keyForm.items[index]
-  answer = MiniGui.Dialog.showMessage(_app, "Schlüssel löschen", "Schlüssel „" + record.label + "“ wirklich löschen?", "yesNo", "question")
-  if answer != "yes" then return 0 end if
-  removed = try(keystore.remove(_vault, record.id))
-  if typeof(removed) == "error" then
-    MiniGui.Control.setText(_keyForm.errorLabel, removed.message)
-    return 0
-  end if
-  refreshKeys()
-  return 0
-end function
-
-function onKeyClose(ui, event)
-  form = ui
-  MiniGui.Dialog.close(form.dialog, "close")
-  return 0
+  return ""
 end function
 
 function onKeys(ui, event)
   global _app
   global _keyForm
-  dialog = MiniGui.Dialog.createCustom(_app, "keys", "SSH-Schlüssel", 640, 420)
-  win = dialog.window
-  MiniGui.Label.create(_app, win, "k_title", "Schlüssel (privat bleibt verschlüsselt, nur der öffentliche Teil ist lesbar)", 16, 12, 600, 22)
-  list = MiniGui.ListBox.create(_app, win, "k_list", "", 16, 40, 600, 270, [], -1)
-  errorLabel = MiniGui.Label.create(_app, win, "k_error", "", 16, 316, 600, 40)
-  generate = MiniGui.Button.create(_app, win, "k_generate", "Neuer Schlüssel", 16, 360, 150, 30)
-  publicButton = MiniGui.Button.create(_app, win, "k_public", "Öffentlicher Schlüssel", 176, 360, 180, 30)
-  removeButton = MiniGui.Button.create(_app, win, "k_remove", "Löschen", 366, 360, 110, 30)
-  closeButton = MiniGui.Button.create(_app, win, "k_close", "Schließen", 486, 360, 130, 30)
-  form = KeyForm(dialog, list, [], errorLabel)
-  MiniGui.Events.bindClick(_app, generate, onKeyGenerate, form)
-  MiniGui.Events.bindClick(_app, publicButton, onKeyPublic, form)
-  MiniGui.Events.bindClick(_app, removeButton, onKeyDelete, form)
-  MiniGui.Events.bindClick(_app, closeButton, onKeyClose, form)
+  global _win
+  owner = _win.handle
+  state = darkform.create(owner, "SSH-Schlüssel", "Private Schlüssel bleiben verschlüsselt; lesbar ist nur der öffentliche Teil.", 640, 462)
+  if typeof(state) == "error" then
+    darkform.alert(_app, owner, "SSH-Schlüssel", state.message)
+    return 0
+  end if
+  list = darkform.listbox(state, 24, 80, 592, 280, [], -1)
+  statusIndex = darkform.label(state, "", 24, 368, 592, 20, "note")
+  darkform.addButton(state, 24, 400, 154, 34, "Neuer Schlüssel", "normal", "generate")
+  darkform.addButton(state, 190, 400, 182, 34, "Öffentlicher Schlüssel", "normal", "public")
+  darkform.addButton(state, 384, 400, 110, 34, "Löschen", "danger", "remove")
+  darkform.addButton(state, 506, 400, 110, 34, "Schließen", "normal", "close")
+  form = KeyForm(state, list, [], statusIndex)
   _keyForm = form
   refreshKeys()
-  result = MiniGui.Dialog.showModal(dialog)
+  darkform.ask(_app, owner, state, _onKeyAction)
   _keyForm = void
   return 0
 end function
@@ -832,7 +795,7 @@ end function
 function _newTab(title, sess, term, log, logPath, profileId)
   global _sessions
   index = len(_sessions) + 1
-  tab = Tab(title, sess, term, false, index, log, logPath, "", "", 0, profileId, 0, "", "", 0, "", "", -1, "", 0, 0, "")
+  tab = Tab(title, sess, term, false, index, log, logPath, "", "", 0, profileId, 0, "", "", 0, "", "", -1, "", 0, 0, "", 0)
   _sessions = _sessions + [tab]
   return tab
 end function
@@ -1074,14 +1037,16 @@ function _connectProfile(profile)
     return 0
   end if
 
-  // Identify the server before the interactive shell starts. The probe uses a
-  // short exec channel; on any failure the SSH banner remains the fallback.
-  osId = ""
-  osName = ""
-  detected = try(probe.describe(handshake))
-  if typeof(detected) != "error" then
-    osId = detected[0]
-    osName = detected[1]
+  // Identify the server from free information: keep a known OS, otherwise use
+  // the SSH banner as a hint. The exact release is read from the MOTD once the
+  // shell prints it (`_maybeDetectOs`). A separate probe channel would open the
+  // PAM session first and swallow the MOTD, so there is none.
+  osId = profile.osId
+  osName = profile.osName
+  if osId == "" then
+    guess = probe.fromBanner(handshake.serverVersion)
+    osId = guess[0]
+    osName = guess[1]
   end if
 
   channel = try(sshsess.open(handshake))
@@ -1134,6 +1099,9 @@ function _connectProfile(profile)
   tab.summary = profile.username + "@" + profile.host + ":" + profile.port
   started = time.datetime.nowUnixMillisUtc()
   if typeof(started) == "int" then tab.connectedAt = started end if
+  // Watch the first seconds of output for the MOTD, which carries the exact
+  // release name. The SSH banner alone often only names the distribution.
+  if typeof(started) == "int" then tab.osDeadline = started + 8000 end if
   // Persist what the connection taught us: last use, OS badge and the verified
   // host key fingerprint shown in the profile table.
   connectedAt = 0
@@ -1356,6 +1324,32 @@ function _showTabMenu(tabIndex)
   return 0
 end function
 
+// Refines the OS badge from the MOTD in the first seconds after connect. The
+// SSH banner names the distribution; the MOTD ("Welcome to Ubuntu 24.04.5 LTS")
+// adds the exact release. No extra channel is opened: a probe channel would
+// open the PAM session first and swallow that banner.
+function _maybeDetectOs(tab)
+  global _vault
+  if tab.osDeadline <= 0 then return 0 end if
+  now = time.datetime.nowUnixMillisUtc()
+  if typeof(now) != "int" then return 0 end if
+  if now > tab.osDeadline then
+    tab.osDeadline = 0
+    return 0
+  end if
+  if tab.closed or typeof(tab.term) != "struct" then return 0 end if
+  info = try(probe.fromLoginText(terminal.visibleText(tab.term, 200)))
+  if typeof(info) == "error" or info[0] == "" then return 0 end if
+  profile = _profileById(tab.profileId)
+  tab.osDeadline = 0
+  if profile is void then return 0 end if
+  if profile.osId == info[0] and profile.osName == info[1] then return 0 end if
+  updated = try(profiles.setConnectionInfo(_vault, profile.id, tab.connectedAt, info[0], info[1], profile.hostFingerprint))
+  if typeof(updated) == "error" then return 0 end if
+  refreshProfiles()
+  return 0
+end function
+
 // Moves reader output into the visible terminal, forwards typing and keeps the
 // remote terminal size in sync.
 // ---------------------------------------------------------------------------
@@ -1519,6 +1513,7 @@ function pumpSessions()
         terminal.write(tab.term, data)
         tab.pendingOut = tab.pendingOut + _logText(data)
         _maybeSudoAssist(tab)
+        _maybeDetectOs(tab)
       end if
       _flushSudoSend(tab)
       if terminal.takeSizeDirty(tab.term) then

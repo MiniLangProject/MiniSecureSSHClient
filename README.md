@@ -38,7 +38,11 @@ WSL `sshd`: vault, profiles, host keys, key store, SSH transport with mandatory
 host-key verification, PTY terminal in tabs, encrypted session logs, the MCP
 tool layer and sudo delegation. The profile page is a dark server overview table
 - name with OS badge, `user@host:port`, last connected, detected system and the
-verified host-key fingerprint; double-click or Enter connects. An AI client
+verified host-key fingerprint; double-click or Enter connects. The system badge
+comes from the SSH banner and the MOTD the login already prints, so no probe
+channel steals the login banner. Every dialog - unlock, profile create/edit,
+delete confirmations, the SSH key manager and the public-key view - uses the same
+dark design instead of light system message boxes. An AI client
 starts `build\msssh-mcp.exe` and works through a fixed nine-tool allowlist; every
 action runs in the visible tab and in the log, and no tool returns a password or
 a private key. Configuration and the security model are in `docs/MCP.md`.
