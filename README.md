@@ -1,107 +1,103 @@
 # MiniSecureSSHClient
 
-A deliberately small, security-focused SSH client.
+A deliberately small, security-focused SSH client for Windows, written in
+MiniLang with MiniGui - no OpenSSH, PuTTY or third-party SSH library in the
+process.
 
-MiniSecureSSHClient is a Putty-style SSH client written in MiniLang with MiniGui.
-Server profiles and credentials live encrypted in an SQLite database behind one
-master password, so a connection is a single click: the vault supplies either the
-password or the assigned SSH key, and a rejected key leads to a visible fallback
-prompt instead of a silent retry. An MCP tool layer lets an AI work on the same
-servers - listing profiles, opening sessions, typing and reading in the console -
-while being structurally unable to obtain a password or a private key.
+Server profiles and credentials live in an encrypted SQLite vault behind one
+master password. A connection is a single click: the vault supplies either the
+password or the assigned ECDSA P-256 key, and a rejected key leads to a visible
+password prompt instead of a silent retry. An MCP tool layer lets an AI work on
+the same servers - listing profiles, opening sessions, typing and reading in the
+console - while being structurally unable to obtain a password or a private key.
 
-The full behaviour is specified in `docs/SPEC.md`; decisions and milestones are in
-`docs/ROADMAP.md`.
+> **Status:** early and actively developed. Milestones M1-M7 and M9 are
+> implemented and validated on Windows x64 against a local paramiko peer and WSL
+> OpenSSH; packaging (M8) is partly done (window-subsystem and packed image, no
+> installer). See [docs/SPEC.md](docs/SPEC.md) and
+> [docs/VALIDATION.md](docs/VALIDATION.md) for the exact, dated evidence.
 
-## Goals
+## Why another SSH client?
 
-- Small, auditable code base instead of a feature-complete terminal emulator.
-- Secure by default: mandatory host-key verification, no silent downgrade of
-  crypto settings, no inline password or key material on the command line.
-- Real terminal behaviour: PTY, xterm/VT sequences, tabs, resize, colours.
-- A hard secret boundary: credentials only inside the application process, never
-  in the MCP bridge, never in a tool result, never in a log.
-- Encrypted, automatic session logs for everything the user and the AI do.
-- Predictable session handling, clear error messages and an honest statement of
-  what is and is not implemented.
+The project optimises for a small auditable surface instead of protocol and
+terminal completeness:
 
-## Non-goals
+- **One vault, no plaintext secrets.** Profiles, passwords and private keys are
+  encrypted with AES-256-GCM under a PBKDF2-SHA-256 master key; only KDF
+  parameters, a salt and a verifier are stored in clear.
+- **Missing features instead of unsafe fallbacks.** No host-key-checking bypass,
+  no legacy crypto downgrade, no silent password fallback for key profiles, no
+  credentials on the command line.
+- **Visible automation.** Every AI action runs in the visible tab, is written to
+  the encrypted session log and is subject to an explicit permission mode.
+- **Honest documentation.** Implemented behaviour and planned behaviour are kept
+  apart; every claimed result has a dated entry in `docs/VALIDATION.md`.
 
-- Replacing OpenSSH, PuTTY or a full terminal emulator.
-- Acting as an SSH server, bastion host or jump-host manager.
-- Agent or X11 forwarding, port forwarding or SFTP in v1.
-- Storing private keys or passwords outside the encrypted vault.
+## Features
 
-## Status
+| Area | What works today |
+| --- | --- |
+| Vault and profiles | Create/edit/delete profiles, encrypted password and private-key storage, PBKDF2 + AES-GCM, purpose-separated HKDF subkeys, `secureZero` on lock/exit |
+| Host keys | Mandatory verification, TOFU confirmation with fingerprint, changed key refuses the connection, known keys can be removed in the settings page (forces a new confirmation) |
+| SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth |
+| Terminal | Interactive PTY in tabs, xterm/VT subset, colours, alternate screen, resize, scrollback, clipboard, PuTTY-like keyboard handling |
+| Key manager | Generate ECDSA P-256 keys, show/copy the OpenSSH public line, assign one key per profile, deletion guard while a profile uses it; private key stays encrypted |
+| Session logs | Encrypted per-session logs with input, output, events and AI entries; `logdump` reads them with the master password; no secrets are written |
+| Settings (M9) | Terminal font face/size (Consolas/Courier New, 11-22 px), connect timeout (10/15/20/30/45/60/120 s), host-key removal, master-password change with full rekey |
+| AI over MCP | Fixed nine-tool allowlist over a local owner-only named pipe, three permission modes, visible AI indicator, no tool returns credentials |
+| sudo delegation | `manual` (default), `assist` with approval per invocation or per window and masked input, `nopasswd` for server-side rules; AI-only command allowlist |
 
-Milestones M1-M7 are implemented and validated against a local paramiko peer and
-WSL `sshd`: vault, profiles, host keys, key store, SSH transport with mandatory
-host-key verification, PTY terminal in tabs, encrypted session logs, the MCP
-tool layer and sudo delegation. A profile authenticates with its vaulted password
-or with an assigned ECDSA P-256 key; the key is tried first, and a rejected key
-leads to a visible password prompt instead of a silent retry. The profile page is
-a dark server overview table
-- name with OS badge, `user@host:port`, last connected, detected system and the
-verified host-key fingerprint; double-click or Enter connects. Column widths are
-measured from the actual values, so the full fingerprint stays readable. The
-system badge
-comes from the SSH banner and the MOTD the login already prints, so no probe
-channel steals the login banner. Every dialog - unlock, profile create/edit,
-delete confirmations, the SSH key manager and the public-key view - uses the same
-dark design instead of light system message boxes. An AI client
-starts `build\msssh-mcp.exe` and works through a fixed nine-tool allowlist; every
-action runs in the visible tab and in the log, and no tool returns a password or
-a private key. Configuration and the security model are in `docs/MCP.md`.
+Not implemented (by design for v1): port/agent/X11 forwarding, SFTP, a full
+terminal emulator, `.ppk` keys, Ed25519/RSA client keys, SSH rekeying, log
+rotation or a log browser, and an installer.
 
-The `Einstellungen` page (M9) covers terminal font face/size (Consolas or
-Courier New, 11-22 px), the connect timeout for new sessions (default 15 s), the
-known host keys with an explicit removal that forces a fresh confirmation, and a
-master-password change. Changing the password asks for the current one and
-re-encrypts profile secrets, private keys, the verifier and every session log
-under a fresh salt; live sessions block the change and a failed rekey leaves the
-old password valid. Font and timeout apply without a restart and persist in the
-vault.
+## Security model in one screen
 
-Sudo stays on the normal terminal path: the AI types `sudo …` through
-`console.write`, and the client injects the vaulted login password only in the
-`assist` mode, only at a sudo prompt it expected from its own typed command, and
-only after the person approves (per invocation or for a 5/15/60-minute window
-with a countdown in the status line). A per-profile allowlist limits which sudo
-commands the AI may start at all; `manual` is the default and `nopasswd` injects
-nothing. `console.read` masks the password as `[maskiert]` and the log records
-`[Eingabe verborgen]`. `docs/ROADMAP.md` tracks the details.
+The full model is [section 5 of the spec](docs/SPEC.md#5-security-model). The
+testable invariants are:
+
+- No tool returns a password, private key, passphrase or derived key; no tool
+  schema can carry one.
+- No secret is written to disk in plain text; logs are encrypted and contain no
+  credentials.
+- Host key verification is mandatory. Unknown key: explicit TOFU confirmation.
+  Changed key: connection refused, no bypass.
+- The master password is never stored, logged or sent to the MCP process.
+- A locked application holds no usable key material.
+- Key auth never falls back to a stored password silently; the fallback needs a
+  visible confirmation.
+- A master-password change requires the current password and re-encrypts profile
+  secrets, private keys, the verifier and all session logs under a fresh salt;
+  live sessions block it and failures roll back.
+
+## Requirements
+
+- Windows 10/11 x64; `winsqlite3.dll` ships with Windows, no extra SQLite DLL.
+- To build: MiniLangCompilerML (reference build: 1.3.36) and MiniGui 0.4.0.
+- At runtime `minigui_extra.dll` and `minigui_desktop.dll` must sit next to
+  `msssh.exe`.
 
 ## Build
-
-The client is a window application, not a console program. Build it with the
-`windows` subsystem so Windows does not open a console next to the window:
 
 ```
 set C=<compiler root>\MiniLangCompilerOptimization\MiniLangCompilerML
 set M=<compiler root>\MiniLangCompilerOptimization\MiniGui
+
+rem application, window subsystem, packed with the compiler's built-in LZ4
 %C%\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I %M% -I %C% --subsystem windows --pack
-```
 
-`--pack` is the compiler's built-in LZ4 packer and needs no external tool; it
-turns the 18 MB image into roughly 4.3 MB. Drop `--pack` (and use a different
-output name) for an unpacked image when debugging startup. Packing changes only
-file size and startup decompression, not behaviour.
+rem unpacked image for debugging (same sources)
+%C%\build\mlc_win64.exe src\app\main.ml build\msssh-debug.exe -I src -I %M% -I %C% --subsystem windows
 
-The stdio bridge is a separate console executable (no `--subsystem windows`, it
-must own stdin/stdout):
-
-```
+rem stdio MCP bridge (console subsystem: it owns stdin/stdout)
 %C%\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I %C%
 ```
 
-`build\msssh.exe` needs `minigui_extra.dll` and `minigui_desktop.dll` next to it.
-Diagnostics are written to dialogs (and, during development, to log files); the
-process has no standard output.
+`--pack` is the compiler's built-in packer and needs no external tool; it turns
+the roughly 20 MB image into about 4.7 MB. Packing changes only file size and
+startup decompression, not behaviour.
 
-## Try it
-
-The build directory contains everything the client needs: `msssh.exe`,
-`minigui_extra.dll` and `minigui_desktop.dll`.
+## Quick start
 
 1. Start a server to talk to. Without any real SSH server, use the bundled test
    peer:
@@ -125,7 +121,7 @@ The build directory contains everything the client needs: `msssh.exe`,
 
    `Profile` stays the first tab; every connection opens its own tab and becomes
    active. The `Trennen` action in the tab strip closes the current session, and
-   the status line at the bottom reports what the client is doing.
+   the status line reports what the client is doing.
 
 5. Every session writes an encrypted log to
    `%APPDATA%\MiniSecureSSHClient\logs\<profile>-<timestamp>.mslog`. Read one
@@ -138,10 +134,70 @@ The build directory contains everything the client needs: `msssh.exe`,
    The log contains `connect`/`disconnect` events plus the input lines and the
    output the terminal showed. Passwords and private keys are never written.
 
-A real SSH server works the same way; the client asks once per host whether to
-trust the host key.
+The settings page (`Einstellungen`, profile tab) changes the terminal font, the
+connect timeout for new sessions and the known host keys, and changes the master
+password. A password change rewrites all vault secrets and session logs; finish
+or disconnect live sessions first.
 
-## Working on this project
+## AI over MCP
 
-Read `AGENTS.md` before changing anything. Keep documentation in English, keep
-secrets and generated artifacts out of version control.
+The AI client starts `build\msssh-mcp.exe` and speaks newline-delimited JSON-RPC
+2.0 over stdio. The bridge holds no vault and forwards `tools/call` over the
+local named pipe `\\.\pipe\MiniSecureSSHClient.mcp`, hosted by the GUI with the
+default owner-only DACL - no TCP listener. The vault must be unlocked; every
+tool call executes on the UI thread in the visible tab and is logged.
+
+Fixed catalogue: `profiles.list`, `profile.get`, `session.list`, `session.open`,
+`session.close`, `console.read`, `console.write`, `keys.list`,
+`key.public.get`.
+
+Permission modes start as read-only on every launch and are chosen with the
+`KI:` toolbar button (`KI: Lesen` / `KI: Fragen` / `KI: Alles`): read-only tools
+automatic, every call confirmed, or everything allowed after a warning. The
+choice is session-scoped. See [docs/MCP.md](docs/MCP.md) for client configuration
+and the security boundary.
+
+## Tests
+
+```
+build\test_storage.exe <fresh temp>\storage_check.db   # vault, keys, settings, rekey
+build\test_mcp.exe                                     # JSON-RPC and tool catalogue
+build\test_probe.exe                                   # banner/MOTD system detection
+build\test_sudo.exe                                    # sudo policy
+build\test_scrollbar.exe                               # scrollbar geometry
+build\test_sessionlog.exe <temp>\sessionlog.db         # encrypted log format
+build\test_vault.exe <temp>\vault_check.db             # KDF, verifier, tamper cases
+build\test_ssh.exe 127.0.0.1 <port> password tester testpass
+```
+
+`tests\test_ssh.ml` also has `exec`, `key`, `login` and `fallback` modes; the
+interop peer is `tests\interop\paramiko_server.py`. Dated commands and outputs are
+in [docs/VALIDATION.md](docs/VALIDATION.md).
+
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `src/vault` | Master key derivation, verifier, sealing, settings, password-change/rekey API |
+| `src/storage` | SQLite binding, profiles, host keys, key store |
+| `src/ssh` | Wire format, transport/kex, host-key verify, auth, channels |
+| `src/terminal` | VT/xterm screen model |
+| `src/ui` | MiniGui shell, tables, chrome, terminal control, dark dialogs |
+| `src/mcp` | stdio bridge, named pipe, tool catalogue |
+| `src/log` | Encrypted session log format |
+| `tests` | Unit tests and the paramiko interop peer |
+| `docs` | Spec, roadmap, MCP guide, validation report |
+
+## Documentation
+
+- [docs/SPEC.md](docs/SPEC.md) - authoritative behaviour, security model, data
+  model and acceptance criteria
+- [docs/ROADMAP.md](docs/ROADMAP.md) - decisions, milestones and shell details
+- [docs/MCP.md](docs/MCP.md) - MCP architecture, client configuration, tools
+- [docs/VALIDATION.md](docs/VALIDATION.md) - dated build and test evidence
+
+## License
+
+No license has been chosen yet. The source is publicly readable for review and
+evaluation; reuse requires a license, which should be added before the project is
+distributed or used by others.
