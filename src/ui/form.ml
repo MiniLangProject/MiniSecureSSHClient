@@ -10,6 +10,7 @@ package ui.form
 
 import MiniGuiLib.minigui as MiniGui
 import std.bytes as b
+import std.string as str
 import std.time as time
 import ui.button as button
 
@@ -89,6 +90,7 @@ end function
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" returns ptr
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
 extern function GetModuleHandleW(moduleName as ptr) from "kernel32.dll" returns ptr
+extern function GetLastError() from "kernel32.dll" returns u32
 extern function DefWindowProcW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
 extern function CallWindowProcW(prev as ptr, hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
 extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from "user32.dll" returns ptr
@@ -615,7 +617,7 @@ function create(owner, title, subtitle, width, height)
   raw = nativeRawValue(state)
   style = WS_POPUP | WS_CLIPSIBLINGS
   hwnd = CreateWindowExW(0, CLASS_NAME, title, style, at[0], at[1], width, height, owner, void, void, raw)
-  if hwnd == 0 then return error(ERR, "ui.form: CreateWindowExW failed") end if
+  if hwnd == 0 then return error(ERR, "ui.form: CreateWindowExW failed (" + GetLastError() + ")") end if
   state.hwnd = hwnd
   SetWindowLongPtrW(hwnd, GWLP_USERDATA, raw)
   state.fontTitle = CreateFontW(0 - 20, 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 49, "Segoe UI")
@@ -669,12 +671,21 @@ function _addField(state, handle, x, y, width, height, kind)
   return handle
 end function
 
+// A native multiline EDIT breaks lines only on CRLF; a plain LF collapses the
+// text into one line, which would hide the structure of an AI command.
+function _crlf(text)
+  if typeof(text) != "string" then return text end if
+  normalized = str.replaceAll(text, "\r\n", "\n")
+  return str.replaceAll(normalized, "\n", "\r\n")
+end function
+
 // Field kind: "text", "password" or "multiline" (read-only text area).
 function edit(state, x, y, width, height, value, kind)
   if state is void then return 0 end if
   style = WS_CHILD | WS_VISIBLE | WS_TABSTOP
   if kind == "multiline" then
     style = style | ES_MULTILINE | ES_READONLY
+    value = _crlf(value)
   else
     style = style | ES_AUTOHSCROLL
     if kind == "password" then style = style | ES_PASSWORD end if
@@ -683,8 +694,7 @@ function edit(state, x, y, width, height, value, kind)
   if handle == 0 then return 0 end if
   if state.fontBody != 0 then SendMessagePtrW(handle, WM_SETFONT, state.fontBody, 1) end if
   if kind == "password" then SendMessageIntW(handle, EM_SETPASSWORDCHAR, 42, 0) end if
-  if kind != "multiline" and len(value) > 0 then SendMessageStrW(handle, WM_SETTEXT, 0, value) end if
-  if kind == "multiline" and len(value) > 0 then SendMessageStrW(handle, WM_SETTEXT, 0, value) end if
+  if len(value) > 0 then SendMessageStrW(handle, WM_SETTEXT, 0, value) end if
   _addField(state, handle, x, y, width, height, kind)
   return handle
 end function
@@ -825,7 +835,18 @@ function ask(app, owner, state, handler)
   EnableWindow(owner, false)
   ShowWindow(state.hwnd, SW_SHOW)
   SetForegroundWindow(state.hwnd)
-  if len(state.fields) > 0 then SetFocus(state.fields[0].handle) end if
+  // Read-only text areas are viewers, not inputs: they must not open with a
+  // blinking caret inside the text. Prefer the first editable field, else the
+  // form itself (Enter still confirms through the window hook).
+  focus = 0
+  for each item in state.fields
+    if focus == 0 and item.kind != "multiline" then focus = item.handle end if
+  end for
+  if focus != 0 then
+    SetFocus(focus)
+  else
+    SetFocus(state.hwnd)
+  end if
   _repaint(state)
   while IsWindow(state.hwnd) and not state.done
     // Drain a bounded batch: a window that keeps repainting must not starve
@@ -867,6 +888,20 @@ function confirm(app, owner, title, message, okText, kind)
   label(state, message, 24, 78, 472, 64, "message")
   addButton(state, 520 - 24 - 100 - 12 - 128, 156, 128, 34, okText, kind, "ok")
   addButton(state, 520 - 24 - 100, 156, 100, 34, "Abbrechen", "normal", "cancel")
+  result = ask(app, owner, state, _onDismiss)
+  return result == "ok"
+end function
+
+// Dark confirmation with a read-only detail block. Used where the exact text
+// matters (an AI action about to be typed), so the user sees it verbatim before
+// pressing the primary button; Enter confirms, Esc cancels.
+function confirmDetail(app, owner, title, message, detail, okText, kind)
+  state = create(owner, title, "", 560, 320)
+  if typeof(state) == "error" then return false end if
+  label(state, message, 24, 78, 512, 40, "message")
+  edit(state, 24, 122, 512, 112, detail, "multiline")
+  addButton(state, 560 - 24 - 100 - 12 - 128, 258, 128, 34, okText, kind, "ok")
+  addButton(state, 560 - 24 - 100, 258, 100, 34, "Abbrechen", "normal", "cancel")
   result = ask(app, owner, state, _onDismiss)
   return result == "ok"
 end function

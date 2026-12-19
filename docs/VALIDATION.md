@@ -1141,6 +1141,36 @@ long name/address values:
   fingerprint, character by character identical to the value `profiles.list`
   returns (50 characters, checked with `%TEMP%\opencode\table_fp.ps1`)
 
+### Dark AI approval dialog
+
+The last light window in the flow was the MiniGui `KI-Aktion` message box. It is
+replaced by `form.confirmDetail` (new in `src/ui/form.ml`): message label plus a
+read-only multiline field for the exact text that will be typed, `Erlauben` and
+`Abbrechen` as painted buttons. Two fixes came with it:
+
+- `_aiConfirm` passed `_app` (the MiniGui application object) as the dialog
+  owner. `CreateWindowExW` then failed with `ERROR_ACCESS_DENIED`; the owner must
+  be `_win.handle`. The error message now carries the Win32 code.
+- A native multiline `EDIT` breaks lines only on CRLF, so `In Sitzung ... tippen:`
+  and the command collapsed into one line. `edit` normalises `\n` to `\r\n` for
+  read-only text areas, and `ask` no longer puts the keyboard caret into a
+  read-only viewer (first editable field wins, else the form itself so Enter
+  still confirms).
+
+Both dialogs were driven end to end with `%TEMP%\opencode\gui_mcp.ps1` (approval
+by clicking the painted `Erlauben` button, denial by `Abbrechen`), then the
+session opened, `console.write` typed `echo MCP-OK` and `console.read` returned
+the MOTD plus `MCP-OK`. Screenshots:
+
+- `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-dark-ai-approval.png` - `session.open`
+  request, detail `Verbindung zu „WSL Ubuntu“ (tester@127.0.0.1:2223) öffnen?`
+- `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-dark-ai-command.png` - `console.write`
+  request with the command `echo MCP-OK` on its own line
+
+The profile and key dialogs were re-run afterwards (`darkform_check.ps1`) to
+confirm the focus and CRLF changes did not affect them; `msssh-dark-*.png` were
+refreshed and the run restored the vault.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

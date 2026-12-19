@@ -423,6 +423,10 @@ a denied dialog leaves the session and the vault untouched.
   labels and error line, native EDIT/COMBOBOX/LISTBOX children recoloured via
   `WM_CTLCOLOR*`, owner-drawn combo rows and buttons from `ui.button`. No light
   system dialog frame appears anywhere in the flow.
+- The AI approval dialog (`KI-Aktion`) uses the same form with a read-only detail
+  block: it shows the tool name and the exact text that will be typed, so an AI
+  command is approved sight unseen only in `allow-all` mode. Enter approves, Esc
+  cancels, and nothing in the dialog exposes a password or private key.
 - Terminal area: black background, monospaced font, scrollback, copy/paste,
   find **[optional]**. A scrollbar appears on the right edge only while the tab
   has scrollback, so an empty console stays clean.

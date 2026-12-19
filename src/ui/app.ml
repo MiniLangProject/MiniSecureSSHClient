@@ -1654,13 +1654,16 @@ function _aiNeedsConfirmation(name)
 end function
 
 // Read tools run silently in `allow-read`; writes and session changes need a
-// visible yes/no unless the user explicitly picked `allow-all`.
+// visible yes/no unless the user explicitly picked `allow-all`. The dialog shows
+// the exact text the tool will send as a read-only block, so an AI command can
+// never be approved sight unseen.
 function _aiConfirm(name, detail)
   global _app
-  message = "Der KI-Client möchte „" + name + "“ ausführen.\n\n" + detail
-  message = message + "\n\nAktion erlauben?"
-  answer = MiniGui.Dialog.showMessage(_app, "KI-Aktion", message, "yesNo", "question")
-  return answer == "yes"
+  global _win
+  message = "Der KI-Client möchte „" + name + "“ ausführen."
+  owner = 0
+  if _win is not void then owner = _win.handle end if
+  return darkform.confirmDetail(_app, owner, "KI-Aktion", message, detail, "Erlauben", "primary")
 end function
 
 function _aiProfileView(profile)
