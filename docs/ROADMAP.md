@@ -67,6 +67,9 @@ they decide M6.
 | Dialogs | MiniGui dialogs are sized so that their buttons stay inside the client area; labels and text boxes use Segoe UI |
 | Terminal focus | `terminal.focus` raises the root window (`SetForegroundWindow`) before `SetFocus`, because `SetFocus` is ignored while the top-level window is not active and the console would look dead |
 | Input to a closed tab | never dropped silently - the status bar reports that the session is gone |
+| Channel window | OpenSSH confirms a session channel with a window of 0 and grants credit with the `pty-req`/`shell` exchange; every wait for a channel reply must absorb `CHANNEL_WINDOW_ADJUST`, otherwise writes are queued forever and the console looks dead |
+| Stuck writes | input that stays queued is reported in the status bar instead of failing silently |
+| Interop peer | `tests/interop/paramiko_server.py` reproduces OpenSSH's zero initial window by default (`--window-size 0`, credit granted in `check_channel_pty_request`) |
 | Resize | MiniGui's Win32 `pump` does not dispatch `WM_SIZE` to bound handlers, so the shell compares the client size in its own loop and reflows chrome, content and terminal |
 | Fonts and colours | dark palette (`#14171c` page, `#171b21` header, `#3b82f6` accent), Segoe UI 20/15/12 px |
 

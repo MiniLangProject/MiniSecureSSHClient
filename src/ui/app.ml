@@ -1043,6 +1043,12 @@ function pumpSessions()
         if typeof(sent) == "error" then
           _setStatus(sent.message, "error")
         else
+          // A write can only stay queued when the server never granted a send
+          // window. Say so instead of looking dead.
+          waiting = appsession.pending(tab.sess)
+          if waiting > 0 then
+            _setStatus("Der Server nimmt keine Eingabe an: " + waiting + " Bytes warten auf sein Sendefenster.", "error")
+          end if
           typedText = b.decodeUtf8(typed)
           tab.pendingIn = tab.pendingIn + typedText
           // Input is logged per line so the log reads like a transcript; an

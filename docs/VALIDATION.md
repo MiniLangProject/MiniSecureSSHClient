@@ -422,6 +422,85 @@ bypasses focus and foreground handling - that is why this defect was not caught
 before. `gui_typing.ps1` uses `SendInput` with unicode keyboard events and
 forces the window to the foreground first.
 
+## 2026-12-19 - console typing against a real OpenSSH server (M3)
+
+Reported after testing against their own server: "the connection still only
+shows the login, then nothing happens on the console when I type". The paramiko
+peer had always accepted the input, so the defect only appeared with OpenSSH.
+
+Cause: OpenSSH confirms a session channel with **initial window 0**
+(`CHANNEL_OPEN_CONFIRMATION` window field) and grants the real credit with a
+`CHANNEL_WINDOW_ADJUST` that arrives while the client is still waiting for the
+`pty-req`/`shell` answers. `session.requestPty` and `session._request` only
+looked for `CHANNEL_SUCCESS`/`CHANNEL_FAILURE` and silently dropped every other
+packet type, including type 93. The channel kept `remoteWindow = 0`, `_flush`
+never put a byte on the wire, `write` still reported the length as accepted, and
+the console looked dead while the session was technically open.
+
+Fix (`src/ssh/session.ml`):
+
+| Change | Effect |
+| --- | --- |
+| new `_absorb(ch, packet)` handles `CHANNEL_WINDOW_ADJUST` (93), channel data (94/95) and global requests (80) while waiting for a reply | the credit granted with the pty request is no longer lost |
+| `open()` also accepts a window adjust that arrives before/with the confirmation and adds it to the initial window | no lost credit during channel setup |
+| global requests are answered with `REQUEST_FAILURE` when they want a reply | OpenSSH's `hostkeys-00@openssh.com` no longer hangs a request |
+| new `pendingBytes`/`app.channel.pending` | bytes that could not be sent are visible |
+| `src/ui/app.ml` reports `Der Server nimmt keine Eingabe an: N Bytes warten auf sein Sendefenster.` when input stays queued | a stuck write can never look like a dead console again |
+
+`tests/interop/paramiko_server.py` now behaves like OpenSSH by default
+(`--window-size 0`): it confirms the channel with a zero window and sends a
+2 MiB `CHANNEL_WINDOW_ADJUST` from `check_channel_pty_request`. The regression
+suite therefore reproduces the defect.
+
+Evidence - `tests/probe_shell.ml` (manual probe, pty shell, one typed line)
+against the peer in OpenSSH mode (port 2262):
+
+```
+=== old client (before the fix) ===
+RESULT: no echo of the typed line
+--- channel state: remoteId=0 localId=0 window=0 maxPacket=32768
+=== fixed client ===
+RESULT: the server echoed the typed line
+--- channel state: remoteId=0 localId=0 window=2097147 maxPacket=32768
+```
+
+Evidence - real OpenSSH, Ubuntu 24.04 in WSL, `sshd -p 2223` with password auth
+(`useradd -m tester`, `echo tester:testpass | chpasswd`):
+
+```
+mlc_win64.exe tests\probe_shell.ml build\probe_shell.exe -I src -I <compiler>
+build\probe_shell.exe 127.0.0.1 2223 tester testpass "echo REAL_SSHD"
+  host key: ssh-ed25519 SHA256:X3YFycnNVUq16z1Gtqtixxh+mAnqcwcP6H2U5GCZjYE
+  send window after the requests: 2097152
+  RESULT: the server echoed the typed line
+```
+
+GUI, same real server (`gui_typing.ps1 -Port 2223`, real `SendInput` keys):
+
+```
+status: 'Verbunden: tester@127.0.0.1:2223'
+real typing changed the screen: True
+log size: 1994
+after maximize:  client=2560 chrome=2560 terminal=2524
+status after typing in the closed tab: 'Diese Sitzung ist getrennt - Eingabe wird nicht gesendet.'
+```
+
+The decrypted session log contains the transcript
+(`1797641013216 input echo hallo per tastatur`,
+`1797641013629 output echo hallo per tastatur`) and no plaintext at rest.
+Screenshot: `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-typing-default.png`
+(`tester@NilsPC1:~$ echo hallo per tastatur` / `hallo per tastatur` / new
+prompt with cursor) and `msssh-shell.png` (maximized).
+
+Full suites after the change: `test_vt`, `test_sessionlog`,
+`test_session_thread` (including the 300000-byte burst), `test_ssh`
+(password/exec/key), `test_sqlite`, `test_vault`, `test_storage` - all checks
+passed. The GUI end-to-end run also passes against the OpenSSH-like peer
+(port 2264).
+
+The test sshd and the temporary `tester` account were removed afterwards
+(`pkill -f 'sshd -p 2222'`, `userdel -r tester`).
+
 ## Not yet verified
 
 | Item | Why it matters | When |

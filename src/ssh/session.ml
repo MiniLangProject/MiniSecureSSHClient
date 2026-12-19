@@ -43,11 +43,53 @@ function _slice(data, start, count)
   return buf
 end function
 
+// Answers a global request (type 80) with a failure. Servers such as OpenSSH
+// send `hostkeys-00@openssh.com` after authentication; a request marked
+// want_reply keeps the connection waiting until it is answered.
+function _rejectGlobal(t, packet)
+  r = wire.reader(_slice(packet, 1, len(packet) - 1))
+  name = wire.readText(r)
+  wantReply = wire.readBool(r)
+  if wantReply == true then try(transport.send(t, wire.byte(82))) end if
+  return 0
+end function
+
+// Channel-wide messages that can arrive at any time, including while we wait
+// for a request reply. WINDOW_ADJUST is the important one: OpenSSH confirms a
+// session channel with an initial window of 0 and grants credit right after
+// the pty/shell request. Dropping that adjust leaves the remote window at 0,
+// so every later write is queued forever and the console looks dead.
+function _absorb(ch, packet)
+  if len(packet) == 0 then return false end if
+  kind = packet[0]
+  if kind == 93 then
+    r = wire.reader(_slice(packet, 1, len(packet) - 1))
+    recipient = wire.readU32(r)
+    amount = wire.readU32(r)
+    if typeof(amount) != "int" then return _error("malformed window adjust") end if
+    granted = _grantWindow(ch, amount)
+    if typeof(granted) == "error" then return granted end if
+    return true
+  end if
+  if kind == 94 or kind == 95 then
+    _consumeData(ch, packet)
+    return true
+  end if
+  if kind == 80 then
+    _rejectGlobal(ch.transport, packet)
+    return true
+  end if
+  return false
+end function
+
 function open(t)
   payload = wire.byte(90) + wire.text("session") + wire.u32(0) + wire.u32(CHANNEL_WINDOW) + wire.u32(MAX_PACKET)
   sent = transport.send(t, payload)
   if typeof(sent) == "error" then return sent end if
 
+  // Credit granted before the confirmation itself has to be kept; OpenSSH
+  // sends the channel window adjust right after the open confirmation.
+  extraWindow = 0
   while true
     reply = transport.receive(t)
     if typeof(reply) == "error" then return reply end if
@@ -65,7 +107,18 @@ function open(t)
       // until credit arrives instead of failing them.
       if typeof(window) != "int" or window < 0 then window = 0 end if
       if typeof(packet) != "int" or packet < 1 or packet > 65535 then packet = MAX_PACKET end if
-      return Channel(t, recipient, sender, window, packet, false, void, void, [], bytes(0), false)
+      return Channel(t, recipient, sender, window + extraWindow, packet, false, void, void, [], bytes(0), false)
+    end if
+    if kind == 93 then
+      r = wire.reader(_slice(reply, 1, len(reply) - 1))
+      recipient = wire.readU32(r)
+      amount = wire.readU32(r)
+      if typeof(amount) == "int" and amount > 0 then extraWindow = extraWindow + amount end if
+      continue
+    end if
+    if kind == 80 then
+      _rejectGlobal(t, reply)
+      continue
     end if
     if kind == 92 then
       r = wire.reader(_slice(reply, 1, len(reply) - 1))
@@ -90,11 +143,9 @@ function _request(ch, name)
     kind = reply[0]
     if kind == 99 then return true end if
     if kind == 100 then return _error("server rejected channel request " + name) end if
-    if kind == 94 or kind == 95 then
-      // Data can arrive before the request reply; keep it for the caller.
-      _consumeData(ch, reply)
-      continue
-    end if
+    absorbed = _absorb(ch, reply)
+    if typeof(absorbed) == "error" then return absorbed end if
+    if absorbed == true then continue end if
     if kind == 2 then return _error("server disconnected during " + name) end if
   end while
 end function
@@ -112,10 +163,9 @@ function requestPty(ch, term, columns, rows)
     kind = reply[0]
     if kind == 99 then return true end if
     if kind == 100 then return _error("server rejected the PTY request") end if
-    if kind == 94 or kind == 95 then
-      _consumeData(ch, reply)
-      continue
-    end if
+    absorbed = _absorb(ch, reply)
+    if typeof(absorbed) == "error" then return absorbed end if
+    if absorbed == true then continue end if
     if kind == 2 then return _error("server disconnected during PTY setup") end if
   end while
 end function
@@ -211,6 +261,13 @@ function synchronized write(ch, data)
   return len(data)
 end function
 
+// Bytes still waiting for server credit. A value that never drops means the
+// server never granted a window and nothing will ever reach it.
+function pendingBytes(ch)
+  if ch == void then return 0 end if
+  return len(ch.outgoing)
+end function
+
 // Blocks until one channel event arrives. Kinds: "data", "stderr", "exit",
 // "eof", "close". A "close" event is final.
 function read(ch)
@@ -292,9 +349,14 @@ function read(ch)
       continue
     end if
 
+    if kind == 80 then
+      _rejectGlobal(ch.transport, packet)
+      continue
+    end if
+
     if kind == 2 then return Event("close", bytes(0), ch.exitCode) end if
     if kind == 4 then return Event("close", bytes(0), ch.exitCode) end if
-    // Ignore global requests, debug and other session-transparent messages.
+    // Ignore debug and other session-transparent messages.
   end while
 end function
 

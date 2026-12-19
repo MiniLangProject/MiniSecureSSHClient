@@ -16,14 +16,35 @@ import threading
 import time
 
 import paramiko
+from paramiko.common import cMSG_CHANNEL_WINDOW_ADJUST
+from paramiko.message import Message
 
 
 class Server(paramiko.ServerInterface):
+    GRANT = 2 * 1024 * 1024
+
     def __init__(self, password, authorized_fingerprint):
         self.password = password
         self.authorized_fingerprint = authorized_fingerprint
         self.event = threading.Event()
         self.shell_event = threading.Event()
+
+    def _grant_window(self, channel):
+        """Grants send credit the way OpenSSH does.
+
+        OpenSSH confirms a session channel with an initial window of 0 and
+        sends the real credit with the pty request. A client that drops that
+        adjust can never write anything - which is exactly the bug this peer
+        has to reproduce.
+        """
+        amount = self.GRANT
+        message = Message()
+        message.add_byte(cMSG_CHANNEL_WINDOW_ADJUST)
+        message.add_int(channel.remote_chanid)
+        message.add_int(amount)
+        channel.transport._send_user_message(message)
+        channel.in_window_size += amount
+        channel.in_window_threshold = channel.in_window_size // 10
 
     def check_auth_password(self, username, password):
         if username in ("tester", "root") and password == self.password:
@@ -50,6 +71,8 @@ class Server(paramiko.ServerInterface):
         return paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
 
     def check_channel_pty_request(self, channel, term, width, height, pixelwidth, pixelheight, modes):
+        # OpenSSH grants the channel window between the pty and shell answers.
+        self._grant_window(channel)
         return True
 
     def check_channel_shell_request(self, channel):
@@ -98,8 +121,10 @@ def serve_shell(channel):
             channel.send(("echo:%s\r\n$ " % command).encode())
 
 
-def serve_client(conn, host_key, password, authorized_fingerprint):
-    transport = paramiko.Transport(conn)
+def serve_client(conn, host_key, password, authorized_fingerprint, window_size):
+    # window_size=0 mimics OpenSSH: the channel is confirmed with no credit and
+    # the real window arrives with the pty request.
+    transport = paramiko.Transport(conn, default_window_size=window_size)
     transport.add_server_key(host_key)
     server = Server(password, authorized_fingerprint)
     try:
@@ -136,6 +161,13 @@ def main():
     parser.add_argument("--host-key", default="")
     parser.add_argument("--host-key-type", default="ecdsa", choices=("ecdsa", "rsa", "ed25519"))
     parser.add_argument("--authorized-fingerprint", default="")
+    parser.add_argument(
+        "--window-size",
+        type=int,
+        default=0,
+        help="initial channel window; 0 (default) mimics OpenSSH and grants "
+        "credit with the pty request",
+    )
     args = parser.parse_args()
 
     if args.host_key:
@@ -169,7 +201,7 @@ def main():
         conn, _ = listener.accept()
         threading.Thread(
             target=serve_client,
-            args=(conn, host_key, args.password, args.authorized_fingerprint),
+            args=(conn, host_key, args.password, args.authorized_fingerprint, args.window_size),
             daemon=True,
         ).start()
 

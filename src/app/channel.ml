@@ -148,6 +148,13 @@ function send(sess, data)
   return written
 end function
 
+// Bytes written locally that the server has not accepted yet (its window is
+// exhausted). Zero for normal interactive input.
+function pending(sess)
+  if sess is void then return 0 end if
+  return sshsess.pendingBytes(sess.channel)
+end function
+
 function resize(sess, columns, rows)
   if not isOpen(sess) then return 0 end if
   sess.columns = columns
