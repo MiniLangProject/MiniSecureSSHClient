@@ -37,6 +37,14 @@ struct Sealed
   sealed
 end struct
 
+// New key material for a master-password change. The old key stays in the Vault
+// until rekeyCommit swaps it, so a failed change leaves the vault untouched.
+struct PasswordPlan
+  newKey,
+  newSalt,
+  iterations
+end struct
+
 function _error(code, message)
   return error(code, "vault: " + message)
 end function
@@ -119,7 +127,10 @@ function _ensureSchema(db)
       "profile_id integer not null references profiles(id) on delete cascade, " +
       "opened_at integer not null, " +
       "closed_at integer, " +
-      "log_path text)"
+      "log_path text)",
+    "create table if not exists settings (" +
+      "key text primary key, " +
+      "value text not null)"
   ]
   for each statement in statements
     result = _execChecked(db, statement)
@@ -245,7 +256,13 @@ end function
 function subkey(vault, purpose)
   check = _requireUnlocked(vault)
   if typeof(check) == "error" then return check end if
-  return crypto.hkdfSha256(vault.masterKey, vault.salt, bytes(purpose), 32)
+  return subkeyWith(vault.masterKey, vault.salt, purpose)
+end function
+
+// Purpose subkey for explicit key material. The password change uses it to
+// derive the new subkeys before the Vault switches to them.
+function subkeyWith(masterKey, salt, purpose)
+  return crypto.hkdfSha256(masterKey, salt, bytes(purpose), 32)
 end function
 
 function sealWithKey(key, plaintext, aad)
@@ -256,6 +273,114 @@ end function
 
 function openWithKey(key, nonce, sealed, aad)
   return gcm.open(key, nonce, sealed, bytes(aad), TAG_LENGTH)
+end function
+
+// True when the password reproduces the stored verifier. It derives a key and
+// decrypts the verifier exactly like unlock, but keeps the current key.
+function verifyPassword(vault, password)
+  check = _requireUnlocked(vault)
+  if typeof(check) == "error" then return false end if
+  if typeof(password) != "string" then return false end if
+  row = try(sqlite.queryRow(vault.db, "select verifier_nonce, verifier from vault_meta where id = 1", []))
+  if typeof(row) != "array" then return false end if
+  key = _deriveMasterKey(password, vault.salt, vault.iterations)
+  plaintext = try(gcm.open(key, row[0], row[1], bytes(VERIFIER_AAD), TAG_LENGTH))
+  crypto.secureZero(key)
+  if typeof(plaintext) == "error" then return false end if
+  matches = crypto.constantTimeEquals(plaintext, bytes(VERIFIER_TEXT))
+  crypto.secureZero(plaintext)
+  return matches
+end function
+
+// Prepares a password change. The current password is verified and a fresh salt
+// plus master key are derived; nothing is written yet.
+function planPasswordChange(vault, currentPassword, newPassword)
+  check = _requireUnlocked(vault)
+  if typeof(check) == "error" then return check end if
+  if typeof(newPassword) != "string" or len(newPassword) < 8 then
+    return _error(4210, "the new master password must have at least 8 characters")
+  end if
+  if not verifyPassword(vault, currentPassword) then
+    return _error(4211, "current master password is wrong")
+  end if
+  newSalt = crypto.secureRandom(16)
+  newKey = _deriveMasterKey(newPassword, newSalt, vault.iterations)
+  return PasswordPlan(newKey, newSalt, vault.iterations)
+end function
+
+// Opens the transaction that re-encrypts every row under the new key.
+function rekeyStart(vault)
+  check = _requireUnlocked(vault)
+  if typeof(check) == "error" then return check end if
+  started = try(sqlite.exec(vault.db, "begin immediate"))
+  if typeof(started) == "error" then return started end if
+  return true
+end function
+
+// Re-encrypts profile_secrets inside the open transaction. The caller must also
+// rekey the key store and the verifier before committing.
+function rekeyProfileSecrets(vault, plan)
+  stmt = try(sqlite.prepare(vault.db, "select profile_id, field, nonce, sealed from profile_secrets"))
+  if typeof(stmt) == "error" then return stmt end if
+  rows = []
+  while true
+    rc = try(sqlite.step(stmt))
+    if typeof(rc) == "error" then
+      sqlite.finalize(stmt)
+      return rc
+    end if
+    if rc == sqlite.SQLITE_DONE then break end if
+    rows = arr.append(rows, [sqlite.columnInt(stmt, 0), sqlite.columnText(stmt, 1), sqlite.columnBlob(stmt, 2), sqlite.columnBlob(stmt, 3)])
+  end while
+  sqlite.finalize(stmt)
+  for each row in rows
+    profileId = row[0]
+    field = row[1]
+    oldKey = subkey(vault, _secretPurpose(profileId))
+    newKey = subkeyWith(plan.newKey, plan.newSalt, _secretPurpose(profileId))
+    plaintext = try(openWithKey(oldKey, row[2], row[3], _secretAad(profileId, field)))
+    crypto.secureZero(oldKey)
+    if typeof(plaintext) == "error" then
+      crypto.secureZero(newKey)
+      return plaintext
+    end if
+    boxed = sealWithKey(newKey, plaintext, _secretAad(profileId, field))
+    crypto.secureZero(newKey)
+    crypto.secureZero(plaintext)
+    written = try(sqlite.run(vault.db, "update profile_secrets set nonce = ?, sealed = ? where profile_id = ? and field = ?",
+      [boxed.nonce, boxed.sealed, profileId, field]))
+    if typeof(written) == "error" then return written end if
+  end for
+  return true
+end function
+
+// Writes the verifier and KDF parameters for the new password. Must run inside
+// the transaction opened by rekeyStart.
+function rekeyMeta(vault, plan)
+  nonce = crypto.secureRandom(NONCE_LENGTH)
+  sealed = gcm.seal(plan.newKey, nonce, bytes(VERIFIER_TEXT), bytes(VERIFIER_AAD), TAG_LENGTH)
+  written = try(sqlite.run(vault.db, "update vault_meta set salt = ?, iterations = ?, verifier_nonce = ?, verifier = ? where id = 1",
+    [plan.newSalt, plan.iterations, nonce, sealed]))
+  if typeof(written) == "error" then return written end if
+  return true
+end function
+
+// Commits the re-encryption and swaps the in-memory master key. After this the
+// old password no longer opens the vault.
+function rekeyCommit(vault, plan)
+  committed = try(sqlite.exec(vault.db, "commit"))
+  if typeof(committed) == "error" then return committed end if
+  crypto.secureZero(vault.masterKey)
+  vault.masterKey = plan.newKey
+  vault.salt = plan.newSalt
+  vault.iterations = plan.iterations
+  plan.newKey = bytes(0)
+  return true
+end function
+
+function rekeyAbort(vault)
+  try(sqlite.exec(vault.db, "rollback"))
+  return 0
 end function
 
 function _secretPurpose(profileId)
@@ -302,6 +427,25 @@ function clearProfileSecret(vault, profileId, field)
   _requireUnlocked(vault)
   removed = try(sqlite.run(vault.db, "delete from profile_secrets where profile_id = ? and field = ?", [profileId, field]))
   if typeof(removed) == "error" then return removed end if
+  return true
+end function
+
+// Plain application preferences. They contain no secrets, so they stay readable
+// without a key; the vault still protects the profiles and credentials.
+function getSetting(vault, key, fallback)
+  check = _requireUnlocked(vault)
+  if typeof(check) == "error" then return check end if
+  row = try(sqlite.queryRow(vault.db, "select value from settings where key = ?", [key]))
+  if typeof(row) == "error" then return row end if
+  if typeof(row) != "array" or typeof(row[0]) != "string" then return fallback end if
+  return row[0]
+end function
+
+function setSetting(vault, key, value)
+  check = _requireUnlocked(vault)
+  if typeof(check) == "error" then return check end if
+  written = try(sqlite.run(vault.db, "insert or replace into settings(key, value) values(?, ?)", [key, value]))
+  if typeof(written) == "error" then return written end if
   return true
 end function
 

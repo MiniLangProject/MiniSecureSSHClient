@@ -1298,10 +1298,162 @@ exist before the run, so it is removed again); the WSL test `sshd` and its
 `/tmp/sshd-debug.log` stay local to the test machine. The temporary
 `99-e2e-verbose.conf` was deleted again.
 
+## 2026-12-20 - settings page and master-password change (M9)
+
+### What changed
+
+- `vault` gained a plain `settings` table (created by `_ensureSchema` on create
+  and on open), `getSetting`/`setSetting`, `verifyPassword`,
+  `planPasswordChange` and the rekey transaction (`rekeyStart`,
+  `rekeyProfileSecrets`, `rekeyMeta`, `rekeyCommit`, `rekeyAbort`).
+- `keystore.rekey` and `sessionlog.rekey` rewrite private key blobs and encrypted
+  logs under the new master key; log frames and nonces are new, the plaintext
+  entry count is unchanged.
+- `terminal.setFont` recreates the font and reflows the grid.
+- The GUI has an `Einstellungen` toolbar button and dialog (font face/size,
+  connect timeout, host-key removal, master-password change), all in the dark
+  `ui.form` design.
+
+### Build
+
+```
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+OK: wrote build\msssh.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+OK: packed build\msssh.exe (20057088 -> 4682800 bytes)
+
+<compiler>\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I <compiler>
+OK: wrote build\msssh-mcp.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+```
+
+The unpacked `build\msssh-debug.exe` was built from the same sources and drove the
+GUI run below.
+
+### Unit tests
+
+```
+build\test_storage.exe <fresh temp>\storage_check.db
+storage: all checks passed            (70 [OK] lines)
+build\test_mcp.exe
+mcp: all checks passed                (35 [OK] lines)
+build\test_probe.exe
+probe: all checks passed              (27 [OK] lines)
+build\test_sudo.exe
+sudo: all checks passed               (56 [OK] lines)
+build\test_scrollbar.exe
+exit 0                                (9 [OK] lines)
+build\test_sessionlog.exe <temp>\sessionlog.db
+sessionlog: all checks passed
+build\test_vault.exe <temp>\vault_check.db
+vault: all checks passed
+```
+
+`test_storage` now also covers the settings and rekey path. New checks include
+`missing setting returns the default`, `setting roundtrips`, `wrong current
+password is rejected`, `short new password is rejected`, `log rekey staged`,
+`profile secret readable after rekey`, `private key readable after rekey`,
+`log readable after rekey`, `old master password no longer opens the vault`,
+`new master password opens the vault`, `profile secret survives the password
+change`, `private key survives the password change`, `settings survive the
+password change` and `log survives the password change`.
+
+The SSH suite ran against `tests\interop\paramiko_server.py` on ports 2242/2243
+(the second peer rejects every key with `--authorized-fingerprint
+00000000000000000000000000000000`):
+
+```
+build\test_ssh.exe 127.0.0.1 2242 password tester testpass   ssh password: all checks passed
+build\test_ssh.exe 127.0.0.1 2242 exec tester testpass "uname -a"
+                                                             ssh exec: all checks passed
+build\test_ssh.exe 127.0.0.1 2242 key tester                 ssh publickey: all checks passed
+build\test_ssh.exe 127.0.0.1 2242 login tester testpass      ssh key login: all checks passed
+build\test_ssh.exe 127.0.0.1 2243 fallback tester testpass   ssh password fallback: all checks passed
+```
+
+### GUI end-to-end (automated)
+
+`%TEMP%\opencode\settings_e2e.ps1` drives `build\msssh-debug.exe` with a separate
+`APPDATA` (`%TEMP%\opencode\appdata_settings`). `%TEMP%\opencode\seed_settings.exe`
+creates the vault with `e2e-master-pass-1` and one profile (`WSL Ubuntu`,
+`tester@127.0.0.1:2223`) whose password is vaulted. The script selects rows and
+buttons by window class/text and reads owner-drawn combos through `CB_GETCURSEL`
+(the documented creation order is face, size, timeout). Verbatim output:
+
+```
+seed: seeded
+run 1 status: Verbunden: tester@127.0.0.1:2223 - seit 00.05.12 (0 h 00 min 00 sec)
+settings combos: 3
+settings selection: face=1 size=7 timeout=3
+settings saved and closed: True
+stored selection: face=1 size=7 timeout=3
+run 1 closed: True
+run 2 status: Verbunden: tester@127.0.0.1:2223 - seit 00.05.29 (0 h 00 min 00 sec)
+run 2 closed: True
+password edits: 3
+wrong password kept dialog open: True
+password changed, dialog closed: True
+run 3 closed: True
+old password rejected: True
+new password unlocked: True status='Tresor entsperrt. KI-Bridge bereit (Nur Lesen).'
+settings combos after restart: 3
+settings after restart: face=1 size=7 timeout=3
+run 4 closed: True
+logs in appdata:
+1-1797721512881.mslog
+1-1797721529927.mslog
+```
+
+Selected indexes 1/7/3 mean `Courier New`, `20 px`, `30 s`. After the run SQLite
+held exactly:
+
+```
+[('ui.terminal.font', 'Courier New'), ('ui.terminal.size', '20'), ('ssh.connect.timeout', '30')]
+```
+
+The first run saved the settings and a second app start re-read the same indexes,
+including a new terminal that inherited the stored font. The third run entered a
+wrong current password first: the dialog stayed open and nothing was re-encrypted;
+the correct current password then closed the dialog and reported the change. The
+fourth start rejected `e2e-master-pass-1`, accepted `e2e-master-pass-2` and still
+showed the stored settings.
+
+Independent checks after the change:
+
+```
+probe_pw.exe <vault.db> e2e-master-pass-1   rejected: vault: wrong master password
+probe_pw.exe <vault.db> e2e-master-pass-2   accepted
+
+verify_logs.exe <vault.db> e2e-master-pass-2 <logs dir>
+[OK]   1-1797721512881.mslog: 4 entries
+[OK]   1-1797721529927.mslog: 3 entries
+logs checked: 2
+```
+
+So the two session logs written before the change were rewritten with fresh
+nonces and are readable only with the new password; the old password opens neither
+the vault nor a log.
+
+### Screenshots
+
+The Windows console session was locked during the run (`LockApp` and `LogonUI`
+were active), so the captures contain the lock screen instead of the application.
+The user chose to skip the optical check rather than unlock the machine. No image
+from this run is used as evidence: the GUI behaviour above rests on window-state
+queries (dialog open/closed, control counts, combo indexes), on the SQLite read
+and on the log-decryption probe. The optical check is listed under "Not yet
+verified".
+
+### Cleanup
+
+The temporary `APPDATA` tree lives under `%TEMP%\opencode\appdata_settings` and is
+not part of the repository. The WSL test `sshd` on port 2223 was left running for
+the repeat run; it and its `/tmp/sshd-debug.log` stay local to the test machine.
+The paramiko peers were stopped after the suite.
+
 ## Not yet verified
 
 | Item | Why it matters | When |
 | --- | --- | --- |
+| Optical check of the settings dialog, the font change and the master-password dialogs | the console session was locked during the automated M9 run, so screenshots captured the lock screen; behaviour is proven by window state, SQLite and log checks | repeat `settings_e2e.ps1` with a person at the console |
 | Ed25519 and RSA signing/key generation for client keys | not required for v1, ECDSA P-256 covers the requirement | not planned |
 | SSH rekeying and key re-exchange | long sessions | M2 |
 | Session log rotation and a log browser UI | long-lived installations | M5 |

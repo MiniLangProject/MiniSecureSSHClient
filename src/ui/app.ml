@@ -7,6 +7,7 @@ import MiniGuiLib.minigui as MiniGui
 import std.bytes as b
 import std.crypto as crypto
 import std.ds.hashmap as hm
+import std.fs as fs
 import std.json as json
 import std.process as proc
 import std.string as str
@@ -111,6 +112,24 @@ struct KeyForm
   statusIndex
 end struct
 
+struct SettingsForm
+  form,
+  faceBox,
+  sizeBox,
+  timeoutBox,
+  hostList,
+  hostKeys,
+  errorIndex
+end struct
+
+struct PasswordForm
+  form,
+  currentEdit,
+  newEdit,
+  repeatEdit,
+  errorIndex
+end struct
+
 // UI state. The shell is single threaded; the SSH reader threads only touch
 // the session queues in app.channel.
 _app = void
@@ -131,8 +150,14 @@ _bEdit = void
 _bDelete = void
 _bKeys = void
 _bAi = void
+_bSettings = void
 _profileForm = void
 _keyForm = void
+_settingsForm = void
+_passwordForm = void
+_settingsFontFace = "Consolas"
+_settingsFontSize = 16
+_settingsTimeoutSeconds = 15
 _statusKind = "idle"
 _clockTick = 0
 // AI permission mode: "ask-always", "allow-read" (default) or "allow-all".
@@ -151,6 +176,99 @@ function _setStatus(text, kind = "idle")
   if _chrome is void then return 0 end if
   chrome.setStatus(_chrome, kind, text)
   return 0
+end function
+
+// ---------------------------------------------------------------------------
+// Preferences
+// ---------------------------------------------------------------------------
+
+function _settingText(key, fallback)
+  global _vault
+  text = try(vault.getSetting(_vault, key, fallback))
+  if typeof(text) != "string" or text == "" then return fallback end if
+  return text
+end function
+
+function _settingInt(key, fallback, low, high)
+  text = _settingText(key, "" + fallback)
+  value = toNumber(text)
+  if typeof(value) != "int" or value < low or value > high then return fallback end if
+  return value
+end function
+
+// Reads the stored preferences after unlock. Unknown or out-of-range values fall
+// back to the conservative defaults, so a hand-edited database cannot disable a
+// safety limit.
+function _loadSettings()
+  global _settingsFontFace
+  global _settingsFontSize
+  global _settingsTimeoutSeconds
+  face = _settingText("ui.terminal.font", "Consolas")
+  if face != "Consolas" and face != "Courier New" then face = "Consolas" end if
+  _settingsFontFace = face
+  _settingsFontSize = _settingInt("ui.terminal.size", 16, 11, 22)
+  _settingsTimeoutSeconds = _settingInt("ssh.connect.timeout", 15, 5, 120)
+  return 0
+end function
+
+function _applyTerminalFonts()
+  global _sessions
+  global _settingsFontFace
+  global _settingsFontSize
+  for each tab in _sessions
+    if typeof(tab.term) == "struct" then
+      terminal.setFont(tab.term, _settingsFontFace, _settingsFontSize)
+    end if
+  end for
+  return 0
+end function
+
+function _fontFaces()
+  return ["Consolas", "Courier New"]
+end function
+
+function _fontSizes()
+  return [11, 12, 13, 14, 15, 16, 18, 20, 22]
+end function
+
+function _timeoutValues()
+  return [10, 15, 20, 30, 45, 60, 120]
+end function
+
+function _indexOfText(values, value)
+  i = 0
+  while i < len(values)
+    if values[i] == value then return i end if
+    i = i + 1
+  end while
+  return 0
+end function
+
+function _indexOfInt(values, value)
+  i = 0
+  while i < len(values)
+    if values[i] == value then return i end if
+    i = i + 1
+  end while
+  return 0
+end function
+
+function _sizeLabels()
+  sizes = _fontSizes()
+  labels = []
+  for each size in sizes
+    labels = labels + ["" + size + " px"]
+  end for
+  return labels
+end function
+
+function _timeoutLabels()
+  values = _timeoutValues()
+  labels = []
+  for each value in values
+    labels = labels + ["" + value + " Sekunden"]
+  end for
+  return labels
 end function
 
 function parsePort(text)
@@ -246,6 +364,7 @@ function layoutShell()
   global _bEdit
   global _bDelete
   global _bKeys
+  global _bSettings
   global _sessions
   if _chrome is void then return 0 end if
   cw = _clientWidth()
@@ -263,7 +382,8 @@ function layoutShell()
   button.move(_bEdit, left + 290, top, 128, TOOLBAR_H)
   button.move(_bDelete, left + 426, top, 116, TOOLBAR_H)
   button.move(_bKeys, right - 164, top, 164, TOOLBAR_H)
-  button.move(_bAi, right - 164 - 160, top, 152, TOOLBAR_H)
+  button.move(_bAi, right - 324, top, 152, TOOLBAR_H)
+  button.move(_bSettings, right - 484, top, 152, TOOLBAR_H)
 
   listTop = top + TOOLBAR_H + 14
   listHeight = rect[3] - TOOLBAR_H - 14 - HINT_H - 8
@@ -744,6 +864,341 @@ function onKeys(ui, event)
 end function
 
 // ---------------------------------------------------------------------------
+// Settings and master-password change
+// ---------------------------------------------------------------------------
+
+function _hostKeyLabels(records)
+  labels = []
+  for each record in records
+    labels = labels + [record.hostKey + "  " + record.keyType + "  " + record.fingerprint]
+  end for
+  return labels
+end function
+
+function refreshSettingsHosts()
+  global _settingsForm
+  global _vault
+  form = _settingsForm
+  if form is void then return 0 end if
+  records = try(hostkeys.list(_vault))
+  if typeof(records) == "error" then records = [] end if
+  selected = darkform.listIndex(form.hostList)
+  form.hostKeys = records
+  darkform.setList(form.form, form.hostList, _hostKeyLabels(records), selected)
+  return 0
+end function
+
+function _settingsStatus(form, text, kind)
+  darkform.setLabel(form.form, form.errorIndex, text)
+  darkform.setLabelKind(form.form, form.errorIndex, kind)
+  return 0
+end function
+
+function _passwordStatus(form, text, kind)
+  darkform.setLabel(form.form, form.errorIndex, text)
+  darkform.setLabelKind(form.form, form.errorIndex, kind)
+  return 0
+end function
+
+// Rewrites every .mslog file under the logs directory into a .rekey neighbour.
+// Nothing is replaced yet; the caller swaps the files only after the database
+// transaction succeeded. A failed stage leaves the originals untouched.
+function _stageLogRekey(plan)
+  global _vault
+  directory = _logsDirectory()
+  if directory == "" then return [] end if
+  names = try(fs.listDir(directory))
+  if typeof(names) == "error" then return names end if
+  entries = []
+  for each name in names
+    if str.endsWith(name, ".mslog") then
+      path = directory + "\\" + name
+      sessionId = str.substr(name, 0, len(name) - 6)
+      tmp = path + ".rekey"
+      staged = try(sessionlog.rekey(_vault, sessionId, path, tmp, plan.newKey, plan.newSalt))
+      if typeof(staged) == "error" then
+        _cleanupLogRekey(entries)
+        return staged
+      end if
+      entries = entries + [[path, tmp]]
+    end if
+  end for
+  return entries
+end function
+
+function _swapLogs(entries)
+  for each entry in entries
+    path = entry[0]
+    backup = path + ".old"
+    moved = try(fs.moveFile(path, backup, true))
+    if typeof(moved) == "error" then return moved end if
+    placed = try(fs.moveFile(entry[1], path, true))
+    if typeof(placed) == "error" then return placed end if
+  end for
+  return true
+end function
+
+function _restoreLogs(entries)
+  for each entry in entries
+    backup = entry[0] + ".old"
+    if fs.exists(backup) then try(fs.moveFile(backup, entry[0], true)) end if
+  end for
+  return 0
+end function
+
+function _cleanupLogRekey(entries)
+  for each entry in entries
+    if fs.exists(entry[1]) then try(fs.delete(entry[1])) end if
+    backup = entry[0] + ".old"
+    if fs.exists(backup) then try(fs.delete(backup)) end if
+  end for
+  return 0
+end function
+
+// Runs the whole password change: stage the logs, re-encrypt the database in one
+// transaction, swap the log files, commit. Any failure before the commit leaves
+// the old password and all old data in place.
+function _changeMasterPassword(form)
+  global _vault
+  global _sessions
+  current = darkform.text(form.currentEdit)
+  fresh = darkform.text(form.newEdit)
+  repeated = darkform.text(form.repeatEdit)
+  if current == "" then
+    _passwordStatus(form, "Bitte das bisherige Passwort eingeben.", "error")
+    return ""
+  end if
+  if len(fresh) < 8 then
+    _passwordStatus(form, "Das neue Passwort braucht mindestens 8 Zeichen.", "error")
+    return ""
+  end if
+  if fresh != repeated then
+    _passwordStatus(form, "Die neuen Passwörter stimmen nicht überein.", "error")
+    return ""
+  end if
+  for each tab in _sessions
+    if not tab.closed then
+      _passwordStatus(form, "Bitte zuerst alle Sitzungen trennen. Ein Passwortwechsel schreibt die laufenden Protokolle neu.", "error")
+      return ""
+    end if
+  end for
+  plan = try(vault.planPasswordChange(_vault, current, fresh))
+  if typeof(plan) == "error" then
+    _passwordStatus(form, plan.message, "error")
+    return ""
+  end if
+  entries = _stageLogRekey(plan)
+  if typeof(entries) == "error" then
+    _passwordStatus(form, "Protokolle konnten nicht neu verschlüsselt werden: " + entries.message, "error")
+    return ""
+  end if
+  started = try(vault.rekeyStart(_vault))
+  if typeof(started) == "error" then
+    _cleanupLogRekey(entries)
+    _passwordStatus(form, started.message, "error")
+    return ""
+  end if
+  secrets = try(vault.rekeyProfileSecrets(_vault, plan))
+  if typeof(secrets) == "error" then
+    vault.rekeyAbort(_vault)
+    _cleanupLogRekey(entries)
+    _passwordStatus(form, "Profil-Geheimnisse: " + secrets.message, "error")
+    return ""
+  end if
+  keys = try(keystore.rekey(_vault, plan))
+  if typeof(keys) == "error" then
+    vault.rekeyAbort(_vault)
+    _cleanupLogRekey(entries)
+    _passwordStatus(form, "SSH-Schlüssel: " + keys.message, "error")
+    return ""
+  end if
+  meta = try(vault.rekeyMeta(_vault, plan))
+  if typeof(meta) == "error" then
+    vault.rekeyAbort(_vault)
+    _cleanupLogRekey(entries)
+    _passwordStatus(form, "Tresor-Metadaten: " + meta.message, "error")
+    return ""
+  end if
+  swapped = _swapLogs(entries)
+  if typeof(swapped) == "error" then
+    _restoreLogs(entries)
+    vault.rekeyAbort(_vault)
+    _cleanupLogRekey(entries)
+    _passwordStatus(form, "Protokolle konnten nicht ersetzt werden: " + swapped.message, "error")
+    return ""
+  end if
+  committed = try(vault.rekeyCommit(_vault, plan))
+  if typeof(committed) == "error" then
+    _restoreLogs(entries)
+    vault.rekeyAbort(_vault)
+    _cleanupLogRekey(entries)
+    _passwordStatus(form, "Passwortwechsel konnte nicht abgeschlossen werden: " + committed.message, "error")
+    return ""
+  end if
+  _cleanupLogRekey(entries)
+  return "ok"
+end function
+
+function _onPasswordAction(ui, id)
+  global _passwordForm
+  form = _passwordForm
+  if form is void then return "" end if
+  if id == "cancel" then return "cancel" end if
+  if id == "ok" then return _changeMasterPassword(form) end if
+  return ""
+end function
+
+function _showPasswordDialog(owner)
+  global _app
+  global _passwordForm
+  state = darkform.create(owner, "Master-Passwort ändern", "Zur Bestätigung das bisherige Passwort eingeben.", 560, 420)
+  if typeof(state) == "error" then
+    darkform.alert(_app, owner, "Master-Passwort", state.message)
+    return ""
+  end if
+  darkform.label(state, "Bisheriges Passwort", 24, 80, 512, 20, "head")
+  currentEdit = darkform.edit(state, 24, 102, 512, 32, "", "password")
+  darkform.label(state, "Neues Passwort (mindestens 8 Zeichen)", 24, 150, 512, 20, "head")
+  newEdit = darkform.edit(state, 24, 172, 512, 32, "", "password")
+  darkform.label(state, "Neues Passwort wiederholen", 24, 220, 512, 20, "head")
+  repeatEdit = darkform.edit(state, 24, 242, 512, 32, "", "password")
+  darkform.label(state, "Profil-Passwörter, private Schlüssel und Sitzungsprotokolle werden mit dem neuen Passwort neu verschlüsselt.", 24, 292, 512, 40, "note")
+  errorIndex = darkform.label(state, "", 24, 344, 512, 20, "error")
+  darkform.addButton(state, 254, 378, 170, 34, "Passwort ändern", "primary", "ok")
+  darkform.addButton(state, 436, 378, 100, 34, "Abbrechen", "normal", "cancel")
+  form = PasswordForm(state, currentEdit, newEdit, repeatEdit, errorIndex)
+  _passwordForm = form
+  result = darkform.ask(_app, owner, state, _onPasswordAction)
+  _passwordForm = void
+  return result
+end function
+
+function _onSettingsAction(ui, id)
+  global _app
+  global _vault
+  global _settingsForm
+  global _settingsFontFace
+  global _settingsFontSize
+  global _settingsTimeoutSeconds
+  form = _settingsForm
+  if form is void then return "" end if
+  owner = darkform.window(form.form)
+  if id == "cancel" then return "cancel" end if
+  if id == "password" then
+    result = _showPasswordDialog(owner)
+    if result == "ok" then
+      _settingsStatus(form, "Master-Passwort geändert. Beim nächsten Start gilt das neue Passwort.", "note")
+      _setStatus("Master-Passwort geändert.")
+    end if
+    return ""
+  end if
+  if id == "hostremove" then
+    index = darkform.listIndex(form.hostList)
+    if index < 0 or index >= len(form.hostKeys) then
+      _settingsStatus(form, "Bitte zuerst einen Hostschlüssel auswählen.", "error")
+      return ""
+    end if
+    record = form.hostKeys[index]
+    confirmed = darkform.confirm(_app, owner, "Hostschlüssel entfernen", "Den gespeicherten Schlüssel für " + record.hostKey + " wirklich entfernen?", "Entfernen", "danger")
+    if not confirmed then return "" end if
+    cut = str.lastIndexOf(record.hostKey, ":")
+    if cut <= 0 then
+      _settingsStatus(form, "Hostname konnte nicht gelesen werden.", "error")
+      return ""
+    end if
+    host = str.substr(record.hostKey, 0, cut)
+    port = str.substr(record.hostKey, cut + 1, len(record.hostKey) - cut - 1)
+    removed = try(hostkeys.remove(_vault, host, port))
+    if typeof(removed) == "error" then
+      _settingsStatus(form, removed.message, "error")
+      return ""
+    end if
+    refreshSettingsHosts()
+    _settingsStatus(form, "Hostschlüssel entfernt. Die nächste Verbindung fragt erneut.", "note")
+    return ""
+  end if
+  if id == "ok" then
+    faces = _fontFaces()
+    sizes = _fontSizes()
+    timeouts = _timeoutValues()
+    faceIndex = darkform.comboIndex(form.faceBox)
+    if faceIndex < 0 or faceIndex >= len(faces) then faceIndex = 0 end if
+    sizeIndex = darkform.comboIndex(form.sizeBox)
+    if sizeIndex < 0 or sizeIndex >= len(sizes) then sizeIndex = 0 end if
+    timeoutIndex = darkform.comboIndex(form.timeoutBox)
+    if timeoutIndex < 0 or timeoutIndex >= len(timeouts) then timeoutIndex = 0 end if
+    face = faces[faceIndex]
+    size = sizes[sizeIndex]
+    seconds = timeouts[timeoutIndex]
+    savedFace = try(vault.setSetting(_vault, "ui.terminal.font", face))
+    if typeof(savedFace) == "error" then
+      _settingsStatus(form, savedFace.message, "error")
+      return ""
+    end if
+    savedSize = try(vault.setSetting(_vault, "ui.terminal.size", "" + size))
+    if typeof(savedSize) == "error" then
+      _settingsStatus(form, savedSize.message, "error")
+      return ""
+    end if
+    savedTimeout = try(vault.setSetting(_vault, "ssh.connect.timeout", "" + seconds))
+    if typeof(savedTimeout) == "error" then
+      _settingsStatus(form, savedTimeout.message, "error")
+      return ""
+    end if
+    _settingsFontFace = face
+    _settingsFontSize = size
+    _settingsTimeoutSeconds = seconds
+    _applyTerminalFonts()
+    return "ok"
+  end if
+  return ""
+end function
+
+function onSettings(ui, event)
+  global _app
+  global _win
+  global _settingsForm
+  global _settingsFontFace
+  global _settingsFontSize
+  global _settingsTimeoutSeconds
+  owner = _win.handle
+  faces = _fontFaces()
+  sizes = _fontSizes()
+  timeouts = _timeoutValues()
+  state = darkform.create(owner, "Einstellungen", "Darstellung, Verbindung, Hostschlüssel und Master-Passwort", 600, 700)
+  if typeof(state) == "error" then
+    darkform.alert(_app, owner, "Einstellungen", state.message)
+    return 0
+  end if
+  darkform.label(state, "Darstellung", 24, 78, 552, 20, "head")
+  darkform.label(state, "Schriftart", 24, 104, 260, 20, "head")
+  faceBox = darkform.combo(state, 24, 126, 260, faces, _indexOfText(faces, _settingsFontFace))
+  darkform.label(state, "Schriftgröße", 316, 104, 260, 20, "head")
+  sizeBox = darkform.combo(state, 316, 126, 260, _sizeLabels(), _indexOfInt(sizes, _settingsFontSize))
+  darkform.label(state, "Verbindung", 24, 174, 552, 20, "head")
+  darkform.label(state, "Verbindungs-Timeout", 24, 200, 260, 20, "head")
+  timeoutBox = darkform.combo(state, 24, 222, 260, _timeoutLabels(), _indexOfInt(timeouts, _settingsTimeoutSeconds))
+  darkform.label(state, "Gilt für neue Verbindungen. Eine laufende Sitzung behält ihren Timeout.", 316, 200, 260, 40, "note")
+  darkform.label(state, "Bekannte Hostschlüssel", 24, 272, 552, 20, "head")
+  darkform.label(state, "Beim ersten Verbinden bestätigt. Entfernen erzwingt eine erneute Bestätigung.", 24, 296, 552, 20, "note")
+  hostList = darkform.listbox(state, 24, 320, 552, 120, [], -1)
+  darkform.addButton(state, 24, 448, 220, 32, "Ausgewählten entfernen", "normal", "hostremove")
+  darkform.label(state, "Master-Passwort", 24, 500, 552, 20, "head")
+  darkform.label(state, "Ändert das Passwort für den gesamten Tresor. Profil-Passwörter, private Schlüssel und Sitzungsprotokolle werden neu verschlüsselt.", 24, 524, 552, 40, "note")
+  darkform.addButton(state, 24, 566, 240, 34, "Master-Passwort ändern…", "normal", "password")
+  errorIndex = darkform.label(state, "", 24, 612, 552, 20, "error")
+  darkform.addButton(state, 312, 646, 140, 34, "Speichern", "primary", "ok")
+  darkform.addButton(state, 464, 646, 112, 34, "Abbrechen", "normal", "cancel")
+  form = SettingsForm(state, faceBox, sizeBox, timeoutBox, hostList, [], errorIndex)
+  _settingsForm = form
+  refreshSettingsHosts()
+  result = darkform.ask(_app, owner, state, _onSettingsAction)
+  _settingsForm = void
+  if result == "ok" then _setStatus("Einstellungen gespeichert.") end if
+  return 0
+end function
+
+// ---------------------------------------------------------------------------
 // Tabs and pages
 // ---------------------------------------------------------------------------
 
@@ -797,6 +1252,7 @@ function _showProfilePage(visible)
   global _bDelete
   global _bKeys
   global _bAi
+  global _bSettings
   table.show(_profileList, visible)
   MiniGui.Control.setVisible(_hint, visible)
   button.show(_bConnect, visible)
@@ -807,6 +1263,7 @@ function _showProfilePage(visible)
   // The AI mode control stays out of the terminal area; it belongs to the
   // server overview where the user starts a connection.
   button.show(_bAi, visible)
+  button.show(_bSettings, visible)
   return 0
 end function
 
@@ -1076,6 +1533,9 @@ function _connectProfile(profile)
   global _app
   global _vault
   global _sessions
+  global _settingsTimeoutSeconds
+  global _settingsFontFace
+  global _settingsFontSize
   useKey = profile.authMethod == "publickey"
   privateKey = void
   publicKey = void
@@ -1102,7 +1562,7 @@ function _connectProfile(profile)
   end if
 
   _setStatus("Verbinde mit " + profile.host + ":" + profile.port + " …", "busy")
-  handshake = try(transport.connect(profile.host, profile.port))
+  handshake = try(transport.connect(profile.host, profile.port, _settingsTimeoutSeconds * 1000))
   if typeof(handshake) == "error" then
     _wipeKeyMaterial(privateKey)
     _setStatus("Verbindung fehlgeschlagen.", "error")
@@ -1236,6 +1696,7 @@ function _connectProfile(profile)
     MiniGui.Dialog.showError(_app, "Terminal", term.message)
     return 0
   end if
+  terminal.setFont(term, _settingsFontFace, _settingsFontSize)
   screen = terminal.screen(term)
   if screen.cols > 0 and screen.rows > 0 then
     try(appsession.resize(sess, screen.cols, screen.rows))
@@ -2128,6 +2589,7 @@ function _buildProfilePage(app, win)
   global _bDelete
   global _bKeys
   global _bAi
+  global _bSettings
 
   list = table.create(win.handle, MARGIN, 140, 400, 400)
   if typeof(list) == "error" then return list end if
@@ -2151,6 +2613,8 @@ function _buildProfilePage(app, win)
   _bKeys = keys
   ai = button.create(win.handle, 0, 0, 152, TOOLBAR_H, _aiModeLabel(), "normal")
   _bAi = ai
+  settings = button.create(win.handle, 0, 0, 152, TOOLBAR_H, "Einstellungen", "normal")
+  _bSettings = settings
   return 0
 end function
 
@@ -2212,6 +2676,7 @@ function run(args)
     return 1
   end if
 
+  _loadSettings()
   refreshProfiles()
 
   // The AI bridge is only reachable while the vault is unlocked. It holds no
@@ -2244,6 +2709,7 @@ function run(args)
     if button.takeClick(_bDelete) then _guard(try(onDeleteProfile(void, void)), "Löschen") end if
     if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), "Schlüssel") end if
     if button.takeClick(_bAi) then _guard(try(_cycleAiMode()), "KI-Modus") end if
+    if button.takeClick(_bSettings) then _guard(try(onSettings(void, void)), "Einstellungen") end if
     if table.takeActivated(_profileList) then _guard(try(onConnect(void, void)), "Verbinden") end if
     syncClientSize()
     _guard(try(_pumpShell()), "Sitzung")
@@ -2263,6 +2729,7 @@ function run(args)
   button.destroy(_bEdit)
   button.destroy(_bDelete)
   button.destroy(_bKeys)
+  button.destroy(_bSettings)
   table.destroy(_profileList)
   button.destroy(_bAi)
   mcpPipe.stop(_aiServer)

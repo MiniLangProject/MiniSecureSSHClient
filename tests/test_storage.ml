@@ -5,7 +5,9 @@ import storage.profiles as profiles
 import storage.hostkeys as hostkeys
 import storage.keys as keys
 import ssh.clientkey as clientkey
+import log.sessionlog as sessionlog
 import std.crypto as crypto
+import std.fs as fs
 
 function expect(condition, label)
   if condition then
@@ -103,6 +105,57 @@ function main(args)
   expect(len(privateKey) == 32, "private key decrypts after unlock")
   crypto.secureZero(privateKey)
   vault.lock(reopened)
+
+  // Preferences are plain key/value entries; a missing value returns the
+  // caller's conservative default.
+  v = vault.unlock(path, "storage test password")
+  expect(vault.getSetting(v, "ui.terminal.font", "Consolas") == "Consolas", "missing setting returns the default")
+  expect(vault.setSetting(v, "ui.terminal.font", "Courier New"), "setting stored")
+  expect(vault.getSetting(v, "ui.terminal.font", "Consolas") == "Courier New", "setting roundtrips")
+
+  // A second profile and an encrypted session log exercise the rekey path.
+  keep = profiles.create(v, "web-2", "192.0.2.30", 22, "deploy", "password")
+  expect(keep > 0, "second profile created")
+  vault.setProfileSecret(v, keep, "password", bytes("k3ep"))
+  logId = "storage-test-log"
+  logPath = path + ".mslog"
+  if fs.exists(logPath) then fs.delete(logPath) end if
+  log = sessionlog.open(v, logId, logPath)
+  expect(typeof(log) != "error", "session log opened")
+  sessionlog.append(log, "out", "hello")
+  sessionlog.append(log, "in", "world")
+  expect(len(sessionlog.read(v, logId, logPath)) == 2, "log entries roundtrip")
+
+  expect(typeof(try(vault.planPasswordChange(v, "wrong password", "rekeyed password 42"))) == "error", "wrong current password is rejected")
+  expect(typeof(try(vault.planPasswordChange(v, "storage test password", "short"))) == "error", "short new password is rejected")
+  plan = vault.planPasswordChange(v, "storage test password", "rekeyed password 42")
+  expect(typeof(plan) != "error", "password change planned")
+  expect(sessionlog.rekey(v, logId, logPath, logPath + ".new", plan.newKey, plan.newSalt), "log rekey staged")
+  expect(vault.rekeyStart(v), "rekey transaction started")
+  expect(vault.rekeyProfileSecrets(v, plan), "profile secrets rekeyed")
+  expect(keys.rekey(v, plan), "ssh keys rekeyed")
+  expect(vault.rekeyMeta(v, plan), "verifier rewritten")
+  expect(vault.rekeyCommit(v, plan), "password change committed")
+  expect(fs.moveFile(logPath + ".new", logPath, true), "rekeyed log installed")
+  expect(vault.getProfileSecret(v, keep, "password") == bytes("k3ep"), "profile secret readable after rekey")
+  privateKey = keys.loadPrivate(v, keyId)
+  expect(len(privateKey) == 32, "private key readable after rekey")
+  crypto.secureZero(privateKey)
+  expect(len(sessionlog.read(v, logId, logPath)) == 2, "log readable after rekey")
+
+  vault.lock(v)
+  stale = try(vault.unlock(path, "storage test password"))
+  expect(typeof(stale) == "error", "old master password no longer opens the vault")
+  changed = vault.unlock(path, "rekeyed password 42")
+  expect(typeof(changed) != "error", "new master password opens the vault")
+  expect(vault.getProfileSecret(changed, keep, "password") == bytes("k3ep"), "profile secret survives the password change")
+  privateKey = keys.loadPrivate(changed, keyId)
+  expect(len(privateKey) == 32, "private key survives the password change")
+  crypto.secureZero(privateKey)
+  expect(vault.getSetting(changed, "ui.terminal.font", "Consolas") == "Courier New", "settings survive the password change")
+  expect(len(sessionlog.read(changed, logId, logPath)) == 2, "log survives the password change")
+  fs.delete(logPath)
+  vault.lock(changed)
 
   print "storage: all checks passed"
   return 0

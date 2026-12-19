@@ -134,7 +134,9 @@ struct Term
   selCol,
   dragging,
   sbDragging,
-  sbGrab
+  sbGrab,
+  fontHeight,
+  face
 end struct
 
 function _error(code, message)
@@ -279,9 +281,9 @@ function _stateOf(hwnd)
 end function
 
 function _createFont(state)
-  state.font = CreateFontW(0 - state.cellH, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 49, "Consolas")
+  state.font = CreateFontW(0 - state.fontHeight, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 49, state.face)
   if state.font == 0 then
-    state.font = CreateFontW(0 - state.cellH, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 49, "Courier New")
+    state.font = CreateFontW(0 - state.fontHeight, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 49, "Courier New")
   end if
   hdc = GetDC(state.hwnd)
   if hdc != 0 and state.font != 0 then
@@ -1004,7 +1006,7 @@ function create(parent, x, y, width, height)
   if not _ensureClass() then return _error(1, "cannot register the terminal window class") end if
   if width < 8 or height < 8 then return _error(2, "terminal area is too small") end if
   screen = vt.new(80, 24)
-  state = Term(0, screen, 0, 8, 16, 80, 24, [], "", 0, true, false, false, 0, 0, 0, 0, false, 0, 0, 0, 0, false, false, 0)
+  state = Term(0, screen, 0, 8, 16, 80, 24, [], "", 0, true, false, false, 0, 0, 0, 0, false, 0, 0, 0, 0, false, false, 0, 16, "Consolas")
   raw = nativeRawValue(state)
   hwnd = CreateWindowExW(0, CLASS_NAME, "", STYLE, x, y, width, height, parent, void, void, raw)
   if hwnd == 0 then return _error(3, "CreateWindowExW failed") end if
@@ -1015,6 +1017,25 @@ function create(parent, x, y, width, height)
   _layout(state)
   InvalidateRect(hwnd, void, true)
   return state
+end function
+
+// Changes the terminal font and reflows the grid. The PTY resize is picked up by
+// the normal sizeDirty path, so a running shell learns the new geometry.
+function setFont(state, face, size)
+  if state is void then return 0 end if
+  if typeof(face) != "string" or face == "" then face = "Consolas" end if
+  if typeof(size) != "int" or size < 8 then size = 8 end if
+  if size > 32 then size = 32 end if
+  if state.font != 0 then
+    DeleteObject(state.font)
+    state.font = 0
+  end if
+  state.fontHeight = size
+  state.face = face
+  _createFont(state)
+  _layout(state)
+  InvalidateRect(state.hwnd, void, true)
+  return 0
 end function
 
 function hwnd(state)
@@ -1192,6 +1213,10 @@ end struct
 
 function create(parent, x, y, width, height)
   return error(ERR, "ui.terminal: only Windows is supported")
+end function
+
+function setFont(state, face, size)
+  return 0
 end function
 
 #endif

@@ -93,6 +93,44 @@ function loadPrivate(v, id)
   return privateKey
 end function
 
+// Re-encrypts every private key under new vault key material. Runs inside the
+// password-change transaction; the key file formats stay untouched.
+function rekey(v, plan)
+  stmt = try(sqlite.prepare(v.db, "select id, private_nonce, private_sealed from ssh_keys"))
+  if typeof(stmt) == "error" then return stmt end if
+  rows = []
+  while true
+    rc = try(sqlite.step(stmt))
+    if typeof(rc) == "error" then
+      sqlite.finalize(stmt)
+      return rc
+    end if
+    if rc == sqlite.SQLITE_DONE then break end if
+    rows = arr.append(rows, [sqlite.columnInt(stmt, 0), sqlite.columnBlob(stmt, 1), sqlite.columnBlob(stmt, 2)])
+  end while
+  sqlite.finalize(stmt)
+  for each row in rows
+    id = row[0]
+    if len(row[1]) > 0 and len(row[2]) > 0 then
+      oldKey = vault.subkey(v, _purpose(id))
+      newKey = vault.subkeyWith(plan.newKey, plan.newSalt, _purpose(id))
+      plaintext = try(vault.openWithKey(oldKey, row[1], row[2], _aad(id)))
+      crypto.secureZero(oldKey)
+      if typeof(plaintext) == "error" then
+        crypto.secureZero(newKey)
+        return plaintext
+      end if
+      boxed = vault.sealWithKey(newKey, plaintext, _aad(id))
+      crypto.secureZero(newKey)
+      crypto.secureZero(plaintext)
+      written = try(sqlite.run(v.db, "update ssh_keys set private_nonce = ?, private_sealed = ? where id = ?",
+        [boxed.nonce, boxed.sealed, id]))
+      if typeof(written) == "error" then return written end if
+    end if
+  end for
+  return true
+end function
+
 function publicLine(record)
   encoded = base64.toBase64(record.publicBlob)
   line = record.keyType + " " + encoded

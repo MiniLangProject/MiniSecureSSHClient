@@ -159,6 +159,11 @@ These are testable requirements, not aspirations:
   login tries the assigned key first; if the server rejects it and still offers
   `password`, the application asks in a dedicated dialog ("Passwort statt
   Schlüssel") before any password leaves the process.
+- **N9** A master password change requires the current password and re-encrypts
+  every secret - profile secrets, private key blobs, the verifier and all session
+  logs - under a fresh salt and key. The change is refused while a session is
+  live; a failure before the commit leaves the old key material intact and no
+  log is replaced.
 
 ### 5.3 Key derivation and encryption
 
@@ -180,6 +185,19 @@ Implemented with `std.crypto` (CNG on Windows, OpenSSL elsewhere):
   is exposed.
 - In-memory hygiene: `secureZero` after every use of MK, subkeys and decrypted
   secrets; no secret is ever placed in a `string` that gets logged.
+- Preferences are not secrets: terminal font face/size and the SSH connect
+  timeout are stored in the plain `settings` table (key/value text). Reading a
+  missing or out-of-range value returns the conservative default instead of
+  failing (Consolas 16 px, 15 s).
+- Master password change (implemented): `planPasswordChange` verifies the current
+  password against the verifier with `constantTimeEquals`, rejects a new password
+  shorter than 8 characters and derives the replacement key from a fresh
+  16-byte salt. The rekey itself runs in one SQLite transaction
+  (`rekeyProfileSecrets`, `keys.rekey`, `rekeyMeta`); session logs are rewritten
+  into `.rekey` neighbours with fresh nonces and swapped in only after
+  `rekeyCommit` succeeded. `rekeyAbort` plus `.rekey` cleanup restores the old
+  state, so a partial change never leaves a secret that only one of the two
+  passwords opens. The change is refused while any session is live.
 - Randomness: only `secureRandom` (CNG `BCryptGenRandom`), never `std.random`.
 - Database: SQLite through `winsqlite3.dll`, secrets stored as BLOB ciphertext
   (verified: `spikes/sqlite_binding/probe.ml`, see `docs/VALIDATION.md`).
@@ -260,6 +278,10 @@ Logical schema; column names are indicative.
 | `profiles` (sudo policy) | `sudo_mode` (`manual`/`assist`/`nopasswd`), `sudo_allowlist`, `sudo_window_seconds` | 5.4; migrated with idempotent `alter table` and `not null` defaults, no separate table |
 | `audit_log` | timestamp, actor (`user`/`ai`), tool, arguments_json, result_summary, session_id | append-only |
 | `session_meta` | id, profile_id, opened/closed, log_path, log_key_info | log index |
+| `settings` | key, value, updated_at | plain, non-secret preferences (`ui.terminal.font`, `ui.terminal.size`, `ssh.connect.timeout`); created by `_ensureSchema` on create and open |
+
+Missing keys and out-of-range values fall back to the documented default; the
+table never holds credentials.
 
 Session logs live as separate files per session, encrypted with the
 `session-log` subkey, chunked with per-chunk nonces, append-only.
@@ -269,7 +291,10 @@ Session logs live as separate files per session, encrypted with the
 ### 7.1 Vault
 
 Unlock/lock, key derivation, encrypt/decrypt helpers, memory wiping, session
-subkey derivation, verifier check. No UI, no networking.
+subkey derivation, verifier check, the `settings` key/value accessors and the
+password-change/rekey API (`planPasswordChange`, `rekeyStart`,
+`rekeyProfileSecrets`, `rekeyMeta`, `rekeyCommit`, `rekeyAbort`). No UI, no
+networking.
 
 ### 7.2 Profile manager
 
@@ -334,7 +359,10 @@ planned, see 9).
 
 Behaviour: host key check before any authentication, hard failure on mismatch,
 configurable connect/auth timeouts, clean disconnect, no automatic reconnect with
-stale host key state.
+stale host key state. The connect timeout comes from the settings page
+(`ssh.connect.timeout`, default 15 s) and covers the TCP connect and the SSH
+handshake; it is cleared after `NEWKEYS` so an idle interactive session stays
+open.
 
 A key login reports only the method (`publickey` or `password`) in the status
 line and the session log; the credential itself never appears there. The stored
@@ -359,6 +387,9 @@ sequence number, host key mismatch).
   bracketed paste, optional mouse tracking.
 - UTF-8 including wide characters, monospaced font selection, configurable
   colours (default black background), configurable scrollback per tab.
+  Implemented font choice: Consolas or Courier New at 11-22 px, stored in
+  `settings`; a change recreates the font, reflows the grid and applies to open
+  and new terminals alike.
 - Resize sends SSH window-change and reflows the emulator.
 - Keyboard: Putty-like behaviour, including Ctrl-key combinations and local
   shortcuts that do not collide with the remote shell.
@@ -440,6 +471,16 @@ a denied dialog leaves the session and the vault untouched.
   (method `Passwort`/`SSH-Schlüssel` and the key), an optional password as
   fallback, sudo mode, notes. Choosing `SSH-Schlüssel` without a key is rejected
   before saving.
+- Settings dialog (`Einstellungen` in the toolbar, profile page): terminal font
+  face and size, connect timeout for new connections (10/15/20/30/45/60/120 s,
+  default 15 s; a running session keeps its timeout), the known host keys with
+  "Ausgewählten entfernen" (removal forces a fresh confirmation on the next
+  connect) and "Master-Passwort ändern…". Saving applies the font to open tabs
+  immediately; the values persist in the vault.
+- Master password dialog: current password, new password (at least 8
+  characters), repetition. A wrong current password or a mismatch keeps the
+  dialog open with an inline error. A successful change is reported inline and in
+  the status line; the new password is required at the next start.
 - Dialogs share the application's dark palette. The profile editor, the SSH key
   manager (list, generate, public key view, delete confirm) and the destructive
   confirmations are drawn by `ui.form`: borderless owned popup, painted panel,
@@ -465,6 +506,11 @@ a denied dialog leaves the session and the vault untouched.
 | Situation | Behaviour |
 | --- | --- |
 | Wrong master password | Verifier fails, no data is decrypted, generic error message |
+| Wrong current password on change | Rejected (4211), dialog stays open, nothing is re-encrypted |
+| Short or mismatched new password | Rejected before any key is derived (4210 for fewer than 8 characters) |
+| Password change with a live session | Refused; disconnect first so no log is being written |
+| Password-change failure midway | Transaction rollback, `.rekey` logs deleted, old password stays valid |
+| Missing or invalid settings value | Falls back to Consolas 16 px / 15 s and is rewritten on the next save |
 | Host key unknown | Interactive confirmation with fingerprint; refused on cancel |
 | Host key changed | Connection refused, profile marked, user must confirm explicitly |
 | Auth failed | Clear message (wrong key/password/permissions), no retry loop |
@@ -497,11 +543,17 @@ a denied dialog leaves the session and the vault untouched.
 | M6 | MCP bridge | tool catalogue, permission modes, negative tests for secret access |
 | M7 | sudo delegation | `assist` and `nopasswd` modes, approval flow, masking |
 | M8 | Packaging | build script, installer, documentation, validation report |
+| M9 | Settings and master-password change | font face/size, connect timeout, host-key removal, password change with full rekey |
 
 ## 12. Validation strategy
 
 - Unit tests: KDF/verifier, subkey separation, AES-GCM round trip, AAD binding,
   tamper detection, memory wipe, redaction rules, VT emulator sequences.
+- Settings and password change: `tests\test_storage.ml` stores and rereads the
+  three preferences, rejects a wrong current password and a short new one, runs
+  the full rekey (profile secrets, key store, verifier, log file) and proves that
+  the old password no longer opens the vault while secrets, keys, settings and
+  logs are readable with the new one.
 - MCP: `tests\test_mcp.ml` checks request parsing, the JSON-RPC envelopes and a
   fixed nine-tool catalogue; it fails if a tool name suggests a secret getter.
   The GUI/pipe path is exercised end-to-end with a scripted stdio client (see
@@ -542,6 +594,11 @@ a denied dialog leaves the session and the vault untouched.
    masking.
 9. Every session is logged encrypted automatically; logs contain no secrets.
 10. A changed host key stops the connection and is reported to the user.
+11. Terminal font face/size and the connect timeout can be changed in the
+    settings page, apply without a restart and persist across launches.
+12. The master password can be changed only with the current password; afterwards
+    the old password is rejected, the new one unlocks the vault and every stored
+    secret and session log is still readable.
 
 ## 14. Open decisions
 

@@ -94,6 +94,79 @@ function append(log, kind, text)
   return true
 end function
 
+// Re-encrypts one log file under new vault key material. The plaintext frames
+// are preserved exactly, so entry times and kinds survive a password change.
+// `outPath` receives the new file; the caller replaces the original atomically
+// after the database transaction committed.
+function rekey(v, sessionId, path, outPath, newMasterKey, newSalt)
+  if typeof(sessionId) != "string" or len(sessionId) == 0 then
+    return _error(4800, "session id must not be empty")
+  end if
+  raw = try(fs.readAllBytes(path))
+  if typeof(raw) == "error" then return raw end if
+  oldKey = try(vault.subkey(v, _purpose(sessionId)))
+  newKey = vault.subkeyWith(newMasterKey, newSalt, _purpose(sessionId))
+  if typeof(oldKey) == "error" or typeof(newKey) == "error" then
+    return _error(4806, "cannot derive the log keys")
+  end if
+  freshData = bytes(0)
+  offset = 0
+  while offset < len(raw)
+    if offset + 4 > len(raw) then
+      crypto.secureZero(oldKey)
+      crypto.secureZero(newKey)
+      return _error(4803, "truncated frame header at " + offset)
+    end if
+    payloadLength = b.readU32LE(raw, offset)
+    if payloadLength < NONCE_LENGTH + TAG_LENGTH then
+      crypto.secureZero(oldKey)
+      crypto.secureZero(newKey)
+      return _error(4804, "invalid frame length at " + offset)
+    end if
+    if offset + 4 + payloadLength > len(raw) then
+      crypto.secureZero(oldKey)
+      crypto.secureZero(newKey)
+      return _error(4803, "truncated frame body at " + offset)
+    end if
+    nonce = slice(raw, offset + 4, NONCE_LENGTH)
+    sealed = slice(raw, offset + 4 + NONCE_LENGTH, payloadLength - NONCE_LENGTH)
+    plaintext = try(gcm.open(oldKey, nonce, sealed, bytes(_aad(sessionId)), TAG_LENGTH))
+    if typeof(plaintext) == "error" then
+      crypto.secureZero(oldKey)
+      crypto.secureZero(newKey)
+      return _error(4805, "log entry at " + offset + " is not authentic")
+    end if
+    freshNonce = crypto.secureRandom(NONCE_LENGTH)
+    freshSealed = try(gcm.seal(newKey, freshNonce, plaintext, bytes(_aad(sessionId)), TAG_LENGTH))
+    crypto.secureZero(plaintext)
+    if typeof(freshSealed) == "error" then
+      crypto.secureZero(oldKey)
+      crypto.secureZero(newKey)
+      return freshSealed
+    end if
+    newPayloadLength = NONCE_LENGTH + len(freshSealed)
+    frame = bytes(LENGTH_FIELD + newPayloadLength)
+    b.writeU32LE(frame, 0, newPayloadLength)
+    i = 0
+    while i < NONCE_LENGTH
+      frame[4 + i] = freshNonce[i]
+      i = i + 1
+    end while
+    i = 0
+    while i < len(freshSealed)
+      frame[LENGTH_FIELD + NONCE_LENGTH + i] = freshSealed[i]
+      i = i + 1
+    end while
+    freshData = freshData + frame
+    offset = offset + 4 + payloadLength
+  end while
+  crypto.secureZero(oldKey)
+  crypto.secureZero(newKey)
+  written = try(fs.writeAllBytes(outPath, freshData))
+  if typeof(written) == "error" then return written end if
+  return true
+end function
+
 // Reads and verifies every entry. Any broken frame is an error, never a
 // silently skipped record.
 function read(v, sessionId, path)

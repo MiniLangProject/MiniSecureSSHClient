@@ -53,6 +53,15 @@ starts `build\msssh-mcp.exe` and works through a fixed nine-tool allowlist; ever
 action runs in the visible tab and in the log, and no tool returns a password or
 a private key. Configuration and the security model are in `docs/MCP.md`.
 
+The `Einstellungen` page (M9) covers terminal font face/size (Consolas or
+Courier New, 11-22 px), the connect timeout for new sessions (default 15 s), the
+known host keys with an explicit removal that forces a fresh confirmation, and a
+master-password change. Changing the password asks for the current one and
+re-encrypts profile secrets, private keys, the verifier and every session log
+under a fresh salt; live sessions block the change and a failed rekey leaves the
+old password valid. Font and timeout apply without a restart and persist in the
+vault.
+
 Sudo stays on the normal terminal path: the AI types `sudo …` through
 `console.write`, and the client injects the vaulted login password only in the
 `assist` mode, only at a sudo prompt it expected from its own typed command, and

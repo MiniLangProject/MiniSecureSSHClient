@@ -54,6 +54,7 @@ they decide M6.
 | M6 | MCP bridge and tool layer | done: stdio bridge over a local owner-only named pipe, fixed nine-tool allowlist, UI-thread execution, session-log entries, three permission modes; verified end-to-end with the WSL test peer |
 | M7 | sudo delegation | done: `manual`/`assist`/`nopasswd` per profile, prompt detection armed only by a typed `sudo` segment, delayed injection, approval per invocation or per window with a visible countdown, AI-only command allowlist, password masked in `console.read`; verified end-to-end against the WSL peer (WSL also proved the transport IGNORE fix) |
 | M8 | Packaging and validation | partially done: window-subsystem build and packed image; installer and release notes pending |
+| M9 | Settings and master-password change | done: font face/size, connect timeout, host-key removal, password change with full rekey (profile secrets, key store, verifier, staged session logs); storage test and GUI end-to-end run |
 
 ## Shell layout and visual design (v1.1)
 
@@ -95,6 +96,12 @@ they decide M6.
 | MCP catalogue | fixed allowlist in `src/mcp/protocol.ml` with JSON input schemas: `profiles.list`, `profile.get`, `session.list`, `session.open`, `session.close`, `console.read`, `console.write`, `keys.list`, `key.public.get`; `tests\test_mcp.ml` rejects secret-sounding names |
 | MCP permissions | `allow-read` is the default on every launch; `ask-always` confirms every tool; `allow-all` needs an explicit warning dialog. The mode is session-scoped and shown by the `KI:` toolbar button and the status line |
 | MCP logging | `console.read` writes an `ai: console.read` event, `console.write` an `ai: <text>` input entry; session open/close reuse the normal connect/disconnect audit path. Tool calls never receive vault secrets |
+| Settings page | `Einstellungen` in the toolbar (only on the profile tab, where the toolbar is visible): font face (Consolas/Courier New) and size (11-22 px), connect timeout (10/15/20/30/45/60/120 s, default 15 s), known host keys with a removal button, master-password change. Values live in the plain `settings` table via `vault.getSetting`/`setSetting`; the dialog is a `darkform` popup (600x700) with three owner-drawn combos, one list box and painted buttons |
+| Terminal font | `terminal.setFont` recreates the HFONT from the stored face/size, recomputes the cell metrics and reflows the grid; saving applies it to every open tab and `_newSession` uses it for new tabs. A missing or out-of-range value falls back to Consolas 16 px |
+| Connect timeout | the stored seconds are passed to `transport.connect(host, port, timeoutMs)`; the value covers the handshake and is cleared after `NEWKEYS`, so an idle shell stays connected. A running session keeps the timeout it was opened with |
+| Host-key removal | `hostkeys.remove` deletes the TOFU row; the status note states that the next connection asks again. Removing a key never weakens the mandatory verification - it only forces a new confirmation |
+| Master-password change | the dialog asks for the current password, the new one (at least 8 characters) and a repetition; `vault.planPasswordChange` verifies the current password (4211) and rejects a short new one (4210). Live sessions block the change. Logs are first rewritten to `.rekey` files, then the SQLite rekey transaction commits (secrets, keys, verifier), then the `.rekey` files replace the logs; any failure aborts the transaction and deletes the staged files |
+| Settings errors | inline error line in the dialog (`_settingsStatus`/`_passwordStatus`); a wrong current password leaves the dialog and the vault untouched. Success is reported inline and in the status line |
 
 ## SSH transport decisions (spike C result)
 
@@ -108,7 +115,7 @@ they decide M6.
 | Publickey fallback | the rejected key stays in the same service; the fallback calls `auth.passwordOn` (no second `SSH_MSG_SERVICE_REQUEST`) and stores the confirmed password like the normal password path |
 | Key deletion guard | `keystore.inUse` counts profiles by `key_id`; the key manager refuses the delete and points at the profile, so no profile references a missing key |
 | Channel event order | `CHANNEL_DATA` may arrive before `CHANNEL_SUCCESS`, so request helpers buffer data events for the caller |
-| Socket deadlines | the 15 s handshake deadline (`net.setReceiveTimeout`) is cleared after `NEWKEYS`; an interactive session must wait indefinitely, otherwise `recv` fails with `WSAETIMEDOUT` (10060) after a period of silence |
+| Socket deadlines | the handshake deadline (`net.setReceiveTimeout`, from the settings value, default 15 s) is cleared after `NEWKEYS`; an interactive session must wait indefinitely, otherwise `recv` fails with `WSAETIMEDOUT` (10060) after a period of silence |
 | Failed `recv` | `std.net.tcpRecvInto` widens the `int` return before comparing with `-1`, so a failed receive can surface as `4294967295`; `_readExact` validates the byte count and reports the Winsock code |
 | Channel writes | `ssh.session.write` is `synchronized` and queues bytes the server window cannot take yet; they are flushed from `CHANNEL_WINDOW_ADJUST`. Concurrent writers (GUI input, reader-thread window adjusts) would otherwise interleave packets |
 | Peer reset | Winsock 10053/10054 after the channel produced data is a close (`close:reset`), not a session failure; `CHANNEL_CLOSE` is sent best effort |
@@ -132,3 +139,8 @@ they decide M6.
 4. M8: finish packaging (MiniGui DLLs next to the executable, installer,
    release notes); the window-subsystem and packed image are already in place.
 5. M5 follow-up: log rotation and a log browser in the GUI.
+6. M9 follow-ups: a colour theme and scrollback size in the settings page, a
+   font preview before saving, moving the settings button into the header so it
+   is reachable from a session tab, and an Argon2id rekey once the KDF exists.
+   A password change currently rewrites every log file at once; a rotation-aware
+   variant should stream-copy very large logs instead.
