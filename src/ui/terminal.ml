@@ -55,6 +55,8 @@ extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "us
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
 extern function DestroyWindow(hwnd as ptr) from "user32.dll" returns bool
 extern function SetFocus(hwnd as ptr) from "user32.dll" returns ptr
+extern function GetAncestor(hwnd as ptr, flags as u32) from "user32.dll" returns ptr
+extern function SetForegroundWindow(hwnd as ptr) from "user32.dll" returns bool
 extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns ptr
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
 extern function GetDC(hwnd as ptr) from "user32.dll" returns ptr
@@ -540,6 +542,12 @@ end function
 
 function focus(state)
   if state is void then return 0 end if
+  // SetFocus only takes effect when the top-level window is the active one.
+  // After a modal dialog closes, or when the window was raised from the
+  // background, the keystrokes would otherwise go to another application and
+  // the console would look dead.
+  root = GetAncestor(state.hwnd, 2)
+  if root != 0 then SetForegroundWindow(root) end if
   SetFocus(state.hwnd)
   return 0
 end function

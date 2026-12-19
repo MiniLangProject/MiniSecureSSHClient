@@ -393,6 +393,35 @@ peer, tab switching, maximize reflow (client 1184 -> 2560, terminal
 `test_sessionlog`, `test_session_thread`, `test_ssh` (password/exec/key),
 `test_sqlite`, `test_vault`, `test_storage` - all checks passed.
 
+## 2026-12-19 - keyboard input in the console
+
+Reported: "typing in the console does nothing". Two causes were found.
+
+1. Until the `CS_OWNDC` fix above, the chrome painted over the terminal, so the
+   prompt and every echo stayed invisible; typing looked dead.
+2. `terminal.focus` only called `SetFocus`. `SetFocus` is ignored unless the
+   top-level window is the active one, so after the host-key dialog or a raised
+   window the keystrokes went to another application. `focus` now raises the
+   root window (`GetAncestor(..., GA_ROOT)` + `SetForegroundWindow`) and then
+   sets focus. Input that arrives in a tab whose session is closed is no longer
+   swallowed: the status bar reports
+   `Diese Sitzung ist getrennt - Eingabe wird nicht gesendet.`
+
+Evidence (`gui_typing.ps1`, real `SendInput` keystrokes, not posted `WM_CHAR`;
+peer on port 2276):
+
+| Check | Result |
+| --- | --- |
+| window under the terminal centre after `SetForegroundWindow` | `MiniSecureTerminal` (the control receives the clicks) |
+| keystrokes `echo hallo per tastatur` + Enter | screen changes, the peer answers `echo:echo hallo per tastatur`, `$ ` prompt follows |
+| screenshot | `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-terminal-e2e.png` |
+| typing after `Trennen` | status `Diese Sitzung ist getrennt - Eingabe wird nicht gesendet.` |
+
+The earlier end-to-end scripts posted `WM_CHAR` straight to the terminal, which
+bypasses focus and foreground handling - that is why this defect was not caught
+before. `gui_typing.ps1` uses `SendInput` with unicode keyboard events and
+forces the window to the foreground first.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

@@ -1032,9 +1032,13 @@ function pumpSessions()
   end while
   if _active >= 0 and _active < len(_sessions) then
     tab = _sessions[_active]
-    if not tab.closed and typeof(tab.term) == "struct" then
+    if typeof(tab.term) == "struct" then
       typed = terminal.takeInput(tab.term)
-      if len(typed) > 0 then
+      if len(typed) > 0 and tab.closed then
+        // Never swallow keystrokes silently: a closed tab would look like a
+        // dead console.
+        _setStatus("Diese Sitzung ist getrennt - Eingabe wird nicht gesendet.", "error")
+      else if len(typed) > 0 then
         sent = try(appsession.send(tab.sess, typed))
         if typeof(sent) == "error" then
           _setStatus(sent.message, "error")
