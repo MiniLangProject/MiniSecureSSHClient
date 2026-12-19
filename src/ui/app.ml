@@ -5,6 +5,7 @@ package ui.app
 
 import MiniGuiLib.minigui as MiniGui
 import std.bytes as b
+import std.crypto as crypto
 import std.ds.hashmap as hm
 import std.json as json
 import std.process as proc
@@ -93,6 +94,9 @@ struct ProfileForm
   portEdit,
   userEdit,
   secretEdit,
+  authBox,
+  keyBox,
+  keyIds,
   sudoModeBox,
   sudoWindowBox,
   allowlistEdit,
@@ -395,11 +399,20 @@ function _readProfileForm(form)
   if windowIndex < 0 then windowIndex = 0 end if
   windowSeconds = sudo.windowSeconds(windowIndex)
   allowlist = str.trim(darkform.text(form.allowlistEdit))
+  authIndex = darkform.comboIndex(form.authBox)
+  if authIndex < 0 then authIndex = 0 end if
+  authMethod = "password"
+  if authIndex == 1 then authMethod = "publickey" end if
+  keyIndex = darkform.comboIndex(form.keyBox)
+  if keyIndex < 0 then keyIndex = 0 end if
+  keyId = void
+  if keyIndex > 0 and keyIndex < len(form.keyIds) then keyId = form.keyIds[keyIndex] end if
   if name == "" then return _error(4801, "Bitte einen Namen angeben.") end if
   if host == "" then return _error(4802, "Bitte einen Host angeben.") end if
   if port < 0 then return _error(4803, "Der Port muss zwischen 1 und 65535 liegen.") end if
   if user == "" then return _error(4804, "Bitte einen Benutzernamen angeben.") end if
-  return [name, host, port, user, secret, mode, windowSeconds, allowlist]
+  if authMethod == "publickey" and keyId is void then return _error(4805, "Bitte einen SSH-Schlüssel auswählen.") end if
+  return [name, host, port, user, secret, mode, windowSeconds, allowlist, authMethod, keyId]
 end function
 
 function _profileError(form, message)
@@ -428,13 +441,20 @@ function _onProfileAction(ui, id)
   mode = values[5]
   windowSeconds = values[6]
   allowlist = values[7]
+  authMethod = values[8]
+  keyId = values[9]
   if form.profileId < 0 then
-    created = try(profiles.create(_vault, name, host, port, user, "password"))
+    created = try(profiles.create(_vault, name, host, port, user, authMethod))
     if typeof(created) == "error" then
       _profileError(form, created.message)
       return ""
     end if
     form.profileId = created
+    bound = try(profiles.setAuth(_vault, created, authMethod, keyId))
+    if typeof(bound) == "error" then
+      _profileError(form, "Anmeldung konnte nicht gespeichert werden: " + bound.message)
+      return ""
+    end if
     policy = try(profiles.setSudoPolicy(_vault, created, mode, allowlist, windowSeconds))
     if typeof(policy) == "error" then
       _profileError(form, "sudo-Regel konnte nicht gespeichert werden: " + policy.message)
@@ -450,6 +470,8 @@ function _onProfileAction(ui, id)
     existing.host = host
     existing.port = port
     existing.username = user
+    existing.authMethod = authMethod
+    existing.keyId = keyId
     existing.sudoMode = mode
     existing.sudoAllowlist = allowlist
     existing.sudoWindowSeconds = windowSeconds
@@ -497,11 +519,25 @@ function _showProfileDialog(app, profile)
     title = "Profil bearbeiten"
   end if
   owner = _win.handle
-  state = darkform.create(owner, title, "Zugangsdaten und sudo-Regel für diesen Server", 600, 578)
+  state = darkform.create(owner, title, "Zugangsdaten, Anmeldung und sudo-Regel für diesen Server", 600, 668)
   if typeof(state) == "error" then
     darkform.alert(app, owner, "Profil", state.message)
     return "cancel"
   end if
+  keyRecords = try(keystore.list(_vault))
+  if typeof(keyRecords) == "error" then keyRecords = [] end if
+  keyLabels = ["(kein Schlüssel)"]
+  keyIds = [0]
+  keyIndex = 0
+  for each record in keyRecords
+    keyLabels = keyLabels + [record.label + "  (" + record.keyType + ")"]
+    keyIds = keyIds + [record.id]
+    if profile != void and typeof(profile.keyId) == "int" and record.id == profile.keyId then
+      keyIndex = len(keyIds) - 1
+    end if
+  end for
+  authIndex = 0
+  if profile != void and profile.authMethod == "publickey" then authIndex = 1 end if
   darkform.label(state, "Name", 24, 80, 552, 20, "head")
   nameEdit = darkform.edit(state, 24, 102, 552, 32, profileName, "text")
   darkform.label(state, "Host", 24, 142, 340, 20, "head")
@@ -510,21 +546,26 @@ function _showProfileDialog(app, profile)
   portEdit = darkform.edit(state, 376, 164, 200, 32, profilePort, "text")
   darkform.label(state, "Benutzer", 24, 204, 552, 20, "head")
   userEdit = darkform.edit(state, 24, 226, 552, 32, profileUser, "text")
-  darkform.label(state, "Passwort (leer = unverändert; wird verschlüsselt gespeichert)", 24, 266, 552, 20, "head")
-  secretEdit = darkform.edit(state, 24, 288, 552, 32, "", "password")
-  darkform.label(state, "sudo-Delegation", 24, 328, 280, 20, "head")
+  darkform.label(state, "Anmeldung", 24, 266, 260, 20, "head")
+  authBox = darkform.combo(state, 24, 288, 260, ["Passwort", "SSH-Schlüssel"], authIndex)
+  darkform.label(state, "SSH-Schlüssel für die Anmeldung", 316, 266, 260, 20, "head")
+  keyBox = darkform.combo(state, 316, 288, 260, keyLabels, keyIndex)
+  darkform.label(state, "Passwort (optional als Rückfall; leer = unverändert; verschlüsselt gespeichert)", 24, 328, 552, 20, "head")
+  secretEdit = darkform.edit(state, 24, 350, 552, 32, "", "password")
+  darkform.label(state, "sudo-Delegation", 24, 390, 280, 20, "head")
   sudoModes = ["Keine (manuell)", "Passwort einfügen (assist)", "NOPASSWD (Serverregel)"]
-  sudoModeBox = darkform.combo(state, 24, 350, 280, sudoModes, sudoModeIndex)
-  darkform.label(state, "Bestätigung", 316, 328, 260, 20, "head")
+  sudoModeBox = darkform.combo(state, 24, 412, 280, sudoModes, sudoModeIndex)
+  darkform.label(state, "Bestätigung", 316, 390, 260, 20, "head")
   sudoWindows = ["Jedes Mal fragen", "5 Minuten erlauben", "15 Minuten erlauben", "60 Minuten erlauben"]
-  sudoWindowBox = darkform.combo(state, 316, 350, 260, sudoWindows, sudoWindowIndex)
-  darkform.label(state, "Erlaubte Befehle für die KI (optional, Komma-getrennt)", 24, 390, 552, 20, "head")
-  allowlistEdit = darkform.edit(state, 24, 412, 552, 32, sudoAllowlistText, "text")
-  darkform.label(state, "assist fügt das gespeicherte Passwort nach Bestätigung ein; es wird nie angezeigt oder protokolliert. nopasswd erwartet eine sudoers-Regel auf dem Server.", 24, 452, 552, 34, "note")
-  errorIndex = darkform.label(state, "", 24, 492, 552, 20, "error")
-  darkform.addButton(state, 312, 526, 140, 34, "Speichern", "primary", "ok")
-  darkform.addButton(state, 464, 526, 112, 34, "Abbrechen", "normal", "cancel")
-  form = ProfileForm(state, nameEdit, hostEdit, portEdit, userEdit, secretEdit, sudoModeBox, sudoWindowBox, allowlistEdit, errorIndex, profileId)
+  sudoWindowBox = darkform.combo(state, 316, 412, 260, sudoWindows, sudoWindowIndex)
+  darkform.label(state, "Erlaubte Befehle für die KI (optional, Komma-getrennt)", 24, 452, 552, 20, "head")
+  allowlistEdit = darkform.edit(state, 24, 474, 552, 32, sudoAllowlistText, "text")
+  darkform.label(state, "assist fügt das gespeicherte Passwort nach Bestätigung ein; es wird nie angezeigt oder protokolliert. nopasswd erwartet eine sudoers-Regel auf dem Server.", 24, 514, 552, 34, "note")
+  darkform.label(state, "Der Schlüssel gilt bei 'SSH-Schlüssel'; das Passwort bleibt als Rückfall gespeichert.", 24, 552, 552, 20, "note")
+  errorIndex = darkform.label(state, "", 24, 584, 552, 20, "error")
+  darkform.addButton(state, 312, 616, 140, 34, "Speichern", "primary", "ok")
+  darkform.addButton(state, 464, 616, 112, 34, "Abbrechen", "normal", "cancel")
+  form = ProfileForm(state, nameEdit, hostEdit, portEdit, userEdit, secretEdit, authBox, keyBox, keyIds, sudoModeBox, sudoWindowBox, allowlistEdit, errorIndex, profileId)
   _profileForm = form
   result = darkform.ask(app, owner, state, _onProfileAction)
   _profileForm = void
@@ -657,6 +698,15 @@ function _onKeyAction(ui, id)
     record = form.items[index]
     confirmed = darkform.confirm(_app, owner, "Schlüssel löschen", "Schlüssel „" + record.label + "“ wirklich löschen?", "Löschen", "danger")
     if not confirmed then return "" end if
+    used = try(keystore.inUse(_vault, record.id))
+    if typeof(used) == "error" then
+      _keyStatus(form, used.message, "error")
+      return ""
+    end if
+    if used then
+      _keyStatus(form, "Der Schlüssel ist einem Profil zugeordnet. Bitte dort zuerst die Anmeldung umstellen.", "error")
+      return ""
+    end if
     removed = try(keystore.remove(_vault, record.id))
     if typeof(removed) == "error" then
       _keyStatus(form, removed.message, "error")
@@ -983,6 +1033,42 @@ function onConnect(ui, event)
   return _connectProfile(profile)
 end function
 
+function _keyMaterial(profile)
+  global _vault
+  if typeof(profile.keyId) != "int" then return _error(4810, "Diesem Profil ist kein SSH-Schlüssel zugeordnet.") end if
+  record = try(keystore.get(_vault, profile.keyId))
+  if typeof(record) == "error" then return record end if
+  if record is void then return _error(4811, "Der zugeordnete SSH-Schlüssel existiert nicht mehr.") end if
+  point = try(clientkey.publicPoint(record.publicBlob))
+  if typeof(point) == "error" then return point end if
+  privateKey = try(keystore.loadPrivate(_vault, profile.keyId))
+  if typeof(privateKey) == "error" then return privateKey end if
+  return [privateKey, point]
+end function
+
+function _wipeKeyMaterial(privateKey)
+  if typeof(privateKey) == "bytes" then crypto.secureZero(privateKey) end if
+  return 0
+end function
+
+function _storedPassword(profile)
+  global _vault
+  secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
+  if typeof(secret) == "bytes" then return secret end if
+  return bytes(0)
+end function
+
+function _methodList(methods)
+  if typeof(methods) != "array" then return "unbekannt" end if
+  text = ""
+  for each method in methods
+    if text != "" then text = text + ", " end if
+    text = text + method
+  end for
+  if text == "" then return "unbekannt" end if
+  return text
+end function
+
 // Opens a session for a stored profile. Used by "Verbinden" and by the tab
 // context menu ("Selbe Verbindung im neuen Tab"); both take the same path so a
 // duplicate tab cannot bypass host-key verification or the credential handling.
@@ -990,12 +1076,25 @@ function _connectProfile(profile)
   global _app
   global _vault
   global _sessions
-  secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
-  plain = ""
-  if typeof(secret) == "bytes" then plain = decode(secret) end if
-  if plain == "" then
+  useKey = profile.authMethod == "publickey"
+  privateKey = void
+  publicKey = void
+  if useKey then
+    material = try(_keyMaterial(profile))
+    if typeof(material) == "error" then
+      _setStatus("Anmeldung mit Schlüssel nicht möglich.", "error")
+      MiniGui.Dialog.showError(_app, "Anmeldung mit Schlüssel", material.message)
+      return 0
+    end if
+    privateKey = material[0]
+    publicKey = material[1]
+  end if
+
+  secret = _storedPassword(profile)
+  if not useKey and len(secret) == 0 then
     plain = _askSecret("Passwort für " + profile.name, "Passwort für " + profile.username + "@" + profile.host)
     if plain == "" then return 0 end if
+    secret = bytes(plain)
     stored = try(vault.setProfileSecret(_vault, profile.id, "password", plain))
     if typeof(stored) == "error" then
       _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error")
@@ -1005,6 +1104,7 @@ function _connectProfile(profile)
   _setStatus("Verbinde mit " + profile.host + ":" + profile.port + " …", "busy")
   handshake = try(transport.connect(profile.host, profile.port))
   if typeof(handshake) == "error" then
+    _wipeKeyMaterial(privateKey)
     _setStatus("Verbindung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Verbindung fehlgeschlagen", handshake.message)
     return 0
@@ -1012,29 +1112,75 @@ function _connectProfile(profile)
 
   trusted = _confirmHostKey(_app, handshake, profile.host, profile.port)
   if typeof(trusted) == "error" then
+    _wipeKeyMaterial(privateKey)
     transport.close(handshake)
     _setStatus("Verbindung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Hostschlüssel", trusted.message)
     return 0
   end if
   if trusted != true then
+    _wipeKeyMaterial(privateKey)
     transport.close(handshake)
     _setStatus("Verbindung abgebrochen: Hostschlüssel nicht bestätigt.")
     return 0
   end if
 
-  attempt = try(auth.password(handshake, profile.username, bytes(plain)))
+  // auth.login is key-only and cannot send a password; the visible fallback
+  // below is the only path to password authentication in key mode.
+  usedMethod = "password"
+  attempt = void
+  if useKey then
+    attempt = try(auth.login(handshake, profile.username, privateKey, publicKey))
+    if typeof(attempt) != "error" then
+      if attempt.success then usedMethod = attempt.method end if
+    end if
+  else
+    attempt = try(auth.password(handshake, profile.username, secret))
+  end if
+  _wipeKeyMaterial(privateKey)
+  privateKey = void
   if typeof(attempt) == "error" then
     transport.close(handshake)
     _setStatus("Anmeldung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", attempt.message)
     return 0
   end if
+
+  if not attempt.success and useKey and auth.passwordOffered(attempt.methods) then
+    // The key was rejected. Ask for a password, and only because the server
+    // still advertises that method; nothing is sent silently.
+    plain = _askSecret("Passwort statt Schlüssel", "Schlüssel abgelehnt. Passwort für " + profile.username + ":")
+    if plain == "" then
+      transport.close(handshake)
+      _setStatus("Anmeldung abgebrochen: Schlüssel abgelehnt.")
+      return 0
+    end if
+    fallback = try(auth.passwordOn(handshake, profile.username, bytes(plain)))
+    if typeof(fallback) == "error" then
+      transport.close(handshake)
+      _setStatus("Anmeldung fehlgeschlagen.", "error")
+      MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", fallback.message)
+      return 0
+    end if
+    if fallback.success then
+      usedMethod = "password"
+      attempt = fallback
+      stored = try(vault.setProfileSecret(_vault, profile.id, "password", plain))
+      if typeof(stored) == "error" then
+        _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error")
+      end if
+    else
+      attempt = fallback
+    end if
+  end if
   if not attempt.success then
     transport.close(handshake)
     _setStatus("Anmeldung fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", "Der Server hat das Passwort abgelehnt.")
+    MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", "Die Anmeldung wurde abgelehnt. Angebotene Methoden: " + _methodList(attempt.methods))
     return 0
+  end if
+  if usedMethod == "publickey" then
+    _setStatus("Angemeldet mit SSH-Schlüssel.")
   end if
 
   // Identify the server from free information: keep a known OS, otherwise use
@@ -1115,6 +1261,7 @@ function _connectProfile(profile)
     tab.log = logInfo[0]
     tab.logPath = logInfo[1]
     try(sessionlog.append(tab.log, "event", "connect " + profile.username + "@" + profile.host + ":" + profile.port))
+    try(sessionlog.append(tab.log, "event", "auth " + usedMethod))
     if profile.sudoMode == "assist" then
       windowText = "jedes Mal fragen"
       if profile.sudoWindowSeconds > 0 then windowText = "" + (profile.sudoWindowSeconds div 60) + " Minuten" end if

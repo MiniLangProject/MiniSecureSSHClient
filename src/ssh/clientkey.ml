@@ -66,6 +66,25 @@ function descriptor(key)
   return key.label + " (" + key.algorithm + ", " + fingerprint(key.publicBlob) + ")"
 end function
 
+// Extracts the 64-byte P-256 point (X||Y) from a stored public blob. Used by
+// the login path, which has the public half in SQLite and needs the raw point
+// for the SSH request. No private material is involved.
+function publicPoint(blob)
+  if typeof(blob) != "bytes" then return _error("public key blob must be bytes") end if
+  r = wire.reader(blob)
+  algorithm = wire.readText(r)
+  curve = wire.readText(r)
+  point = wire.readString(r)
+  if typeof(algorithm) != "string" or algorithm != ALGORITHM then return _error("public key is not " + ALGORITHM) end if
+  if typeof(curve) != "string" or curve != "nistp256" then return _error("public key curve is not nistp256") end if
+  if typeof(point) != "bytes" or len(point) != 65 or point[0] != 4 then return _error("public key point is malformed") end if
+  buffer = bytes(64, 0)
+  for i = 0 to 63
+    buffer[i] = point[i + 1]
+  end for
+  return buffer
+end function
+
 function close(key)
   if key == void then return 0 end if
   if typeof(key.privateKey) == "bytes" then crypto.secureZero(key.privateKey) end if

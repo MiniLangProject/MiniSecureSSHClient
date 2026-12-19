@@ -109,3 +109,12 @@ function remove(v, id)
   if typeof(written) == "error" then return written end if
   return sqlite.changes(v.db) > 0
 end function
+
+// True while a profile authenticates with this key. The key manager refuses to
+// delete such a key, so a profile never points at a missing key.
+function inUse(v, id)
+  row = try(sqlite.queryRow(v.db, "select count(*) from profiles where key_id = ?", [id]))
+  if typeof(row) == "error" then return row end if
+  if typeof(row) != "array" then return false end if
+  return row[0] > 0
+end function

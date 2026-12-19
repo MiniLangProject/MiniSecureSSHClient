@@ -4,10 +4,11 @@ A deliberately small, security-focused SSH client.
 
 MiniSecureSSHClient is a Putty-style SSH client written in MiniLang with MiniGui.
 Server profiles and credentials live encrypted in an SQLite database behind one
-master password, so a connection is a single click and never asks for a password
-again. An MCP tool layer lets an AI work on the same servers - listing profiles,
-opening sessions, typing and reading in the console - while being structurally
-unable to obtain a password or a private key.
+master password, so a connection is a single click: the vault supplies either the
+password or the assigned SSH key, and a rejected key leads to a visible fallback
+prompt instead of a silent retry. An MCP tool layer lets an AI work on the same
+servers - listing profiles, opening sessions, typing and reading in the console -
+while being structurally unable to obtain a password or a private key.
 
 The full behaviour is specified in `docs/SPEC.md`; decisions and milestones are in
 `docs/ROADMAP.md`.
@@ -36,7 +37,10 @@ The full behaviour is specified in `docs/SPEC.md`; decisions and milestones are 
 Milestones M1-M7 are implemented and validated against a local paramiko peer and
 WSL `sshd`: vault, profiles, host keys, key store, SSH transport with mandatory
 host-key verification, PTY terminal in tabs, encrypted session logs, the MCP
-tool layer and sudo delegation. The profile page is a dark server overview table
+tool layer and sudo delegation. A profile authenticates with its vaulted password
+or with an assigned ECDSA P-256 key; the key is tried first, and a rejected key
+leads to a visible password prompt instead of a silent retry. The profile page is
+a dark server overview table
 - name with OS badge, `user@host:port`, last connected, detected system and the
 verified host-key fingerprint; double-click or Enter connects. Column widths are
 measured from the actual values, so the full fingerprint stays readable. The

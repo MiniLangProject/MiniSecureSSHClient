@@ -155,6 +155,10 @@ These are testable requirements, not aspirations:
 - **N6** The master password is never stored, never logged and never sent to the
   MCP process. Only KDF parameters, salt and a verifier are stored.
 - **N7** A locked application holds no usable key material in memory.
+- **N8** Key authentication never falls back to a stored password silently. A key
+  login tries the assigned key first; if the server rejects it and still offers
+  `password`, the application asks in a dedicated dialog ("Passwort statt
+  Schlüssel") before any password leaves the process.
 
 ### 5.3 Key derivation and encryption
 
@@ -273,6 +277,13 @@ CRUD for profiles and secrets, validation (host, port range, auth method),
 duplicate detection, grouping/favourites, export/import of profiles **without**
 secrets (secrets are never part of a profile export).
 
+A profile stores its authentication method (`password` or `publickey`) and, for
+key authentication, the id of exactly one key in the key store. The editor shows
+both fields side by side and rejects a key profile without a key (error 4805).
+Switching a profile to `password` clears the key binding. The key manager refuses
+to delete a key while a profile references it, so a profile never points at a
+missing key.
+
 The system column is filled from data the connection already produces: the SSH
 banner (`SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5`) and, once the user is logged
 in, the first server text (the MOTD, `Welcome to Ubuntu 24.04.4 LTS ...`). No
@@ -282,13 +293,18 @@ consume the login banner the user expects to see.
 
 ### 7.3 Key manager
 
-- Generate: ed25519 (recommended) and RSA (>= 3072) key pairs.
+- Generate: ECDSA P-256 (`ecdsa-sha2-nistp256`), the only client-key algorithm
+  whose signing path is available and reviewed in the platform. Ed25519 and RSA
+  client keys remain planned (signing and constant-time behaviour unverified).
 - Public key: always readable, copyable, showable as OpenSSH format.
 - Private key: stored encrypted in the vault; export is an explicit, confirmed
   user action with a warning and a user-chosen path.
 - Import: OpenSSH private key, PuTTY `.ppk` **[OPEN: O6]**; passphrase-protected
   keys require the passphrase at import time and store it encrypted.
 - Key assignment to profiles (one key per profile, multiple profiles may share).
+  A profile with `publickey` authentication uses its assigned key for login; a
+  password can stay stored as an explicit fallback and is only sent after the
+  user confirms the fallback prompt.
 
 ### 7.4 SSH engine
 
@@ -309,7 +325,7 @@ Target algorithm set (v1):
 | Host key | `ssh-ed25519`, `rsa-sha2-256/512`, `ecdsa-sha2-nistp256` - all three verified through `std.crypto` |
 | Cipher | `aes256-gcm@openssh.com` (packet length as AAD), fallback `aes256-ctr` + `hmac-sha2-256` |
 | Compression | none |
-| User auth | `password`, `keyboard-interactive`, `publickey` with ECDSA P-256 keys (Ed25519/RSA client keys need signing support that 1.3.33 does not provide) |
+| User auth | `password`, `keyboard-interactive`, `publickey` with ECDSA P-256 keys. A profile login uses one `ssh-userauth` service: the assigned key first; a password is only sent after a visible "Passwort statt Schlüssel" confirmation and only if the server still lists `password` |
 | Connection | one `session` channel per connection: PTY request, `env`, `shell`, `exec`, `window-change`, `exit-status`, stderr as extended data, keepalive |
 
 Explicitly not implemented: port forwarding, agent forwarding, X11 forwarding,
@@ -319,6 +335,11 @@ planned, see 9).
 Behaviour: host key check before any authentication, hard failure on mismatch,
 configurable connect/auth timeouts, clean disconnect, no automatic reconnect with
 stale host key state.
+
+A key login reports only the method (`publickey` or `password`) in the status
+line and the session log; the credential itself never appears there. The stored
+private scalar is decrypted only for the signing step and wiped with `secureZero`
+immediately afterwards.
 
 Transport-level messages are session-transparent: `SSH_MSG_DISCONNECT` (1) ends
 the session, while `SSH_MSG_IGNORE` (2), `SSH_MSG_DEBUG` (3) and
@@ -415,8 +436,10 @@ a denied dialog leaves the session and the vault untouched.
   the same ellipsis rule everywhere. The scrollbar, when present, is excluded
   from the usable width.
 - Unlock dialog at start: master password only, no other fields, no "remember".
-- Profile editor dialog: general (name, host, port, user), auth (method, key or
-  password from vault), sudo mode, notes.
+- Profile editor dialog: general (name, host, port, user), auth side by side
+  (method `Passwort`/`SSH-Schlüssel` and the key), an optional password as
+  fallback, sudo mode, notes. Choosing `SSH-Schlüssel` without a key is rejected
+  before saving.
 - Dialogs share the application's dark palette. The profile editor, the SSH key
   manager (list, generate, public key view, delete confirm) and the destructive
   confirmations are drawn by `ui.form`: borderless owned popup, painted panel,

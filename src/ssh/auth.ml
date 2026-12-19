@@ -26,6 +26,15 @@ struct Attempt
   message
 end struct
 
+// Result of a profile login. `method` is "publickey" or "password" and is only
+// used for user-visible status text.
+struct Login
+  success,
+  method,
+  methods,
+  message
+end struct
+
 function _error(message)
   return error(ERR, "ssh.auth: " + message)
 end function
@@ -94,10 +103,41 @@ function password(t, user, secret)
   if typeof(secret) != "bytes" or len(secret) == 0 then return _error("password is empty") end if
   ok = _serviceRequest(t)
   if typeof(ok) == "error" then return ok end if
+  return _passwordStep(t, user, secret)
+end function
+
+function _passwordStep(t, user, secret)
   request = _baseRequest(user, "password") + wire.bool(false) + wire.string(secret)
   sent = transport.send(t, request)
   if typeof(sent) == "error" then return sent end if
   return _awaitResult(t)
+end function
+
+// One ssh-userauth service for a key profile. This function is key-only: it has
+// no password argument, so a rejected key can never fall through to a stored
+// password silently. The caller decides on a visible fallback and then uses
+// passwordOn on the same service.
+function login(t, user, privateKey, publicKey)
+  if typeof(privateKey) != "bytes" or len(privateKey) != 32 then return _error("invalid ECDSA private key") end if
+  if typeof(publicKey) != "bytes" or len(publicKey) != 64 then return _error("invalid ECDSA public key") end if
+  ok = _serviceRequest(t)
+  if typeof(ok) == "error" then return ok end if
+  attempt = _publicKeyStep(t, user, privateKey, publicKey)
+  if typeof(attempt) == "error" then return attempt end if
+  if attempt.success then return Login(true, "publickey", [], "") end if
+  return Login(false, "", attempt.methods, attempt.message)
+end function
+
+// Password attempt on a connection whose ssh-userauth service is already
+// active, e.g. after a rejected key in the same login. No service request.
+function passwordOn(t, user, secret)
+  if typeof(secret) != "bytes" or len(secret) == 0 then return _error("password is empty") end if
+  return _passwordStep(t, user, secret)
+end function
+
+// True when the server listed password authentication as still possible.
+function passwordOffered(methods)
+  return _offers(methods, "password")
 end function
 
 function _slice(data, start, count)
@@ -127,6 +167,12 @@ function publicKey(t, user, privateKey, publicKey)
   if typeof(publicKey) != "bytes" or len(publicKey) != 64 then return _error("invalid ECDSA public key") end if
   ok = _serviceRequest(t)
   if typeof(ok) == "error" then return ok end if
+  return _publicKeyStep(t, user, privateKey, publicKey)
+end function
+
+// The key attempt without its own service request, so login() can reuse the
+// authenticated ssh-userauth service for a password fallback.
+function _publicKeyStep(t, user, privateKey, publicKey)
   algorithm = "ecdsa-sha2-nistp256"
   keyBlob = _keyBlob(publicKey)
   probe = _baseRequest(user, "publickey") + wire.bool(false) + wire.text(algorithm) + wire.string(keyBlob)

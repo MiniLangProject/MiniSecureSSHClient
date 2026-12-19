@@ -1171,6 +1171,133 @@ The profile and key dialogs were re-run afterwards (`darkform_check.ps1`) to
 confirm the focus and CRLF changes did not affect them; `msssh-dark-*.png` were
 refreshed and the run restored the vault.
 
+## 2026-12-19 - SSH key login from a profile (M4)
+
+### Behaviour
+
+A profile stores `auth_method` (`password`/`publickey`) and a nullable `key_id`.
+The profile dialog offers "Anmeldung" and "SSH-Schlüssel für die Anmeldung" side
+by side, keeps the password as an optional encrypted fallback and rejects a key
+profile without a key (error 4805). `auth.login` is key-only - it has no
+password parameter and uses one `ssh-userauth` service for the assigned key. If
+the key is rejected and the server still lists `password`, the GUI asks in a
+"Passwort statt Schlüssel" dialog and only then calls `auth.passwordOn` on the
+same service (no second `SSH_MSG_SERVICE_REQUEST`). A rejected key can therefore
+never fall through to a stored password silently. The private scalar is decrypted
+only for signing and wiped with `secureZero`. The key manager refuses to delete
+a key that a profile references.
+
+### Build
+
+```
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+OK: packed build\msssh.exe (19455488 -> 4529200 bytes)
+
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh-debug.exe -I src -I <minigui> -I <compiler> --subsystem windows
+OK: wrote build\msssh-debug.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+
+<compiler>\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I <compiler>
+OK: wrote build\msssh-mcp.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+```
+
+### Unit tests
+
+```
+build\test_storage.exe <fresh temp>\storage_check.db
+storage: all checks passed
+build\test_mcp.exe
+mcp: all checks passed
+build\test_probe.exe
+probe: all checks passed
+build\test_sudo.exe
+sudo: all checks passed
+build\test_scrollbar.exe
+exit 0 ([OK] line per check, no summary line)
+```
+
+The storage test now also checks `clientkey.publicPoint`, the `setAuth` roundtrip
+(`publickey`/`password`, key id set and cleared) and `keystore.inUse` before and
+after the binding.
+
+```
+build\test_ssh.exe 127.0.0.1 2242 password tester testpass
+ssh password: all checks passed
+build\test_ssh.exe 127.0.0.1 2242 exec tester testpass "uname -a"
+ssh exec: all checks passed
+build\test_ssh.exe 127.0.0.1 2242 key tester
+ssh publickey: all checks passed
+build\test_ssh.exe 127.0.0.1 2242 login tester testpass
+ssh key login: all checks passed
+build\test_ssh.exe 127.0.0.1 2243 fallback tester testpass
+ssh password fallback: all checks passed
+```
+
+Peer: `tests\interop\paramiko_server.py --port 2242 --password testpass` and, for
+the fallback run, `--port 2243 --password testpass --authorized-fingerprint
+00000000000000000000000000000000`, which rejects every key while still offering
+`password`. The `fallback` mode asserts the rejection, that the server still
+offers `password`, and that `auth.passwordOn` succeeds on the same service - it
+has no password argument to pass to `auth.login`.
+
+### GUI end-to-end against the WSL sshd (packed image)
+
+`%TEMP%\opencode\keyauth_e2e.ps1` drives the packed `build\msssh.exe` on a fresh
+copy of the table test vault (`appdata_table` -> `appdata_keyauth`), generates
+`aaa-e2e-key`, reads its public line from the key viewer, installs it into
+`/home/tester/.ssh/authorized_keys` (mode 600) and creates `Fallback Test` with a
+second, unknown key (`zzz-e2e-bad-key`). Both profiles were saved with
+`auth_method=publickey`; the values were re-read from SQLite after saving:
+
+```
+key 2 aaa-e2e-key
+key 1 probe-key
+key 3 zzz-e2e-bad-key
+profile 2 Fallback Test auth=publickey key=3
+profile 1 WSL Ubuntu auth=publickey key=2
+installed key fingerprint: 256 SHA256:4RrCxXXyj0Oooe9JKF6gihz5LTISoLAhmMJ9/BYakuc no comment (ECDSA)
+```
+
+The WSL `sshd` (`-p 2223 -o LogLevel=DEBUG3 -E /tmp/sshd-debug.log`) recorded:
+
+```
+Postponed publickey for tester from 127.0.0.1 port 41528 ssh2 [preauth]
+Accepted publickey for tester from 127.0.0.1 port 41528 ssh2: ECDSA SHA256:4RrCxXXyj0Oooe9JKF6gihz5LTISoLAhmMJ9/BYakuc
+```
+
+The fallback profile (unknown key) produced a visible `Passwort statt Schlüssel`
+prompt; after entering the test password:
+
+```
+Failed publickey for tester from 127.0.0.1 port 40776 ssh2: ECDSA SHA256:1oTJK1GY9Yovk+EHiMXWOxEAgG8a4m98TKNVB/0Mogk
+Accepted password for tester from 127.0.0.1 port 40776 ssh2
+```
+
+This run used the final key-only `auth.login`, so the password acceptance above
+can only have come from the visible fallback prompt. The accepted publickey
+fingerprint is exactly the installed key. An earlier pass
+looked connected but had stayed on `auth=password` because the owner-drawn combo
+ignores `CB_GETITEMTEXT` and the change had not been applied; the SQLite read
+exposed it. The final script asserts the persisted `auth_method`/`key_id` before
+connecting, which is why the runs above are unambiguous. (Owner-drawn combos do
+not expose item text; the script selects by the creation order documented in
+`_showProfileDialog`.)
+
+Screenshots (`C:\Users\nilsk\Dropbox\ide3-bilder`):
+
+- `msssh-keyauth-profile.png` - reopened profile dialog showing `SSH-Schlüssel`
+  and `aaa-e2e-key (ecdsa-sha2-nistp256)`
+- `msssh-keyauth-public.png` - public key viewer with the installed line
+- `msssh-keyauth-connected.png` - session tab open, status
+  `Verbunden: tester@127.0.0.1:2223`
+- `msssh-keyauth-fallback.png` - `Passwort statt Schlüssel` prompt after the
+  server rejected the key (text now fits; the prompt uses `DT_END_ELLIPSIS`)
+- `msssh-keyauth-fallback-connected.png` - second session after the fallback
+
+Cleanup: the script restores the previous `authorized_keys` (the file did not
+exist before the run, so it is removed again); the WSL test `sshd` and its
+`/tmp/sshd-debug.log` stay local to the test machine. The temporary
+`99-e2e-verbose.conf` was deleted again.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

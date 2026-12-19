@@ -45,6 +45,7 @@ const DT_LEFT = 0
 const DT_VCENTER = 4
 const DT_SINGLELINE = 32
 const DT_NOPREFIX = 2048
+const DT_END_ELLIPSIS = 0x8000
 
 const PROMPT_W = 440
 const PROMPT_H = 196
@@ -171,7 +172,7 @@ function _text(hdc, left, top, width, height, text, color, align)
   _writeU32LE(rect, 4, top)
   _writeU32LE(rect, 8, left + width)
   _writeU32LE(rect, 12, top + height)
-  DrawTextTextW(hdc, text, -1, rect, align | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX)
+  DrawTextTextW(hdc, text, -1, rect, align | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS)
   return 0
 end function
 

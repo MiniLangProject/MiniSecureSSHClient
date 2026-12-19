@@ -106,6 +106,15 @@ function setSudoPolicy(v, id, mode, allowlist, windowSeconds)
   return sqlite.changes(v.db) > 0
 end function
 
+// Binds the profile to an authentication method. `keyId` is void for password
+// profiles and the ssh_keys id for publickey profiles.
+function setAuth(v, id, authMethod, keyId)
+  written = try(sqlite.run(v.db, "update profiles set auth_method = ?, key_id = ?, updated_at = ? where id = ?",
+    [authMethod, keyId, _now(), id]))
+  if typeof(written) == "error" then return written end if
+  return sqlite.changes(v.db) > 0
+end function
+
 // Records the metadata learned from a successful connection: when it happened,
 // the server operating system and the host key fingerprint that was verified.
 function setConnectionInfo(v, id, connectedAt, osId, osName, fingerprint)

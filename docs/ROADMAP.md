@@ -49,7 +49,7 @@ they decide M6.
 | M1 | Vault, profiles, MiniGui shell | vault, profiles, host keys, key store, unlock dialog, dark server overview table and profile dialog done |
 | M2 | First SSH connection with host key check | done against a local paramiko peer (kex, host key verify, AES-GCM packets, password/publickey auth, exec, PTY shell) |
 | M3 | Interactive PTY terminal and tabs | done: native terminal control, VT screen model, PTY shell in a tab, resize, typed input, scrollbar with drag/wheel, GUI end-to-end run against paramiko and WSL sshd |
-| M4 | Key manager | storage layer and key dialog done, end-to-end use in a session open |
+| M4 | Key manager | done: storage layer, key dialog, one key bound per profile for `publickey` login, deletion guard while a profile uses the key; verified end-to-end against the WSL sshd (ECDSA key accepted, explicit password fallback when the key is rejected) |
 | M5 | Encrypted session logs and audit trail | done: one log per session opened/closed by the GUI, input/output/event entries, `secureZero` on close, `logdump` tool for reading |
 | M6 | MCP bridge and tool layer | done: stdio bridge over a local owner-only named pipe, fixed nine-tool allowlist, UI-thread execution, session-log entries, three permission modes; verified end-to-end with the WSL test peer |
 | M7 | sudo delegation | done: `manual`/`assist`/`nopasswd` per profile, prompt detection armed only by a typed `sudo` segment, delayed injection, approval per invocation or per window with a visible countdown, AI-only command allowlist, password masked in `console.read`; verified end-to-end against the WSL peer (WSL also proved the transport IGNORE fix) |
@@ -71,6 +71,7 @@ they decide M6.
 | Buttons | `src/ui/button.ml` implements flat, hoverable buttons (`normal`/`primary`/`danger`); MiniGui push buttons keep the classic theme and cannot be coloured |
 | Native window classes | `chrome`, `button` and `terminal` use `WS_CLIPSIBLINGS` and no `CS_OWNDC`: an own DC keeps a stale clip region and lets the chrome paint over its siblings (the reported "invisible buttons until hover") |
 | Dialogs | every modal window uses the dark shell design: `src/ui/form.ml` is a borderless owned popup with painted frame, title, subtitle, labels and error line; fields stay native `EDIT`/`COMBOBOX`/`LISTBOX` but are recoloured through `WM_CTLCOLOR*`, combo rows and the closed field are owner-drawn, combos get an app-coloured chevron and border, buttons come from `ui.button`. `form.confirm`/`form.alert`/`form.showText` replace the light MiniGui message boxes |
+| Profile dialog auth fields | "Anmeldung" and "SSH-Schlüssel für die Anmeldung" sit side by side at y=288; the password field stays below as an optional, encrypted fallback; the dialog is 600x668 px and rejects a key profile without a key (4805) |
 | AI approval | `_aiConfirm` uses `form.confirmDetail`: the tool name as the message, the exact text that will be typed in a read-only block (CRLF-normalised, since a native multiline `EDIT` ignores bare `\n`), `Erlauben`/`Abbrechen` as painted buttons. The dialog owner is `_win.handle`, not the MiniGui app object: passing the app handle made `CreateWindowExW` fail with `ERROR_ACCESS_DENIED` |
 | Terminal focus | `terminal.focus` raises the root window (`SetForegroundWindow`) before `SetFocus`, because `SetFocus` is ignored while the top-level window is not active and the console would look dead |
 | Input to a closed tab | never dropped silently - the status bar reports that the session is gone |
@@ -103,6 +104,9 @@ they decide M6.
 | Padding | `padding = block - ((len(payload) + 1) mod block)` in AEAD mode (paramiko `addlen = 4`) |
 | Userauth ECDSA | signature blob is `string algorithm, string (mpint r, mpint s)`; mpints need a leading zero byte when the high bit is set |
 | Publickey probe | message 60 is both `PK_OK` and `INFO_REQUEST`; a key probe treats it as acceptance and must not start keyboard-interactive |
+| Profile key login | one `ssh-userauth` service per profile login: the assigned key first, the password only after a visible "Passwort statt Schlüssel" prompt and only when the server still lists `password`; a stored password is never sent silently in key mode |
+| Publickey fallback | the rejected key stays in the same service; the fallback calls `auth.passwordOn` (no second `SSH_MSG_SERVICE_REQUEST`) and stores the confirmed password like the normal password path |
+| Key deletion guard | `keystore.inUse` counts profiles by `key_id`; the key manager refuses the delete and points at the profile, so no profile references a missing key |
 | Channel event order | `CHANNEL_DATA` may arrive before `CHANNEL_SUCCESS`, so request helpers buffer data events for the caller |
 | Socket deadlines | the 15 s handshake deadline (`net.setReceiveTimeout`) is cleared after `NEWKEYS`; an interactive session must wait indefinitely, otherwise `recv` fails with `WSAETIMEDOUT` (10060) after a period of silence |
 | Failed `recv` | `std.net.tcpRecvInto` widens the `int` return before comparing with `-1`, so a failed receive can surface as `4294967295`; `_readExact` validates the byte count and reports the Winsock code |

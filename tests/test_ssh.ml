@@ -3,6 +3,8 @@
 // Usage: test_ssh.exe <host> <port> password <user> <password>
 //        test_ssh.exe <host> <port> exec <user> <password> <command>
 //        test_ssh.exe <host> <port> key <user>
+//        test_ssh.exe <host> <port> login <user> <password>
+//        test_ssh.exe <host> <port> fallback <user> <password>
 import ssh.transport as transport
 import ssh.auth as auth
 import ssh.session as session
@@ -96,6 +98,9 @@ function main(args)
     expect(typeof(key) != "error", "client key generated")
     if typeof(key) == "error" then return key end if
     print "public: " + clientkey.openSshLine(key)
+    point = clientkey.publicPoint(key.publicBlob)
+    expect(typeof(point) == "bytes" and len(point) == 64, "public point is extracted")
+    expect(point == key.publicKey, "public point matches the key")
     attempt = auth.publicKey(t, user, key.privateKey, key.publicKey)
     expect(typeof(attempt) != "error", "publickey authentication did not error")
     if typeof(attempt) == "error" then return attempt end if
@@ -103,6 +108,44 @@ function main(args)
     clientkey.close(key)
     transport.close(t)
     print "ssh publickey: all checks passed"
+    return 0
+  end if
+
+  if mode == "login" then
+    user = args[3]
+    secret = args[4]
+    key = clientkey.generate("interop", "interop@test")
+    expect(typeof(key) != "error", "client key generated")
+    if typeof(key) == "error" then return key end if
+    attempt = auth.login(t, user, key.privateKey, key.publicKey)
+    expect(typeof(attempt) != "error", "login did not error")
+    if typeof(attempt) == "error" then return attempt end if
+    expect(attempt.success, "login with the key succeeded")
+    expect(attempt.method == "publickey", "login reports the publickey method")
+    clientkey.close(key)
+    transport.close(t)
+    print "ssh key login: all checks passed"
+    return 0
+  end if
+
+  if mode == "fallback" then
+    user = args[3]
+    secret = args[4]
+    key = clientkey.generate("interop", "interop@test")
+    expect(typeof(key) != "error", "client key generated")
+    if typeof(key) == "error" then return key end if
+    attempt = auth.login(t, user, key.privateKey, key.publicKey)
+    expect(typeof(attempt) != "error", "key login did not error")
+    if typeof(attempt) == "error" then return attempt end if
+    expect(not attempt.success, "the unknown key is rejected")
+    expect(auth.passwordOffered(attempt.methods), "the server still offers password authentication")
+    fallback = auth.passwordOn(t, user, bytes(secret))
+    expect(typeof(fallback) != "error", "password fallback did not error")
+    if typeof(fallback) == "error" then return fallback end if
+    expect(fallback.success, "the password fallback succeeded")
+    clientkey.close(key)
+    transport.close(t)
+    print "ssh password fallback: all checks passed"
     return 0
   end if
 
