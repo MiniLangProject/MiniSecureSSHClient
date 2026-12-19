@@ -193,13 +193,42 @@ The application can authenticate `sudo` on behalf of the AI. Three modes:
 | `assist` | App detects the password prompt and injects the stored password into the PTY. The injected bytes are masked in the log and excluded from console read results. | opt-in per profile |
 | `nopasswd` | Server is configured with a scoped `NOPASSWD` rule for a dedicated admin user. No secret is involved at all. | recommended primary path |
 
-Additional guard rails for `assist`:
+Implemented behaviour (v1, milestone M7):
 
-- Approval per invocation, or an optional time window (for example 5 minutes)
-  with a visible countdown in the UI.
-- Optional command allowlist / denylist for the commands the AI may run with
-  delegated authentication.
+- The app does not watch for password prompts in general. An injection is only
+  armed by a command line that the user or the AI typed into the session and
+  that contains a shell segment starting with `sudo` (segments split at `;`,
+  `&&`, `||`, `|`, `&`, newline). The expectation expires after 15 seconds, so
+  a prompt printed by the server (for example `echo "password for ...:"`) can
+  never trigger an injection.
+- `assist` waits until the real prompt line (`[sudo] password for <user>:`,
+  `Password:`, `Passwort:`) is on the terminal row that holds the cursor, then
+  writes the vaulted login password plus CR to the PTY after a 300 ms delay.
+  sudo switches the terminal to no-echo with `TCSAFLUSH` right after printing the
+  prompt; input that arrives earlier is discarded by the kernel.
+- Approval per invocation, or an optional window stored per profile
+  (`sudo_window_seconds`: 0 asks every time, otherwise 300/900/3600 seconds).
+  While a window is active its remaining time is appended to the session status
+  line (`- sudo 4:58`), so the delegation is visible at all times.
+- Optional command allowlist for AI-originated commands only (`sudo_allowlist`,
+  comma separated command names or paths). Empty allows everything, `*` allows
+  everything, `shell` covers `sudo -i`/`sudo -s`. A denied command is not
+  injected; the session log and the status line name the blocked command. Commands
+  the person at the keyboard types are never filtered.
 - The sudo password is never echoed, never logged, never part of a tool result.
+  The session log records `sudo: Passwort eingefügt (<command>)` without the
+  secret, typed input while a detected sudo prompt is pending is logged as
+  `input [Eingabe verborgen]` (or `input ai: [Eingabe verborgen]` for an AI
+  write; the placeholder stays while the prompt sits on the cursor row and the
+  next typed line clears it, so a person may take longer than 15 s to type),
+  `console.read` replaces the stored password with `[maskiert]` while
+  `assist` is active, and the password is never sent as a separate MCP argument.
+- `assist` requires a stored profile password. A profile without one reports
+  `sudo: kein gespeichertes Passwort` and injects nothing.
+- There is no `sudo.run` MCP tool. The AI types `sudo …` through
+  `console.write`; detection, approval and injection stay inside the application,
+  so no tool result or log entry can carry the secret. A dedicated tool that
+  bypasses the terminal is a documented follow-up (see ROADMAP).
 
 Honest statement for the user: in `assist` and `nopasswd` mode the AI effectively
 holds root rights on that server. The protection is against credential theft, not
@@ -224,7 +253,7 @@ Logical schema; column names are indicative.
 | `profile_secrets` | profile_id, field, ciphertext, nonce, aad_version | `password`, `private_key`, `passphrase` |
 | `host_keys` | profile_id/host/port, key_type, fingerprint, algorithm, first_seen, last_seen | TOFU store; changes are detected, not auto-accepted |
 | `keys` | id, label, type, public_blob (clear), private_ciphertext + nonce | private key only in vault |
-| `sudo_profiles` | profile_id, mode, allowlist, window_seconds, requires_approval | 5.4 |
+| `profiles` (sudo policy) | `sudo_mode` (`manual`/`assist`/`nopasswd`), `sudo_allowlist`, `sudo_window_seconds` | 5.4; migrated with idempotent `alter table` and `not null` defaults, no separate table |
 | `audit_log` | timestamp, actor (`user`/`ai`), tool, arguments_json, result_summary, session_id | append-only |
 | `session_meta` | id, profile_id, opened/closed, log_path, log_key_info | log index |
 
@@ -283,6 +312,13 @@ planned, see 9).
 Behaviour: host key check before any authentication, hard failure on mismatch,
 configurable connect/auth timeouts, clean disconnect, no automatic reconnect with
 stale host key state.
+
+Transport-level messages are session-transparent: `SSH_MSG_DISCONNECT` (1) ends
+the session, while `SSH_MSG_IGNORE` (2), `SSH_MSG_DEBUG` (3) and
+`SSH_MSG_UNIMPLEMENTED` (4) are skipped as RFC 4253 (11.2-11.4) requires.
+OpenSSH sends `SSH_MSG_IGNORE` chaff while a password is typed into a PTY session;
+treating it as a close ended the session directly after a sudo prompt and lost the
+command output (found during the M7 end-to-end run).
 
 Verification: RFC test vectors for the key exchange and packet formats, interop
 tests against OpenSSH, and negative tests (bad MAC, truncated packet, replayed

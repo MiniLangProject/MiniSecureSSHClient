@@ -36,6 +36,20 @@ function main(args)
   expect(profiles.update(v, profile), "profile updated")
   expect(profiles.get(v, id).host == "192.0.2.20", "profile change persists")
 
+  // Sudo delegation policy is part of the profile and defaults to manual.
+  expect(profile.sudoMode == "manual", "new profile uses manual sudo")
+  expect(profile.sudoAllowlist == "", "new profile has no sudo allowlist")
+  expect(profile.sudoWindowSeconds == 0, "new profile asks for every sudo")
+  expect(profiles.setSudoPolicy(v, id, "assist", "apt-get, systemctl", 300), "sudo policy stored")
+  policy = profiles.get(v, id)
+  expect(policy.sudoMode == "assist", "sudo mode roundtrips")
+  expect(policy.sudoAllowlist == "apt-get, systemctl", "sudo allowlist roundtrips")
+  expect(policy.sudoWindowSeconds == 300, "sudo window roundtrips")
+  policy.sudoWindowSeconds = 900
+  expect(profiles.update(v, policy), "sudo policy updated with the profile")
+  expect(profiles.get(v, id).sudoWindowSeconds == 900, "sudo window update persists")
+  expect(profiles.setSudoPolicy(v, id, "manual", "", 0), "sudo policy reset")
+
   vault.setProfileSecret(v, id, "password", bytes("s3cret"))
   expect(vault.getProfileSecret(v, id, "password") == bytes("s3cret"), "profile secret roundtrips")
 

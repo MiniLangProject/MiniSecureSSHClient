@@ -52,7 +52,7 @@ they decide M6.
 | M4 | Key manager | storage layer and key dialog done, end-to-end use in a session open |
 | M5 | Encrypted session logs and audit trail | done: one log per session opened/closed by the GUI, input/output/event entries, `secureZero` on close, `logdump` tool for reading |
 | M6 | MCP bridge and tool layer | done: stdio bridge over a local owner-only named pipe, fixed nine-tool allowlist, UI-thread execution, session-log entries, three permission modes; verified end-to-end with the WSL test peer |
-| M7 | sudo delegation | planned |
+| M7 | sudo delegation | done: `manual`/`assist`/`nopasswd` per profile, prompt detection armed only by a typed `sudo` segment, delayed injection, approval per invocation or per window with a visible countdown, AI-only command allowlist, password masked in `console.read`; verified end-to-end against the WSL peer (WSL also proved the transport IGNORE fix) |
 | M8 | Packaging and validation | partially done: window-subsystem build and packed image; installer and release notes pending |
 
 ## Shell layout and visual design (v1.1)
@@ -105,7 +105,13 @@ they decide M6.
 | Failed `recv` | `std.net.tcpRecvInto` widens the `int` return before comparing with `-1`, so a failed receive can surface as `4294967295`; `_readExact` validates the byte count and reports the Winsock code |
 | Channel writes | `ssh.session.write` is `synchronized` and queues bytes the server window cannot take yet; they are flushed from `CHANNEL_WINDOW_ADJUST`. Concurrent writers (GUI input, reader-thread window adjusts) would otherwise interleave packets |
 | Peer reset | Winsock 10053/10054 after the channel produced data is a close (`close:reset`), not a session failure; `CHANNEL_CLOSE` is sent best effort |
-| Process image | built with `--subsystem windows` so no console window opens next to the application, and with `--pack` (built-in LZ4, no external tool): 18 194 432 -> 4 256 816 bytes (M6 build). `build\msssh-debug.exe` keeps the unpacked image for debugging |
+| Transport chatter | `SSH_MSG_IGNORE` (2), `SSH_MSG_DEBUG` (3) and `SSH_MSG_UNIMPLEMENTED` (4) must be skipped, not treated as a close (RFC 4253 11.2-11.4). OpenSSH sends IGNORE chaff on every keystroke while a password is typed; the old `kind == 2 -> close` branch ended the session right after a sudo prompt (found in the M7 run, see VALIDATION 2026-12-19) |
+| sudo prompt arming | the expectation is set by the typed line, not by the server output: only a shell segment starting with `sudo` arms it, it expires after 15 s, and the prompt must sit on the cursor row; a spoofed prompt from `echo` cannot inject a password |
+| sudo injection timing | 300 ms after prompt detection: sudo calls `tcsetattr(TCSAFLUSH)` after printing, and earlier input is discarded by the line discipline (proved by a lost password packet plus a successful `auth.log` entry on a later run) |
+| sudo window storage | per profile `sudo_window_seconds` (0/300/900/3600); the remaining time is appended to the session status line, so an open delegation window is always visible |
+| sudo allowlist scope | constrains only AI-originated sudo commands (typed commands stay free); empty and `*` allow everything, `shell` covers `sudo -i`/`-s` |
+| sudo tool surface | no `sudo.run` tool: the AI types `sudo …` through `console.write`, so approval, prompt detection and the secret stay inside the GUI process; `console.read` replaces the stored password with `[maskiert]` while `assist` is active |
+| Process image | built with `--subsystem windows` so no console window opens next to the application, and with `--pack` (built-in LZ4, no external tool): 18 585 600 -> 4 348 976 bytes (M7 build). `build\msssh-debug.exe` keeps the unpacked image for debugging |
 
 ## Immediate next steps
 
@@ -113,7 +119,9 @@ they decide M6.
    `console.watch`, `key.generate`, and a dedicated `tool` audit entry kind
    (the current entries are `event`/`input` with an `ai:` prefix).
 2. M2 follow-up: rekeying and an OpenSSH `sshd` interop run.
-3. M7: sudo delegation (`sudo.run` stays out of the MCP catalogue until then).
+3. M7 follow-ups: a dedicated `sudo.run`-style tool that skips the terminal,
+   keepass/agent-backed sudo secrets, and an allowlist editor with per-entry
+   suggestions instead of a comma-separated text box.
 4. M8: finish packaging (MiniGui DLLs next to the executable, installer,
    release notes); the window-subsystem and packed image are already in place.
 5. M5 follow-up: log rotation and a log browser in the GUI.

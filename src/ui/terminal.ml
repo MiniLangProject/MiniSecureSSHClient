@@ -304,6 +304,7 @@ function _layout(state)
   width = b.readU32LE(rect, 8) - b.readU32LE(rect, 0)
   height = b.readU32LE(rect, 12) - b.readU32LE(rect, 4)
   if width <= 0 or height <= 0 then return 0 end if
+  if state.cellW <= 0 or state.cellH <= 0 then return 0 end if
   cols = width div state.cellW
   rows = height div state.cellH
   if cols < 2 then cols = 2 end if
@@ -1024,6 +1025,18 @@ end function
 function screen(state)
   if state is void then return void end if
   return state.vt
+end function
+
+// Text of the row the cursor is on, trailing blanks trimmed. Sudo prompt
+// detection uses this instead of raw byte tails, so escape sequences and
+// partially written lines cannot confuse it.
+function promptLine(state)
+  if state is void then return "" end if
+  screen = state.vt
+  if screen.rows <= 0 then return "" end if
+  row = screen.cursorRow
+  if row < 0 or row >= screen.rows then return "" end if
+  return vt.line(screen, row)
 end function
 
 // Plain text of the last `maxLines` lines (scrollback first, then the live

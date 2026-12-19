@@ -33,16 +33,24 @@ The full behaviour is specified in `docs/SPEC.md`; decisions and milestones are 
 
 ## Status
 
-Milestones M1-M6 are implemented and validated against a local paramiko peer and
+Milestones M1-M7 are implemented and validated against a local paramiko peer and
 WSL `sshd`: vault, profiles, host keys, key store, SSH transport with mandatory
-host-key verification, PTY terminal in tabs, encrypted session logs and the MCP
-tool layer. The profile page is a dark server overview table - name with OS
-badge, `user@host:port`, last connected, detected system and the verified
-host-key fingerprint; double-click or Enter connects. An AI client starts
-`build\msssh-mcp.exe` and works through a fixed nine-tool allowlist; every action
-runs in the visible tab and in the log, and no tool returns a password or a
-private key. Configuration and the security model are in `docs/MCP.md`. Sudo
-delegation (M7) is next; `docs/ROADMAP.md` tracks the details.
+host-key verification, PTY terminal in tabs, encrypted session logs, the MCP
+tool layer and sudo delegation. The profile page is a dark server overview table
+- name with OS badge, `user@host:port`, last connected, detected system and the
+verified host-key fingerprint; double-click or Enter connects. An AI client
+starts `build\msssh-mcp.exe` and works through a fixed nine-tool allowlist; every
+action runs in the visible tab and in the log, and no tool returns a password or
+a private key. Configuration and the security model are in `docs/MCP.md`.
+
+Sudo stays on the normal terminal path: the AI types `sudo …` through
+`console.write`, and the client injects the vaulted login password only in the
+`assist` mode, only at a sudo prompt it expected from its own typed command, and
+only after the person approves (per invocation or for a 5/15/60-minute window
+with a countdown in the status line). A per-profile allowlist limits which sudo
+commands the AI may start at all; `manual` is the default and `nopasswd` injects
+nothing. `console.read` masks the password as `[maskiert]` and the log records
+`[Eingabe verborgen]`. `docs/ROADMAP.md` tracks the details.
 
 ## Build
 

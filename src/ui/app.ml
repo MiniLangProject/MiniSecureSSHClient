@@ -20,6 +20,7 @@ import ssh.session as sshsess
 import ssh.clientkey as clientkey
 import app.channel as appsession
 import app.probe as probe
+import app.sudopolicy as sudo
 import log.sessionlog as sessionlog
 import mcp.pipe as mcpPipe
 import mcp.protocol as mcp
@@ -71,7 +72,16 @@ struct Tab
   pendingAt,
   profileId,
   connectedAt,
-  summary
+  summary,
+  pendingCommand,
+  sudoExpectAt,
+  sudoExpectCommand,
+  sudoExpectOrigin,
+  sudoSeenRow,
+  sudoSeenText,
+  sudoAllowedUntil,
+  sudoSendAt,
+  sudoSendCommand
 end struct
 
 struct ProfileForm
@@ -81,6 +91,9 @@ struct ProfileForm
   port,
   user,
   secret,
+  sudoMode,
+  sudoWindow,
+  sudoAllowlist,
   errorLabel,
   profileId
 end struct
@@ -374,7 +387,12 @@ function refreshProfiles()
   if _profileList is void then return 0 end if
   if _vault is void then return 0 end if
   listed = try(profiles.list(_vault))
-  if typeof(listed) == "error" then return listed end if
+  if typeof(listed) == "error" then
+    // A side-effect refresh must not raise into the window loop: report the
+    // problem in the status bar and keep the shell alive.
+    _setStatus("Profile konnten nicht geladen werden: " + listed.message, "error")
+    return 0
+  end if
   _profiles = listed
   table.setRows(_profileList, _profileRows())
   return 0
@@ -395,11 +413,18 @@ function _readProfileForm(form)
   port = parsePort(MiniGui.Control.getText(form.port))
   user = str.trim(MiniGui.Control.getText(form.user))
   secret = MiniGui.Control.getText(form.secret)
+  modeIndex = MiniGui.Control.getSelectedIndex(form.sudoMode)
+  if modeIndex < 0 then modeIndex = 0 end if
+  mode = sudo.modeFromIndex(modeIndex)
+  windowIndex = MiniGui.Control.getSelectedIndex(form.sudoWindow)
+  if windowIndex < 0 then windowIndex = 0 end if
+  windowSeconds = sudo.windowSeconds(windowIndex)
+  allowlist = str.trim(MiniGui.Control.getText(form.sudoAllowlist))
   if name == "" then return _error(4801, "Bitte einen Namen angeben.") end if
   if host == "" then return _error(4802, "Bitte einen Host angeben.") end if
   if port < 0 then return _error(4803, "Der Port muss zwischen 1 und 65535 liegen.") end if
   if user == "" then return _error(4804, "Bitte einen Benutzernamen angeben.") end if
-  return [name, host, port, user, secret]
+  return [name, host, port, user, secret, mode, windowSeconds, allowlist]
 end function
 
 function onProfileSave(ui, event)
@@ -415,6 +440,9 @@ function onProfileSave(ui, event)
   port = values[2]
   user = values[3]
   secret = values[4]
+  mode = values[5]
+  windowSeconds = values[6]
+  allowlist = values[7]
   if form.profileId < 0 then
     created = try(profiles.create(_vault, name, host, port, user, "password"))
     if typeof(created) == "error" then
@@ -422,6 +450,11 @@ function onProfileSave(ui, event)
       return 0
     end if
     form.profileId = created
+    policy = try(profiles.setSudoPolicy(_vault, created, mode, allowlist, windowSeconds))
+    if typeof(policy) == "error" then
+      _showProfileError(form, "sudo-Regel konnte nicht gespeichert werden: " + policy.message)
+      return 0
+    end if
   else
     existing = try(profiles.get(_vault, form.profileId))
     if existing is void then
@@ -432,6 +465,9 @@ function onProfileSave(ui, event)
     existing.host = host
     existing.port = port
     existing.username = user
+    existing.sudoMode = mode
+    existing.sudoAllowlist = allowlist
+    existing.sudoWindowSeconds = windowSeconds
     updated = try(profiles.update(_vault, existing))
     if typeof(updated) == "error" then
       _showProfileError(form, updated.message)
@@ -457,44 +493,74 @@ end function
 
 function _showProfileDialog(app, profile)
   global _profileForm
-  dialog = MiniGui.Dialog.createCustom(app, "profile", "Profil", 600, 420)
+  // Initial values go into the creation call. MiniGui's custom dialog is
+  // shown after this function returns, and text assigned to an already created
+  // child afterwards is not visible in the native edit control.
+  profileName = ""
+  profileHost = ""
+  profilePort = "22"
+  profileUser = ""
+  sudoModeIndex = 0
+  sudoWindowIndex = 0
+  sudoAllowlistText = ""
+  profileId = -1
+  if profile != void then
+    profileId = profile.id
+    profileName = profile.name
+    profileHost = profile.host
+    profilePort = "" + profile.port
+    profileUser = profile.username
+    sudoModeIndex = sudo.modeIndex(profile.sudoMode)
+    sudoWindowIndex = sudo.windowIndex(profile.sudoWindowSeconds)
+    sudoAllowlistText = profile.sudoAllowlist
+  end if
+
+  dialog = MiniGui.Dialog.createCustom(app, "profile", "Profil", 600, 612)
   win = dialog.window
   a = MiniGui.Label.create(app, win, "p_name_label", "Name", 20, 16, 200, 22)
   _style(a, 13, 600)
-  nameBox = MiniGui.TextBox.create(app, win, "p_name", "", 20, 40, 544, 30)
+  nameBox = MiniGui.TextBox.create(app, win, "p_name", profileName, 20, 40, 544, 30)
   _style(nameBox, 14, 400)
   b = MiniGui.Label.create(app, win, "p_host_label", "Host", 20, 80, 200, 22)
   _style(b, 13, 600)
-  hostBox = MiniGui.TextBox.create(app, win, "p_host", "", 20, 104, 330, 30)
+  hostBox = MiniGui.TextBox.create(app, win, "p_host", profileHost, 20, 104, 330, 30)
   _style(hostBox, 14, 400)
   c = MiniGui.Label.create(app, win, "p_port_label", "Port", 366, 80, 80, 22)
   _style(c, 13, 600)
-  portBox = MiniGui.TextBox.create(app, win, "p_port", "22", 366, 104, 90, 30)
+  portBox = MiniGui.TextBox.create(app, win, "p_port", profilePort, 366, 104, 90, 30)
   _style(portBox, 14, 400)
   d = MiniGui.Label.create(app, win, "p_user_label", "Benutzer", 20, 144, 200, 22)
   _style(d, 13, 600)
-  userBox = MiniGui.TextBox.create(app, win, "p_user", "", 20, 168, 544, 30)
+  userBox = MiniGui.TextBox.create(app, win, "p_user", profileUser, 20, 168, 544, 30)
   _style(userBox, 14, 400)
-  e = MiniGui.Label.create(app, win, "p_secret_label", "Passwort (wird verschlüsselt gespeichert)", 20, 208, 400, 22)
+  e = MiniGui.Label.create(app, win, "p_secret_label", "Passwort (leer = unverändert; wird verschlüsselt gespeichert)", 20, 208, 544, 22)
   _style(e, 13, 600)
   secretBox = MiniGui.TextBox.create(app, win, "p_secret", "", 20, 232, 544, 30)
   _style(secretBox, 14, 400)
   _maskPassword(secretBox)
-  errorLabel = MiniGui.Label.create(app, win, "p_error", "", 20, 268, 544, 40)
+
+  sudoLabel = MiniGui.Label.create(app, win, "p_sudo_label", "sudo-Delegation", 20, 276, 260, 22)
+  _style(sudoLabel, 13, 600)
+  sudoModes = ["Keine (manuell)", "Passwort einfügen (assist)", "NOPASSWD (Serverregel)"]
+  sudoMode = MiniGui.ComboBox.create(app, win, "p_sudo_mode", "", 20, 300, 280, 28, sudoModes, sudoModeIndex)
+  _style(sudoMode, 13, 400)
+  windowLabel = MiniGui.Label.create(app, win, "p_sudo_window_label", "Bestätigung", 316, 276, 248, 22)
+  _style(windowLabel, 13, 600)
+  sudoWindows = ["Jedes Mal fragen", "5 Minuten erlauben", "15 Minuten erlauben", "60 Minuten erlauben"]
+  sudoWindow = MiniGui.ComboBox.create(app, win, "p_sudo_window", "", 316, 300, 248, 28, sudoWindows, sudoWindowIndex)
+  _style(sudoWindow, 13, 400)
+  allowLabel = MiniGui.Label.create(app, win, "p_sudo_allow_label", "Erlaubte Befehle für die KI (optional, Komma-getrennt)", 20, 340, 544, 22)
+  _style(allowLabel, 13, 600)
+  sudoAllowlist = MiniGui.TextBox.create(app, win, "p_sudo_allow", sudoAllowlistText, 20, 364, 544, 30)
+  _style(sudoAllowlist, 13, 400)
+  note = MiniGui.Label.create(app, win, "p_sudo_note", "assist fügt das gespeicherte Passwort nach Bestätigung ein; es wird nie angezeigt oder protokolliert. nopasswd erwartet eine sudoers-Regel auf dem Server.", 20, 404, 544, 50)
+  _style(note, 12, 400)
+  errorLabel = MiniGui.Label.create(app, win, "p_error", "", 20, 466, 544, 38)
   _style(errorLabel, 13, 400)
-  ok = MiniGui.Button.create(app, win, "p_ok", "Speichern", 336, 330, 110, 32)
-  cancel = MiniGui.Button.create(app, win, "p_cancel", "Abbrechen", 454, 330, 110, 32)
+  ok = MiniGui.Button.create(app, win, "p_ok", "Speichern", 336, 516, 110, 32)
+  cancel = MiniGui.Button.create(app, win, "p_cancel", "Abbrechen", 454, 516, 110, 32)
 
-  profileId = -1
-  if profile != void then
-    profileId = profile.id
-    MiniGui.Control.setText(nameBox, profile.name)
-    MiniGui.Control.setText(hostBox, profile.host)
-    MiniGui.Control.setText(portBox, "" + profile.port)
-    MiniGui.Control.setText(userBox, profile.username)
-  end if
-
-  form = ProfileForm(dialog, nameBox, hostBox, portBox, userBox, secretBox, errorLabel, profileId)
+  form = ProfileForm(dialog, nameBox, hostBox, portBox, userBox, secretBox, sudoMode, sudoWindow, sudoAllowlist, errorLabel, profileId)
   MiniGui.Events.bindClick(app, ok, onProfileSave, form)
   MiniGui.Events.bindClick(app, cancel, onProfileCancel, form)
   MiniGui.Control.focus(nameBox)
@@ -766,7 +832,7 @@ end function
 function _newTab(title, sess, term, log, logPath, profileId)
   global _sessions
   index = len(_sessions) + 1
-  tab = Tab(title, sess, term, false, index, log, logPath, "", "", 0, profileId, 0, "")
+  tab = Tab(title, sess, term, false, index, log, logPath, "", "", 0, profileId, 0, "", "", 0, "", "", -1, "", 0, 0, "")
   _sessions = _sessions + [tab]
   return tab
 end function
@@ -807,7 +873,11 @@ function _connectedLine(tab, now)
     profile = _profileById(tab.profileId)
     if profile is not void then summary = profile.username + "@" + profile.host + ":" + profile.port end if
   end if
-  return "Verbunden: " + summary + " - seit " + clockText + " (" + _humanDuration(elapsed) + ")"
+  line = "Verbunden: " + summary + " - seit " + clockText + " (" + _humanDuration(elapsed) + ")"
+  if typeof(now) == "int" and tab.sudoAllowedUntil > now then
+    line = line + " - sudo " + sudo.countdown(now, tab.sudoAllowedUntil)
+  end if
+  return line
 end function
 
 // Keeps the duration of the active session ticking. It only touches the status
@@ -1077,6 +1147,13 @@ function _connectProfile(profile)
     tab.log = logInfo[0]
     tab.logPath = logInfo[1]
     try(sessionlog.append(tab.log, "event", "connect " + profile.username + "@" + profile.host + ":" + profile.port))
+    if profile.sudoMode == "assist" then
+      windowText = "jedes Mal fragen"
+      if profile.sudoWindowSeconds > 0 then windowText = "" + (profile.sudoWindowSeconds div 60) + " Minuten" end if
+      try(sessionlog.append(tab.log, "event", "sudo assist (" + windowText + ", Liste: " + profile.sudoAllowlist + ")"))
+    else if profile.sudoMode == "nopasswd" then
+      try(sessionlog.append(tab.log, "event", "sudo nopasswd (Serverregel, kein Passwort)"))
+    end if
     tab.pendingAt = time.datetime.nowUnixMillisUtc() + 400
   end if
   layoutShell()
@@ -1281,6 +1358,154 @@ end function
 
 // Moves reader output into the visible terminal, forwards typing and keeps the
 // remote terminal size in sync.
+// ---------------------------------------------------------------------------
+// sudo delegation (`assist`)
+// ---------------------------------------------------------------------------
+// The expectation is armed only by a locally typed line whose shell segment
+// starts with `sudo`. A fake prompt printed by `echo` therefore cannot request
+// the password. The password is sent straight to the PTY, never logged, never
+// written into the terminal and masked out of AI console reads.
+
+// True while a sudo password prompt sits on the cursor row and a typed sudo
+// line armed the expectation. Typed input is then kept out of the session log,
+// so a manually typed sudo password never ends up in the transcript.
+function _passwordPromptPending(tab)
+  if typeof(tab.term) != "struct" then return false end if
+  return sudo.passwordPromptPending(tab.sudoExpectAt, terminal.promptLine(tab.term))
+end function
+
+function _noteTypedInput(tab, data, origin)
+  if typeof(data) != "bytes" or len(data) == 0 then return 0 end if
+  text = b.decodeUtf8(data)
+  i = 0
+  while i < len(text)
+    ch = str.substr(text, i, 1)
+    if ch == "\r" or ch == "\n" then
+      line = str.trim(tab.pendingCommand)
+      tab.pendingCommand = ""
+      target = sudo.sudoTarget(line)
+      if target != "" then
+        tab.sudoExpectAt = time.datetime.nowUnixMillisUtc() + 15000
+        tab.sudoExpectCommand = target
+        tab.sudoExpectOrigin = origin
+        tab.sudoSeenRow = -1
+        tab.sudoSeenText = ""
+      else if line != "" then
+        // A later non-sudo command must not inherit an old expectation.
+        tab.sudoExpectAt = 0
+      end if
+    else
+      tab.pendingCommand = tab.pendingCommand + ch
+    end if
+    i = i + 1
+  end while
+  return 0
+end function
+
+function _maybeSudoAssist(tab)
+  global _app
+  global _vault
+  profile = _profileById(tab.profileId)
+  if profile is void then return 0 end if
+  if profile.sudoMode != "assist" then return 0 end if
+  if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
+  now = time.datetime.nowUnixMillisUtc()
+  if typeof(now) != "int" then return 0 end if
+  if tab.sudoExpectAt <= 0 or now > tab.sudoExpectAt then return 0 end if
+  line = terminal.promptLine(tab.term)
+  if not sudo.isPromptLine(line) then return 0 end if
+  screen = terminal.screen(tab.term)
+  if screen.cursorRow == tab.sudoSeenRow and line == tab.sudoSeenText then return 0 end if
+  tab.sudoSeenRow = screen.cursorRow
+  tab.sudoSeenText = line
+
+  command = tab.sudoExpectCommand
+  if command == "" then command = "sudo" end if
+  // The allowlist only constrains what the AI may run; the person at the
+  // keyboard keeps control over their own sudo commands.
+  if tab.sudoExpectOrigin == "ai" and not sudo.allowed(profile.sudoAllowlist, command) then
+    try(sessionlog.append(tab.log, "event", "sudo: KI-Befehl nicht freigegeben: " + command))
+    _setStatus("sudo: Befehl nicht in der Freigabeliste (" + command + ").", "error")
+    tab.sudoExpectAt = 0
+    return 0
+  end if
+
+  approved = tab.sudoAllowedUntil > now
+  if not approved then
+    message = "Der Server „" + profile.name + "“ fordert das sudo-Passwort.\n\n"
+    message = message + "Befehl: " + command + "\n\n"
+    message = message + "Passwort jetzt einfügen?"
+    answer = MiniGui.Dialog.showMessage(_app, "sudo-Delegation", message, "yesNo", "question")
+    if answer != "yes" then
+      try(sessionlog.append(tab.log, "event", "sudo: Einfügen abgelehnt (" + command + ")"))
+      _setStatus("sudo: Passwort nicht eingefügt.", "idle")
+      tab.sudoExpectAt = 0
+      return 0
+    end if
+    if profile.sudoWindowSeconds > 0 then
+      tab.sudoAllowedUntil = now + profile.sudoWindowSeconds * 1000
+    end if
+  end if
+
+  stored = try(vault.hasProfileSecret(_vault, profile.id, "password"))
+  if stored != true then
+    try(sessionlog.append(tab.log, "event", "sudo: kein gespeichertes Passwort"))
+    _setStatus("sudo: kein gespeichertes Passwort für " + profile.name + ".", "error")
+    tab.sudoExpectAt = 0
+    return 0
+  end if
+  // sudo switches the terminal to no-echo with TCSAFLUSH right after it prints
+  // the prompt; input that arrives before that flush is discarded. Queue the
+  // password for a short delay instead of writing it into the race.
+  tab.sudoExpectAt = 0
+  tab.sudoSendAt = now + 300
+  tab.sudoSendCommand = command
+  _setStatus("sudo: Passwort wird eingefügt (" + command + ") ...", "busy")
+  return 0
+end function
+
+// Sends the queued sudo password once the terminal no longer flushes pending
+// input. The prompt is re-checked first: if the command finished or was
+// cancelled in the meantime, nothing is typed.
+function _flushSudoSend(tab)
+  global _vault
+  if tab.sudoSendAt <= 0 then return 0 end if
+  now = time.datetime.nowUnixMillisUtc()
+  if typeof(now) != "int" or now < tab.sudoSendAt then return 0 end if
+  command = tab.sudoSendCommand
+  tab.sudoSendAt = 0
+  tab.sudoSendCommand = ""
+  if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
+  if not sudo.isPromptLine(terminal.promptLine(tab.term)) then
+    try(sessionlog.append(tab.log, "event", "sudo: Eingabe nicht mehr angefordert (" + command + ")"))
+    _setStatus("sudo: Passwort nicht eingefügt, keine Abfrage mehr.", "idle")
+    return 0
+  end if
+  profile = _profileById(tab.profileId)
+  if profile is void then return 0 end if
+  secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
+  if typeof(secret) != "bytes" then
+    try(sessionlog.append(tab.log, "event", "sudo: kein gespeichertes Passwort"))
+    _setStatus("sudo: kein gespeichertes Passwort für " + profile.name + ".", "error")
+    return 0
+  end if
+  plain = decode(secret)
+  if plain == "" then
+    _setStatus("sudo: kein gespeichertes Passwort für " + profile.name + ".", "error")
+    return 0
+  end if
+  sent = try(appsession.send(tab.sess, bytes(plain) + bytes(1, 13)))
+  if typeof(sent) == "error" then
+    _setStatus("sudo: Passwort konnte nicht gesendet werden.", "error")
+    return 0
+  end if
+  try(sessionlog.append(tab.log, "event", "sudo: Passwort eingefügt (" + command + ")"))
+  tab.sudoSeenRow = -1
+  tab.sudoSeenText = ""
+  _setStatus("sudo: Passwort eingefügt (" + command + ").", "ok")
+  return 0
+end function
+
 function pumpSessions()
   global _sessions
   global _active
@@ -1293,7 +1518,9 @@ function pumpSessions()
       if len(data) > 0 then
         terminal.write(tab.term, data)
         tab.pendingOut = tab.pendingOut + _logText(data)
+        _maybeSudoAssist(tab)
       end if
+      _flushSudoSend(tab)
       if terminal.takeSizeDirty(tab.term) then
         screen = terminal.screen(tab.term)
         if screen.cols > 0 and screen.rows > 0 then
@@ -1332,10 +1559,12 @@ function pumpSessions()
         // dead console.
         _setStatus("Diese Sitzung ist getrennt - Eingabe wird nicht gesendet.", "error")
       else if len(typed) > 0 then
+        hideInput = _passwordPromptPending(tab)
         sent = try(appsession.send(tab.sess, typed))
         if typeof(sent) == "error" then
           _setStatus(sent.message, "error")
         else
+          _noteTypedInput(tab, typed, "user")
           // A write can only stay queued when the server never granted a send
           // window. Say so instead of looking dead.
           waiting = appsession.pending(tab.sess)
@@ -1343,7 +1572,9 @@ function pumpSessions()
             _setStatus("Der Server nimmt keine Eingabe an: " + waiting + " Bytes warten auf sein Sendefenster.", "error")
           end if
           typedText = b.decodeUtf8(typed)
-          tab.pendingIn = tab.pendingIn + typedText
+          logText = typedText
+          if hideInput then logText = "[Eingabe verborgen]" end if
+          tab.pendingIn = tab.pendingIn + logText
           // Input is logged per line so the log reads like a transcript; an
           // interactive prompt without Enter is flushed by the timer instead.
           if str.contains(typedText, "\r") or str.contains(typedText, "\n") or len(tab.pendingIn) >= 1024 then
@@ -1447,6 +1678,8 @@ function _aiProfileView(profile)
   m.set("auth_method", profile.authMethod)
   m.set("key_id", profile.keyId)
   m.set("sudo_mode", profile.sudoMode)
+  m.set("sudo_allowlist", profile.sudoAllowlist)
+  m.set("sudo_window_seconds", profile.sudoWindowSeconds)
   m.set("last_connected_at", profile.lastConnectedAt)
   m.set("os_id", profile.osId)
   m.set("os_name", profile.osName)
@@ -1566,6 +1799,7 @@ function _aiSessionClose(call)
 end function
 
 function _aiConsoleRead(call)
+  global _vault
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
   if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
@@ -1574,6 +1808,13 @@ function _aiConsoleRead(call)
   if maxLines <= 0 then maxLines = 200 end if
   if maxLines > 2000 then maxLines = 2000 end if
   text = terminal.visibleText(tab.term, maxLines)
+  profile = _profileById(tab.profileId)
+  if profile is not void and profile.sudoMode == "assist" then
+    // Defence in depth: sudo does not echo the password, but if a custom
+    // prompt or terminal setting ever did, the AI must still not see it.
+    secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
+    if typeof(secret) == "bytes" then text = sudo.mask(text, decode(secret)) end if
+  end if
   try(sessionlog.append(tab.log, "event", "ai: console.read (" + maxLines + " lines)"))
   m = hm.HashMap.new()
   m.set("session_id", id)
@@ -1595,9 +1836,13 @@ function _aiConsoleWrite(call)
     if not _aiConfirm("console.write", detail) then return mcp.textResult("The user denied console.write.", true) end if
   end if
   data = _aiInputBytes(text)
+  hideInput = _passwordPromptPending(tab)
   sent = try(appsession.send(tab.sess, data))
   if typeof(sent) == "error" then return mcp.textResult("Sending failed: " + sent.message, true) end if
-  try(sessionlog.append(tab.log, "input", "ai: " + text))
+  _noteTypedInput(tab, data, "ai")
+  logText = "ai: " + text
+  if hideInput then logText = "ai: [Eingabe verborgen]" end if
+  try(sessionlog.append(tab.log, "input", logText))
   m = hm.HashMap.new()
   m.set("session_id", id)
   m.set("sent_bytes", len(data))

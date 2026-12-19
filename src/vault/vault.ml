@@ -78,6 +78,8 @@ function _ensureSchema(db)
       "key_id integer, " +
       "notes text, " +
       "sudo_mode text not null default 'manual', " +
+      "sudo_allowlist text not null default '', " +
+      "sudo_window_seconds integer not null default 0, " +
       "created_at integer not null, " +
       "updated_at integer not null, " +
       "last_connected_at integer, " +
@@ -130,6 +132,9 @@ function _ensureSchema(db)
   try(sqlite.exec(db, "alter table profiles add column os_id text"))
   try(sqlite.exec(db, "alter table profiles add column os_name text"))
   try(sqlite.exec(db, "alter table profiles add column host_fingerprint text"))
+  // Sudo delegation policy (M7), same idempotent migration pattern.
+  try(sqlite.exec(db, "alter table profiles add column sudo_allowlist text not null default ''"))
+  try(sqlite.exec(db, "alter table profiles add column sudo_window_seconds integer not null default 0"))
   return 0
 end function
 
@@ -207,6 +212,13 @@ function unlock(path, password)
     crypto.secureZero(masterKey)
     sqlite.close(db)
     return _error(4205, "wrong master password")
+  end if
+  // Apply idempotent column migrations to vaults created by older builds.
+  schema = _ensureSchema(db)
+  if typeof(schema) == "error" then
+    crypto.secureZero(masterKey)
+    sqlite.close(db)
+    return schema
   end if
   return Vault(db, masterKey, salt, iterations, true)
 end function

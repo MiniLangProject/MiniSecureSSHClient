@@ -127,8 +127,10 @@ function open(t)
       text = wire.readText(r)
       return _error("server refused the session channel (" + code + " " + text + ")")
     end if
-    if kind == 2 then return _error("server disconnected during channel open") end if
-    if kind == 4 then return _error("key exchange requested during channel open") end if
+    if kind == 1 then return _error("server disconnected during channel open") end if
+    if kind == 20 then return _error("key exchange requested during channel open") end if
+    // IGNORE, DEBUG and UNIMPLEMENTED are transport-level chatter (RFC 4253
+    // 11.2 to 11.4) and are skipped while waiting for the confirmation.
   end while
 end function
 
@@ -354,9 +356,12 @@ function read(ch)
       continue
     end if
 
-    if kind == 2 then return Event("close", bytes(0), ch.exitCode) end if
-    if kind == 4 then return Event("close", bytes(0), ch.exitCode) end if
-    // Ignore debug and other session-transparent messages.
+    // Transport-level messages are session-transparent and must be ignored
+    // (RFC 4253 11.2 to 11.4). OpenSSH sends SSH_MSG_IGNORE chaff while a
+    // password is typed in an interactive session; treating IGNORE as a close
+    // ended the session right after a sudo prompt and dropped its output.
+    if kind == 1 then return Event("close", bytes(0), ch.exitCode) end if
+    // Types 2 (IGNORE), 3 (DEBUG) and 4 (UNIMPLEMENTED) fall through here.
   end while
 end function
 

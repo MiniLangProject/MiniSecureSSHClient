@@ -810,12 +810,200 @@ Screenshots: `msssh-mcp-allow-all.png` shows the `KI: Fragen` toolbar button and
 the status line `KI-Modus: Jede Aktion fragen.`; `msssh-mcp-session.png` shows
 the tab with the `echo MCP-OK` output produced through `console.write`.
 
+## 2026-12-19 - sudo delegation (M7)
+
+Design: there is no `sudo.run` tool. The AI types `sudo …` through
+`console.write`, so approval, prompt detection and the secret stay inside the GUI
+process. A per-profile mode decides what happens at the prompt:
+
+- `manual` (default): the client never types a password; a person can still type
+  it in the terminal.
+- `assist`: after an approval dialog the client types the vaulted login password.
+- `nopasswd`: the server has a sudoers rule; nothing is injected.
+
+`assist` is guarded by four independent rules (see `docs/SPEC.md` 5.4): the
+expectation for an injection is armed only by a `sudo` segment the client itself
+typed and expires after 15 s, the prompt must sit on the cursor row, approval is
+per invocation or per stored window (0/300/900/3600 s, countdown in the status
+line), and an optional per-profile allowlist limits which sudo commands the AI
+may start. Log redaction of typed input follows the same armed prompt, but has
+no 15 s limit: it stays active while the prompt is on the cursor row, so a person
+may take longer than the injection deadline to type the password.
+
+### Build
+
+```
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+OK: wrote build\msssh.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+
+<compiler>\build\mlc_win64.exe src\app\main.ml build\msssh-debug.exe -I src -I <minigui> -I <compiler> --subsystem windows
+OK: wrote build\msssh-debug.exe (native x64 PE, MiniLang self-hosted compiler 1.3.36)
+```
+
+`build\msssh.exe` 4 348 976 bytes, `build\msssh-debug.exe` 18 585 600 bytes
+(211 canonical objects; the packed image was 18 585 600 -> 4 348 976).
+
+### Unit tests
+
+```
+<compiler>\build\mlc_win64.exe tests\test_sudo.ml build\test_sudo.exe -I src -I <compiler>
+build\test_sudo.exe
+sudo: all checks passed
+```
+
+56 checks in `tests\test_sudo.ml` cover the pure policy module
+`src\app\sudopolicy.ml`: mode and window index mapping, unknown values falling
+back to `manual`, sudo target extraction (options, `--`, a quoted `-p` prompt
+argument, environment and command prefixes, `-n`, `;`/`&&`/`|` chains), prompt
+recognition (English `[sudo] password for tester:`, German `Passwort:`, plain
+`Password:`, but not a shell prompt, a sudo error or a new-password prompt),
+allowlist matching (empty/`*`, trimmed entries, full paths, prefix is not a
+match, `shell` covers `sudo -i`), password masking, countdown clamping and the
+`passwordPromptPending` redaction decision.
+
+```
+build\test_storage.exe <temp db>
+storage: all checks passed
+```
+
+34 checks (10 of them sudo-related): a new profile defaults to `manual`, empty
+allowlist and window 0; mode, allowlist and window round-trip through the
+vault; `setSudoPolicy` updates and resets them.
+
+```
+build\test_mcp.exe
+mcp: all checks passed
+```
+
+35 checks; the catalogue is still the nine tools and none of them is named like
+a secret getter (`sudo.run` remains absent).
+
+### End-to-end against OpenSSH
+
+Peer: WSL `OpenSSH_9.6p1` on `127.0.0.1:2223`, user `tester` (password
+`testpass`), trusted Ed25519 host key. The harness
+(`%TEMP%\opencode\gui_mcp.ps1`) starts the packed `build\msssh.exe`, unlocks the
+test vault, sets the profile's sudo policy through the profile dialog, drives the
+MCP bridge and confirms or denies the native dialogs.
+
+Manual mode, password typed into the terminal (redaction proof):
+
+```
+manual typed root: True dialogs total: 0
+```
+
+`logdump` of that session (`1-1797689589113.mslog`):
+
+```
+1797689594241 input sudo -k; sudo id
+1797689594641 output sudo -k; sudo id
+[?2004l[sudo] password for tester:
+1797689596274 input [Eingabe verborgen]
+1797689596676 output
+uid=0(root) gid=0(root) groups=0(root)
+```
+
+The typed secret is not in the log; only the masked placeholder is. The
+`console.read` result of the same session contained no `testpass` either.
+
+Assist mode, ask every time:
+
+```
+sudo assist root: True dialogs total: 1
+```
+
+Session log:
+
+```
+event sudo assist (jedes Mal fragen, Liste: )
+input ai: sudo -k; sudo id
+event sudo: Passwort eingefügt (id)
+```
+
+One approval dialog, one injection, `id` reported `uid=0`; the console text
+returned by `console.read` did not contain the password.
+
+Assist mode with a 5-minute window (two commands back to back):
+
+```
+window first root: True dialogs: 1
+window second root: True sudo dialogs total: 1 (delta  + 1 + )
+```
+
+The second `sudo -k; sudo id` produced root without another dialog. Log:
+`event sudo assist (5 Minuten, Liste: )`, then two
+`event sudo: Passwort eingefügt (id)` entries 3.9 s apart. The status line showed
+the countdown `- sudo 4:52` (screenshot below).
+
+Allowlist deny (`free -h`, AI runs `sudo -k; sudo id`):
+
+```
+deny write dialogs: 1 sudo=0
+deny read (sudo dialogs): 0
+```
+
+The `console.write` itself was confirmed, but no sudo dialog appeared and no
+password was injected; the log records
+`event sudo: KI-Befehl nicht freigegeben: id`, and the console stayed at
+`[sudo] password for tester:`.
+
+Nopasswd mode (temporary `/etc/sudoers.d/90-tester-nopasswd` with
+`tester ALL=(ALL) NOPASSWD: ALL`, removed afterwards):
+
+```
+rule-ok
+nopasswd read 0 (dialogs=0 sudo=0):
+...
+tester@NilsPC1:~$ sudo -n id
+uid=0(root) gid=0(root) groups=0(root)
+tester@NilsPC1:~$
+nopasswd root: True dialogs total: 0
+```
+
+### Transport fix found by this milestone
+
+The first assist runs ended right after the prompt with
+`event error:AES-256-GCM authentication failed`. Cause: `src\ssh\session.ml`
+treated `SSH_MSG_IGNORE` (2) as a session close, and OpenSSH sends IGNORE chaff
+for every keystroke while a password is being typed. Types 2, 3 and 4 are now
+skipped (RFC 4253 11.2-11.4), 1 is a close and 20 an error; `_openChannel` uses
+the same dispatch. After the fix, four unpacked and four packed runs in a row
+reported `sudo assist root: True dialogs total: 1`.
+
+### Peer control
+
+To prove the server really consumed the injected secret, the same exchange was
+replayed outside the client. `plink` (`C:\Program Files\PuTTY\plink.exe`) with
+`sudo -k; sudo id` followed by `testpass` on stdin printed:
+
+```
+echo FIN
+uid=0(root) gid=0(root) groups=0(root)
+```
+
+An `strace -f` attach to the sshd session (`%TEMP%\opencode\strace-attach.sh`)
+showed the password write and the root result in the same session:
+
+```
+write(9, "testpass\r", 9) = 9
+read(12, "uid=0(root) gid=0(root) groups=0(root)\r\n", 16384) = 40
+```
+
+### Screenshots
+
+`C:\Users\nilsk\Dropbox\ide3-bilder\`:
+
+- `msssh-sudo-assist.png` - root output in the tab after one approval
+- `msssh-sudo-window.png` - status line with the `- sudo 4:52` countdown
+- `msssh-sudo-dialog.png` - the `sudo-Delegation` approval dialog
+- `msssh-sudo-profile.png` - profile dialog with sudo mode, window and allowlist
+
 ## Not yet verified
 
 | Item | Why it matters | When |
 | --- | --- | --- |
 | Ed25519 and RSA signing/key generation for client keys | not required for v1, ECDSA P-256 covers the requirement | not planned |
 | SSH rekeying and key re-exchange | long sessions | M2 |
-| SSH against OpenSSH (not only paramiko) | interop beyond one implementation | M2 |
-| Session log rotation and a log browser UI | long-lived installations | M5 follow-up |
-| Log coverage for MCP tool calls | M6 | M6 |
+| Session log rotation and a log browser UI | long-lived installations | M5 |
+| Sudo or `su` on a channel without a PTY | prompt detection requires a visible terminal | not planned |
+| A sudo password that differs from the login password | `assist` reuses the vaulted login password | not planned |

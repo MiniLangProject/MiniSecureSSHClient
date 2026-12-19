@@ -17,6 +17,8 @@ struct Profile
   keyId,
   notes,
   sudoMode,
+  sudoAllowlist,
+  sudoWindowSeconds,
   createdAt,
   updatedAt,
   lastConnectedAt,
@@ -34,14 +36,14 @@ function _now()
 end function
 
 function _rowToProfile(row)
-  return Profile(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14])
+  return Profile(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16])
 end function
 
-const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, notes, sudo_mode, created_at, updated_at, last_connected_at, os_id, os_name, host_fingerprint"
+const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at, last_connected_at, os_id, os_name, host_fingerprint"
 
 function create(v, name, host, port, username, authMethod)
   timestamp = _now()
-  written = try(sqlite.run(v.db, "insert into profiles(name, host, port, username, auth_method, key_id, notes, sudo_mode, created_at, updated_at) values(?, ?, ?, ?, ?, null, null, 'manual', ?, ?)",
+  written = try(sqlite.run(v.db, "insert into profiles(name, host, port, username, auth_method, key_id, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at) values(?, ?, ?, ?, ?, null, null, 'manual', '', 0, ?, ?)",
     [name, host, port, username, authMethod, timestamp, timestamp]))
   if typeof(written) == "error" then return written end if
   return sqlite.lastInsertId(v.db)
@@ -73,7 +75,7 @@ function list(v)
     end if
     if rc == sqlite.SQLITE_DONE then break end if
     row = []
-    for index = 0 to 14
+    for index = 0 to 16
       kind = sqlite.columnType(stmt, index)
       if kind == sqlite.COLUMN_INTEGER then
         row = arr.append(row, sqlite.columnInt(stmt, index))
@@ -90,8 +92,16 @@ function list(v)
 end function
 
 function update(v, profile)
-  written = try(sqlite.run(v.db, "update profiles set name = ?, host = ?, port = ?, username = ?, auth_method = ?, key_id = ?, notes = ?, sudo_mode = ?, updated_at = ? where id = ?",
-    [profile.name, profile.host, profile.port, profile.username, profile.authMethod, profile.keyId, profile.notes, profile.sudoMode, _now(), profile.id]))
+  written = try(sqlite.run(v.db, "update profiles set name = ?, host = ?, port = ?, username = ?, auth_method = ?, key_id = ?, notes = ?, sudo_mode = ?, sudo_allowlist = ?, sudo_window_seconds = ?, updated_at = ? where id = ?",
+    [profile.name, profile.host, profile.port, profile.username, profile.authMethod, profile.keyId, profile.notes, profile.sudoMode, profile.sudoAllowlist, profile.sudoWindowSeconds, _now(), profile.id]))
+  if typeof(written) == "error" then return written end if
+  return sqlite.changes(v.db) > 0
+end function
+
+// Stores the sudo-delegation policy that is edited on the profile page.
+function setSudoPolicy(v, id, mode, allowlist, windowSeconds)
+  written = try(sqlite.run(v.db, "update profiles set sudo_mode = ?, sudo_allowlist = ?, sudo_window_seconds = ?, updated_at = ? where id = ?",
+    [mode, allowlist, windowSeconds, _now(), id]))
   if typeof(written) == "error" then return written end if
   return sqlite.changes(v.db) > 0
 end function

@@ -98,12 +98,49 @@ line names the running tool (`KI: console.write …`) and the completed action.
 A denied dialog is a normal tool error; the session and the vault stay
 untouched.
 
+## Sudo delegation
+
+There is deliberately no `sudo.run` tool. The AI types `sudo …` through
+`console.write` like a person would, so the credential never leaves the GUI
+process and every step stays visible in the tab. Each profile stores a sudo mode:
+
+| Mode | Behaviour for an AI-typed `sudo` |
+| --- | --- |
+| `manual` (default) | the client only watches; the AI has to ask the person for the password outside the tool layer |
+| `assist` | after approval the client types the vaulted login password at the detected sudo prompt |
+| `nopasswd` | the server has a sudoers rule; the AI types `sudo -n …` and the client injects nothing |
+
+`assist` guards the secret with four independent rules:
+
+1. The expectation is armed only by a command the client itself typed whose
+   shell segment starts with `sudo` (options, environment and command prefixes
+   are skipped), it expires after 15 seconds, and the prompt must sit on the
+   cursor row. Server output alone can never trigger an injection.
+2. The person approves each invocation, or once per window. The profile stores
+   `sudo_window_seconds` (0 = ask every time, otherwise 300/900/3600). An open
+   window appends `- sudo m:ss` to the session status line, so it is always
+   visible.
+3. An optional per-profile allowlist constrains AI-originated sudo commands
+   only (comma separated command names, `*`/empty = everything, `shell` covers
+   `sudo -i`/`-s`). A command outside the list is not typed into the shell at
+   all and the tool result says it was refused. Commands a person types keep
+   working.
+4. `console.read` replaces the stored password with `[maskiert]` while `assist`
+   is active, and log entries for typed input record `[Eingabe verborgen]`
+   instead of the characters whenever a sudo prompt is pending.
+
+`assist` and `nopasswd` both give the AI root-equivalent power on that server.
+The profile dialog says so; use them only on hosts where that is intended.
+
 ## Logging
 
 `console.read` appends an `ai: console.read (N lines)` event and
 `console.write` an `ai: <text>` input entry to the session's encrypted log.
 Opening or closing a session through the bridge reuses the normal
-connect/disconnect audit path.
+connect/disconnect audit path. A typed `sudo` line whose password prompt has
+been detected is logged as `input ai: [Eingabe verborgen]`; a successful
+injection adds the event `sudo: Passwort eingefügt (<target>)` without the
+secret.
 
 ## Troubleshooting
 
@@ -118,6 +155,9 @@ connect/disconnect audit path.
 
 - Planned but not implemented: profile create/update/delete, `console.resize`,
   streaming `console.watch`, `key.generate`, `sudo.run`.
+- Sudo handling works on the visible shell only (prompt detection, approval and
+  injection live in the GUI). A command that prints a sudo prompt somewhere other
+  than the cursor row, or a password prompt from `su`, is not served.
 - The console tools work on the visible screen and scrollback; there is no
   separate command channel.
 - One client at a time. A second MCP client waits until the first disconnects.
