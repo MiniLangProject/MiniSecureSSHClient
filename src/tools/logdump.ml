@@ -1,0 +1,54 @@
+// Prints one encrypted session log. The session id is the log file's base name,
+// because it is bound into the AEAD of every entry. The master password is read
+// from the console so it never appears on the command line.
+//
+//   logdump <vault.db> <session>.mslog
+
+import log.sessionlog as sessionlog
+import std.console as console
+import std.string as str
+import vault.vault as vault
+
+function _baseName(path)
+  index = str.lastIndexOf(path, "\\")
+  if index < 0 then index = str.lastIndexOf(path, "/") end if
+  name = str.substr(path, index + 1, len(path) - index - 1)
+  if str.endsWith(name, ".mslog") then
+    name = str.substr(name, 0, len(name) - 6)
+  end if
+  return name
+end function
+
+function main(args)
+  if len(args) < 2 then
+    print "usage: logdump <vault.db> <session>.mslog"
+    return 1
+  end if
+  password = try(console.readPassword("Hauptpasswort: "))
+  if typeof(password) == "error" then
+    // Piped stdin (scripts, CI) has no console handle; fall back to a plain line.
+    password = input("Hauptpasswort: ")
+  end if
+  if typeof(password) != "string" or len(password) == 0 then
+    print "no password given"
+    return 1
+  end if
+  v = try(vault.unlock(args[0], password))
+  if typeof(v) == "error" then
+    print "unlock failed: " + v.message
+    return 1
+  end if
+  sessionId = _baseName(args[1])
+  entries = try(sessionlog.read(v, sessionId, args[1]))
+  vault.lock(v)
+  if typeof(entries) == "error" then
+    print "read failed: " + entries.message
+    return 1
+  end if
+  for each entry in entries
+    text = entry.text
+    print "" + entry.atMillis + " " + entry.kind + " " + text
+  end for
+  print "entries: " + len(entries)
+  return 0
+end function

@@ -50,10 +50,21 @@ they decide M6.
 | M2 | First SSH connection with host key check | done against a local paramiko peer (kex, host key verify, AES-GCM packets, password/publickey auth, exec, PTY shell) |
 | M3 | Interactive PTY terminal and tabs | done: native terminal control, VT screen model, PTY shell in a tab, resize, typed input, GUI end-to-end run against paramiko |
 | M4 | Key manager | storage layer and key dialog done, end-to-end use in a session open |
-| M5 | Encrypted session logs and audit trail | log format and test done, wiring into the GUI next |
+| M5 | Encrypted session logs and audit trail | done: one log per session opened/closed by the GUI, input/output/event entries, `secureZero` on close, `logdump` tool for reading |
 | M6 | MCP bridge and tool layer | planned |
 | M7 | sudo delegation | planned |
 | M8 | Packaging and validation | planned |
+
+## Shell layout and visual design (v1.1)
+
+| Topic | Decision |
+| --- | --- |
+| Tabs | `Profile` is always tab 0; every session adds one tab and becomes active right after connect |
+| Tab switching | one page switch driven by the tab index: the profile page (list, hint, flat buttons) or exactly one terminal is visible |
+| Chrome | `src/ui/chrome.ml` draws the header, tab strip, disconnect action and status line; the status text is mirrored into the window title so UI automation can read it |
+| Buttons | `src/ui/button.ml` implements flat, hoverable buttons (`normal`/`primary`/`danger`); MiniGui push buttons keep the classic theme and cannot be coloured |
+| Resize | MiniGui's Win32 `pump` does not dispatch `WM_SIZE` to bound handlers, so the shell compares the client size in its own loop and reflows chrome, content and terminal |
+| Fonts and colours | dark palette (`#14171c` page, `#171b21` header, `#3b82f6` accent), Segoe UI 20/15/12 px |
 
 ## SSH transport decisions (spike C result)
 
@@ -66,13 +77,15 @@ they decide M6.
 | Channel event order | `CHANNEL_DATA` may arrive before `CHANNEL_SUCCESS`, so request helpers buffer data events for the caller |
 | Socket deadlines | the 15 s handshake deadline (`net.setReceiveTimeout`) is cleared after `NEWKEYS`; an interactive session must wait indefinitely, otherwise `recv` fails with `WSAETIMEDOUT` (10060) after a period of silence |
 | Failed `recv` | `std.net.tcpRecvInto` widens the `int` return before comparing with `-1`, so a failed receive can surface as `4294967295`; `_readExact` validates the byte count and reports the Winsock code |
+| Channel writes | `ssh.session.write` is `synchronized` and queues bytes the server window cannot take yet; they are flushed from `CHANNEL_WINDOW_ADJUST`. Concurrent writers (GUI input, reader-thread window adjusts) would otherwise interleave packets |
+| Peer reset | Winsock 10053/10054 after the channel produced data is a close (`close:reset`), not a session failure; `CHANNEL_CLOSE` is sent best effort |
 | Process image | built with `--subsystem windows` so no console window opens next to the application |
 
 ## Immediate next steps
 
-1. M5: wire `log.sessionlog` into the GUI - open a log per tab, record
-   `event`/`input`/`output`/`tool` entries, close and `secureZero` on disconnect.
+1. M6: MCP bridge (stdio JSON-RPC 2.0, no-secret tool allowlist) on top of
+   `app.channel`, with every tool call logged as a `tool` entry.
 2. M2 follow-up: rekeying and an OpenSSH `sshd` interop run.
-3. M6: MCP bridge (stdio JSON-RPC 2.0, no-secret tool allowlist).
-4. M7: sudo delegation.
-5. M8: packaging (window-subsystem build, MiniGui DLLs next to the executable).
+3. M7: sudo delegation.
+4. M8: packaging (window-subsystem build, MiniGui DLLs next to the executable).
+5. M5 follow-up: log rotation and a log browser in the GUI.

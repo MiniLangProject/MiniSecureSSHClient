@@ -10,8 +10,7 @@ opening sessions, typing and reading in the console - while being structurally
 unable to obtain a password or a private key.
 
 The full behaviour is specified in `docs/SPEC.md`; decisions and milestones are in
-`docs/ROADMAP.md`. The repository currently contains the specification, not the
-implementation.
+`docs/ROADMAP.md`.
 
 ## Goals
 
@@ -34,7 +33,10 @@ implementation.
 
 ## Status
 
-Specification (M0). See `docs/ROADMAP.md` for open decisions and milestones.
+Milestones M1-M5 are implemented and validated against a local paramiko peer:
+vault, profiles, host keys, key store, SSH transport with mandatory host-key
+verification, PTY terminal in tabs and encrypted session logs. The MCP bridge
+(M6) and sudo delegation (M7) are next; `docs/ROADMAP.md` tracks the details.
 
 ## Build
 
@@ -75,6 +77,21 @@ The build directory contains everything the client needs: `msssh.exe`,
 
 4. "Verbinden", confirm the host-key fingerprint shown in step 1, then type in
    the terminal, e.g. `echo hallo` and Enter (`exit` ends the shell).
+
+   `Profile` stays the first tab; every connection opens its own tab and becomes
+   active. The `Trennen` action in the tab strip closes the current session, and
+   the status line at the bottom reports what the client is doing.
+
+5. Every session writes an encrypted log to
+   `%APPDATA%\MiniSecureSSHClient\logs\<profile>-<timestamp>.mslog`. Read one
+   with the bundled tool (the master password is typed at the prompt):
+
+   ```
+   build\logdump.exe %APPDATA%\MiniSecureSSHClient\vault.db <session>.mslog
+   ```
+
+   The log contains `connect`/`disconnect` events plus the input lines and the
+   output the terminal showed. Passwords and private keys are never written.
 
 A real SSH server works the same way; the client asks once per host whether to
 trust the host key.

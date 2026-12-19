@@ -19,7 +19,9 @@ struct Channel
   closed,
   exitCode,
   exitSignal,
-  pending
+  pending,
+  outgoing,
+  eofSeen
 end struct
 
 struct Event
@@ -58,7 +60,12 @@ function open(t)
       window = wire.readU32(r)
       packet = wire.readU32(r)
       if typeof(sender) == "error" then return _error("malformed channel confirmation") end if
-      return Channel(t, recipient, sender, window, packet, false, void, void, [])
+      // Some servers open the channel with a zero window and grant credit with
+      // the first WINDOW_ADJUST. Keep the window as received and buffer writes
+      // until credit arrives instead of failing them.
+      if typeof(window) != "int" or window < 0 then window = 0 end if
+      if typeof(packet) != "int" or packet < 1 or packet > 65535 then packet = MAX_PACKET end if
+      return Channel(t, recipient, sender, window, packet, false, void, void, [], bytes(0), false)
     end if
     if kind == 92 then
       r = wire.reader(_slice(reply, 1, len(reply) - 1))
@@ -157,26 +164,51 @@ function resize(ch, columns, rows)
   return transport.send(ch.transport, payload)
 end function
 
-// Sends data, splitting it into packets the server accepts. This is a best
-// effort write: the remote window is tracked, but a server that stalls the
-// window makes the caller wait for the next read event instead.
-function write(ch, data)
-  if typeof(data) == "string" then data = bytes(data) end if
-  if typeof(data) != "bytes" then return _error("write expects bytes") end if
-  total = 0
-  while total < len(data)
-    chunk = len(data) - total
-    if chunk > ch.remoteMaxPacket then chunk = ch.remoteMaxPacket end if
-    if chunk > ch.remoteWindow then chunk = ch.remoteWindow end if
-    if chunk <= 0 then return _error("remote window is exhausted") end if
-    part = _slice(data, total, chunk)
+// Sends buffered data while the server's window allows it. The server grants
+// new credit with CHANNEL_WINDOW_ADJUST; the reader thread calls back into this
+// function, so a write never fails just because the window is momentarily
+// empty. Synchronized because the GUI thread writes while the reader thread
+// receives.
+function synchronized _flush(ch)
+  while len(ch.outgoing) > 0
+    limit = ch.remoteMaxPacket
+    if limit < 1 then limit = MAX_PACKET end if
+    if len(ch.outgoing) < limit then limit = len(ch.outgoing) end if
+    if ch.remoteWindow < limit then limit = ch.remoteWindow end if
+    if limit <= 0 then return 0 end if
+    part = _slice(ch.outgoing, 0, limit)
     payload = wire.byte(94) + wire.u32(ch.remoteId) + wire.string(part)
     sent = transport.send(ch.transport, payload)
     if typeof(sent) == "error" then return sent end if
-    ch.remoteWindow = ch.remoteWindow - chunk
-    total = total + chunk
+    ch.remoteWindow = ch.remoteWindow - limit
+    rest = len(ch.outgoing) - limit
+    if rest <= 0 then
+      ch.outgoing = bytes(0)
+    else
+      ch.outgoing = _slice(ch.outgoing, limit, rest)
+    end if
   end while
-  return total
+  return 0
+end function
+
+function synchronized _grantWindow(ch, amount)
+  if typeof(amount) != "int" or amount <= 0 then return 0 end if
+  ch.remoteWindow = ch.remoteWindow + amount
+  return _flush(ch)
+end function
+
+// Queues terminal input. Small writes go out immediately; anything above the
+// server's window stays queued and is sent as soon as the server grants credit.
+// Synchronized because the reader thread also sends (window adjusts) on the same
+// transport: two concurrent writers would interleave SSH packets.
+function synchronized write(ch, data)
+  if typeof(data) == "string" then data = bytes(data) end if
+  if typeof(data) != "bytes" then return _error("write expects bytes") end if
+  if len(data) == 0 then return 0 end if
+  ch.outgoing = ch.outgoing + data
+  sent = _flush(ch)
+  if typeof(sent) == "error" then return sent end if
+  return len(data)
 end function
 
 // Blocks until one channel event arrives. Kinds: "data", "stderr", "exit",
@@ -195,7 +227,15 @@ function read(ch)
   end if
   while true
     packet = transport.receive(ch.transport)
-    if typeof(packet) == "error" then return packet end if
+    if typeof(packet) == "error" then
+      // A server that closed the channel may reset the connection before we
+      // read the CHANNEL_CLOSE packet; after EOF or close that is a normal end.
+      if ch.eofSeen or ch.closed then
+        ch.closed = true
+        return Event("close", bytes(0), ch.exitCode)
+      end if
+      return packet
+    end if
     if len(packet) == 0 then return _error("empty packet") end if
     kind = packet[0]
 
@@ -216,11 +256,15 @@ function read(ch)
       r = wire.reader(_slice(packet, 1, len(packet) - 1))
       recipient = wire.readU32(r)
       amount = wire.readU32(r)
-      if typeof(amount) == "int" then ch.remoteWindow = ch.remoteWindow + amount end if
+      granted = _grantWindow(ch, amount)
+      if typeof(granted) == "error" then return granted end if
       continue
     end if
 
-    if kind == 96 then return Event("eof", bytes(0), 0) end if
+    if kind == 96 then
+      ch.eofSeen = true
+      return Event("eof", bytes(0), 0)
+    end if
 
     if kind == 97 then
       ch.closed = true
@@ -258,6 +302,8 @@ function close(ch)
   if ch == void or ch.closed then return 0 end if
   ch.closed = true
   payload = wire.byte(97) + wire.u32(ch.remoteId)
-  transport.send(ch.transport, payload)
+  // A close packet on a connection the server already dropped cannot be
+  // delivered; that is not an application error.
+  try(transport.send(ch.transport, payload))
   return 0
 end function

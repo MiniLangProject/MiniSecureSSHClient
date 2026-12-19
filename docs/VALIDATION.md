@@ -247,6 +247,107 @@ Regression run after these transport changes (`build\mlc_win64.exe <test> -I src
 | `test_session_thread.exe 127.0.0.1 2243 tester testpass` | `app.channel: all checks passed` |
 | `test_ssh.exe ... password` / `exec` / `key` | all checks passed |
 
+## 2026-12-19 - responsive shell, channel flow control, encrypted log (M3, M5)
+
+### Build and drivers
+
+```
+mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <MiniGui> -I <compiler> --subsystem windows
+mlc_win64.exe src\tools\logdump.ml build\logdump.exe -I src -I <compiler>
+python tests\interop\paramiko_server.py --port 2257 --password testpass
+powershell -NoProfile -File gui_e2e2.ps1 -Port 2257
+```
+
+The GUI driver still clicks real controls, but the shell's own buttons are a
+custom window class (`MiniSecureButton`) drawn with GDI, so it posts
+`WM_LBUTTONDOWN`/`WM_LBUTTONUP` at the button centre. Tab clicks go to the
+`MiniSecureChrome` window; the status line is mirrored into that window's title
+so automation can read it.
+
+| Step | Observed result |
+| --- | --- |
+| tab strip after unlock | `Profile` is tab 0, the profile list fills the content area |
+| "Neues Profil" (flat button) → dialog → "Speichern" | list shows `Local — tester@127.0.0.1:2257` |
+| "Verbinden" → host-key question → "Ja" | status `Verbunden: tester@127.0.0.1:2257` |
+| tab strip after connect | second tab `Local` appears and is active; the profile list is hidden, the terminal is visible |
+| typing `echo hallo aus der GUI` + Enter | `echo:echo hallo aus der GUI` and `$ ` rendered |
+| click `Profile` tab | status `Bereit.`, terminal hidden, list visible |
+| click `Local` tab | status `Sitzung: Local`, terminal visible again |
+| maximize the window | client 1184 → 2560, chrome 1184 → 2560, terminal 1148 → 2524; all follow the window |
+| "Trennen" pill in the tab strip | status `Sitzung getrennt: Local (getrennt)` |
+| close the window | process exits with code 0 (cleanup path reached) |
+
+Screenshots: `C:\Users\nilsk\Dropbox\ide3-bilder\msssh-shell.png`,
+`msssh-profile.png`, `msssh-terminal-e2e.png`.
+
+### Encrypted session log (M5)
+
+One log file per session is opened on connect
+(`%APPDATA%\MiniSecureSSHClient\logs\<profileId>-<unixMillis>.mslog`) and closed
+on disconnect, together with `secureZero` of its key. Input is buffered per line,
+output is flushed at most every 400 ms, events (`connect`, `exit:`, `eof`,
+`close:`, `error:`) are written immediately.
+
+```
+%APPDATA%\MiniSecureSSHClient\logs\1-1797638341330.mslog   302 bytes
+ASCII scan for "hallo"                                    not found
+first frame length field                                  77 = 12 + 49 + 16
+logdump build\...\vault.db <log>                          decrypts
+```
+
+`logdump` output of that file (password typed at the prompt, never on the
+command line):
+
+```
+1797638341330 event connect tester@127.0.0.1:2257
+1797638341733 output welcome
+$ 
+1797638345417 input echo hallo aus der GUI
+1797638345818 output echo:echo hallo aus der GUI
+$ 
+1797638351003 event disconnect
+entries: 5
+```
+
+### Channel flow control and shutdown
+
+`app.channel` and `ssh.session` were changed after the reported
+`ssh.session: remote window exhausted`:
+
+- `write` queues bytes when the server's window is smaller than the write and
+  flushes them from `CHANNEL_WINDOW_ADJUST`; it never fails with "remote window
+  exhausted" any more. Verified with a 300000-byte burst above one window:
+  `test_session_thread` prints `a burst above one window is accepted`,
+  `the burst is queued completely`, `the burst is flushed once credit arrives`.
+- `write` is `synchronized`: the reader thread sends window adjusts on the same
+  transport, and two concurrent writers interleaved SSH packets.
+- A Winsock reset/abort (10053/10054) after data is reported as a close
+  (`close:reset`), not as a session failure.
+- `CHANNEL_CLOSE` is sent best effort; a close packet on an already dropped
+  connection no longer aborts the caller.
+
+### Regression run
+
+Same commands as above; peer on port 2243 for the SSH tests, 2256 for the
+repeated session-thread run (3 consecutive passes).
+
+| Test | Result |
+| --- | --- |
+| `test_vt.exe` | `vt: all checks passed` |
+| `test_sessionlog.exe <tmp>\sessionlog.db` | `sessionlog: all checks passed` |
+| `test_session_thread.exe 127.0.0.1 2256 tester testpass` | `app.channel: all checks passed` (3/3) |
+| `test_ssh.exe ... password` / `exec` / `key` | all checks passed |
+| `test_sqlite.exe`, `test_vault.exe`, `test_storage.exe` | all checks passed |
+
+Defects found while wiring the shell:
+
+- `_openLog` returned an array and the caller tested `typeof(...) == "struct"`,
+  so the array landed in the error branch and `.message` aborted the process.
+- An uncaught error in a button handler ended the whole application. Every
+  action is now called through `try(...)` and reported in the status bar.
+- MiniGui's Win32 `pump` never delivers `WM_SIZE` to bound handlers; the shell
+  compares the client size in its own loop (`syncClientSize`).
+
 ## Not yet verified
 
 | Item | Why it matters | When |
@@ -254,6 +355,5 @@ Regression run after these transport changes (`build\mlc_win64.exe <test> -I src
 | Ed25519 and RSA signing/key generation for client keys | not required for v1, ECDSA P-256 covers the requirement | not planned |
 | SSH rekeying and key re-exchange | long sessions | M2 |
 | SSH against OpenSSH (not only paramiko) | interop beyond one implementation | M2 |
-| Terminal emulator behaviour | core of M3 | M3 |
-| MiniGui runtime with our layouts, tabs, PTY input | core of M3 | M3 |
-| Encrypted session log append/rotation | M5 | M5 |
+| Session log rotation and a log browser UI | long-lived installations | M5 follow-up |
+| Log coverage for MCP tool calls | M6 | M6 |

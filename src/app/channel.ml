@@ -4,6 +4,7 @@
 package app.channel
 
 import std.bytes as b
+import std.string as str
 import std.threading as threading
 import ssh.session as sshsess
 import ssh.transport as transport
@@ -19,7 +20,8 @@ struct SshSession
   errorText,
   reader,
   columns,
-  rows
+  rows,
+  sawEnd
 end struct
 
 function _error(message)
@@ -34,8 +36,16 @@ function readerLoop(sess)
     event = try(sshsess.read(sess.channel))
     if typeof(event) == "error" then
       synchronized(sess.lock)
-        if sess.state == "closing" or sess.state == "closed" then
+        // A reset or abort means the peer is gone. For an interactive shell that
+        // is the normal way some servers end the connection, so it is reported
+        // as a close (with the Winsock code) instead of a session failure.
+        dropped = str.contains(event.message, "10053") or str.contains(event.message, "10054")
+        if sess.state == "closing" or sess.state == "closed" or sess.sawEnd then
           sess.state = "closed"
+          sess.events = sess.events + ["close:0"]
+        else if dropped then
+          sess.state = "closed"
+          sess.events = sess.events + ["close:reset"]
         else
           sess.state = "failed"
           sess.errorText = event.message
@@ -49,10 +59,13 @@ function readerLoop(sess)
       if event.kind == "data" or event.kind == "stderr" then
         sess.incoming = sess.incoming + [event.data]
       else if event.kind == "exit" then
+        sess.sawEnd = true
         sess.events = sess.events + ["exit:" + event.code]
       else if event.kind == "eof" then
+        sess.sawEnd = true
         sess.events = sess.events + ["eof"]
       else if event.kind == "close" then
+        sess.sawEnd = true
         sess.events = sess.events + ["close:" + event.code]
         sess.state = "closed"
       end if
@@ -73,7 +86,7 @@ function start(channel)
   end while
   lock = try(threading.Lock.new())
   if typeof(lock) == "error" then return lock end if
-  sess = SshSession(channel, lock, [], [], "open", "", void, 0, 0)
+  sess = SshSession(channel, lock, [], [], "open", "", void, 0, 0, false)
   reader = Thread(readerLoop, "ssh-reader")
   if typeof(reader) == "error" then return reader end if
   sess.reader = reader

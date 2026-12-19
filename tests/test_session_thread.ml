@@ -44,6 +44,22 @@ function waitFor(sess, needle, timeoutMs)
   return b.decodeUtf8(collected)
 end function
 
+// Opens a transport, authenticates and starts a PTY shell channel.
+function openShell(host, port, user, secret)
+  t = transport.connect(host, port)
+  if typeof(t) == "error" then return t end if
+  attempt = auth.password(t, user, bytes(secret))
+  if typeof(attempt) == "error" then return attempt end if
+  if not attempt.success then return error(1, "password rejected") end if
+  ch = sshsess.open(t)
+  if typeof(ch) == "error" then return ch end if
+  pty = sshsess.requestPty(ch, "xterm-256color", 80, 24)
+  if typeof(pty) == "error" then return pty end if
+  shell = sshsess.requestShell(ch)
+  if typeof(shell) == "error" then return shell end if
+  return ch
+end function
+
 function main(args)
   if len(args) < 4 then return error(1, "usage: test_session_thread.exe <host> <port> <user> <password>") end if
   host = args[0]
@@ -108,6 +124,30 @@ function main(args)
   expect(found, "close event is queued for the UI")
 
   session.dispose(sess)
+
+  // A write larger than the server's initial window must be queued and drained
+  // as credit arrives instead of failing with "remote window exhausted".
+  ch2 = openShell(host, port, user, secret)
+  expect(typeof(ch2) != "error", "second session opens for the burst test")
+  if typeof(ch2) == "error" then return ch2 end if
+  sess2 = session.start(ch2)
+  expect(typeof(sess2) != "error", "reader thread for the burst session started")
+  if typeof(sess2) == "error" then return sess2 end if
+  waitFor(sess2, "welcome", 5000)
+
+  burst = bytes(300000, 120) // 300000 'x' - above one server window
+  sent = session.send(sess2, burst)
+  expect(typeof(sent) != "error", "a burst above one window is accepted")
+  if typeof(sent) != "error" then
+    expect(sent == len(burst), "the burst is queued completely")
+  end if
+  session.send(sess2, bytes("\r\n"))
+  flushed = waitFor(sess2, "echo:xxx", 20000)
+  expect(str.contains(flushed, "echo:xxx"), "the burst is flushed once credit arrives")
+
+  session.dispose(sess2)
+  expect(session.state(sess2) != "open", "burst session is closed after dispose")
+
   print "app.channel: all checks passed"
   return 0
 end function

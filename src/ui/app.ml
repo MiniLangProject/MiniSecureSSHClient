@@ -17,17 +17,17 @@ import ssh.auth as auth
 import ssh.session as sshsess
 import ssh.clientkey as clientkey
 import app.channel as appsession
+import log.sessionlog as sessionlog
 import ui.terminal as terminal
+import ui.chrome as chrome
+import ui.button as button
 
 const EM_SETPASSWORDCHAR = 0x00CC
-const TERM_X = 324
-const TERM_Y = 48
-const TERM_W = 770
-const TERM_H = 600
-const TAB_X = 324
-const TAB_Y = 12
-const TAB_W = 124
-const TAB_H = 28
+const MARGIN = 18
+const TOOLBAR_H = 36
+const TOOLBAR_GAP = 8
+const HINT_H = 22
+const TAB_PROFILE = 0
 
 extern function SendMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
 extern function IsWindow(hwnd as ptr) from "user32.dll" returns bool
@@ -37,9 +37,13 @@ struct Tab
   title,
   sess,
   term,
-  button,
+  closed,
   index,
-  closed
+  log,
+  logPath,
+  pendingIn,
+  pendingOut,
+  pendingAt
 end struct
 
 struct UnlockForm
@@ -74,30 +78,34 @@ end struct
 // the session queues in app.channel.
 _app = void
 _win = void
+_chrome = void
 _vault = void
 _dbPath = ""
 _profiles = []
-_selected = -1
 _sessions = []
 _active = -1
-_statusLabel = void
 _profileList = void
-_connectButton = void
-_disconnectButton = void
+_hint = void
+_lastWidth = 0
+_lastHeight = 0
+_bConnect = void
+_bNew = void
+_bEdit = void
+_bDelete = void
+_bKeys = void
 _unlockDialog = void
 _unlockForm = void
 _profileForm = void
 _keyForm = void
-_emptyLabel = void
 
 function _error(code, message)
   return error(code, "ui.app: " + message)
 end function
 
-function _setStatus(text)
-  global _statusLabel
-  if _statusLabel is void then return 0 end if
-  MiniGui.Control.setText(_statusLabel, text)
+function _setStatus(text, kind = "idle")
+  global _chrome
+  if _chrome is void then return 0 end if
+  chrome.setStatus(_chrome, kind, text)
   return 0
 end function
 
@@ -129,7 +137,7 @@ function _profileItems()
   global _profiles
   items = []
   for each profile in _profiles
-    items = items + [profile.name + "  (" + profile.username + "@" + profile.host + ":" + profile.port + ")"]
+    items = items + [profile.name + "   —   " + profile.username + "@" + profile.host + ":" + profile.port]
   end for
   return items
 end function
@@ -149,6 +157,93 @@ function _selectedProfile()
   global _profileList
   if _profileList is void then return void end if
   return _profileAtIndex(MiniGui.Control.getSelectedIndex(_profileList))
+end function
+
+// ---------------------------------------------------------------------------
+// Layout
+// ---------------------------------------------------------------------------
+
+function _clientWidth()
+  global _win
+  return MiniGui.Window.getClientWidth(_win)
+end function
+
+function _clientHeight()
+  global _win
+  return MiniGui.Window.getClientHeight(_win)
+end function
+
+// Content area shared by the profile page and every terminal.
+function _contentRect()
+  global _chrome
+  left = MARGIN
+  top = chrome.headerHeight(_chrome) + 14
+  width = _clientWidth() - 2 * MARGIN
+  height = _clientHeight() - chrome.statusHeight(_chrome) - 12 - top
+  if width < 80 then width = 80 end if
+  if height < 80 then height = 80 end if
+  return [left, top, width, height]
+end function
+
+function layoutShell()
+  global _chrome
+  global _profileList
+  global _hint
+  global _bConnect
+  global _bNew
+  global _bEdit
+  global _bDelete
+  global _bKeys
+  global _sessions
+  if _chrome is void then return 0 end if
+  cw = _clientWidth()
+  chh = _clientHeight()
+  chrome.move(_chrome, 0, 0, cw, chh)
+
+  rect = _contentRect()
+  left = rect[0]
+  top = rect[1]
+  width = rect[2]
+  right = left + width
+
+  button.move(_bConnect, left, top, 132, TOOLBAR_H)
+  button.move(_bNew, left + 140, top, 142, TOOLBAR_H)
+  button.move(_bEdit, left + 290, top, 128, TOOLBAR_H)
+  button.move(_bDelete, left + 426, top, 116, TOOLBAR_H)
+  button.move(_bKeys, right - 164, top, 164, TOOLBAR_H)
+
+  listTop = top + TOOLBAR_H + 14
+  listHeight = rect[3] - TOOLBAR_H - 14 - HINT_H - 8
+  if listHeight < 60 then listHeight = 60 end if
+  MiniGui.Control.setBounds(_profileList, left, listTop, width, listHeight)
+  MiniGui.Control.setBounds(_hint, left, listTop + listHeight + 8, width, HINT_H)
+
+  for each tab in _sessions
+    if typeof(tab.term) == "struct" then
+      terminal.move(tab.term, left, top, width, rect[3])
+    end if
+  end for
+  return 0
+end function
+
+function onWindowResized(ui, event)
+  layoutShell()
+  return 0
+end function
+
+// MiniGui does not pump WM_SIZE into bound handlers on the Win32 backend, so the
+// shell watches the client size itself and reflows on maximize, restore or a
+// dragged window edge.
+function syncClientSize()
+  global _lastWidth
+  global _lastHeight
+  width = _clientWidth()
+  height = _clientHeight()
+  if width == _lastWidth and height == _lastHeight then return 0 end if
+  _lastWidth = width
+  _lastHeight = height
+  layoutShell()
+  return 0
 end function
 
 // ---------------------------------------------------------------------------
@@ -217,7 +312,7 @@ function _showUnlock(app)
   global _unlockForm
   dialog = MiniGui.Dialog.createCustom(app, "unlock", "MiniSecureSSHClient - Entsperren", 520, 250)
   win = dialog.window
-  title = MiniGui.Label.create(app, win, "unlock_title", "Hauptpasswort eingeben", 18, 16, 470, 24)
+  MiniGui.Label.create(app, win, "unlock_title", "Hauptpasswort eingeben", 18, 16, 470, 24)
   password = MiniGui.TextBox.create(app, win, "unlock_password", "", 18, 44, 470, 26)
   _maskPassword(password)
   repeatLabel = MiniGui.Label.create(app, win, "unlock_repeat_label", "", 18, 78, 470, 22)
@@ -367,12 +462,16 @@ function _showProfileDialog(app, profile)
   return result
 end function
 
-function onNewProfile(ui, event)
-  global _app
-  result = _showProfileDialog(_app, void)
+function _profileResult(result)
   if result == "ok" then
     refreshProfiles()
   end if
+  return 0
+end function
+
+function onNewProfile(ui, event)
+  global _app
+  _profileResult(_showProfileDialog(_app, void))
   return 0
 end function
 
@@ -383,10 +482,7 @@ function onEditProfile(ui, event)
     _setStatus("Bitte zuerst ein Profil auswählen.")
     return 0
   end if
-  result = _showProfileDialog(_app, profile)
-  if result == "ok" then
-    refreshProfiles()
-  end if
+  _profileResult(_showProfileDialog(_app, profile))
   return 0
 end function
 
@@ -496,6 +592,12 @@ function onKeyDelete(ui, event)
   return 0
 end function
 
+function onKeyClose(ui, event)
+  form = ui
+  MiniGui.Dialog.close(form.dialog, "close")
+  return 0
+end function
+
 function onKeys(ui, event)
   global _app
   global _keyForm
@@ -520,9 +622,167 @@ function onKeys(ui, event)
   return 0
 end function
 
-function onKeyClose(ui, event)
-  form = ui
-  MiniGui.Dialog.close(form.dialog, "close")
+// ---------------------------------------------------------------------------
+// Tabs and pages
+// ---------------------------------------------------------------------------
+
+function _tabTitles()
+  global _sessions
+  titles = ["Profile"]
+  for each tab in _sessions
+    titles = titles + [tab.title]
+  end for
+  return titles
+end function
+
+function _activeTab()
+  global _active
+  global _sessions
+  if _active < 0 or _active >= len(_sessions) then return void end if
+  return _sessions[_active]
+end function
+
+function _syncChrome()
+  global _chrome
+  global _active
+  if _chrome is void then return 0 end if
+  chrome.setTabs(_chrome, _tabTitles(), _active + 1)
+  tab = _activeTab()
+  chrome.setAction(_chrome, tab != void and not tab.closed)
+  return 0
+end function
+
+function _showProfilePage(visible)
+  global _profileList
+  global _hint
+  global _bConnect
+  global _bNew
+  global _bEdit
+  global _bDelete
+  global _bKeys
+  MiniGui.Control.setVisible(_profileList, visible)
+  MiniGui.Control.setVisible(_hint, visible)
+  button.show(_bConnect, visible)
+  button.show(_bNew, visible)
+  button.show(_bEdit, visible)
+  button.show(_bDelete, visible)
+  button.show(_bKeys, visible)
+  return 0
+end function
+
+// tabIndex 0 is the profile page, 1..n are the session tabs.
+function activateTab(tabIndex)
+  global _sessions
+  global _active
+  if tabIndex < 0 or tabIndex > len(_sessions) then return 0 end if
+  sessionIndex = tabIndex - 1
+  _active = sessionIndex
+  _showProfilePage(tabIndex == TAB_PROFILE)
+  i = 0
+  while i < len(_sessions)
+    tab = _sessions[i]
+    if typeof(tab.term) == "struct" then terminal.show(tab.term, i == sessionIndex) end if
+    i = i + 1
+  end while
+  chrome.setActive(_chrome, tabIndex)
+  if tabIndex == TAB_PROFILE then
+    _syncChrome()
+    _setStatus("Bereit.")
+    return 0
+  end if
+  tab = _sessions[sessionIndex]
+  _syncChrome()
+  if not tab.closed then
+    terminal.focus(tab.term)
+    _setStatus("Sitzung: " + tab.title, "ok")
+  else
+    _setStatus(tab.title + " ist getrennt.")
+  end if
+  return 0
+end function
+
+function _newTab(title, sess, term, log, logPath)
+  global _sessions
+  index = len(_sessions) + 1
+  tab = Tab(title, sess, term, false, index, log, logPath, "", "", 0)
+  _sessions = _sessions + [tab]
+  return tab
+end function
+
+// ---------------------------------------------------------------------------
+// Encrypted session log
+// ---------------------------------------------------------------------------
+
+function _logsDirectory()
+  appData = proc.environment("APPDATA")
+  if typeof(appData) == "error" or len(appData) == 0 then return "" end if
+  directory = appData + "\\MiniSecureSSHClient\\logs"
+  CreateDirectoryW(directory, void)
+  return directory
+end function
+
+// Opens one log file per session. The session id is the file name and is bound
+// into the AEAD, so a log cannot be renamed onto another session.
+function _openLog(profileId)
+  global _vault
+  directory = _logsDirectory()
+  if directory == "" then return _error(4810, "APPDATA ist nicht gesetzt.") end if
+  sessionId = "" + profileId + "-" + time.datetime.nowUnixMillisUtc()
+  path = directory + "\\" + sessionId + ".mslog"
+  log = try(sessionlog.open(_vault, sessionId, path))
+  if typeof(log) == "error" then return log end if
+  return [log, path]
+end function
+
+// Decoded terminal output with control sequences stripped, so a log entry stays
+// readable text instead of raw escape codes.
+function _logText(data)
+  if typeof(data) != "bytes" or len(data) == 0 then return "" end if
+  filtered = bytes(len(data))
+  count = 0
+  for each byte in data
+    if byte != 13 then
+      if byte >= 32 or byte == 10 or byte == 9 then
+        filtered[count] = byte
+        count = count + 1
+      end if
+    end if
+  end for
+  if count == 0 then return "" end if
+  return b.decodeUtf8(slice(filtered, 0, count))
+end function
+
+// Writes buffered input/output at most a few times per second so a fast shell
+// cannot turn every pump into a disk write. `force` flushes on disconnect.
+function _flushLog(tab, force = false)
+  if tab is void then return 0 end if
+  if tab.log is void then
+    tab.pendingIn = ""
+    tab.pendingOut = ""
+    return 0
+  end if
+  if len(tab.pendingIn) == 0 and len(tab.pendingOut) == 0 then return 0 end if
+  now = time.datetime.nowUnixMillisUtc()
+  if not force and now < tab.pendingAt then return 0 end if
+  // Typed input is only written when it is complete (Enter or disconnect), so
+  // the log reads like a transcript instead of one entry per keystroke.
+  if force and len(tab.pendingIn) > 0 then
+    try(sessionlog.append(tab.log, "input", tab.pendingIn))
+    tab.pendingIn = ""
+  end if
+  if len(tab.pendingOut) > 0 then
+    try(sessionlog.append(tab.log, "output", tab.pendingOut))
+    tab.pendingOut = ""
+  end if
+  tab.pendingAt = now + 400
+  return 0
+end function
+
+function _closeLog(tab)
+  if tab is void then return 0 end if
+  _flushLog(tab, true)
+  if typeof(tab.log) == "struct" then sessionlog.close(tab.log) end if
+  tab.log = void
   return 0
 end function
 
@@ -560,55 +820,10 @@ function _confirmHostKey(app, transportHandle, host, port)
   return true
 end function
 
-function _newTab(title, sess, term)
-  global _sessions
-  index = len(_sessions)
-  x = TAB_X + index * (TAB_W + 6)
-  button = MiniGui.Button.create(_app, _win, "tab_" + index, title, x, TAB_Y, TAB_W, TAB_H)
-  MiniGui.Events.bindClick(_app, button, onTabClick, index)
-  tab = Tab(title, sess, term, button, index, false)
-  _sessions = _sessions + [tab]
-  return tab
-end function
-
-function activateTab(index)
-  global _sessions
-  global _active
-  if index < 0 or index >= len(_sessions) then return 0 end if
-  i = 0
-  while i < len(_sessions)
-    visible = i == index
-    terminal.show(_sessions[i].term, visible)
-    if visible then
-      MiniGui.Control.setText(_sessions[i].button, "▸ " + _sessions[i].title)
-    else
-      MiniGui.Control.setText(_sessions[i].button, _sessions[i].title)
-    end if
-    i = i + 1
-  end while
-  _active = index
-  tab = _sessions[index]
-  if typeof(tab.term) != "struct" then
-    _setStatus("Sitzung: " + tab.title)
-    return 0
-  end if
-  terminal.focus(tab.term)
-  screen = terminal.screen(tab.term)
-  if typeof(screen) == "struct" then
-    try(appsession.resize(tab.sess, screen.cols, screen.rows))
-  end if
-  _setStatus("Sitzung: " + tab.title)
-  return 0
-end function
-
-function onTabClick(ui, event)
-  activateTab(ui)
-  return 0
-end function
-
 function onConnect(ui, event)
   global _app
   global _vault
+  global _sessions
   profile = _selectedProfile()
   if profile is void then
     _setStatus("Bitte zuerst ein Profil auswählen.")
@@ -622,14 +837,14 @@ function onConnect(ui, event)
     if plain == "" then return 0 end if
     stored = try(vault.setProfileSecret(_vault, profile.id, "password", plain))
     if typeof(stored) == "error" then
-      _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message)
+      _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error")
     end if
   end if
 
-  _setStatus("Verbinde mit " + profile.host + ":" + profile.port + " …")
+  _setStatus("Verbinde mit " + profile.host + ":" + profile.port + " …", "busy")
   handshake = try(transport.connect(profile.host, profile.port))
   if typeof(handshake) == "error" then
-    _setStatus("Verbindung fehlgeschlagen.")
+    _setStatus("Verbindung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Verbindung fehlgeschlagen", handshake.message)
     return 0
   end if
@@ -637,6 +852,7 @@ function onConnect(ui, event)
   trusted = _confirmHostKey(_app, handshake, profile.host, profile.port)
   if typeof(trusted) == "error" then
     transport.close(handshake)
+    _setStatus("Verbindung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Hostschlüssel", trusted.message)
     return 0
   end if
@@ -649,11 +865,13 @@ function onConnect(ui, event)
   attempt = try(auth.password(handshake, profile.username, bytes(plain)))
   if typeof(attempt) == "error" then
     transport.close(handshake)
+    _setStatus("Anmeldung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", attempt.message)
     return 0
   end if
   if not attempt.success then
     transport.close(handshake)
+    _setStatus("Anmeldung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", "Der Server hat das Passwort abgelehnt.")
     return 0
   end if
@@ -661,6 +879,7 @@ function onConnect(ui, event)
   channel = try(sshsess.open(handshake))
   if typeof(channel) == "error" then
     transport.close(handshake)
+    _setStatus("Sitzung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Sitzung", channel.message)
     return 0
   end if
@@ -668,6 +887,7 @@ function onConnect(ui, event)
   if typeof(pty) == "error" then
     sshsess.close(channel)
     transport.close(handshake)
+    _setStatus("Terminal fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Terminal", pty.message)
     return 0
   end if
@@ -675,6 +895,7 @@ function onConnect(ui, event)
   if typeof(shell) == "error" then
     sshsess.close(channel)
     transport.close(handshake)
+    _setStatus("Shell fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Shell", shell.message)
     return 0
   end if
@@ -683,13 +904,16 @@ function onConnect(ui, event)
   if typeof(sess) == "error" then
     sshsess.close(channel)
     transport.close(handshake)
+    _setStatus("Sitzung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Sitzung", sess.message)
     return 0
   end if
 
-  term = try(terminal.create(_win.handle, TERM_X, TERM_Y, TERM_W, TERM_H))
+  rect = _contentRect()
+  term = try(terminal.create(_win.handle, rect[0], rect[1], rect[2], rect[3]))
   if typeof(term) == "error" then
     appsession.dispose(sess)
+    _setStatus("Terminal fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Terminal", term.message)
     return 0
   end if
@@ -697,36 +921,47 @@ function onConnect(ui, event)
   if screen.cols > 0 and screen.rows > 0 then
     try(appsession.resize(sess, screen.cols, screen.rows))
   end if
-  terminal.show(term, false)
-  tab = _newTab(profile.name, sess, term)
+
+  tab = _newTab(profile.name, sess, term, void, "")
+  logInfo = _openLog(profile.id)
+  if typeof(logInfo) == "error" then
+    _setStatus("Sitzungsprotokoll nicht verfügbar: " + logInfo.message, "error")
+  else
+    tab.log = logInfo[0]
+    tab.logPath = logInfo[1]
+    try(sessionlog.append(tab.log, "event", "connect " + profile.username + "@" + profile.host + ":" + profile.port))
+    tab.pendingAt = time.datetime.nowUnixMillisUtc() + 400
+  end if
+  layoutShell()
   activateTab(tab.index)
-  MiniGui.Control.setVisible(_emptyLabel, false)
-  _setStatus("Verbunden: " + profile.username + "@" + profile.host + ":" + profile.port)
+  if tab.log is void then
+    _setStatus("Verbunden: " + profile.username + "@" + profile.host + ":" + profile.port + " (ohne Protokoll)", "ok")
+  else
+    _setStatus("Verbunden: " + profile.username + "@" + profile.host + ":" + profile.port, "ok")
+  end if
   return 0
 end function
 
 function onDisconnect(ui, event)
-  global _sessions
   global _active
-  if _active < 0 or _active >= len(_sessions) then
+  tab = _activeTab()
+  if tab is void then
     _setStatus("Keine Sitzung aktiv.")
     return 0
   end if
-  tab = _sessions[_active]
   if not tab.closed then
     appsession.dispose(tab.sess)
-    terminal.destroy(tab.term)
-    tab.closed = true
-    tab.term = void
     tab.sess = void
-    _setStatus("Sitzung getrennt: " + tab.title)
+    tab.closed = true
     tab.title = tab.title + " (getrennt)"
-    MiniGui.Control.setText(tab.button, tab.title)
-    MiniGui.Control.setEnabled(tab.button, false)
-  else
+    try(sessionlog.append(tab.log, "event", "disconnect"))
+    _flushLog(tab, true)
+    _closeLog(tab)
+    _syncChrome()
     _setStatus("Sitzung getrennt: " + tab.title)
+  else
+    _setStatus(tab.title + " ist bereits getrennt.")
   end if
-  _active = -1
   return 0
 end function
 
@@ -738,9 +973,12 @@ function pumpSessions()
   i = 0
   while i < len(_sessions)
     tab = _sessions[i]
-    if not tab.closed then
+    if not tab.closed and typeof(tab.sess) == "struct" then
       data = try(appsession.feed(tab.sess))
-      if len(data) > 0 then terminal.write(tab.term, data) end if
+      if len(data) > 0 then
+        terminal.write(tab.term, data)
+        tab.pendingOut = tab.pendingOut + _logText(data)
+      end if
       if terminal.takeSizeDirty(tab.term) then
         screen = terminal.screen(tab.term)
         if screen.cols > 0 and screen.rows > 0 then
@@ -749,33 +987,69 @@ function pumpSessions()
       end if
       events = try(appsession.takeEvents(tab.sess))
       for each item in events
+        try(sessionlog.append(tab.log, "event", item))
         if str.startsWith(item, "exit:") then
           _setStatus(tab.title + ": Exit " + str.substr(item, 5, len(item) - 5))
         else if item == "eof" then
           _setStatus(tab.title + ": Verbindung beendet.")
+        else if str.startsWith(item, "error:") then
+          _setStatus(item, "error")
         end if
       end for
       open = try(appsession.isOpen(tab.sess))
       if open != true and not tab.closed then
         tab.closed = true
         tab.title = tab.title + " (getrennt)"
-        MiniGui.Control.setText(tab.button, tab.title)
-        MiniGui.Control.setEnabled(tab.button, false)
+        _closeLog(tab)
+        _syncChrome()
         _setStatus(tab.title + " - Sitzung beendet.")
       end if
     end if
+    _flushLog(tab)
     i = i + 1
   end while
   if _active >= 0 and _active < len(_sessions) then
     tab = _sessions[_active]
-    if not tab.closed then
+    if not tab.closed and typeof(tab.term) == "struct" then
       typed = terminal.takeInput(tab.term)
       if len(typed) > 0 then
         sent = try(appsession.send(tab.sess, typed))
-        if typeof(sent) == "error" then _setStatus(sent.message) end if
+        if typeof(sent) == "error" then
+          _setStatus(sent.message, "error")
+        else
+          typedText = b.decodeUtf8(typed)
+          tab.pendingIn = tab.pendingIn + typedText
+          // Input is logged per line so the log reads like a transcript; an
+          // interactive prompt without Enter is flushed by the timer instead.
+          if str.contains(typedText, "\r") or str.contains(typedText, "\n") or len(tab.pendingIn) >= 1024 then
+            _flushLog(tab, true)
+          else
+            _flushLog(tab)
+          end if
+        end if
       end if
     end if
   end if
+  return 0
+end function
+
+// Runs one UI action and reports a failure in the status bar instead of letting
+// it end the process.
+function _guard(result, label)
+  if typeof(result) != "error" then return 0 end if
+  _setStatus(label + ": " + result.message, "error")
+  return 0
+end function
+
+function _pumpShell()
+  global _chrome
+  click = chrome.takeClick(_chrome)
+  if click == -2 then
+    onDisconnect(void, void)
+  else if click >= 0 then
+    activateTab(click)
+  end if
+  pumpSessions()
   return 0
 end function
 
@@ -793,13 +1067,46 @@ function _databasePath()
   return directory + "\\vault.db"
 end function
 
+function _buildProfilePage(app, win)
+  global _profileList
+  global _hint
+  global _bConnect
+  global _bNew
+  global _bEdit
+  global _bDelete
+  global _bKeys
+
+  list = MiniGui.ListBox.create(app, win, "profiles", "", MARGIN, 140, 400, 400, [], -1)
+  MiniGui.Control.setBackground(list, "#161a20")
+  MiniGui.Control.setForeground(list, "#d5dae4")
+  MiniGui.Control.setFont(list, "Segoe UI", 15, 400)
+  _profileList = list
+  MiniGui.Events.bindSelectionChanged(app, list, onProfileSelected, void)
+
+  hint = MiniGui.Label.create(app, win, "hint", "Profil wählen und „Verbinden“ drücken. Passwörter bleiben verschlüsselt im Tresor.", MARGIN, 560, 600, HINT_H)
+  MiniGui.Control.setBackground(hint, "#14171c")
+  MiniGui.Control.setForeground(hint, "#8d95a3")
+  MiniGui.Control.setFont(hint, "Segoe UI", 13, 400)
+  _hint = hint
+
+  connect = button.create(win.handle, 0, 0, 132, TOOLBAR_H, "Verbinden", "primary")
+  _bConnect = connect
+  create = button.create(win.handle, 0, 0, 142, TOOLBAR_H, "Neues Profil", "normal")
+  _bNew = create
+  edit = button.create(win.handle, 0, 0, 128, TOOLBAR_H, "Bearbeiten", "normal")
+  _bEdit = edit
+  remove = button.create(win.handle, 0, 0, 116, TOOLBAR_H, "Löschen", "danger")
+  _bDelete = remove
+  keys = button.create(win.handle, 0, 0, 164, TOOLBAR_H, "SSH-Schlüssel", "normal")
+  _bKeys = keys
+  return 0
+end function
+
 function run(args)
   global _app
   global _win
+  global _chrome
   global _dbPath
-  global _statusLabel
-  global _profileList
-  global _emptyLabel
   global _vault
   global _sessions
   global _active
@@ -815,7 +1122,7 @@ function run(args)
   end if
   _dbPath = path
 
-  win = MiniGui.Window.create(app, "main", "MiniSecureSSHClient", 1120, 720)
+  win = MiniGui.Window.create(app, "main", "MiniSecureSSHClient", 1200, 780, true)
   _win = win
   MiniGui.Window.show(win)
 
@@ -824,27 +1131,18 @@ function run(args)
     return 1
   end if
 
-  MiniGui.Label.create(app, win, "profiles_title", "Profile", 12, 12, 300, 20)
-  list = MiniGui.ListBox.create(app, win, "profiles", "", 12, 36, 300, 470, [], -1)
-  _profileList = list
-  MiniGui.Events.bindSelectionChanged(app, list, onProfileSelected, void)
-  connectButton = MiniGui.Button.create(app, win, "connect", "Verbinden", 12, 512, 145, 30)
-  MiniGui.Events.bindClick(app, connectButton, onConnect, void)
-  newButton = MiniGui.Button.create(app, win, "new_profile", "Neues Profil", 167, 512, 145, 30)
-  MiniGui.Events.bindClick(app, newButton, onNewProfile, void)
-  editButton = MiniGui.Button.create(app, win, "edit_profile", "Bearbeiten", 12, 548, 145, 30)
-  MiniGui.Events.bindClick(app, editButton, onEditProfile, void)
-  deleteButton = MiniGui.Button.create(app, win, "delete_profile", "Löschen", 167, 548, 145, 30)
-  MiniGui.Events.bindClick(app, deleteButton, onDeleteProfile, void)
-  keysButton = MiniGui.Button.create(app, win, "keys", "SSH-Schlüssel", 12, 584, 145, 30)
-  MiniGui.Events.bindClick(app, keysButton, onKeys, void)
-  disconnectButton = MiniGui.Button.create(app, win, "disconnect", "Trennen", 167, 584, 145, 30)
-  MiniGui.Events.bindClick(app, disconnectButton, onDisconnect, void)
+  shell = try(chrome.create(win.handle, 0, 0, _clientWidth(), _clientHeight()))
+  if typeof(shell) == "error" then
+    MiniGui.Dialog.showError(app, "Oberfläche", shell.message)
+    MiniGui.Application.dispose(app)
+    return 1
+  end if
+  _chrome = shell
 
-  empty = MiniGui.Label.create(app, win, "empty", "Keine Sitzung geöffnet. Profil wählen und „Verbinden“ drücken.", TERM_X + 20, TERM_Y + 20, TERM_W - 40, 24)
-  _emptyLabel = empty
-  status = MiniGui.Label.create(app, win, "status", "Bereit.", 12, 668, 1080, 22)
-  _statusLabel = status
+  _buildProfilePage(app, win)
+  MiniGui.Events.bindResized(app, win, onWindowResized, void)
+  layoutShell()
+  activateTab(TAB_PROFILE)
 
   refreshProfiles()
   if len(_profiles) == 0 then
@@ -856,20 +1154,35 @@ function run(args)
     while keep
       keep = MiniGui.Application.pump(app, false)
     end while
-    pumpSessions()
+    // A defect in one action must not tear down the whole shell: report it in
+    // the status bar and keep the other sessions usable.
+    if button.takeClick(_bConnect) then _guard(try(onConnect(void, void)), "Verbinden") end if
+    if button.takeClick(_bNew) then _guard(try(onNewProfile(void, void)), "Neues Profil") end if
+    if button.takeClick(_bEdit) then _guard(try(onEditProfile(void, void)), "Bearbeiten") end if
+    if button.takeClick(_bDelete) then _guard(try(onDeleteProfile(void, void)), "Löschen") end if
+    if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), "Schlüssel") end if
+    syncClientSize()
+    _guard(try(_pumpShell()), "Sitzung")
     time.sleep(15)
   end while
 
   i = 0
   while i < len(_sessions)
-    if not _sessions[i].closed then
-      appsession.dispose(_sessions[i].sess)
-      terminal.destroy(_sessions[i].term)
-    end if
+    if not _sessions[i].closed then appsession.dispose(_sessions[i].sess) end if
+    _closeLog(_sessions[i])
+    if typeof(_sessions[i].term) == "struct" then terminal.destroy(_sessions[i].term) end if
     i = i + 1
   end while
+  if _chrome is void == false then chrome.destroy(_chrome) end if
+  button.destroy(_bConnect)
+  button.destroy(_bNew)
+  button.destroy(_bEdit)
+  button.destroy(_bDelete)
+  button.destroy(_bKeys)
+  for each tab in _sessions
+    if typeof(tab.term) == "struct" then terminal.destroy(tab.term) end if
+  end for
   vault.lock(_vault)
   MiniGui.Application.dispose(app)
   return 0
 end function
-
