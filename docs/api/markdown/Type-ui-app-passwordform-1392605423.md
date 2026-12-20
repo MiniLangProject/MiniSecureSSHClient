@@ -12,7 +12,7 @@ struct PasswordForm
 Controls of the master-password change dialog.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L213)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L224)
 
 ## Members
 
@@ -26,7 +26,7 @@ currentEdit
 Masked field for the current master password.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L217)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L228)
 
 <a id="field-field-ui-app-passwordform-errorindex-errorindex-src-ui-app-ml-1626398287"></a>
 ### errorIndex
@@ -38,7 +38,7 @@ errorIndex
 Label index used for the password error text.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L223)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L234)
 
 <a id="field-field-ui-app-passwordform-form-form-src-ui-app-ml-1154513183"></a>
 ### form
@@ -50,7 +50,7 @@ form
 Handle of the master-password dialog that owns the controls.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L215)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L226)
 
 <a id="field-field-ui-app-passwordform-newedit-newedit-src-ui-app-ml-1535729775"></a>
 ### newEdit
@@ -62,7 +62,7 @@ newEdit
 Masked field for the new master password.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L219)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L230)
 
 <a id="field-field-ui-app-passwordform-repeatedit-repeatedit-src-ui-app-ml-787564869"></a>
 ### repeatEdit
@@ -74,4 +74,4 @@ repeatEdit
 Masked field repeating the new master password.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L221)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L232)

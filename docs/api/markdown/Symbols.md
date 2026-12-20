@@ -362,6 +362,8 @@
 | [ui.app._statusKind](File-src-ui-app-ml-813605403.md#global-global-ui-app-statuskind-statuskind-src-ui-app-ml-371032841) | `global` | `_statusKind` |
 | [ui.app._tabStates](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabstates-function-tabstates-src-ui-app-ml-230932851) | `function` | `function _tabStates()` |
 | [ui.app._tabTitles](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabtitles-function-tabtitles-src-ui-app-ml-154516499) | `function` | `function _tabTitles()` |
+| [ui.app._typingMode](File-src-ui-app-ml-813605403.md#global-global-ui-app-typingmode-typingmode-src-ui-app-ml-1278775773) | `global` | `_typingMode` |
+| [ui.app._typingSeed](File-src-ui-app-ml-813605403.md#global-global-ui-app-typingseed-typingseed-src-ui-app-ml-815305013) | `global` | `_typingSeed` |
 | [ui.app._vault](File-src-ui-app-ml-813605403.md#global-global-ui-app-vault-vault-src-ui-app-ml-373252335) | `global` | `_vault` |
 | [ui.app._win](File-src-ui-app-ml-813605403.md#global-global-ui-app-win-win-src-ui-app-ml-1280105147) | `global` | `_win` |
 | [ui.app.KeyForm](Type-ui-app-keyform-1464091737.md) | `struct` | `struct KeyForm` |
@@ -401,6 +403,7 @@
 | [ui.app.SettingsForm.hostList](Type-ui-app-settingsform-1686874539.md#field-field-ui-app-settingsform-hostlist-hostlist-src-ui-app-ml-1605254103) | `field` | `hostList` |
 | [ui.app.SettingsForm.sizeBox](Type-ui-app-settingsform-1686874539.md#field-field-ui-app-settingsform-sizebox-sizebox-src-ui-app-ml-1384331255) | `field` | `sizeBox` |
 | [ui.app.SettingsForm.timeoutBox](Type-ui-app-settingsform-1686874539.md#field-field-ui-app-settingsform-timeoutbox-timeoutbox-src-ui-app-ml-1259225135) | `field` | `timeoutBox` |
+| [ui.app.SettingsForm.typingBox](Type-ui-app-settingsform-1686874539.md#field-field-ui-app-settingsform-typingbox-typingbox-src-ui-app-ml-1322712119) | `field` | `typingBox` |
 | [ui.app.syncClientSize](File-src-ui-app-ml-813605403.md#function-function-ui-app-syncclientsize-function-syncclientsize-src-ui-app-ml-824742931) | `function` | `function syncClientSize()` |
 | [ui.app.Tab](Type-ui-app-tab-1379355963.md) | `struct` | `struct Tab` |
 | [ui.app.Tab.closed](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-closed-closed-src-ui-app-ml-182173027) | `field` | `closed` |

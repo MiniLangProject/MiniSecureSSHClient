@@ -51,6 +51,8 @@ const WM_LBUTTONDOWN = 513
 // @internal
 const WM_LBUTTONUP = 514
 // @internal
+const WM_LBUTTONDBLCLK = 515
+// @internal
 const WM_MOUSEMOVE = 512
 // @internal
 const WM_CAPTURECHANGED = 533
@@ -120,6 +122,9 @@ const SW_HIDE = 0
 const SW_SHOW = 5
 // @internal
 const STYLE = 0x40000000 | 0x10000000 | WS_CLIPSIBLINGS // WS_CHILD | WS_VISIBLE
+// Class style that makes Windows deliver WM_LBUTTONDBLCLK to the terminal.
+// @internal
+const CS_DBLCLKS = 0x8
 
 // @internal
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" symbol "CreateWindowExW" returns ptr
@@ -792,6 +797,39 @@ function _cellFromPoint(state, lParam)
   return [_lineAt(state, row), col]
 end function
 
+// Character class for word selection in the PuTTY sense: 0 for blanks, 1 for
+// word characters (ASCII letters, digits, underscore and anything above ASCII)
+// and 2 for punctuation. A double click selects the run of equal class around
+// the clicked cell, so "beta-gamma" yields "beta", "-" and "gamma".
+// @internal
+function _cellClass(cp)
+  if cp <= 32 then return 0 end if
+  if cp >= 128 then return 1 end if
+  if cp >= 48 and cp <= 57 then return 1 end if
+  if cp >= 65 and cp <= 90 then return 1 end if
+  if cp >= 97 and cp <= 122 then return 1 end if
+  if cp == 95 then return 1 end if
+  return 2
+end function
+
+// Column range [first, last] of the word under `col` on the absolute line, or
+// [-1, -1] when the cell is blank. Blank runs are not selectable: clicking the
+// empty part of a line must not copy a block of spaces.
+// @internal
+function _wordBounds(state, line, col)
+  klass = _cellClass(_absCell(state.vt, line, col).cp)
+  if klass == 0 then return [-1, -1] end if
+  first = col
+  while first > 0 and _cellClass(_absCell(state.vt, line, first - 1).cp) == klass
+    first = first - 1
+  end while
+  last = col
+  while last < state.cols - 1 and _cellClass(_absCell(state.vt, line, last + 1).cp) == klass
+    last = last + 1
+  end while
+  return [first, last]
+end function
+
 // Ordered selection corners as [firstLine, firstCol, lastLine, lastCol].
 // @internal
 function _selBounds(state)
@@ -1018,6 +1056,27 @@ function _wndProc(hwnd, msg, wParam, lParam)
     InvalidateRect(hwnd, void, false)
     return 0
   end if
+  // PuTTY semantics: a double click marks the word under the cursor (the run
+  // of one character class) and copies it, exactly like a finished drag.
+  if msg == WM_LBUTTONDBLCLK then
+    SetFocus(hwnd)
+    if _scrollbarHit(state, lParam) then return 0 end if
+    state.dragging = false
+    at = _cellFromPoint(state, lParam)
+    bounds = _wordBounds(state, at[0], at[1])
+    if bounds[0] < 0 then
+      state.selActive = false
+    else
+      state.selAnchorLine = at[0]
+      state.selAnchorCol = bounds[0]
+      state.selLine = at[0]
+      state.selCol = bounds[1]
+      state.selActive = true
+      _copyToClipboard(hwnd, _selectionText(state))
+    end if
+    InvalidateRect(hwnd, void, false)
+    return 0
+  end if
   if msg == WM_MOUSEMOVE then
     if state.sbDragging then
       rect = bytes(16, 0)
@@ -1164,7 +1223,9 @@ function _ensureClass()
   namePtr = nativeBytesPtr(_classNameBytes)
   if namePtr == 0 then return false end if
   cls = bytes(72, 0)
-  _writeU32LE(cls, 0, 0)
+  // CS_DBLCLKS: without it Windows never delivers WM_LBUTTONDBLCLK, which the
+  // word selection needs.
+  _writeU32LE(cls, 0, CS_DBLCLKS)
   _writePtrLE(cls, 8, _procPtr)
   _writeU32LE(cls, 16, 0)
   _writeU32LE(cls, 20, 0)

@@ -18,6 +18,7 @@ param(
   [string]$AppData = "$env:TEMP\opencode\appdata_shots",
   [string]$Password = 'screenshot-pass-1234',
   [int]$Port = 2223,
+  [int]$Settle = 500,
   [switch]$Discover
 )
 
@@ -154,7 +155,7 @@ function Shot($hwnd, $name) {
   $settled = $false
   for ($i = 0; $i -lt 8 -and -not $settled; $i++) {
     [S]::RedrawWindow($hwnd, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds $Settle
     $info = [S]::Capture($hwnd, $tmp)
     $hash = (Get-FileHash -Algorithm SHA256 $tmp).Hash
     if ($prev -ne '' -and $hash -eq $prev) { $settled = $true }

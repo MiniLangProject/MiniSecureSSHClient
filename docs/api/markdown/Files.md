@@ -25,12 +25,12 @@
 | [src/storage/sqlite.ml](File-src-storage-sqlite-ml-92013215.md) | `storage.sqlite` | yes | 58 |
 | [src/terminal/vt.ml](File-src-terminal-vt-ml-1987677264.md) | `terminal.vt` | yes | 93 |
 | [src/tools/logdump.ml](File-src-tools-logdump-ml-1680894957.md) | `(global)` | no | 2 |
-| [src/ui/app.ml](File-src-ui-app-ml-813605403.md) | `ui.app` | yes | 232 |
+| [src/ui/app.ml](File-src-ui-app-ml-813605403.md) | `ui.app` | yes | 243 |
 | [src/ui/button.ml](File-src-ui-button-ml-376236744.md) | `ui.button` | yes | 80 |
 | [src/ui/chrome.ml](File-src-ui-chrome-ml-243430954.md) | `ui.chrome` | yes | 128 |
 | [src/ui/form.ml](File-src-ui-form-ml-1023373182.md) | `ui.form` | yes | 199 |
 | [src/ui/prompt.ml](File-src-ui-prompt-ml-211496722.md) | `ui.prompt` | yes | 103 |
 | [src/ui/table.ml](File-src-ui-table-ml-2035537134.md) | `ui.table` | yes | 128 |
-| [src/ui/terminal.ml](File-src-ui-terminal-ml-503677160.md) | `ui.terminal` | yes | 184 |
+| [src/ui/terminal.ml](File-src-ui-terminal-ml-503677160.md) | `ui.terminal` | yes | 188 |
 | [src/ui/unlock.ml](File-src-ui-unlock-ml-1263041860.md) | `ui.unlock` | yes | 109 |
 | [src/vault/vault.ml](File-src-vault-vault-ml-1920187336.md) | `vault.vault` | yes | 49 |

@@ -61,10 +61,10 @@ terminal completeness:
 | Vault and profiles | Create/edit/delete profiles, encrypted password and private-key storage, PBKDF2 + AES-GCM, purpose-separated HKDF subkeys, `secureZero` on lock/exit |
 | Host keys | Mandatory verification, TOFU confirmation with fingerprint, changed key refuses the connection, known keys can be removed in the settings page (forces a new confirmation) |
 | SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth |
-| Terminal | Interactive PTY in tabs, xterm/VT subset, colours, alternate screen, resize, scrollback, clipboard, PuTTY-like keyboard handling |
+| Terminal | Interactive PTY in tabs, xterm/VT subset, colours, alternate screen, resize, scrollback, clipboard with drag and double-click word selection, PuTTY-like keyboard handling |
 | Key manager | Generate ECDSA P-256 keys, show/copy the OpenSSH public line, assign one key per profile, deletion guard while a profile uses it; private key stays encrypted |
 | Session logs | Encrypted per-session logs with input, output, events and AI entries; `logdump` reads them with the master password; no secrets are written |
-| Settings (M9) | Terminal font face/size (Consolas/Courier New, 11-22 px), connect timeout (10/15/20/30/45/60/120 s), host-key removal, master-password change with full rekey |
+| Settings (M9) | Terminal font face/size (Consolas/Courier New, 11-22 px), connect timeout (10/15/20/30/45/60/120 s), `Tippmodus` for AI input, host-key removal, master-password change with full rekey |
 | AI over MCP | Fixed nine-tool allowlist over a local owner-only named pipe, three permission modes, visible AI indicator, no tool returns credentials |
 | sudo delegation | `manual` (default), `assist` with approval per invocation or per window and masked input, `nopasswd` for server-side rules; AI-only command allowlist |
 
@@ -156,10 +156,10 @@ startup decompression, not behaviour.
    The log contains `connect`/`disconnect` events plus the input lines and the
    output the terminal showed. Passwords and private keys are never written.
 
-The settings page (`Einstellungen`, profile tab) changes the terminal font, the
-connect timeout for new sessions and the known host keys, and changes the master
-password. A password change rewrites all vault secrets and session logs; finish
-or disconnect live sessions first.
+The settings page (`Einstellungen`, profile tab) sets the terminal font, the
+connect timeout for new sessions, the `Tippmodus` for AI input and the known host
+keys, and changes the master password. A password change rewrites all vault
+secrets and session logs; finish or disconnect live sessions first.
 
 ## AI over MCP
 
@@ -167,7 +167,10 @@ The AI client starts `build\msssh-mcp.exe` and speaks newline-delimited JSON-RPC
 2.0 over stdio. The bridge holds no vault and forwards `tools/call` over the
 local named pipe `\\.\pipe\MiniSecureSSHClient.mcp`, hosted by the GUI with the
 default owner-only DACL - no TCP listener. The vault must be unlocked; every
-tool call executes on the UI thread in the visible tab and is logged.
+tool call executes on the UI thread in the visible tab and is logged. The optional
+`Tippmodus` (settings page) types `console.write` input character by character
+with short, irregular pauses so the AI input can be watched; off, the text leaves
+in one write.
 
 Fixed catalogue: `profiles.list`, `profile.get`, `session.list`, `session.open`,
 `session.close`, `console.read`, `console.write`, `keys.list`,

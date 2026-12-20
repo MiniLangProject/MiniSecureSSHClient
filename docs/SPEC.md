@@ -393,6 +393,12 @@ sequence number, host key mismatch).
 - Resize sends SSH window-change and reflows the emulator.
 - Keyboard: Putty-like behaviour, including Ctrl-key combinations and local
   shortcuts that do not collide with the remote shell.
+- Selection follows PuTTY: dragging with the left button marks text in absolute
+  line coordinates and copies it on mouse up; a double click selects the run of
+  characters under the cursor and copies that. The run is decided by the
+  character class of the cell (word, blank or punctuation), so
+  `alpha.beta-gamma42` yields `alpha`, `.`, `beta`, `-` and `gamma42`, and a
+  double click on blank cells leaves the clipboard unchanged.
 
 ### 7.6 Session/tab manager
 
@@ -434,7 +440,7 @@ Implemented tool catalogue (M6):
 | `session.open` | session id, title | uses the stored credential internally; confirmation according to the AI mode |
 | `session.close` | closed status | confirmation according to the AI mode |
 | `console.read` | visible console text, `max_lines` 1-2000 | logged as an AI event |
-| `console.write` | bytes sent | text is visible in the tab; logged as AI input |
+| `console.write` | bytes sent | text is visible in the tab; logged as AI input. With "Tippmodus" on, the GUI sends it character by character with short, irregular pauses so the input can be watched; off, the text leaves in one write |
 | `keys.list` | id, label, algorithm, fingerprint, public key | public data only |
 | `key.public.get` | one public key in OpenSSH format | |
 
@@ -473,7 +479,8 @@ a denied dialog leaves the session and the vault untouched.
   before saving.
 - Settings dialog (`Einstellungen` in the toolbar, profile page): terminal font
   face and size, connect timeout for new connections (10/15/20/30/45/60/120 s,
-  default 15 s; a running session keeps its timeout), the known host keys with
+  default 15 s; a running session keeps its timeout), the typing mode for AI
+  input (`Tippmodus`: Aus/An, default Aus), the known host keys with
   "Ausgewählten entfernen" (removal forces a fresh confirmation on the next
   connect) and "Master-Passwort ändern…". Saving applies the font to open tabs
   immediately; the values persist in the vault.

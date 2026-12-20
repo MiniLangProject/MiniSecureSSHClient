@@ -56,6 +56,15 @@ const TOOLBAR_GAP = 8
 const HINT_H = 22
 // @internal
 const TAB_PROFILE = 0
+// Shortest pause in milliseconds between two characters of AI input.
+// @internal
+const TYPING_MIN_MS = 25
+// Longest pause in milliseconds between two characters of AI input.
+// @internal
+const TYPING_MAX_MS = 85
+// Extra pause in milliseconds after a carriage return or line feed.
+// @internal
+const TYPING_ENTER_MS = 220
 
 // @internal
 extern function SendMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
@@ -201,6 +210,8 @@ struct SettingsForm
   sizeBox,
   // Combo box choosing the SSH connect timeout in seconds.
   timeoutBox,
+  // Combo box switching the typing mode for AI input (Off/On).
+  typingBox,
   // List box of known host keys with key type and fingerprint.
   hostList,
   // Host-key records shown in hostList, in the same index order.
@@ -276,6 +287,10 @@ _settingsFontFace = "Consolas"
 _settingsFontSize = 16
 // Stored connect timeout for new sessions.
 _settingsTimeoutSeconds = 15
+// True when AI input is typed character by character so it can be watched.
+_typingMode = false
+// Linear generator state for the pause between two typed characters.
+_typingSeed = 1
 // Severity of the text in the status line.
 _statusKind = "idle"
 // Minute counter that triggers tab strip repaints.
@@ -328,11 +343,13 @@ function _loadSettings()
   global _settingsFontFace
   global _settingsFontSize
   global _settingsTimeoutSeconds
+  global _typingMode
   face = _settingText("ui.terminal.font", "Consolas")
   if face != "Consolas" and face != "Courier New" then face = "Consolas" end if
   _settingsFontFace = face
   _settingsFontSize = _settingInt("ui.terminal.size", 16, 11, 22)
   _settingsTimeoutSeconds = _settingInt("ssh.connect.timeout", 15, 5, 120)
+  _typingMode = _settingText("ui.typing.mode", "off") == "on"
   return 0
 end function
 
@@ -402,6 +419,11 @@ function _timeoutLabels()
     labels = labels + ["" + value + " Sekunden"]
   end for
   return labels
+end function
+
+// @internal
+function _typingLabels()
+  return ["Aus", "An"]
 end function
 
 // @internal
@@ -1247,6 +1269,7 @@ function _onSettingsAction(ui, id)
   global _settingsFontFace
   global _settingsFontSize
   global _settingsTimeoutSeconds
+  global _typingMode
   form = _settingsForm
   if form is void then return "" end if
   owner = darkform.window(form.form)
@@ -1294,9 +1317,13 @@ function _onSettingsAction(ui, id)
     if sizeIndex < 0 or sizeIndex >= len(sizes) then sizeIndex = 0 end if
     timeoutIndex = darkform.comboIndex(form.timeoutBox)
     if timeoutIndex < 0 or timeoutIndex >= len(timeouts) then timeoutIndex = 0 end if
+    typingIndex = darkform.comboIndex(form.typingBox)
+    if typingIndex < 0 or typingIndex > 1 then typingIndex = 0 end if
     face = faces[faceIndex]
     size = sizes[sizeIndex]
     seconds = timeouts[timeoutIndex]
+    typing = "off"
+    if typingIndex == 1 then typing = "on" end if
     savedFace = try(vault.setSetting(_vault, "ui.terminal.font", face))
     if typeof(savedFace) == "error" then
       _settingsStatus(form, savedFace.message, "error")
@@ -1312,9 +1339,15 @@ function _onSettingsAction(ui, id)
       _settingsStatus(form, savedTimeout.message, "error")
       return ""
     end if
+    savedTyping = try(vault.setSetting(_vault, "ui.typing.mode", typing))
+    if typeof(savedTyping) == "error" then
+      _settingsStatus(form, savedTyping.message, "error")
+      return ""
+    end if
     _settingsFontFace = face
     _settingsFontSize = size
     _settingsTimeoutSeconds = seconds
+    _typingMode = typingIndex == 1
     _applyTerminalFonts()
     return "ok"
   end if
@@ -1329,11 +1362,14 @@ function onSettings(ui, event)
   global _settingsFontFace
   global _settingsFontSize
   global _settingsTimeoutSeconds
+  global _typingMode
   owner = _win.handle
   faces = _fontFaces()
   sizes = _fontSizes()
   timeouts = _timeoutValues()
-  state = darkform.create(owner, "Einstellungen", "Darstellung, Verbindung, Hostschlüssel und Master-Passwort", 600, 700)
+  typingIndex = 0
+  if _typingMode then typingIndex = 1 end if
+  state = darkform.create(owner, "Einstellungen", "Darstellung, Verbindung, KI-Eingabe, Hostschlüssel und Master-Passwort", 600, 752)
   if typeof(state) == "error" then
     darkform.alert(_app, owner, "Einstellungen", state.message)
     return 0
@@ -1346,18 +1382,21 @@ function onSettings(ui, event)
   darkform.label(state, "Verbindung", 24, 174, 552, 20, "head")
   darkform.label(state, "Verbindungs-Timeout", 24, 200, 260, 20, "head")
   timeoutBox = darkform.combo(state, 24, 222, 260, _timeoutLabels(), _indexOfInt(timeouts, _settingsTimeoutSeconds))
-  darkform.label(state, "Gilt für neue Verbindungen. Eine laufende Sitzung behält ihren Timeout.", 316, 200, 260, 40, "note")
-  darkform.label(state, "Bekannte Hostschlüssel", 24, 272, 552, 20, "head")
-  darkform.label(state, "Beim ersten Verbinden bestätigt. Entfernen erzwingt eine erneute Bestätigung.", 24, 296, 552, 20, "note")
-  hostList = darkform.listbox(state, 24, 320, 552, 120, [], -1)
-  darkform.addButton(state, 24, 448, 220, 32, "Ausgewählten entfernen", "normal", "hostremove")
-  darkform.label(state, "Master-Passwort", 24, 500, 552, 20, "head")
-  darkform.label(state, "Ändert das Passwort für den gesamten Tresor. Profil-Passwörter, private Schlüssel und Sitzungsprotokolle werden neu verschlüsselt.", 24, 524, 552, 40, "note")
-  darkform.addButton(state, 24, 566, 240, 34, "Master-Passwort ändern…", "normal", "password")
-  errorIndex = darkform.label(state, "", 24, 612, 552, 20, "error")
-  darkform.addButton(state, 312, 646, 140, 34, "Speichern", "primary", "ok")
-  darkform.addButton(state, 464, 646, 112, 34, "Abbrechen", "normal", "cancel")
-  form = SettingsForm(state, faceBox, sizeBox, timeoutBox, hostList, [], errorIndex)
+  darkform.label(state, "Gilt für neue Verbindungen. Eine laufende Sitzung behält ihren Timeout.", 24, 258, 260, 48, "note")
+  darkform.label(state, "Tippmodus", 316, 200, 260, 20, "head")
+  typingBox = darkform.combo(state, 316, 222, 260, _typingLabels(), typingIndex)
+  darkform.label(state, "Zeigt KI-Eingaben Zeichen für Zeichen mit kurzen Pausen, damit man sie verfolgen kann.", 316, 258, 260, 48, "note")
+  darkform.label(state, "Bekannte Hostschlüssel", 24, 318, 552, 20, "head")
+  darkform.label(state, "Beim ersten Verbinden bestätigt. Entfernen erzwingt eine erneute Bestätigung.", 24, 342, 552, 20, "note")
+  hostList = darkform.listbox(state, 24, 366, 552, 120, [], -1)
+  darkform.addButton(state, 24, 494, 220, 32, "Ausgewählten entfernen", "normal", "hostremove")
+  darkform.label(state, "Master-Passwort", 24, 546, 552, 20, "head")
+  darkform.label(state, "Ändert das Passwort für den gesamten Tresor. Profil-Passwörter, private Schlüssel und Sitzungsprotokolle werden neu verschlüsselt.", 24, 570, 552, 40, "note")
+  darkform.addButton(state, 24, 612, 240, 34, "Master-Passwort ändern…", "normal", "password")
+  errorIndex = darkform.label(state, "", 24, 656, 552, 20, "error")
+  darkform.addButton(state, 312, 690, 140, 34, "Speichern", "primary", "ok")
+  darkform.addButton(state, 464, 690, 112, 34, "Abbrechen", "normal", "cancel")
+  form = SettingsForm(state, faceBox, sizeBox, timeoutBox, typingBox, hostList, [], errorIndex)
   _settingsForm = form
   refreshSettingsHosts()
   result = darkform.ask(_app, owner, state, _onSettingsAction)
@@ -2647,8 +2686,73 @@ function _aiConsoleRead(call)
   return mcp.textResult(json.stringify(m), false)
 end function
 
+// Byte length of the UTF-8 sequence that starts at `offset`. Control and escape
+// bytes count as one, so an ANSI key sequence is never split in the middle.
+// @internal
+function _utf8Step(data, offset)
+  lead = data[offset]
+  if lead >= 240 then return 4 end if
+  if lead >= 224 then return 3 end if
+  if lead >= 192 then return 2 end if
+  return 1
+end function
+
+// Next pause in milliseconds from a small linear generator. The goal is a
+// human-looking rhythm, not randomness for security, so a reproducible sequence
+// is enough - and it keeps automated runs comparable.
+// @internal
+function _typingPause(lastByte)
+  global _typingSeed
+  _typingSeed = (_typingSeed * 1103515245 + 12345) & 0x7FFFFFFF
+  span = TYPING_MAX_MS - TYPING_MIN_MS + 1
+  pause = TYPING_MIN_MS + (_typingSeed % span)
+  if lastByte == 13 or lastByte == 10 then pause = pause + TYPING_ENTER_MS end if
+  return pause
+end function
+
+// Pumps the message queue and the session reader for `milliseconds`. Without
+// this the echo of a typed character would only appear after the whole AI write
+// finished, which is exactly what the typing mode is supposed to show.
+// @internal
+function _pumpWhileTyping(milliseconds)
+  global _app
+  deadline = time.datetime.nowUnixMillisUtc() + milliseconds
+  while time.datetime.nowUnixMillisUtc() < deadline
+    if _app is not void then MiniGui.Application.pump(_app, false) end if
+    pumpSessions()
+    time.sleep(4)
+  end while
+  return 0
+end function
+
+// Sends `data` to the session one UTF-8 character at a time with a short pause
+// in between, so the tab shows the AI typing instead of a paste. The caller has
+// already checked that the session is open.
+// @internal
+function _typeIntoSession(tab, data)
+  offset = 0
+  while offset < len(data)
+    // The nested pump can process a disconnect or a tab close; typing must not
+    // continue into a dead channel.
+    if tab.closed then return _error(4820, "Session closed while typing.") end if
+    step = _utf8Step(data, offset)
+    chunk = bytes(0)
+    take = 0
+    while take < step and offset + take < len(data)
+      chunk = chunk + bytes(1, data[offset + take])
+      take = take + 1
+    end while
+    sent = try(appsession.send(tab.sess, chunk))
+    if typeof(sent) == "error" then return sent end if
+    offset = offset + step
+    if offset < len(data) then _pumpWhileTyping(_typingPause(data[offset - 1])) end if
+  end while
+  return 0
+end function
+
 // @internal
 function _aiConsoleWrite(call)
+  global _typingMode
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
   if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
@@ -2661,12 +2765,19 @@ function _aiConsoleWrite(call)
   end if
   data = _aiInputBytes(text)
   hideInput = _passwordPromptPending(tab)
-  sent = try(appsession.send(tab.sess, data))
+  sent = 0
+  if _typingMode then
+    _setStatus("KI tippt in " + tab.title + " …", "busy")
+    sent = try(_typeIntoSession(tab, data))
+  else
+    sent = try(appsession.send(tab.sess, data))
+  end if
   if typeof(sent) == "error" then return mcp.textResult("Sending failed: " + sent.message, true) end if
   _noteTypedInput(tab, data, "ai")
   logText = "ai: " + text
   if hideInput then logText = "ai: [Eingabe verborgen]" end if
   try(sessionlog.append(tab.log, "input", logText))
+  if _typingMode then _setStatus("KI-Eingabe in " + tab.title + " abgeschlossen.", "ok") end if
   m = hm.HashMap.new()
   m.set("session_id", id)
   m.set("sent_bytes", len(data))

@@ -1546,6 +1546,63 @@ the rendered dialog with its font, timeout, host-key and master-password control
 is now documented by an image. The effect of a font change and the
 master-password dialogs still have no optical check (see "Not yet verified").
 
+## 2026-12-20 - terminal word selection and AI typing mode (M10)
+
+### Method
+
+`tools\verify-terminal-features.ps1` drives the real application over the MCP
+bridge on a live session; no mouse is available on the locked console, so the
+double click is dispatched as the exact message sequence Windows sends
+(`WM_LBUTTONDOWN`, `WM_LBUTTONUP`, `WM_LBUTTONDBLCLK`, `WM_LBUTTONUP`) and the
+run additionally asserts that the terminal window class carries `CS_DBLCLKS`, so
+Windows itself would deliver `WM_LBUTTONDBLCLK` to a real double click.
+
+The script runs the application twice with fresh throwaway vaults
+(`%TEMP%\opencode\appdata_verify`, password `validate-pass-1234`) and one profile
+`Prüfpeer` -> `127.0.0.1:2223` (`tester`/`testpass`): run A keeps the typing mode
+off, run B enables it in the settings dialog. Two instances are needed because
+the toolbar with `Einstellungen` and the `KI:` button lives on the profile page,
+which is hidden while a session tab is active.
+
+```
+# the WSL OpenSSH peer on 127.0.0.1:2223 from the M9 run
+Get-Process msssh* -ErrorAction SilentlyContinue | Stop-Process -Force
+mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify-terminal-features.ps1 -Port 2223
+```
+
+### Result
+
+Every check passed (`all checks passed`, exit code 0):
+
+| Check | Observed |
+| --- | --- |
+| terminal class carries `CS_DBLCLKS` | `GCL_STYLE=0x8` |
+| measured grid | 128x29 cells, 9x21 px at 16 px Consolas |
+| double click on the line `echo alpha.beta-gamma42` | word `alpha` found in row 1 |
+| character classes along that line | clipboard sequence `'alpha' '.' 'beta' '-' 'gamma42'` |
+| double click on blank cells right of the text | clipboard keeps `'gamma42'` |
+| `console.write` with the typing mode off | 8 / 17 / 17 ms for 18 characters (one write) |
+| `Tippmodus` persisted in the vault | combo items `Aus`/`An`, after save and reopen index 1, status `Einstellungen gespeichert.` |
+| screen while typing 29 characters | lit pixels 242 (before) -> 296 (250 ms) -> 375 (650 ms) -> 841 (finished) |
+| `console.write` with the typing mode on | 1502 ms for 26 characters, `sent_bytes` 26 |
+| typing mode versus one write | 1502 ms versus 8 ms |
+
+The screen samples come from `PrintWindow(..., PW_RENDERFULLCONTENT)` captures
+during the write, so the console demonstrably grows while the AI input arrives;
+the duration is measured in a second pass without captures.
+
+Two defects were found by the harness and fixed: `_onSettingsAction` assigned
+`_typingMode` without declaring it `global`, so the runtime flag never changed
+although the vault setting was saved, and the settings dialog needed a taller
+panel (600x752) for the new row.
+
+The same build re-ran the other suites: `build\test_mcp.exe` (all checks passed),
+`build\crypto.exe` (`crypto_modern: all checks passed`), MiniDoc (66 files, 3848
+symbols, 0 warnings) and `tools\capture-screenshots.ps1 -Port 2223 -Settle 1200`,
+which regenerated `docs\images\settings.png` (now with the `Tippmodus` row,
+`Aus`) and `docs\images\terminal.png`; the other five images came out unchanged.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

@@ -24,7 +24,7 @@ _classNameBytes
 UTF-16 buffer that holds the terminal class name.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L421)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L426)
 
 <a id="global-global-ui-terminal-classregistered-classregistered-src-ui-terminal-ml-1862924217"></a>
 ### _classRegistered
@@ -36,7 +36,7 @@ _classRegistered
 True once the terminal window class is registered.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L419)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L424)
 
 <a id="function-function-ui-terminal-modifiers-function-modifiers-src-ui-terminal-ml-633514721"></a>
 ### _modifiers
@@ -48,7 +48,7 @@ function _modifiers()
 Reads the modifier state of the message being handled. GetKeyState cannot be used safely here because it returns a 16-bit value; GetKeyboardState fills a full 256-byte table with the high bit marking a pressed key.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L566)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L571)
 
 <a id="global-global-ui-terminal-procptr-procptr-src-ui-terminal-ml-339651825"></a>
 ### _procPtr
@@ -60,7 +60,7 @@ _procPtr
 Address of the terminal window procedure.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L423)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L428)
 
 <a id="global-global-ui-terminal-states-states-src-ui-terminal-ml-728562511"></a>
 ### _states
@@ -72,7 +72,7 @@ _states
 One global list keeps the MiniLang state objects reachable while a child window holds only their tagged raw value.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L417)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L422)
 
 <a id="function-function-ui-terminal-create-function-create-parent-x-y-width-height-src-ui-terminal-ml-1359302613"></a>
 ### create
@@ -92,7 +92,7 @@ Creates the terminal control with a fresh 80x24 screen.
 | `height` | `dynamic` | — | Height in pixels. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1188)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1249)
 
 <a id="function-function-ui-terminal-destroy-function-destroy-state-src-ui-terminal-ml-1662725354"></a>
 ### destroy
@@ -108,7 +108,7 @@ Destroys the terminal window and releases its GDI resources.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1384)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1445)
 
 <a id="function-function-ui-terminal-focus-function-focus-state-src-ui-terminal-ml-895908398"></a>
 ### focus
@@ -124,7 +124,7 @@ Brings the owning window to the front and focuses the terminal.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1351)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1412)
 
 <a id="function-function-ui-terminal-move-function-move-state-x-y-width-height-src-ui-terminal-ml-836148684"></a>
 ### move
@@ -144,7 +144,7 @@ Moves and resizes the terminal.
 | `height` | `dynamic` | — | Height in pixels. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1369)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1430)
 
 <a id="function-function-ui-terminal-promptline-function-promptline-state-src-ui-terminal-ml-470787150"></a>
 ### promptLine
@@ -160,7 +160,7 @@ Text of the row the cursor is on, trailing blanks trimmed. Sudo prompt detection
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1245)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1306)
 
 <a id="function-function-ui-terminal-screen-function-screen-state-src-ui-terminal-ml-1195927586"></a>
 ### screen
@@ -176,7 +176,7 @@ Returns the control screen model.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1236)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1297)
 
 <a id="function-function-ui-terminal-setfont-function-setfont-state-face-size-src-ui-terminal-ml-1398801636"></a>
 ### setFont
@@ -194,7 +194,7 @@ Changes the terminal font and reflows the grid. The PTY resize is picked up by t
 | `size` | `dynamic` | — | Font size in points. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1211)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1272)
 
 <a id="function-function-ui-terminal-show-function-show-state-visible-src-ui-terminal-ml-1215819272"></a>
 ### show
@@ -211,7 +211,7 @@ Shows or hides the terminal.
 | `visible` | `dynamic` | — | True to show, false to hide. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1408)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1469)
 
 <a id="function-function-ui-terminal-takeinput-function-takeinput-state-src-ui-terminal-ml-1663774536"></a>
 ### takeInput
@@ -227,7 +227,7 @@ Returns everything the user typed since the last call and clears the queue.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1327)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1388)
 
 <a id="function-function-ui-terminal-takesizedirty-function-takesizedirty-state-src-ui-terminal-ml-884722542"></a>
 ### takeSizeDirty
@@ -243,7 +243,7 @@ Reports and clears a pending size change.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1342)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1403)
 
 - [ui.terminal.Term](Type-ui-terminal-term-544533581.md) — struct
 <a id="function-function-ui-terminal-visibletext-function-visibletext-state-maxlines-src-ui-terminal-ml-98390853"></a>
@@ -261,7 +261,7 @@ Plain text of the last `maxLines` lines (scrollback first, then the live screen)
 | `maxLines` | `dynamic` | — | Maximum number of lines. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1260)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1321)
 
 <a id="function-function-ui-terminal-write-function-write-state-data-src-ui-terminal-ml-300611560"></a>
 ### write
@@ -278,4 +278,4 @@ Feeds channel output into the terminal and schedules a repaint.
 | `data` | `dynamic` | — | The byte payload. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1317)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1378)
