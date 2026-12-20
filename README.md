@@ -11,11 +11,11 @@ password prompt instead of a silent retry. An MCP tool layer lets an AI work on
 the same servers - listing profiles, opening sessions, typing and reading in the
 console - while being structurally unable to obtain a password or a private key.
 
-> **Status:** early and actively developed. Milestones M1-M7 and M9 are
+> **Status:** early and actively developed. Milestones M1-M7, M9 and M10 are
 > implemented and validated on Windows x64 against a local paramiko peer and WSL
-> OpenSSH; packaging (M8) is partly done (window-subsystem and packed image, no
-> installer). See [docs/SPEC.md](docs/SPEC.md) and
-> [docs/VALIDATION.md](docs/VALIDATION.md) for the exact, dated evidence.
+> OpenSSH; packaging (M8) ships as an Inno Setup package published on GitHub
+> Releases with an in-application update check. See [docs/SPEC.md](docs/SPEC.md)
+> and [docs/VALIDATION.md](docs/VALIDATION.md) for the exact, dated evidence.
 
 ## Screenshots
 
@@ -91,13 +91,43 @@ testable invariants are:
   secrets, private keys, the verifier and all session logs under a fresh salt;
   live sessions block it and failures roll back.
 
+## Install
+
+The Windows setup is published on
+[GitHub Releases](https://github.com/MiniLangProject/MiniSecureSSHClient/releases)
+as `MiniSecureSSHClient-<version>-win-x64-setup.exe`.
+
+1. Run the setup. It asks for administrator rights, installs `msssh.exe`, the
+   stdio MCP bridge `msssh-mcp.exe` and the two MiniGui runtime libraries into
+   `%ProgramFiles%\MiniSecureSSHClient`, and adds a start-menu entry.
+2. The first start asks for the master password of a new vault. Profiles,
+   private keys and session logs stay in `%APPDATA%\MiniSecureSSHClient` and are
+   never part of an upgrade.
+3. The uninstaller removes the program files and asks separately whether the
+   encrypted vault and the logs should go too; the default answer keeps them.
+
+## Updates
+
+The application checks GitHub Releases once per start, on a background thread.
+
+- Only a newer `tag_name` than the compiled `APP_VERSION` is offered; a broken
+  or missing tag never triggers an update.
+- The download is accepted only from `https://` and only as an asset whose name
+  ends in `-win-x64-setup.exe`, and it is written to disk only after its SHA-256
+  digest matches the `digest` field GitHub publishes for that asset.
+- After the check the setup is started with elevation through the Windows shell;
+  the installer closes the running application through the Restart Manager. The
+  user confirms both the download and the install, and nothing is installed
+  silently.
+
 ## Requirements
 
 - Windows 10/11 x64; `winsqlite3.dll` ships with Windows, no extra SQLite DLL.
-- To build: MiniLangCompilerML (reference build: 1.3.36) and MiniGui 0.4.0.
+- To build: MiniLangCompilerML (reference build: 1.3.37) and MiniGui 0.4.0.
 - To regenerate the API reference: MiniDoc 0.4.7 (see [Documentation](#documentation)).
-- At runtime `minigui_extra.dll` and `minigui_desktop.dll` must sit next to
-  `msssh.exe`.
+- To build the setup: Inno Setup 6 (`winget install --id JRSoftware.InnoSetup`).
+- The setup installs `minigui_extra.dll` and `minigui_desktop.dll` next to
+  `msssh.exe`; MiniGui loads both at startup.
 
 ## Build
 
@@ -118,6 +148,22 @@ rem stdio MCP bridge (console subsystem: it owns stdin/stdout)
 `--pack` is the compiler's built-in packer and needs no external tool; it turns
 the roughly 20 MB image into about 4.7 MB. Packing changes only file size and
 startup decompression, not behaviour.
+
+The Windows setup comes from the same sources:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
+```
+
+It compiles both executables into `artifacts\publish\win-x64`, adds the MiniGui
+runtime libraries, `LICENSE` and `README.md`, and runs Inno Setup with
+`installer\MiniSecureSSHClient.iss`. The setup is written to
+`artifacts\installer\MiniSecureSSHClient-<version>-win-x64-setup.exe`.
+
+`VERSION` at the repository root and `const APP_VERSION` in
+`src\app\version.ml` must carry the same number: the script aborts on a
+mismatch, and the released setup only updates an installed copy when its tag is
+newer than that constant.
 
 ## Quick start
 

@@ -33,6 +33,8 @@ import ssh.clientkey as clientkey
 import app.channel as appsession
 import app.probe as probe
 import app.sudopolicy as sudo
+import app.update as update
+import app.version as version
 import log.sessionlog as sessionlog
 import mcp.pipe as mcpPipe
 import mcp.protocol as mcp
@@ -97,6 +99,9 @@ const TPM_RIGHTBUTTON = 2
 const TPM_RETURNCMD = 0x100
 // @internal
 const WM_NULL = 0
+// Closing the shell window ends the pump loop and the cleanup path.
+// @internal
+const WM_CLOSE = 0x0010
 // @internal
 const CMD_DUPLICATE = 1001
 // @internal
@@ -300,6 +305,10 @@ _clockTick = 0
 _aiMode = "allow-read"
 // MCP pipe server, void while AI access is not started.
 _aiServer = void
+// True once the offer dialog for an available update was shown this run.
+_updatePrompted = false
+// True once the download finished and the install question was shown.
+_updateInstallPrompted = false
 
 // @internal
 function _error(code, message)
@@ -2886,9 +2895,68 @@ function _mcpPoll()
   return 0
 end function
 
+// Startup update check: one background request against GitHub Releases. This
+// poll only reads the worker's phase, so a slow or unreachable GitHub never
+// stalls the shell. The setup is downloaded and SHA-256 checked by the worker;
+// this code asks before the download and again before the installer starts.
+// @internal
+function _pollUpdate()
+  global _app
+  global _win
+  global _updatePrompted
+  global _updateInstallPrompted
+  stage = update.phase()
+  if stage == "available" and not _updatePrompted then
+    _updatePrompted = true
+    info = update.available()
+    if typeof(info) != "struct" then
+      update.dismiss()
+      return 0
+    end if
+    message = "Version " + info.version + " ist verfügbar. Installiert ist " + version.APP_VERSION + ".\n\n"
+    message = message + "Das Setup wird von GitHub geladen und vor dem Start gegen die dort veröffentlichte SHA-256-Prüfsumme geprüft.\n\n"
+    message = message + "Jetzt herunterladen?"
+    answer = MiniGui.Dialog.showMessage(_app, "Update verfügbar", message, "yesNo", "question")
+    if answer == "yes" then
+      update.startDownload()
+      _setStatus("Update " + info.version + " wird geladen …", "busy")
+    else
+      update.dismiss()
+    end if
+  else if stage == "ready" and not _updateInstallPrompted then
+    _updateInstallPrompted = true
+    path = update.setupPath()
+    if typeof(path) != "string" or len(path) == 0 then
+      update.dismiss()
+      return 0
+    end if
+    message = "Das Update ist geprüft und bereit.\n\n"
+    message = message + "Jetzt beenden und installieren? Der Installer übernimmt und startet die neue Version."
+    answer = MiniGui.Dialog.showMessage(_app, "Update installieren", message, "yesNo", "question")
+    if answer == "yes" then
+      launched = try(update.installSetup())
+      if typeof(launched) == "error" then
+        _setStatus("Update: " + launched.message, "error")
+        update.dismiss()
+      else if _win is void == false then
+        // The installer waits for this process through the Restart Manager, so
+        // the window has to go before the new files are written.
+        PostMessageW(_win.handle, WM_CLOSE, 0, 0)
+      end if
+    else
+      update.dismiss()
+    end if
+  else if stage == "failed" then
+    _setStatus("Update: " + update.failure(), "error")
+    update.dismiss()
+  end if
+  return 0
+end function
+
 // @internal
 function _pumpShell()
   global _chrome
+  _pollUpdate()
   click = chrome.takeClick(_chrome)
   if click == -2 then
     onDisconnect(void, void)
@@ -2978,7 +3046,7 @@ function run(args)
   end if
   _dbPath = path
 
-  win = MiniGui.Window.create(app, "main", "MiniSecureSSHClient", 1200, 780, true)
+  win = MiniGui.Window.create(app, "main", "MiniSecureSSHClient " + version.APP_VERSION, 1200, 780, true)
   _win = win
   MiniGui.Window.show(win)
 
@@ -3017,6 +3085,10 @@ function run(args)
 
   _loadSettings()
   refreshProfiles()
+
+  // One quiet update check per launch, on a worker thread. The shell keeps
+  // running while GitHub is contacted; `_pollUpdate` reacts to the result.
+  update.startCheck()
 
   // The AI bridge is only reachable while the vault is unlocked. It holds no
   // secrets: every tool call runs here, on the UI thread, and is logged.

@@ -459,6 +459,35 @@ page (`KI: Lesen` / `KI: Fragen` / `KI: Alles`), starts as `allow-read` on every
 launch and is session-scoped. The status line names the AI tool while it runs;
 a denied dialog leaves the session and the vault untouched.
 
+### 7.9 Packaging and updates
+
+- The Windows setup is an Inno Setup 6 package (`installer\MiniSecureSSHClient.iss`,
+  built by `tools\build-installer.ps1`). It installs `msssh.exe`,
+  `msssh-mcp.exe`, `minigui_desktop.dll`, `minigui_extra.dll`, `LICENSE.txt`,
+  `README.md` and the version file into `%ProgramFiles%\MiniSecureSSHClient`,
+  requests administrator rights and offers a start-menu and an optional desktop
+  shortcut.
+- `VERSION` at the repository root and `const APP_VERSION` in
+  `src\app\version.ml` carry one number; the build script aborts when they
+  differ, and the release tag is `v` plus that number. The asset name is
+  `MiniSecureSSHClient-<version>-win-x64-setup.exe`.
+- The uninstaller removes the program files and asks separately before deleting
+  `%APPDATA%\MiniSecureSSHClient`; the default keeps the encrypted vault and the
+  session logs.
+- The update check runs once per start on a background thread against
+  `https://api.github.com/repos/MiniLangProject/MiniSecureSSHClient/releases/latest`.
+  It offers an update only when the release `tag_name` parses and is newer than
+  the compiled `APP_VERSION`; a missing, unparsable or older tag, an offline
+  machine and a rate-limited request all leave the application silent.
+- Only an `https://` asset whose name ends in `-win-x64-setup.exe` is accepted.
+  The setup is written to `%TEMP%\MiniSecureSSHClient\updates` only after its
+  SHA-256 digest equals the `digest` field of that asset; a mismatch, a missing
+  digest or a short read deletes the temporary file and reports the failure.
+  Updates are never installed silently and the vault is not involved.
+- The install step hands the verified file to the Windows shell with the
+  `runas` verb, so the setup elevates with the normal UAC prompt and closes the
+  running application through the Restart Manager.
+
 ## 8. UI requirements (MiniGui)
 
 - Main window: server overview table (left), terminal area with tabs (centre),
@@ -507,6 +536,13 @@ a denied dialog leaves the session and the vault untouched.
   wraps once, instead of hiding a character behind the bar.
 - Visible AI indicator: when the MCP bridge is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
+- Update prompts: when the background check finds a newer release, one yes/no
+  dialog names the installed and the offered version and explains the download
+  and the digest check. After the verified download a second dialog asks to
+  close the application and start the setup. Declining either question ends the
+  update for that launch; a failed check or download is reported in the status
+  line only, so an offline start stays quiet. The window title carries the
+  running version.
 - Dialogs: host key confirmation (fingerprint, algorithm, first/last seen),
   sudo approval, export confirmation, delete confirmation.
 - Lock/quit: wipes key material (N7).
@@ -553,7 +589,7 @@ a denied dialog leaves the session and the vault untouched.
 | M5 | Encrypted logging + audit | per-session logs, redaction, audit trail, live AI indicator |
 | M6 | MCP bridge | tool catalogue, permission modes, negative tests for secret access |
 | M7 | sudo delegation | `assist` and `nopasswd` modes, approval flow, masking |
-| M8 | Packaging | build script, installer, documentation, validation report |
+| M8 | Packaging | build script, Inno Setup installer, GitHub release with SHA-256-verified in-application update check, documentation, validation report |
 | M9 | Settings and master-password change | font face/size, connect timeout, host-key removal, password change with full rekey |
 
 ## 12. Validation strategy

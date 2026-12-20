@@ -53,7 +53,7 @@ they decide M6.
 | M5 | Encrypted session logs and audit trail | done: one log per session opened/closed by the GUI, input/output/event entries, `secureZero` on close, `logdump` tool for reading |
 | M6 | MCP bridge and tool layer | done: stdio bridge over a local owner-only named pipe, fixed nine-tool allowlist, UI-thread execution, session-log entries, three permission modes; verified end-to-end with the WSL test peer |
 | M7 | sudo delegation | done: `manual`/`assist`/`nopasswd` per profile, prompt detection armed only by a typed `sudo` segment, delayed injection, approval per invocation or per window with a visible countdown, AI-only command allowlist, password masked in `console.read`; verified end-to-end against the WSL peer (WSL also proved the transport IGNORE fix) |
-| M8 | Packaging and validation | partially done: window-subsystem build and packed image; installer and release notes pending |
+| M8 | Packaging and validation | done: window-subsystem build, packed image, Inno Setup installer, GitHub release and the SHA-256-verified in-application update check (see VALIDATION 2026-12-20); Authenticode signing stays a follow-up |
 | M9 | Settings and master-password change | done: font face/size, connect timeout, host-key removal, password change with full rekey (profile secrets, key store, verifier, staged session logs); storage test and GUI end-to-end run |
 | M10 | Terminal comfort: word selection and AI typing mode | done: double-click word selection with PuTTY character classes and `CS_DBLCLKS` on the terminal class, and an optional `Tippmodus` that sends `console.write` character by character; verified on a live session by `tools\verify-terminal-features.ps1` (see VALIDATION 2026-12-20) |
 
@@ -131,6 +131,20 @@ they decide M6.
 | sudo tool surface | no `sudo.run` tool: the AI types `sudo …` through `console.write`, so approval, prompt detection and the secret stay inside the GUI process; `console.read` replaces the stored password with `[maskiert]` while `assist` is active |
 | Process image | built with `--subsystem windows` so no console window opens next to the application, and with `--pack` (built-in LZ4, no external tool): 18 585 600 -> 4 348 976 bytes (M7 build). `build\msssh-debug.exe` keeps the unpacked image for debugging |
 
+## Packaging and updates (M8)
+
+| Topic | Decision |
+| --- | --- |
+| Installer | Inno Setup 6 script `installer\MiniSecureSSHClient.iss`, built by `tools\build-installer.ps1`; admin install into `%ProgramFiles%\MiniSecureSSHClient`, start-menu entry, optional desktop shortcut, `lzma2/ultra64` and modern wizard, same shape as the C64Emulator package. It installs `msssh.exe`, `msssh-mcp.exe`, both MiniGui runtime DLLs, `LICENSE.txt`, `README.md` and `VERSION` |
+| Version source | one number in `VERSION` and `const APP_VERSION` in `src\app\version.ml`; the build script refuses to package when they differ and the release tag is `v<version>`. The setup carries `VersionInfoVersion`, so Programs and Features and the file properties agree |
+| Icon | `installer\msssh.ico` (dark tile, green prompt) is installed next to the executable and used for the shortcuts and the setup; MiniLang cannot embed a resource icon into the image, so the shortcut carries it |
+| Uninstall | program files are removed; `%APPDATA%\MiniSecureSSHClient` (vault and session logs) is only deleted when the user answers the extra question, default No. An upgrade never touches it |
+| Update channel | `GET https://api.github.com/repos/MiniLangProject/MiniSecureSSHClient/releases/latest` once per start on a background thread (`src\app\update.ml`); the HTTP client is `std.net` + `std.tls` (SChannel) with a redirect limit of 5, so no WinHTTP/WinINet binding and no third-party updater |
+| Update selection | only an asset whose name ends in `-win-x64-setup.exe` and whose URL starts with `https://`; the version comes from `tag_name` parsed as two to four numeric parts, and only a strictly newer version is offered. Garbage tags parse as 0.0.0, so a broken release never announces itself |
+| Update verification | the downloaded bytes are only kept when `SHA-256` matches the release asset's `digest` field (GitHub computes it server-side); the digest must be 64 hex characters and is compared case-insensitively. Missing digest, digest mismatch or a short/failed transfer deletes the temporary file and reports in the status line |
+| Update install | `ShellExecuteW` with the `runas` verb on the verified setup plus `/CLOSEAPPLICATIONS`; the installer closes the running application through the Restart Manager and keeps the vault. Nothing installs silently, and the download prompt plus the install prompt are separate decisions |
+| Update tests | `tests\test_update.ml` covers version comparison, digest normalisation, asset selection, URL rules, chunked decoding and release parsing offline; `--live` additionally fetches the latest release, downloads the setup and compares the SHA-256 against the published digest |
+
 ## Immediate next steps
 
 1. M6 follow-ups: profile create/update/delete tools, `console.resize`, live
@@ -140,8 +154,10 @@ they decide M6.
 3. M7 follow-ups: a dedicated `sudo.run`-style tool that skips the terminal,
    keepass/agent-backed sudo secrets, and an allowlist editor with per-entry
    suggestions instead of a comma-separated text box.
-4. M8: finish packaging (MiniGui DLLs next to the executable, installer,
-   release notes); the window-subsystem and packed image are already in place.
+4. M8 follow-ups: Authenticode-sign the setup and the executables (the updater
+   currently trusts the GitHub digest field), a manual "Nach Updates suchen"
+   entry so a declined prompt can be repeated without a restart, and delta
+   updates if the package grows.
 5. M5 follow-up: log rotation and a log browser in the GUI.
 6. M9 follow-ups: a colour theme and scrollback size in the settings page, a
    font preview before saving, moving the settings button into the header so it

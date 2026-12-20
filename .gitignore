@@ -17,6 +17,7 @@ obj/
 dist/
 build/
 out/
+artifacts/
 *.exe
 *.dll
 *.pdb
