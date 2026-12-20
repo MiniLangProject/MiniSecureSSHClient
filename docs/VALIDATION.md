@@ -1460,7 +1460,8 @@ The paramiko peers were stopped after the suite.
   helpers, internal constants and module state are marked `@internal`, so
   MiniDoc reports them separately instead of as undocumented API.
 - `minidoc.toml` configures MiniDoc for this repository. The rendered reference
-  (`docs/api/`) is generated on demand and not committed.
+  is committed under `docs/api` (Markdown and HTML) and regenerated whenever the
+  source comments change.
 
 ### MiniDoc
 

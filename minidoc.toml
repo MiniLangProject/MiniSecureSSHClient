@@ -34,3 +34,4 @@ hide_empty = true
 [links]
 repository = "https://github.com/MiniLangProject/MiniSecureSSHClient"
 ref = "main"
+revision = "main"

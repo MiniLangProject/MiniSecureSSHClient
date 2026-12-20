@@ -1,0 +1,230 @@
+# `src/terminal/vt.ml`
+
+[Home](README.md) · [Files](Files.md)
+
+Package: [`terminal.vt`](Package-terminal-vt-1385772687.md)
+
+Reachable from entry: **yes**
+
+## Imports
+
+- `std/string.ml` as `str` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/string.ml` — external dependency
+
+## Declarations
+
+<a id="function-function-terminal-vt-blankcell-function-blankcell-src-terminal-vt-ml-168442705"></a>
+### blankCell
+
+```ml
+function blankCell()
+```
+
+Returns a blank cell with default attributes.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L950)
+
+- [terminal.vt.Cell](Type-terminal-vt-cell-2072211855.md) — struct
+<a id="constant-constant-terminal-vt-default-bg-const-default-bg-257-src-terminal-vt-ml-2024357568"></a>
+### DEFAULT_BG
+
+```ml
+const DEFAULT_BG = 257
+```
+
+Palette index that selects the default background colour.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L21)
+
+<a id="constant-constant-terminal-vt-default-fg-const-default-fg-256-src-terminal-vt-ml-1531274197"></a>
+### DEFAULT_FG
+
+```ml
+const DEFAULT_FG = 256
+```
+
+Palette index that selects the default foreground colour.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L19)
+
+<a id="constant-constant-terminal-vt-f-bold-const-f-bold-1-src-terminal-vt-ml-1327087673"></a>
+### F_BOLD
+
+```ml
+const F_BOLD = 1
+```
+
+Cell attribute bit for bold text.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L26)
+
+<a id="constant-constant-terminal-vt-f-dim-const-f-dim-8-src-terminal-vt-ml-602454730"></a>
+### F_DIM
+
+```ml
+const F_DIM = 8
+```
+
+Cell attribute bit for dimmed text.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L32)
+
+<a id="constant-constant-terminal-vt-f-reverse-const-f-reverse-4-src-terminal-vt-ml-102896654"></a>
+### F_REVERSE
+
+```ml
+const F_REVERSE = 4
+```
+
+Cell attribute bit for reverse video.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L30)
+
+<a id="constant-constant-terminal-vt-f-underline-const-f-underline-2-src-terminal-vt-ml-1818930468"></a>
+### F_UNDERLINE
+
+```ml
+const F_UNDERLINE = 2
+```
+
+Cell attribute bit for underlined text.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L28)
+
+<a id="function-function-terminal-vt-feed-function-feed-s-data-src-terminal-vt-ml-1184844878"></a>
+### feed
+
+```ml
+function feed(s, data)
+```
+
+Feeds raw bytes from the SSH channel into the screen.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `s` | `dynamic` | — | The screen model. |
+| `data` | `dynamic` | — | The byte payload. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L814)
+
+<a id="function-function-terminal-vt-glyphtext-function-glyphtext-cp-src-terminal-vt-ml-1627126980"></a>
+### glyphText
+
+```ml
+function glyphText(cp)
+```
+
+UTF-8 text of one cell, used by the GDI renderer.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `cp` | `dynamic` | — | Unicode code point. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L956)
+
+<a id="function-function-terminal-vt-historycell-function-historycell-s-index-col-src-terminal-vt-ml-1711641928"></a>
+### historyCell
+
+```ml
+function historyCell(s, index, col)
+```
+
+Returns one cell from the scrollback history.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `s` | `dynamic` | — | The screen model. |
+| `index` | `dynamic` | — | Zero-based index. |
+| `col` | `dynamic` | — | The column index. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L942)
+
+<a id="function-function-terminal-vt-inputbytes-function-inputbytes-code-src-terminal-vt-ml-1717691800"></a>
+### inputBytes
+
+```ml
+function inputBytes(code)
+```
+
+UTF-8 bytes for one UTF-16 code unit as delivered by WM_CHAR/WM_SYSCHAR.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `code` | `dynamic` | — | Numeric result or error code. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L962)
+
+<a id="function-function-terminal-vt-line-function-line-s-row-src-terminal-vt-ml-647164602"></a>
+### line
+
+```ml
+function line(s, row)
+```
+
+Returns the text of one visible row.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `s` | `dynamic` | — | The screen model. |
+| `row` | `dynamic` | — | The row index. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L324)
+
+<a id="function-function-terminal-vt-new-function-new-cols-80-rows-24-src-terminal-vt-ml-936376469"></a>
+### new
+
+```ml
+function new(cols = 80, rows = 24)
+```
+
+Creates a blank screen with the given grid size.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `cols` | `dynamic` | `80` | Number of columns. |
+| `rows` | `dynamic` | `24` | Number of rows. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L134)
+
+<a id="function-function-terminal-vt-resize-function-resize-s-cols-rows-src-terminal-vt-ml-295950320"></a>
+### resize
+
+```ml
+function resize(s, cols, rows)
+```
+
+Resizes the grid, keeping the top-left content that still fits.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `s` | `dynamic` | — | The screen model. |
+| `cols` | `dynamic` | — | Number of columns. |
+| `rows` | `dynamic` | — | Number of rows. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L890)
+
+- [terminal.vt.Screen](Type-terminal-vt-screen-1206161679.md) — struct
+<a id="constant-constant-terminal-vt-st-text-const-st-text-0-src-terminal-vt-ml-2054581106"></a>
+### ST_TEXT
+
+```ml
+const ST_TEXT = 0
+```
+
+Parser states.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L49)

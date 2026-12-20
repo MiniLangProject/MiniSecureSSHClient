@@ -199,17 +199,23 @@ in [docs/VALIDATION.md](docs/VALIDATION.md).
 
 The source is documented in place, and [MiniDoc](https://github.com/MiniLangProject/MiniDoc)
 turns those comments into an API reference with symbols, call and import graphs
-and code metrics. `minidoc.toml` holds the configuration; the reference is
-generated on demand and not committed:
+and code metrics. The rendered reference is committed under `docs/api`:
+
+- [docs/api/markdown/README.md](docs/api/markdown/README.md) - reference as
+  Markdown, rendered by GitHub
+- [docs/api/html/index.html](docs/api/html/index.html) - self-contained HTML for
+  local browsing or GitHub Pages
+
+`minidoc.toml` holds the configuration. Regenerate the reference after changing
+source comments:
 
 ```
 minidoc.exe --config minidoc.toml -I %C% -I %M%
 ```
 
-Rendered output goes to `docs/api/html` and `docs/api/markdown`. Every public
-declaration carries a summary plus `@param` contracts; file-local helpers are
-marked `@internal`, which MiniDoc reports separately and never presents as API
-surface.
+Every public declaration carries a summary plus `@param` contracts; file-local
+helpers are marked `@internal`, which MiniDoc reports separately and never
+presents as API surface.
 
 ## License
 
