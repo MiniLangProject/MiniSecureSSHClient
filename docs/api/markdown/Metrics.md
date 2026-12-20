@@ -11,14 +11,14 @@ Static metrics are calculated from target-specific preprocessed MiniLang files i
 | Blank lines | 1138 |
 | Clone groups | 192 |
 | Cognitive complexity | 3347 (maximum per function: 112) |
-| Comment lines | 3162 |
+| Comment lines | 3168 |
 | Cyclomatic complexity | 3170 (average: 4.84, maximum: 59) |
 | Documentation coverage | 100% (1131 of 1131 documentation items) |
 | Duplicated lines | 1144 (10.69%) |
 | Files | 30 |
 | Functions | 655 |
 | Maintainability index | 4.11 / 100 |
-| Physical lines | 14994 |
+| Physical lines | 15000 |
 | Source lines | 10705 |
 | Statements | 8405 |
 
@@ -40,7 +40,7 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 
 | Distinct operators | Distinct operands | Total operators | Total operands | Vocabulary | Length | Volume | Difficulty | Effort | Estimated defects |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 51 | 3291 | 47216 | 36047 | 3342 | 83263 | 974717.98 | 279.31 | 272245306.37 | 324.91 |
+| 51 | 3291 | 47219 | 36048 | 3342 | 83267 | 974764.8 | 279.31 | 272265938.05 | 324.92 |
 
 ## Files
 
@@ -73,7 +73,7 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`src/ui/form.ml`](File-src-ui-form-ml-1023373182.md) | 821 | 48 | 202 / 4.21 / 18 | 192 / 29 | 141 (17.17%) | 63212.92 | 0 |
 | [`src/ui/prompt.ml`](File-src-ui-prompt-ml-211496722.md) | 358 | 18 | 73 / 4.06 / 11 | 67 / 16 | 163 (45.53%) | 26346.45 | 3.52 |
 | [`src/ui/table.ml`](File-src-ui-table-ml-2035537134.md) | 716 | 34 | 222 / 6.53 / 43 | 255 / 82 | 115 (16.06%) | 55721.75 | 0 |
-| [`src/ui/terminal.ml`](File-src-ui-terminal-ml-503677160.md) | 1108 | 57 | 371 / 6.51 / 59 | 442 / 112 | 137 (12.36%) | 77815.95 | 0 |
+| [`src/ui/terminal.ml`](File-src-ui-terminal-ml-503677160.md) | 1108 | 57 | 371 / 6.51 / 59 | 442 / 112 | 137 (12.36%) | 77852.57 | 0 |
 | [`src/ui/unlock.ml`](File-src-ui-unlock-ml-1263041860.md) | 397 | 17 | 83 / 4.88 / 13 | 81 / 17 | 165 (41.56%) | 29751.76 | 0.82 |
 | [`src/vault/vault.ml`](File-src-vault-vault-ml-1920187336.md) | 384 | 29 | 87 / 3 / 9 | 63 / 11 | 9 (2.34%) | 21276.79 | 1.62 |
 
@@ -264,19 +264,19 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`ui.table.setRows`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-setrows-function-setrows-state-rows-src-ui-table-ml-711763831) | `src/ui/table.ml:880` | 14 | 11 | 5 | 4 | 1 | 527.33 | 55.27 |
 | [`ui.table.show`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-show-function-show-state-visible-src-ui-table-ml-1677832692) | `src/ui/table.ml:936` | 9 | 6 | 3 | 2 | 1 | 181.52 | 62.96 |
 | [`ui.table.takeActivated`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-takeactivated-function-takeactivated-state-src-ui-table-ml-252822342) | `src/ui/table.ml:910` | 6 | 6 | 3 | 2 | 1 | 134.89 | 67.71 |
-| [`ui.terminal._modifiers`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-modifiers-function-modifiers-src-ui-terminal-ml-633514721) | `src/ui/terminal.ml:571` | 9 | 7 | 1 | 0 | 0 | 357.23 | 61.17 |
-| [`ui.terminal.create`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-create-function-create-parent-x-y-width-height-src-ui-terminal-ml-1359302613) | `src/ui/terminal.ml:1249` | 17 | 18 | 5 | 4 | 1 | 1205.94 | 50.91 |
-| [`ui.terminal.destroy`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-destroy-function-destroy-state-src-ui-terminal-ml-1662725354) | `src/ui/terminal.ml:1445` | 20 | 15 | 6 | 5 | 1 | 437.02 | 52.32 |
-| [`ui.terminal.focus`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-focus-function-focus-state-src-ui-terminal-ml-895908398) | `src/ui/terminal.ml:1412` | 7 | 7 | 3 | 2 | 1 | 200.67 | 65.04 |
-| [`ui.terminal.move`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-move-function-move-state-x-y-width-height-src-ui-terminal-ml-836148684) | `src/ui/terminal.ml:1430` | 5 | 4 | 2 | 1 | 1 | 184.48 | 68.62 |
-| [`ui.terminal.promptLine`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-promptline-function-promptline-state-src-ui-terminal-ml-470787150) | `src/ui/terminal.ml:1306` | 8 | 9 | 5 | 4 | 1 | 286.73 | 62.42 |
-| [`ui.terminal.screen`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-screen-function-screen-state-src-ui-terminal-ml-1195927586) | `src/ui/terminal.ml:1297` | 4 | 3 | 2 | 1 | 1 | 74.01 | 73.51 |
-| [`ui.terminal.setFont`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-setfont-function-setfont-state-face-size-src-ui-terminal-ml-1398801636) | `src/ui/terminal.ml:1272` | 16 | 17 | 8 | 7 | 1 | 593.88 | 53.24 |
-| [`ui.terminal.show`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-show-function-show-state-visible-src-ui-terminal-ml-1215819272) | `src/ui/terminal.ml:1469` | 11 | 9 | 4 | 3 | 1 | 284.98 | 59.56 |
-| [`ui.terminal.takeInput`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-takeinput-function-takeinput-state-src-ui-terminal-ml-1663774536) | `src/ui/terminal.ml:1388` | 12 | 11 | 4 | 3 | 1 | 371.33 | 57.93 |
-| [`ui.terminal.takeSizeDirty`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-takesizedirty-function-takesizedirty-state-src-ui-terminal-ml-884722542) | `src/ui/terminal.ml:1403` | 6 | 5 | 2 | 1 | 1 | 112 | 68.41 |
-| [`ui.terminal.visibleText`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-visibletext-function-visibletext-state-maxlines-src-ui-terminal-ml-98390853) | `src/ui/terminal.ml:1321` | 51 | 45 | 17 | 24 | 3 | 1862.25 | 37.57 |
-| [`ui.terminal.write`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-write-function-write-state-data-src-ui-terminal-ml-300611560) | `src/ui/terminal.ml:1378` | 7 | 6 | 2 | 1 | 1 | 200.67 | 65.17 |
+| [`ui.terminal._modifiers`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-modifiers-function-modifiers-src-ui-terminal-ml-633514721) | `src/ui/terminal.ml:577` | 9 | 7 | 1 | 0 | 0 | 357.23 | 61.17 |
+| [`ui.terminal.create`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-create-function-create-parent-x-y-width-height-src-ui-terminal-ml-1359302613) | `src/ui/terminal.ml:1255` | 17 | 18 | 5 | 4 | 1 | 1205.94 | 50.91 |
+| [`ui.terminal.destroy`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-destroy-function-destroy-state-src-ui-terminal-ml-1662725354) | `src/ui/terminal.ml:1451` | 20 | 15 | 6 | 5 | 1 | 437.02 | 52.32 |
+| [`ui.terminal.focus`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-focus-function-focus-state-src-ui-terminal-ml-895908398) | `src/ui/terminal.ml:1418` | 7 | 7 | 3 | 2 | 1 | 200.67 | 65.04 |
+| [`ui.terminal.move`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-move-function-move-state-x-y-width-height-src-ui-terminal-ml-836148684) | `src/ui/terminal.ml:1436` | 5 | 4 | 2 | 1 | 1 | 184.48 | 68.62 |
+| [`ui.terminal.promptLine`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-promptline-function-promptline-state-src-ui-terminal-ml-470787150) | `src/ui/terminal.ml:1312` | 8 | 9 | 5 | 4 | 1 | 286.73 | 62.42 |
+| [`ui.terminal.screen`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-screen-function-screen-state-src-ui-terminal-ml-1195927586) | `src/ui/terminal.ml:1303` | 4 | 3 | 2 | 1 | 1 | 74.01 | 73.51 |
+| [`ui.terminal.setFont`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-setfont-function-setfont-state-face-size-src-ui-terminal-ml-1398801636) | `src/ui/terminal.ml:1278` | 16 | 17 | 8 | 7 | 1 | 593.88 | 53.24 |
+| [`ui.terminal.show`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-show-function-show-state-visible-src-ui-terminal-ml-1215819272) | `src/ui/terminal.ml:1475` | 11 | 9 | 4 | 3 | 1 | 284.98 | 59.56 |
+| [`ui.terminal.takeInput`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-takeinput-function-takeinput-state-src-ui-terminal-ml-1663774536) | `src/ui/terminal.ml:1394` | 12 | 11 | 4 | 3 | 1 | 371.33 | 57.93 |
+| [`ui.terminal.takeSizeDirty`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-takesizedirty-function-takesizedirty-state-src-ui-terminal-ml-884722542) | `src/ui/terminal.ml:1409` | 6 | 5 | 2 | 1 | 1 | 112 | 68.41 |
+| [`ui.terminal.visibleText`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-visibletext-function-visibletext-state-maxlines-src-ui-terminal-ml-98390853) | `src/ui/terminal.ml:1327` | 51 | 45 | 17 | 24 | 3 | 1862.25 | 37.57 |
+| [`ui.terminal.write`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-write-function-write-state-data-src-ui-terminal-ml-300611560) | `src/ui/terminal.ml:1384` | 7 | 6 | 2 | 1 | 1 | 200.67 | 65.17 |
 | [`ui.unlock.ask`](File-src-ui-unlock-ml-1263041860.md#function-function-ui-unlock-ask-function-ask-app-owner-createmode-title-hint-errortext-oktext-src-ui-unlock-ml-304539603) | `src/ui/unlock.ml:531` | 31 | 30 | 11 | 16 | 3 | 1382.42 | 44 |
 | [`vault.vault.create`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-create-function-create-path-password-src-vault-vault-ml-1286835969) | `src/vault/vault.ml:189` | 34 | 27 | 9 | 8 | 1 | 1624.26 | 42.9 |
 | [`vault.vault.getProfileSecret`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-getprofilesecret-function-getprofilesecret-vault-profileid-field-src-vault-vault-ml-602463601) | `src/vault/vault.ml:485` | 10 | 10 | 3 | 2 | 1 | 539.11 | 58.66 |
@@ -1042,7 +1042,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 - [`src/ui/form.ml:751`](File-src-ui-form-ml-1023373182.md)
 - [`src/ui/prompt.ml:375`](File-src-ui-prompt-ml-211496722.md)
 - [`src/ui/table.ml:827`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1215`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1221`](File-src-ui-terminal-ml-503677160.md)
 - [`src/ui/unlock.ml:401`](File-src-ui-unlock-ml-1263041860.md)
 
 </details>
@@ -1062,7 +1062,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 - [`src/ui/form.ml:752`](File-src-ui-form-ml-1023373182.md)
 - [`src/ui/prompt.ml:376`](File-src-ui-prompt-ml-211496722.md)
 - [`src/ui/table.ml:828`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1216`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1222`](File-src-ui-terminal-ml-503677160.md)
 - [`src/ui/unlock.ml:402`](File-src-ui-unlock-ml-1263041860.md)
 
 </details>
@@ -1082,7 +1082,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 - [`src/ui/form.ml:753`](File-src-ui-form-ml-1023373182.md)
 - [`src/ui/prompt.ml:377`](File-src-ui-prompt-ml-211496722.md)
 - [`src/ui/table.ml:829`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1217`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1223`](File-src-ui-terminal-ml-503677160.md)
 - [`src/ui/unlock.ml:403`](File-src-ui-unlock-ml-1263041860.md)
 
 </details>
@@ -1102,7 +1102,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 - [`src/ui/form.ml:754`](File-src-ui-form-ml-1023373182.md)
 - [`src/ui/prompt.ml:378`](File-src-ui-prompt-ml-211496722.md)
 - [`src/ui/table.ml:830`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1218`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1224`](File-src-ui-terminal-ml-503677160.md)
 - [`src/ui/unlock.ml:404`](File-src-ui-unlock-ml-1263041860.md)
 
 </details>
@@ -1122,7 +1122,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 - [`src/ui/form.ml:755`](File-src-ui-form-ml-1023373182.md)
 - [`src/ui/prompt.ml:379`](File-src-ui-prompt-ml-211496722.md)
 - [`src/ui/table.ml:831`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1219`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1225`](File-src-ui-terminal-ml-503677160.md)
 - [`src/ui/unlock.ml:405`](File-src-ui-unlock-ml-1263041860.md)
 
 </details>
@@ -1142,7 +1142,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 - [`src/ui/form.ml:756`](File-src-ui-form-ml-1023373182.md)
 - [`src/ui/prompt.ml:380`](File-src-ui-prompt-ml-211496722.md)
 - [`src/ui/table.ml:832`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1220`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1226`](File-src-ui-terminal-ml-503677160.md)
 - [`src/ui/unlock.ml:406`](File-src-ui-unlock-ml-1263041860.md)
 
 </details>
@@ -1378,7 +1378,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 - [`src/ui/form.ml:769`](File-src-ui-form-ml-1023373182.md)
 - [`src/ui/prompt.ml:393`](File-src-ui-prompt-ml-211496722.md)
 - [`src/ui/table.ml:845`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1235`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1241`](File-src-ui-terminal-ml-503677160.md)
 - [`src/ui/unlock.ml:419`](File-src-ui-unlock-ml-1263041860.md)
 
 </details>
@@ -1398,7 +1398,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 - [`src/ui/form.ml:770`](File-src-ui-form-ml-1023373182.md)
 - [`src/ui/prompt.ml:394`](File-src-ui-prompt-ml-211496722.md)
 - [`src/ui/table.ml:846`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1236`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1242`](File-src-ui-terminal-ml-503677160.md)
 - [`src/ui/unlock.ml:420`](File-src-ui-unlock-ml-1263041860.md)
 
 </details>
@@ -1478,7 +1478,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     DestroyWindow ( state . hwnd )
 
 - [`src/ui/button.ml:465`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/terminal.ml:1455`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1461`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1493,7 +1493,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     state . hwnd = 0
 
 - [`src/ui/button.ml:466`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/terminal.ml:1456`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1462`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1508,7 +1508,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     end if
 
 - [`src/ui/button.ml:467`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/terminal.ml:1457`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1463`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1523,7 +1523,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     return 0
 
 - [`src/ui/button.ml:468`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/terminal.ml:1458`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1464`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1539,7 +1539,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/button.ml:469`](File-src-ui-button-ml-376236744.md)
 - [`src/ui/chrome.ml:766`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:1459`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1465`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1899,7 +1899,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:373`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:510`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:598`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:604`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1915,7 +1915,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:374`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:511`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:599`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:605`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1931,7 +1931,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:375`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:512`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:600`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:606`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1947,7 +1947,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:376`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:513`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:601`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:607`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1963,7 +1963,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:377`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:514`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:602`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:608`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1979,7 +1979,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:378`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:515`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:603`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:609`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -1995,7 +1995,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:379`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:516`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:604`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:610`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -2011,7 +2011,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:380`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:517`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:605`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:611`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -2027,7 +2027,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:381`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:518`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:606`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:612`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -2043,7 +2043,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:382`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:519`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:607`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:613`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -2059,7 +2059,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:383`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:520`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:608`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:614`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -2075,7 +2075,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:384`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:521`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:609`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:615`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -2091,7 +2091,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:385`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:522`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:610`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:616`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -2107,7 +2107,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:386`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:523`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:611`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:617`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -2123,7 +2123,7 @@ Found 192 clone group(s). At most 192 groups are shown.
 
 - [`src/ui/chrome.ml:387`](File-src-ui-chrome-ml-243430954.md)
 - [`src/ui/table.ml:524`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:612`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:618`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3044,7 +3044,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     _writeU32LE ( rect , 12 , y + height )
 
 - [`src/ui/table.ml:265`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:582`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:588`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3059,7 +3059,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     brush = CreateSolidBrush ( color )
 
 - [`src/ui/table.ml:266`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:583`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:589`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3074,7 +3074,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     FillRect ( hdc , rect , brush )
 
 - [`src/ui/table.ml:267`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:584`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:590`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3089,7 +3089,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     DeleteObject ( brush )
 
 - [`src/ui/table.ml:268`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:585`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:591`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3104,7 +3104,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     return 0
 
 - [`src/ui/table.ml:269`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:586`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:592`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3119,7 +3119,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     end function
 
 - [`src/ui/table.ml:270`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:587`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:593`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3134,7 +3134,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     width = b . readU32LE ( rect , 8 )
 
 - [`src/ui/table.ml:532`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:671`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:677`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3149,7 +3149,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     height = b . readU32LE ( rect , 12 )
 
 - [`src/ui/table.ml:533`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:672`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:678`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3164,7 +3164,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     if width <= 0 or height <= 0 then
 
 - [`src/ui/table.ml:534`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:673`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:679`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3179,7 +3179,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     ReleaseDC ( state . hwnd , screenDc )
 
 - [`src/ui/table.ml:535`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:674`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:680`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3194,7 +3194,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     return 0
 
 - [`src/ui/table.ml:536`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:675`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:681`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3209,7 +3209,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     end if
 
 - [`src/ui/table.ml:537`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:676`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:682`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3224,7 +3224,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     _ensureBuffer ( state , screenDc , width , height )
 
 - [`src/ui/table.ml:538`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:677`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:683`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3239,7 +3239,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     hdc = state . memDC
 
 - [`src/ui/table.ml:539`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:678`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:684`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3254,7 +3254,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     if hdc == 0 then hdc = screenDc end if
 
 - [`src/ui/table.ml:540`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:679`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:685`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3269,7 +3269,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     InvalidateRect ( hwnd , void , false )
 
 - [`src/ui/table.ml:700`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1007`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1013`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3284,7 +3284,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     return 0
 
 - [`src/ui/table.ml:701`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1008`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1014`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3299,7 +3299,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     end if
 
 - [`src/ui/table.ml:702`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1009`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1015`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3314,7 +3314,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     if msg == WM_KILLFOCUS then
 
 - [`src/ui/table.ml:703`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1010`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1016`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3329,7 +3329,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     state . focused = false
 
 - [`src/ui/table.ml:704`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1011`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1017`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3344,7 +3344,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     InvalidateRect ( hwnd , void , false )
 
 - [`src/ui/table.ml:705`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1012`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1018`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3359,7 +3359,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     return 0
 
 - [`src/ui/table.ml:706`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1013`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1019`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3374,7 +3374,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     end if
 
 - [`src/ui/table.ml:707`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1014`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1020`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
@@ -3389,7 +3389,7 @@ Found 192 clone group(s). At most 192 groups are shown.
     _writePtrLE ( cls , 32 , 0 )
 
 - [`src/ui/table.ml:838`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1228`](File-src-ui-terminal-ml-503677160.md)
+- [`src/ui/terminal.ml:1234`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 

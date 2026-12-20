@@ -139,6 +139,50 @@ public class T {
       return "" + lit;
     }
   }
+
+  // Measures the fullest character row of the console: how many cells carry a
+  // glyph, which column the last one sits in, how many glyph pixels fall into
+  // the scrollbar strip, and whether the next row starts with a glyph. This is
+  // how a full line proves it is not hidden behind the scrollbar.
+  public static string FullLine(IntPtr h, int cellW, int cellH, int barX) {
+    RECT r; if (!GetWindowRect(h, out r)) return "no-rect";
+    int w = Math.Max(1, r.Right - r.Left), ht = Math.Max(1, r.Bottom - r.Top);
+    using (System.Drawing.Bitmap bmp = new System.Drawing.Bitmap(w, ht, System.Drawing.Imaging.PixelFormat.Format32bppArgb)) {
+      using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc); }
+      int rows = ht / cellH, cols = barX / cellW;
+      int bestRow = -1, bestCount = 0, bestLast = -1, bestBar = 0;
+      for (int row = 0; row < rows; row++) {
+        int count = 0, last = -1, bar = 0;
+        for (int col = 0; col < cols; col++) {
+          bool hit = false;
+          for (int y = row * cellH; y < (row + 1) * cellH && y < ht && !hit; y++) {
+            for (int x = col * cellW; x < (col + 1) * cellW && x < w; x++) {
+              System.Drawing.Color c = bmp.GetPixel(x, y);
+              if (c.R + c.G + c.B > 120) { hit = true; break; }
+            }
+          }
+          if (hit) { count++; last = col; }
+        }
+        for (int y = row * cellH; y < (row + 1) * cellH && y < ht; y++) {
+          for (int x = barX; x < w; x++) {
+            System.Drawing.Color c = bmp.GetPixel(x, y);
+            if (c.R + c.G + c.B > 120) bar++;
+          }
+        }
+        if (count > bestCount) { bestCount = count; bestRow = row; bestLast = last; bestBar = bar; }
+      }
+      int nextFirst = 0;
+      if (bestRow >= 0 && bestRow + 1 < rows) {
+        for (int y = (bestRow + 1) * cellH; y < (bestRow + 2) * cellH && y < ht && nextFirst == 0; y++) {
+          for (int x = 0; x < cellW && x < w; x++) {
+            System.Drawing.Color c = bmp.GetPixel(x, y);
+            if (c.R + c.G + c.B > 120) { nextFirst = 1; break; }
+          }
+        }
+      }
+      return bestCount + "," + bestLast + "," + bestBar + "," + nextFirst;
+    }
+  }
 }
 "@
 
@@ -386,7 +430,17 @@ function Connect-Peer($main, $proc) {
     $t = Kids $main 'MiniSecureTerminal'
     if ($t.Count -gt 0) { $term = $t[0] }
   }
-  if ($term -eq [IntPtr]::Zero) { Write-Host 'FAIL: no terminal' }
+  if ($term -eq [IntPtr]::Zero) { Write-Host 'FAIL: no terminal'; return $term }
+  # The control is created before the shell lays out the content area, so its
+  # client rect can still be the default 80x80 when it first appears. Measure and
+  # click only once the real size is there.
+  $rect = New-Object T+RECT
+  for ($i = 0; $i -lt 60; $i++) {
+    [T]::GetClientRect($term, [ref]$rect) | Out-Null
+    if ($rect.Right -ge 400 -and $rect.Bottom -ge 200) { break }
+    Start-Sleep -Milliseconds 250
+  }
+  Write-Host ("terminal client rect: " + $rect.Right + "x" + $rect.Bottom)
   return $term
 }
 
@@ -455,18 +509,29 @@ $cell = [T]::Cell($term, $px)
 $cellW = $cell[0]; $cellH = $cell[1]
 $rect = New-Object T+RECT
 [T]::GetClientRect($term, [ref]$rect) | Out-Null
-$cols = [int]($rect.Right / $cellW); $rows = [int]($rect.Bottom / $cellH)
+# The control reserves a strip on the right for its scrollbar, so the grid is
+# narrower than the client rect. Keep the scrollbar width in one place; the
+# control uses integer division, so floor here as well.
+$scrollbarW = 10
+$cols = [int][Math]::Floor(($rect.Right - $scrollbarW) / $cellW)
+$rows = [int][Math]::Floor($rect.Bottom / $cellH)
 Write-Host ("terminal grid: " + $cols + "x" + $rows + ", cell " + $cellW + "x" + $cellH)
 
 TypeLine $term 'echo alpha.beta-gamma42'
-Start-Sleep -Seconds 2
+Start-Sleep -Seconds 3
 
 # The output line is the one whose first column carries the word "alpha".
 $targetRow = -1
+$clips = @()
 for ($row = 0; $row -lt $rows -and $targetRow -lt 0; $row++) {
   [T]::DoubleClickAt($term, 2, ($row * $cellH) + 4)
   Start-Sleep -Milliseconds 60
-  if ([T]::Clip() -eq 'alpha') { $targetRow = $row }
+  $value = [T]::Clip()
+  $clips += $value
+  if ($value -eq 'alpha') { $targetRow = $row }
+}
+if ($targetRow -lt 0) {
+  Write-Host ("clips per row: " + (($clips | ForEach-Object { if ($_ -eq '') { '<empty>' } else { $_ } }) -join ' | '))
 }
 Check 'double click hits the word' ($targetRow -ge 0) ("row " + $targetRow)
 
@@ -492,10 +557,49 @@ if ($targetRow -ge 0) {
   Check 'blank area keeps the clipboard' ([T]::Clip() -eq 'gamma42') ("clipboard '" + [T]::Clip() + "'")
 }
 
+# Leave the exact PTY size on screen: a grid that disagrees with the PTY makes
+# the shell wrap in one place and the console in another.
+TypeLine $term 'clear'
+Start-Sleep -Milliseconds 700
+TypeLine $term 'stty size'
+Start-Sleep -Seconds 1
+
 $bridgeA = Start-Bridge
 $listed = Send-Tool $bridgeA $listRequest
 $sessionA = Session-Id $listed.Output
 Check 'AI sees the session' ($sessionA -ge 0) ("session_id " + $sessionA)
+if ($sessionA -ge 0) {
+  # The shell needs a moment to answer `stty size`; poll the screen instead of
+  # trusting a single fixed delay.
+  $ptyOk = $false; $ptySeen = 'none'; $readBack = $null
+  for ($try = 0; $try -lt 6 -and -not $ptyOk; $try++) {
+    $readRequest = '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"console.read","arguments":{"session_id":' + $sessionA + ',"max_lines":' + ($rows + 10) + '}}}'
+    $readBack = Send-Tool $bridgeA $readRequest
+    $screenText = ''
+    try { $screenText = ($readBack.Output | ConvertFrom-Json).result.content[0].text | ConvertFrom-Json | ForEach-Object { $_.text } } catch { $screenText = $readBack.Output }
+    $sizeLine = ($screenText -split "`n" | Where-Object { $_ -match '^\s*\d+\s+\d+\s*$' } | Select-Object -Last 1)
+    if ($sizeLine) {
+      $fields = $sizeLine.Trim() -split '\s+'
+      $ptySeen = $fields[0] + ' ' + $fields[1]
+      $ptyOk = ([int]$fields[0] -eq $rows) -and ([int]$fields[1] -eq $cols)
+    }
+    if (-not $ptyOk) { Start-Sleep -Milliseconds 400 }
+  }
+  Check 'PTY size matches the grid' $ptyOk ("stty size " + $ptySeen + ", grid " + $rows + "x" + $cols)
+  if (-not $ptyOk) { Write-Host ("console.read raw: " + $readBack.Output) }
+
+  # A line of exactly `cols` characters must show every column: the last glyph
+  # stays left of the scrollbar and the following character starts the next
+  # row, which is what a correct wrap looks like on screen.
+  TypeLine $term 'clear'
+  Start-Sleep -Milliseconds 700
+  TypeLine $term 'c=$(stty size | cut -d" " -f2); printf "X%.0s" $(seq 1 $c); printf "Y\n"'
+  Start-Sleep -Seconds 2
+  $barX = $rect.Right - $scrollbarW
+  $parts = ([T]::FullLine($term, $cellW, $cellH, $barX)) -split ','
+  $fullOk = ($parts.Count -eq 4) -and ([int]$parts[0] -eq $cols) -and ([int]$parts[1] -eq ($cols - 1)) -and ([int]$parts[2] -eq 0) -and ([int]$parts[3] -eq 1)
+  Check 'full line stays left of the scrollbar' $fullOk ("cells " + $parts[0] + ", last col " + $parts[1] + ", bar pixels " + $parts[2] + ", next row starts " + $parts[3] + ", grid " + $cols)
+}
 $offMs = @()
 if ($sessionA -ge 0) {
   $writeA = Write-Request 2 $sessionA 'echo typed-by-the-ai'

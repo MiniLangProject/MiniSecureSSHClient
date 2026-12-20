@@ -465,7 +465,13 @@ function _layout(state)
   height = b.readU32LE(rect, 12) - b.readU32LE(rect, 4)
   if width <= 0 or height <= 0 then return 0 end if
   if state.cellW <= 0 or state.cellH <= 0 then return 0 end if
-  cols = width div state.cellW
+  // The scrollbar is painted over the right edge of this window, so the grid
+  // must not use those pixels: otherwise the last character of a full line is
+  // hidden behind the bar (with a cell width that divides the client width the
+  // bar even covers exactly one column) and the wrap looks broken. The strip is
+  // reserved unconditionally so the column count does not change when the first
+  // scrollback line appears and the bar becomes visible.
+  cols = (width - SCROLLBAR_W) div state.cellW
   rows = height div state.cellH
   if cols < 2 then cols = 2 end if
   if rows < 2 then rows = 2 end if

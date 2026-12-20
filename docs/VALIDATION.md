@@ -1578,7 +1578,7 @@ Every check passed (`all checks passed`, exit code 0):
 | Check | Observed |
 | --- | --- |
 | terminal class carries `CS_DBLCLKS` | `GCL_STYLE=0x8` |
-| measured grid | 128x29 cells, 9x21 px at 16 px Consolas |
+| measured grid | 128x29 cells as the harness computed it at the time (it divided by the full client width, which the wrap fix below corrected), 9x21 px at 16 px Consolas |
 | double click on the line `echo alpha.beta-gamma42` | word `alpha` found in row 1 |
 | character classes along that line | clipboard sequence `'alpha' '.' 'beta' '-' 'gamma42'` |
 | double click on blank cells right of the text | clipboard keeps `'gamma42'` |
@@ -1602,6 +1602,66 @@ The same build re-ran the other suites: `build\test_mcp.exe` (all checks passed)
 symbols, 0 warnings) and `tools\capture-screenshots.ps1 -Port 2223 -Settle 1200`,
 which regenerated `docs\images\settings.png` (now with the `Tippmodus` row,
 `Aus`) and `docs\images\terminal.png`; the other five images came out unchanged.
+
+## 2026-12-20 - console grid no longer runs under the scrollbar (long-line wrap)
+
+### Symptom and cause
+
+Long command lines and wrapped output looked truncated at the right edge: the
+scrollbar is painted as an overlay over the rightmost 10 px of the terminal
+window, while `_layout` laid the grid out over the full client width. With the
+default 16 px Consolas (9 px cells) and a 1148 px client width the grid got 128
+columns and the bar covered exactly the 128th one, so the last glyph of a full
+line sat under the thumb and a line that should wrap to the next row appeared to
+break in the wrong place.
+
+`src/ui/terminal.ml` now lays the grid out inside the reserved strip:
+`cols = (client width - SCROLLBAR_W) div cell width`, `rows = client height div
+cell height`. The strip is reserved unconditionally, so the column count does
+not change when the first scrollback line appears and the bar becomes visible;
+the existing window-change path then reports the same pair to the PTY.
+
+### Method
+
+`tools\verify-terminal-features.ps1` gained two checks in run A. The first types
+`stty size` and compares the answer (read back through `console.read`) with the
+grid the harness derives from the client rect and the measured cell metrics. The
+second prints a line of exactly `cols` bytes followed by a single `Y`, captures
+the window with `PrintWindow(..., PW_RENDERFULLCONTENT)` and measures the fullest
+row: inked cells, index of the last inked column, bright pixels inside the
+scrollbar strip, and whether the next row starts with a glyph.
+
+```
+Get-Process msssh* -ErrorAction SilentlyContinue | Stop-Process -Force
+mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <minigui> -I <compiler> --subsystem windows --pack
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify-terminal-features.ps1 -Port 2223
+```
+
+### Result
+
+`all checks passed` (exit code 0); the new checks:
+
+| Check | Observed |
+| --- | --- |
+| measured grid | 126x28 cells, 9x21 px at 16 px Consolas |
+| PTY size matches the grid | `stty size` answered `28 126`, grid computed as `28x126` |
+| full line stays left of the scrollbar | 126 inked cells, last column 125, 0 bright pixels in the bar strip, next row starts with the `Y` |
+
+A separate manual run on the same peer confirmed the pixel geometry directly:
+the rightmost glyph pixel of the 126-byte line is at x=1133 while the bar strip
+starts at x=1138 and contains no glyph pixels, so no character is covered.
+
+The harness itself had two defects that hid the problem and are fixed with it:
+it divided by the full client width (128 columns) and PowerShell's `[int]` casts
+round instead of truncating (29 rows where the control computes 28); it now uses
+`[Math]::Floor` and subtracts `SCROLLBAR_W`. The `stty size` read polls the
+screen instead of trusting one fixed delay.
+
+The same build re-ran the other suites: `build\test_mcp.exe` (`mcp: all checks passed`),
+`build\crypto.exe` (`crypto_modern: all checks passed`), MiniDoc
+(`66 file(s), 3848 symbol(s), 0 warning(s)`, `docs\api` regenerated) and
+`tools\capture-screenshots.ps1 -Port 2223 -Settle 1200`; only
+`docs\images\terminal.png` changed.
 
 ## Not yet verified
 

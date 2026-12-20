@@ -500,7 +500,11 @@ a denied dialog leaves the session and the vault untouched.
   cancels, and nothing in the dialog exposes a password or private key.
 - Terminal area: black background, monospaced font, scrollback, copy/paste,
   find **[optional]**. A scrollbar appears on the right edge only while the tab
-  has scrollback, so an empty console stays clean.
+  has scrollback, so an empty console stays clean. The grid never uses the
+  scrollbar strip: columns are `(client width - scrollbar width) / cell width`
+  and rows `client height / cell height`, and the PTY is set to exactly that
+  size. A full line therefore keeps its last column visible beside the bar and
+  wraps once, instead of hiding a character behind the bar.
 - Visible AI indicator: when the MCP bridge is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
 - Dialogs: host key confirmation (fingerprint, algorithm, first/last seen),
