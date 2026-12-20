@@ -1499,11 +1499,58 @@ comments changed no code. The storage and vault tests fail on a second run
 against the same file ("vault already exists") by design; each run above used a
 fresh directory.
 
+## 2026-12-20 - screenshots for the README
+
+### Method
+
+The console session of the test machine was locked (`LogonUI` was running), so a
+plain screen grab would only show the lock screen. The captures are therefore
+taken with `PrintWindow(..., PW_RENDERFULLCONTENT)` on window handles that the
+harness finds by window class, and every shot is repeated until two consecutive
+captures are byte-identical - a half-painted frame cannot reach the documentation
+that way. Window class names were verified on the running application
+(`MiniSecureUnlock`, `MiniSecureForm`, `MiniSecurePrompt`, `MiniSecureTable`,
+`MiniSecureTerminal`, `#32770` for the host-key message box).
+
+```
+# the WSL OpenSSH server on 127.0.0.1:2223 used by the M9 run was still running
+powershell -ExecutionPolicy Bypass -File tools\capture-screenshots.ps1 -Port 2223
+```
+
+The run created a fresh vault (`screenshot-pass-1234`, `%TEMP%\opencode\appdata_shots`,
+deleted at the start of every run), two ECDSA P-256 client keys, three demo
+profiles and one live session, then wrote seven PNGs to `docs\images`:
+
+| Image | What it shows |
+| --- | --- |
+| `unlock.png` | Unlock dialog: one master password field, `Entsperren` / `Beenden` |
+| `profiles.png` | Profile table with three rows (user@host:port), toolbar, status line |
+| `profile.png` | Profile editor: name, host, port, user, auth method, key, password fallback, sudo rule, AI allowlist |
+| `keys.png` | Key manager listing `backup@nightly` and `deploy@staging` as `ecdsa-sha2-nistp256`; only the public part is readable |
+| `settings.png` | Settings page: font `Consolas`, 16 px, connect timeout 15 s, known host keys list, master-password button |
+| `hostkey.png` | Mandatory host-key confirmation for `127.0.0.1:2223` with the `ssh-ed25519` fingerprint before the first connection |
+| `terminal.png` | Connected tab `Lokal (WSL)`: `uname -sr` (`6.6.87.2-microsoft-standard-WSL2`), `ls -l / | head -n 20`, marker line; status bar `Verbunden: tester@127.0.0.1:2223` |
+
+All values in the images are placeholders: the local peer on 127.0.0.1, the
+TEST-NET-1/2 addresses 192.0.2.10 and 198.51.100.7, user `tester` and the test
+passwords from `tools\dev-peer.ps1` and the throwaway vault. The prompt inside
+the session was set to `tester@demo-box:~$` before the capture so that the local
+PC name does not appear in a published image.
+
+### Result
+
+The application renders as intended: dark shell with tab strip and lamp, dark
+dialogs, the profile table with selection, the key manager, the settings page and
+an interactive session. This closes the optical check for the settings dialog -
+the rendered dialog with its font, timeout, host-key and master-password controls
+is now documented by an image. The effect of a font change and the
+master-password dialogs still have no optical check (see "Not yet verified").
+
 ## Not yet verified
 
 | Item | Why it matters | When |
 | --- | --- | --- |
-| Optical check of the settings dialog, the font change and the master-password dialogs | the console session was locked during the automated M9 run, so screenshots captured the lock screen; behaviour is proven by window state, SQLite and log checks | repeat `settings_e2e.ps1` with a person at the console |
+| Optical check of the font change and the master-password dialogs | the console session was locked during the automated M9 run; the settings dialog itself is now shown in `docs/images/settings.png`, and the behaviour is proven by window state, SQLite and log checks | repeat `settings_e2e.ps1` with a person at the console |
 | Ed25519 and RSA signing/key generation for client keys | not required for v1, ECDSA P-256 covers the requirement | not planned |
 | SSH rekeying and key re-exchange | long sessions | M2 |
 | Session log rotation and a log browser UI | long-lived installations | M5 |

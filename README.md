@@ -17,6 +17,27 @@ console - while being structurally unable to obtain a password or a private key.
 > installer). See [docs/SPEC.md](docs/SPEC.md) and
 > [docs/VALIDATION.md](docs/VALIDATION.md) for the exact, dated evidence.
 
+## Screenshots
+
+Every capture comes from `build\msssh.exe` on Windows 11, driving a throwaway
+vault and a local test server on 127.0.0.1 (a WSL OpenSSH on port 2223 for these
+shots; `tools\dev-peer.ps1` works the same way). The host names are the local
+peer and TEST-NET addresses, the user is `tester`, and no real credential appears
+in any image. The interface itself is German-only for now. Regenerate the images
+with `tools\capture-screenshots.ps1`.
+
+<img src="docs/images/terminal.png" width="860" alt="Interactive session in a tab">
+
+*An interactive session in a tab: `uname -sr`, `ls -l / | head -n 20` and a
+marker line, with the profile and the session age in the status bar. The tab
+lamp shows the session as connected.*
+
+|  |  |
+|:---:|:---:|
+| <img src="docs/images/unlock.png" width="360" alt="Unlock dialog"><br>**Unlock** - one master password opens the vault | <img src="docs/images/profiles.png" width="520" alt="Profile list"><br>**Profiles** - user, host, port and last connection |
+| <img src="docs/images/profile.png" width="380" alt="Profile editor"><br>**Profile** - password or key, sudo rule, AI allowlist | <img src="docs/images/keys.png" width="380" alt="Key manager"><br>**Keys** - ECDSA P-256; only the public part is readable |
+| <img src="docs/images/settings.png" width="380" alt="Settings"><br>**Settings** - font, timeout, known host keys, rekey | <img src="docs/images/hostkey.png" width="330" alt="Host key confirmation"><br>**Host key** - mandatory confirmation with fingerprint before the first connection |
+
 ## Why another SSH client?
 
 The project optimises for a small auditable surface instead of protocol and
