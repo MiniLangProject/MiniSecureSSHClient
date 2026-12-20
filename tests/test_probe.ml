@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Headless tests for the server identification used by the profile table.
 // The SSH banner is the always-available hint, the login MOTD adds the exact
 // release; both are parsed by pure functions here. Usage: test_probe.exe

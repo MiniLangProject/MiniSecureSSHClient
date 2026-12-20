@@ -1449,6 +1449,55 @@ not part of the repository. The WSL test `sshd` on port 2223 was left running fo
 the repeat run; it and its `/tmp/sshd-debug.log` stay local to the test machine.
 The paramiko peers were stopped after the suite.
 
+## 2026-12-20 - documentation pass, license and MiniDoc
+
+### What changed
+
+- `LICENSE` added (Apache License, Version 2.0, copyright 2026 Nils Kopal).
+- All 44 MiniLang files under `src/` (30) and `tests/` (14) carry the short
+  Apache-2.0 header block that MiniDoc expects.
+- Every public declaration has a summary and `@param` contracts. File-local
+  helpers, internal constants and module state are marked `@internal`, so
+  MiniDoc reports them separately instead of as undocumented API.
+- `minidoc.toml` configures MiniDoc for this repository. The rendered reference
+  (`docs/api/`) is generated on demand and not committed.
+
+### MiniDoc
+
+```
+minidoc.exe --config minidoc.toml --check -I <compiler root> -I <MiniGui>
+MiniDoc: 66 file(s), 3833 symbol(s), 0 warning(s).
+```
+
+Documentation coverage from the generated `Metrics.md`:
+
+| Category | Documented | Total |
+| --- | ---: | ---: |
+| API declarations | 256 | 256 |
+| Constants | 14 | 14 |
+| Fields | 358 | 358 |
+| Globals | 61 | 61 |
+| Parameters | 439 | 439 |
+| Overall | 1128 | 1128 (100%) |
+
+### Build and tests after the comment-only change
+
+```
+mlc_win64.exe src\app\main.ml build\msssh.exe -I src -I <MiniGui> -I <compiler> --subsystem windows --pack
+OK: packed ... (20057600 -> 4682288 bytes)
+mlc_win64.exe src\app\main.ml build\msssh-debug.exe ...
+mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe ...
+
+build\test_storage.exe <fresh temp>\storage.db    storage: all checks passed
+build\test_mcp.exe                                mcp: all checks passed
+build\test_vault.exe <fresh temp>\vault.db        vault: all checks passed
+```
+
+The packed image keeps its previous size (20 057 600 -> 4 682 288 bytes), so the
+comments changed no code. The storage and vault tests fail on a second run
+against the same file ("vault already exists") by design; each run above used a
+fresh directory.
+
 ## Not yet verified
 
 | Item | Why it matters | When |

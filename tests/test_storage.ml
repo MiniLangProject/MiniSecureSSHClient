@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Storage integration test: profiles, encrypted profile secrets, host keys and
 // the encrypted SSH key store. Usage: test_storage.exe <database path>
 import vault.vault as vault

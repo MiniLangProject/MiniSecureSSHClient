@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Win32 terminal control: a child window that paints a terminal.vt screen with
 // GDI and collects keyboard input as VT byte sequences. The control owns no
 // network state; the application drains `takeInput` and writes it to the
@@ -10,139 +20,266 @@ import terminal.vt as vt
 
 #if TARGET_OS == "windows"
 
+// @internal
 const ERR = 470
+// @internal
 const CLASS_NAME = "MiniSecureTerminal"
+// @internal
 const GWLP_USERDATA = -21
+// @internal
 const WM_PAINT = 15
+// @internal
 const WM_ERASEBKGND = 20
+// @internal
 const WM_SIZE = 5
+// @internal
 const WM_CHAR = 258
+// @internal
 const WM_KEYDOWN = 256
+// @internal
 const WM_SYSKEYDOWN = 260
+// @internal
 const WM_SYSCHAR = 262
+// @internal
 const WM_MOUSEWHEEL = 522
+// @internal
 const WM_SETFOCUS = 7
+// @internal
 const WM_KILLFOCUS = 8
+// @internal
 const WM_LBUTTONDOWN = 513
+// @internal
 const WM_LBUTTONUP = 514
+// @internal
 const WM_MOUSEMOVE = 512
+// @internal
 const WM_CAPTURECHANGED = 533
+// @internal
 const WM_RBUTTONUP = 517
+// @internal
 const CF_UNICODETEXT = 13
+// @internal
 const GMEM_MOVEABLE = 2
+// @internal
 const WM_GETDLGCODE = 135
+// @internal
 const DLGC_WANTALLKEYS = 4
+// @internal
 const DLGC_WANTARROWS = 1
+// @internal
 const DLGC_WANTCHARS = 128
+// @internal
 const VK_CANCEL = 3
+// @internal
 const VK_TAB = 9
+// @internal
 const VK_SHIFT = 16
+// @internal
 const VK_CONTROL = 17
+// @internal
 const VK_MENU = 18
+// @internal
 const VK_SPACE = 32
+// @internal
 const VK_UP = 38
+// @internal
 const VK_DOWN = 40
+// @internal
 const VK_LEFT = 37
+// @internal
 const VK_RIGHT = 39
+// @internal
 const VK_HOME = 36
+// @internal
 const VK_END = 35
+// @internal
 const VK_PRIOR = 33
+// @internal
 const VK_NEXT = 34
+// @internal
 const VK_INSERT = 45
+// @internal
 const VK_DELETE = 46
+// @internal
 const VK_F1 = 112
+// @internal
 const VK_F4 = 115
+// @internal
 const VK_RMENU = 165
+// @internal
 const IDC_IBEAM = 32513
+// @internal
 const SCROLLBAR_W = 10
+// @internal
 const SCROLLBAR_MIN_THUMB = 24
+// @internal
 const WS_CLIPSIBLINGS = 0x04000000
+// @internal
 const SW_HIDE = 0
+// @internal
 const SW_SHOW = 5
+// @internal
 const STYLE = 0x40000000 | 0x10000000 | WS_CLIPSIBLINGS // WS_CHILD | WS_VISIBLE
 
+// @internal
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" symbol "CreateWindowExW" returns ptr
+// @internal
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
+// @internal
 extern function GetModuleHandleW(moduleName as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function LoadCursorW(instance as ptr, cursorName as ptr) from "user32.dll" returns ptr
+// @internal
 extern function DefWindowProcW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetWindowLongPtrW(hwnd as ptr, index as int) from "user32.dll" returns ptr
+// @internal
 extern function GetClientRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function MoveWindow(hwnd as ptr, x as int, y as int, width as int, height as int, repaint as bool) from "user32.dll" returns bool
+// @internal
 extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "user32.dll" returns bool
+// @internal
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
+// @internal
 extern function DestroyWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function SetFocus(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetAncestor(hwnd as ptr, flags as u32) from "user32.dll" returns ptr
+// @internal
 extern function SetForegroundWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns ptr
+// @internal
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
+// @internal
 extern function GetDC(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function ReleaseDC(hwnd as ptr, hdc as ptr) from "user32.dll" returns int
+// @internal
 extern function CreateCompatibleDC(hdc as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateCompatibleBitmap(hdc as ptr, width as int, height as int) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteDC(hdc as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function BitBlt(dest as ptr, x as int, y as int, width as int, height as int, src as ptr, srcX as int, srcY as int, rop as u32) from "gdi32.dll" returns bool
+// @internal
 extern function OpenClipboard(owner as ptr) from "user32.dll" returns bool
+// @internal
 extern function CloseClipboard() from "user32.dll" returns bool
+// @internal
 extern function EmptyClipboard() from "user32.dll" returns bool
+// @internal
 extern function IsClipboardFormatAvailable(format as u32) from "user32.dll" returns bool
+// @internal
 extern function GetClipboardData(format as u32) from "user32.dll" returns ptr
+// @internal
 extern function SetClipboardData(format as u32, data as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GlobalAlloc(flags as u32, size as int) from "kernel32.dll" returns ptr
+// @internal
 extern function GlobalLock(handle as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function GlobalUnlock(handle as ptr) from "kernel32.dll" returns bool
+// @internal
 extern function GlobalSize(handle as ptr) from "kernel32.dll" returns int
+// @internal
 extern function GlobalFree(handle as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function SelectObject(hdc as ptr, object as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteObject(object as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function SetTextColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
+// @internal
 extern function FillRect(hdc as ptr, rect as bytes, brush as ptr) from "user32.dll" returns int
+// @internal
 extern function TextOutW(hdc as ptr, x as int, y as int, text as wstr, count as int) from "gdi32.dll" returns bool
+// @internal
 extern function GetTextExtentPoint32W(hdc as ptr, text as wstr, count as int, size as bytes) from "gdi32.dll" returns bool
+// @internal
 extern function SetCapture(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function ReleaseCapture() from "user32.dll" returns bool
+// @internal
 extern function GetKeyboardState(state as bytes) from "user32.dll" returns bool
 
+// Terminal control state: window, screen model, font metrics, input and scroll state.
 struct Term
+  // Native handle of the terminal window; 0 when destroyed.
   hwnd,
+  // VT/xterm screen model holding cells, scrollback and cursor.
   vt,
+  // GDI font handle, or 0 when no font has been created yet.
   font,
+  // Character cell width in pixels derived from the "M" glyph.
   cellW,
+  // Character cell height in pixels plus two pixels of leading.
   cellH,
+  // Number of visible columns in the current grid.
   cols,
+  // Number of visible rows in the current grid.
   rows,
+  // Queue of input byte chunks waiting for the PTY.
   input,
+  // Title text assigned through setTitle by the owner.
   title,
+  // Scrollback lines scrolled up from the live screen.
   scrollOffset,
+  // Flag set when a grid resize still has to be reported.
   sizeDirty,
+  // True while the control owns the keyboard focus.
   focused,
+  // One-shot flag that swallows the WM_CHAR after Shift+Tab.
   skipChar,
+  // Off-screen memory DC used for flicker-free painting.
   memDC,
+  // Bitmap currently selected into the memory DC.
   memBmp,
+  // Width in pixels the memory bitmap was created for.
   memW,
+  // Height in pixels the memory bitmap was created for.
   memH,
+  // True once a drag covers more than the anchor cell.
   selActive,
+  // Absolute line index where the selection started.
   selAnchorLine,
+  // Column index where the selection started.
   selAnchorCol,
+  // Absolute line index of the moving selection end.
   selLine,
+  // Column index of the moving selection end.
   selCol,
+  // True while a left-button drag extends the selection.
   dragging,
+  // True while the scrollbar thumb is being dragged.
   sbDragging,
+  // Pixel offset of the grab point inside the scrollbar thumb.
   sbGrab,
+  // Font size in points, clamped to 8 through 32.
   fontHeight,
+  // Font face name, "Consolas" unless changed.
   face
 end struct
 
+// @internal
 function _error(code, message)
   return error(ERR + code, "ui.terminal: " + message)
 end function
 
+// @internal
 function _writeU32LE(buf, off, value)
   buf[off] = value & 255
   buf[off + 1] = (value >> 8) & 255
@@ -151,12 +288,14 @@ function _writeU32LE(buf, off, value)
   return buf
 end function
 
+// @internal
 function _writePtrLE(buf, off, value)
   _writeU32LE(buf, off, value & 0xFFFFFFFF)
   _writeU32LE(buf, off + 4, (value >> 32) & 0xFFFFFFFF)
   return buf
 end function
 
+// @internal
 function _readPtrLE(buf, off)
   low = b.readU32LE(buf, off)
   high = b.readU32LE(buf, off + 4)
@@ -164,10 +303,12 @@ function _readPtrLE(buf, off)
 end function
 
 // 0x00BBGGRR
+// @internal
 function _colorRef(r, g, bl)
   return (bl << 16) | (g << 8) | r
 end function
 
+// @internal
 function _palette(index)
   if index == 0 then return _colorRef(0, 0, 0) end if
   if index == 1 then return _colorRef(205, 0, 0) end if
@@ -187,12 +328,14 @@ function _palette(index)
   return _colorRef(255, 255, 255)
 end function
 
+// @internal
 function _level(n)
   if n <= 0 then return 0 end if
   if n >= 5 then return 255 end if
   return 55 + n * 40
 end function
 
+// @internal
 function _indexedColor(index)
   if index < 16 then return _palette(index) end if
   if index < 232 then
@@ -206,6 +349,7 @@ function _indexedColor(index)
   return _colorRef(229, 229, 229)
 end function
 
+// @internal
 function _fgColor(cell)
   fg = cell.fg
   if (cell.flags & vt.F_BOLD) != 0 and fg < 8 then fg = fg + 8 end if
@@ -223,11 +367,13 @@ function _fgColor(cell)
   return color
 end function
 
+// @internal
 function _bgColor(cell)
   if cell.bg == vt.DEFAULT_BG then return _colorRef(0, 0, 0) end if
   return _indexedColor(cell.bg)
 end function
 
+// @internal
 function _utf16Len(text)
   // Count UTF-16 code units for TextOutW. A UTF-8 string is converted by the
   // FFI, so the count must match the UTF-16 representation, not the bytes.
@@ -254,6 +400,7 @@ function _utf16Len(text)
 end function
 
 // UTF-8 -> UTF-16LE with terminator, for RegisterClassW.
+// @internal
 function _utf16z(text)
   data = bytes(text)
   output = bytes(len(data) * 2 + 2, 0)
@@ -268,10 +415,14 @@ end function
 // One global list keeps the MiniLang state objects reachable while a child
 // window holds only their tagged raw value.
 _states = []
+// True once the terminal window class is registered.
 _classRegistered = false
+// UTF-16 buffer that holds the terminal class name.
 _classNameBytes = bytes(0)
+// Address of the terminal window procedure.
 _procPtr = 0
 
+// @internal
 function _stateOf(hwnd)
   raw = GetWindowLongPtrW(hwnd, GWLP_USERDATA)
   if raw == 0 then return void end if
@@ -280,6 +431,7 @@ function _stateOf(hwnd)
   return state
 end function
 
+// @internal
 function _createFont(state)
   state.font = CreateFontW(0 - state.fontHeight, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 49, state.face)
   if state.font == 0 then
@@ -300,6 +452,7 @@ function _createFont(state)
   return 0
 end function
 
+// @internal
 function _layout(state)
   rect = bytes(16, 0)
   if not GetClientRect(state.hwnd, rect) then return 0 end if
@@ -320,12 +473,14 @@ function _layout(state)
   return 0
 end function
 
+// @internal
 function _appendInput(state, data)
   if typeof(data) != "bytes" or len(data) == 0 then return 0 end if
   state.input = state.input + [data]
   return 0
 end function
 
+// @internal
 function _appendText(state, text)
   return _appendInput(state, bytes(text))
 end function
@@ -333,6 +488,7 @@ end function
 // xterm modifier code: 1 plus Shift(1), Alt(2), Ctrl(4). A modified key is
 // encoded as CSI 1;<code><final>, which is what ncurses (htop, mc, vim) and
 // readline understand.
+// @internal
 function _modifier(shift, ctrl, alt)
   code = 1
   if shift then code = code + 1 end if
@@ -343,6 +499,7 @@ end function
 
 // VT/xterm sequence for a special key. Empty when the key is ordinary text and
 // has to be taken from the WM_CHAR message instead.
+// @internal
 function keyText(key, shift, ctrl, alt)
   m = _modifier(shift, ctrl, alt)
   if m == 1 then
@@ -395,6 +552,7 @@ function keyText(key, shift, ctrl, alt)
   return ""
 end function
 
+// @internal
 function _appendKey(state, text)
   if len(text) == 0 then return 0 end if
   _appendText(state, text)
@@ -415,6 +573,7 @@ function _modifiers()
   return [shift, ctrl, alt, rightAlt]
 end function
 
+// @internal
 function _fillRect(hdc, x, y, width, height, color)
   rect = bytes(16, 0)
   _writeU32LE(rect, 0, x)
@@ -430,6 +589,7 @@ end function
 // Keeps one off-screen bitmap for the terminal's size. Painting into it and
 // blitting once removes the clear-then-draw flash of every keystroke and every
 // output chunk.
+// @internal
 function _ensureBuffer(state, screenDc, width, height)
   if state.memDC != 0 and state.memW == width and state.memH == height then return 0 end if
   if state.memBmp != 0 then DeleteObject(state.memBmp) end if
@@ -455,6 +615,7 @@ end function
 // track of `trackHeight` pixels. The thumb is proportional to the visible rows
 // and sits at the bottom while the live screen is shown (offset 0). Returns
 // [visible, top, height]; the bar only exists when there is history to scroll.
+// @internal
 function scrollbarGeometry(history, rows, offset, trackHeight)
   if history <= 0 or rows <= 0 or trackHeight <= 0 then return [false, 0, 0] end if
   back = offset
@@ -469,6 +630,7 @@ function scrollbarGeometry(history, rows, offset, trackHeight)
   return [true, top, thumb]
 end function
 
+// @internal
 function _scrollbarHit(state, lParam)
   if len(state.vt.scrollback) <= 0 then return false end if
   rect = bytes(16, 0)
@@ -480,12 +642,14 @@ function _scrollbarHit(state, lParam)
 end function
 
 // Mouse y in client coordinates, sign-extended for drags above the window.
+// @internal
 function _mouseY(lParam)
   y = (lParam >> 16) & 0xFFFF
   if y >= 32768 then y = y - 65536 end if
   return y
 end function
 
+// @internal
 function _paintScrollbar(state, hdc, width, height)
   history = len(state.vt.scrollback)
   geometry = scrollbarGeometry(history, state.vt.rows, state.scrollOffset, height)
@@ -498,6 +662,7 @@ function _paintScrollbar(state, hdc, width, height)
   return 0
 end function
 
+// @internal
 function _paint(state)
   screenDc = GetDC(state.hwnd)
   if screenDc == 0 then return 0 end if
@@ -583,6 +748,7 @@ end function
 
 // Cell shown at a visible row for `back` lines scrolled up from the live
 // screen. Absolute line order is: scrollback lines, then the live screen.
+// @internal
 function _cellFor(screen, back, row, col)
   history = len(screen.scrollback)
   line = history + row - back
@@ -597,10 +763,12 @@ end function
 
 // Absolute line number of a visible row while `scrollOffset` lines are shown
 // from the scrollback.
+// @internal
 function _lineAt(state, row)
   return len(state.vt.scrollback) + row - state.scrollOffset
 end function
 
+// @internal
 function _absCell(screen, line, col)
   history = len(screen.scrollback)
   if line < 0 then return vt.blankCell() end if
@@ -611,6 +779,7 @@ function _absCell(screen, line, col)
 end function
 
 // Converts a mouse message position into [absolute line, column].
+// @internal
 function _cellFromPoint(state, lParam)
   x = lParam & 0xFFFF
   y = (lParam >> 16) & 0xFFFF
@@ -624,6 +793,7 @@ function _cellFromPoint(state, lParam)
 end function
 
 // Ordered selection corners as [firstLine, firstCol, lastLine, lastCol].
+// @internal
 function _selBounds(state)
   firstLine = state.selAnchorLine
   firstCol = state.selAnchorCol
@@ -640,6 +810,7 @@ end function
 
 // Highlighted columns of one absolute line as [from, to); [-1, -1] when the
 // line is outside the selection.
+// @internal
 function _selectionColumns(state, line)
   if not state.selActive then return [-1, -1] end if
   bounds = _selBounds(state)
@@ -655,6 +826,7 @@ end function
 
 // Selection as UTF-8 bytes with CRLF between lines and trailing blanks
 // trimmed, which is what PuTTY puts on the clipboard.
+// @internal
 function _selectionText(state)
   if not state.selActive then return bytes(0) end if
   bounds = _selBounds(state)
@@ -699,6 +871,7 @@ function _selectionText(state)
   return buffer
 end function
 
+// @internal
 function _copyToClipboard(hwnd, data)
   if typeof(data) != "bytes" or len(data) == 0 then return 0 end if
   text = b.decodeUtf8(data)
@@ -721,6 +894,7 @@ function _copyToClipboard(hwnd, data)
   return 0
 end function
 
+// @internal
 function _clipboardText(hwnd)
   if not IsClipboardFormatAvailable(CF_UNICODETEXT) then return "" end if
   if not OpenClipboard(hwnd) then return "" end if
@@ -743,6 +917,7 @@ end function
 
 // Clipboard text as terminal input: line breaks become a single CR, which is
 // what a shell expects from a paste.
+// @internal
 function _pasteText(text)
   data = bytes(text)
   buffer = bytes(0)
@@ -763,6 +938,7 @@ function _pasteText(text)
   return buffer
 end function
 
+// @internal
 function _paste(state)
   text = _clipboardText(state.hwnd)
   if len(text) == 0 then return 0 end if
@@ -772,6 +948,7 @@ function _paste(state)
   return 0
 end function
 
+// @internal
 function _wndProc(hwnd, msg, wParam, lParam)
   if msg == WM_GETDLGCODE then
     return DLGC_WANTALLKEYS | DLGC_WANTARROWS | DLGC_WANTCHARS
@@ -975,6 +1152,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
   return DefWindowProcW(hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _ensureClass()
   global _classRegistered
   global _classNameBytes
@@ -1001,6 +1179,12 @@ function _ensureClass()
   return _classRegistered
 end function
 
+// Creates the terminal control with a fresh 80x24 screen.
+// @param parent Handle of the parent window.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
 function create(parent, x, y, width, height)
   global _states
   if not _ensureClass() then return _error(1, "cannot register the terminal window class") end if
@@ -1021,6 +1205,9 @@ end function
 
 // Changes the terminal font and reflows the grid. The PTY resize is picked up by
 // the normal sizeDirty path, so a running shell learns the new geometry.
+// @param state The control state.
+// @param face Font face name.
+// @param size Font size in points.
 function setFont(state, face, size)
   if state is void then return 0 end if
   if typeof(face) != "string" or face == "" then face = "Consolas" end if
@@ -1038,11 +1225,14 @@ function setFont(state, face, size)
   return 0
 end function
 
+// @internal
 function hwnd(state)
   if state is void then return 0 end if
   return state.hwnd
 end function
 
+// Returns the control screen model.
+// @param state The control state.
 function screen(state)
   if state is void then return void end if
   return state.vt
@@ -1051,6 +1241,7 @@ end function
 // Text of the row the cursor is on, trailing blanks trimmed. Sudo prompt
 // detection uses this instead of raw byte tails, so escape sequences and
 // partially written lines cannot confuse it.
+// @param state The control state.
 function promptLine(state)
   if state is void then return "" end if
   screen = state.vt
@@ -1064,6 +1255,8 @@ end function
 // screen), trailing blanks trimmed and lines separated by LF. The MCP
 // `console.read` tool uses this; it never exposes the input queue or anything
 // outside the visible console text.
+// @param state The control state.
+// @param maxLines Maximum number of lines.
 function visibleText(state, maxLines)
   if state is void then return "" end if
   if typeof(maxLines) != "int" or maxLines <= 0 then maxLines = 200 end if
@@ -1119,6 +1312,8 @@ function visibleText(state, maxLines)
 end function
 
 // Feeds channel output into the terminal and schedules a repaint.
+// @param state The control state.
+// @param data The byte payload.
 function write(state, data)
   if state is void then return 0 end if
   vt.feed(state.vt, data)
@@ -1128,6 +1323,7 @@ function write(state, data)
 end function
 
 // Returns everything the user typed since the last call and clears the queue.
+// @param state The control state.
 function takeInput(state)
   if state is void then return bytes(0) end if
   if len(state.input) == 0 then return bytes(0) end if
@@ -1141,6 +1337,8 @@ function takeInput(state)
   return result
 end function
 
+// Reports and clears a pending size change.
+// @param state The control state.
 function takeSizeDirty(state)
   if state is void then return false end if
   was = state.sizeDirty
@@ -1148,6 +1346,8 @@ function takeSizeDirty(state)
   return was
 end function
 
+// Brings the owning window to the front and focuses the terminal.
+// @param state The control state.
 function focus(state)
   if state is void then return 0 end if
   // SetFocus only takes effect when the top-level window is the active one.
@@ -1160,18 +1360,27 @@ function focus(state)
   return 0
 end function
 
+// Moves and resizes the terminal.
+// @param state The control state.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
 function move(state, x, y, width, height)
   if state is void then return 0 end if
   MoveWindow(state.hwnd, x, y, width, height, true)
   return 0
 end function
 
+// @internal
 function setTitle(state, title)
   if state is void then return 0 end if
   state.title = title
   return 0
 end function
 
+// Destroys the terminal window and releases its GDI resources.
+// @param state The control state.
 function destroy(state)
   if state is void then return 0 end if
   if state.memBmp != 0 then
@@ -1193,6 +1402,9 @@ function destroy(state)
   return 0
 end function
 
+// Shows or hides the terminal.
+// @param state The control state.
+// @param visible True to show, false to hide.
 function show(state, visible)
   if state is void then return 0 end if
   if state.hwnd == 0 then return 0 end if
@@ -1208,6 +1420,7 @@ end function
 #else
 
 struct Term
+  // Native terminal window handle; unused on non-Windows builds.
   hwnd
 end struct
 

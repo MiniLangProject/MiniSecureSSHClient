@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // JSON-RPC 2.0 glue for the MCP bridge: request parsing, response envelopes and
 // the fixed tool catalogue. Everything here is pure, so the stdio bridge and the
 // local pipe transport share one definition and can be tested headlessly.
@@ -11,32 +21,47 @@ import std.ds.hashmap as hm
 import std.json as json
 import std.string as str
 
+// @internal
 const PROTOCOL_VERSION = "2024-11-05"
+// @internal
 const SERVER_NAME = "MiniSecureSSHClient"
+// @internal
 const SERVER_VERSION = "0.7.0"
 // Local named pipe the GUI hosts and the stdio bridge connects to. The default
 // Windows security descriptor keeps it owner-only; there is no TCP listener.
 const PIPE_NAME = "MiniSecureSSHClient.mcp"
 
+// JSON-RPC error code for a request body that is not valid JSON.
 const PARSE_ERROR = -32700
+// @internal
 const INVALID_REQUEST = -32600
+// JSON-RPC error code for a method the server does not implement.
 const METHOD_NOT_FOUND = -32601
+// @internal
 const INVALID_PARAMS = -32602
+// JSON-RPC error code for a tool call that failed inside the application.
 const INTERNAL_ERROR = -32603
 
+// Parsed JSON-RPC request with id, method, tool name and arguments.
 struct Call
+  // JSON-RPC id of the request; void for notifications.
   id,
+  // Method name such as "initialize" or "tools/call".
   method,
+  // Tool name from params.name, void for non-tool methods.
   name,
+  // Raw parsed params.arguments object, or void.
   arguments
 end struct
 
+// @internal
 function _error(message)
   return error(490, "mcp.protocol: " + message)
 end function
 
 // Parses one newline-delimited JSON-RPC message. Notifications (no id) parse as
 // well; the transport decides whether a response is sent.
+// @param line The input line or prompt text.
 function parse(line)
   if typeof(line) != "string" then return _error("request is not text") end if
   value = try(json.parse(line))
@@ -58,6 +83,7 @@ function parse(line)
   return Call(id, method, name, arguments)
 end function
 
+// @internal
 function _envelope(id)
   m = hm.HashMap.new()
   m.set("jsonrpc", "2.0")
@@ -69,12 +95,19 @@ function _envelope(id)
   return m
 end function
 
+// Builds a JSON-RPC success response for one id.
+// @param id The record or request identifier.
+// @param result The JSON result value.
 function ok(id, result)
   m = _envelope(id)
   m.set("result", result)
   return json.stringify(m)
 end function
 
+// Builds a JSON-RPC error response with code and message.
+// @param id The record or request identifier.
+// @param code Numeric result or error code.
+// @param message The human-readable message.
 function failure(id, code, message)
   m = _envelope(id)
   e = hm.HashMap.new()
@@ -84,6 +117,7 @@ function failure(id, code, message)
   return json.stringify(m)
 end function
 
+// Returns the initialize result with protocol version, server info and tool capability.
 function initializeResult()
   m = hm.HashMap.new()
   m.set("protocolVersion", PROTOCOL_VERSION)
@@ -97,6 +131,7 @@ function initializeResult()
   return m
 end function
 
+// @internal
 function _prop(kind, description)
   p = hm.HashMap.new()
   p.set("type", kind)
@@ -104,6 +139,7 @@ function _prop(kind, description)
   return p
 end function
 
+// @internal
 function _tool(name, description, properties, required)
   t = hm.HashMap.new()
   t.set("name", name)
@@ -159,6 +195,7 @@ function tools()
   return [profilesList, profileGet, sessionList, sessionOpen, sessionClose, consoleRead, consoleWrite, keysList, keyPublicGet]
 end function
 
+// @internal
 function toolNames()
   names = []
   for each tool in tools()
@@ -167,6 +204,7 @@ function toolNames()
   return names
 end function
 
+// Wraps the tool catalogue in its MCP result envelope.
 function toolsResult()
   m = hm.HashMap.new()
   m.set("tools", tools())
@@ -175,6 +213,8 @@ end function
 
 // MCP tools return content blocks; structured data travels as a JSON string in
 // one text block so every client can display it.
+// @param text The text to display or inspect.
+// @param isError True for a tool error result.
 function textResult(text, isError)
   m = hm.HashMap.new()
   item = hm.HashMap.new()
@@ -186,17 +226,25 @@ function textResult(text, isError)
 end function
 
 // Argument access helpers shared by the UI dispatcher.
+// @internal
 function argument(call, key)
   if typeof(call.arguments) != "struct" then return void end if
   return call.arguments.get(key)
 end function
 
+// Reads an integer tool argument, or the fallback when it is absent.
+// @param call The parsed tool call.
+// @param key The setting name or key material.
+// @param fallback Value used when the argument is absent.
 function argumentInt(call, key, fallback)
   value = argument(call, key)
   if typeof(value) != "int" then return fallback end if
   return value
 end function
 
+// Reads a string tool argument, or an empty string when it is absent.
+// @param call The parsed tool call.
+// @param key The setting name or key material.
 function argumentText(call, key)
   value = argument(call, key)
   if typeof(value) != "string" then return "" end if

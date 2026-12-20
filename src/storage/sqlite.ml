@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // MiniSecureSSHClient - thin binding for the SQLite that ships with Windows.
 //
 // winsqlite3.dll exports the normal sqlite3 C API, so no import library and no
@@ -12,52 +22,89 @@ package storage.sqlite
 import std.bytes as b
 import std.array as arr
 
+// @internal
 extern function sqlite3_open(filename as cstr, dbOut as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_close(db as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_errmsg(db as ptr) from "winsqlite3.dll" returns cstr
+// @internal
 extern function sqlite3_exec(db as ptr, sql as cstr, cb as ptr, arg as ptr, errOut as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_prepare_v2(db as ptr, sql as cstr, nByte as int, stmtOut as ptr, tailOut as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_bind_null(stmt as ptr, index as int) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_bind_int64(stmt as ptr, index as int, value as i64) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_bind_text(stmt as ptr, index as int, value as cstr, n as int, destructor as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_bind_blob(stmt as ptr, index as int, data as bytes, n as int, destructor as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_step(stmt as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_reset(stmt as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_finalize(stmt as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_column_type(stmt as ptr, index as int) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_column_int64(stmt as ptr, index as int) from "winsqlite3.dll" returns i64
+// @internal
 extern function sqlite3_column_text(stmt as ptr, index as int) from "winsqlite3.dll" returns ptr
+// @internal
 extern function sqlite3_column_blob(stmt as ptr, index as int) from "winsqlite3.dll" returns ptr
+// @internal
 extern function sqlite3_column_bytes(stmt as ptr, index as int) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_column_count(stmt as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_changes(db as ptr) from "winsqlite3.dll" returns int
+// @internal
 extern function sqlite3_last_insert_rowid(db as ptr) from "winsqlite3.dll" returns i64
+// @internal
 extern function RtlCopyMemory(dst as ptr, src as ptr, n as int) from "kernel32.dll" returns void
 
+// @internal
 const SQLITE_OK = 0
+// @internal
 const SQLITE_ROW = 100
+// Result of `sqlite3_step` when a statement has run to completion.
 const SQLITE_DONE = 101
+// @internal
 const SQLITE_TRANSIENT = -1
 
+// Column type id reported for integer values.
 const COLUMN_INTEGER = 1
+// @internal
 const COLUMN_FLOAT = 2
+// Column type id reported for text values.
 const COLUMN_TEXT = 3
+// @internal
 const COLUMN_BLOB = 4
+// @internal
 const COLUMN_NULL = 5
 
+// Open SQLite database handle.
 struct Db
+  // Native sqlite3 pointer as an unsigned 64-bit address; 0 when closed.
   handle
 end struct
 
+// Prepared SQLite statement and its database.
 struct Stmt
+  // Native sqlite3_stmt pointer; reset to 0 by finalize.
   handle,
+  // Database handle the statement was prepared on.
   db
 end struct
 
+// @internal
 function _error(code, message)
   return error(code, "sqlite: " + message)
 end function
 
+// @internal
 function _message(db)
   if db == void then return "unknown error" end if
   text = sqlite3_errmsg(db.handle)
@@ -65,12 +112,14 @@ function _message(db)
   return text
 end function
 
+// @internal
 function _checkRc(db, rc, operation)
   if rc == SQLITE_OK then return rc end if
   return _error(4100, operation + " failed: " + _message(db))
 end function
 
 // Open (and create) a database file. Callers get a validated handle.
+// @param path Filesystem path.
 function open(path)
   pointerBuffer = bytes(8, 0)
   rc = sqlite3_open(path, nativeBytesPtr(pointerBuffer))
@@ -85,6 +134,8 @@ function open(path)
   return db
 end function
 
+// Closes a database handle.
+// @param db The open database handle.
 function close(db)
   if db == void then return 0 end if
   if db.handle == 0 then return 0 end if
@@ -94,11 +145,16 @@ function close(db)
 end function
 
 // Execute a statement that returns no rows (DDL, pragma, insert without result).
+// @param db The open database handle.
+// @param sql The SQL statement.
 function exec(db, sql)
   rc = sqlite3_exec(db.handle, sql, void, void, void)
   return _checkRc(db, rc, "exec \"" + sql + "\"")
 end function
 
+// Prepares a statement and returns it with its database.
+// @param db The open database handle.
+// @param sql The SQL statement.
 function prepare(db, sql)
   pointerBuffer = bytes(8, 0)
   rc = sqlite3_prepare_v2(db.handle, sql, -1, nativeBytesPtr(pointerBuffer), void)
@@ -108,33 +164,40 @@ function prepare(db, sql)
   return Stmt(handle, db)
 end function
 
+// @internal
 function bindText(stmt, index, value)
   rc = sqlite3_bind_text(stmt.handle, index, value, -1, SQLITE_TRANSIENT)
   return _checkRc(stmt.db, rc, "bind text " + index)
 end function
 
+// @internal
 function bindBlob(stmt, index, value)
   rc = sqlite3_bind_blob(stmt.handle, index, value, len(value), SQLITE_TRANSIENT)
   return _checkRc(stmt.db, rc, "bind blob " + index)
 end function
 
+// @internal
 function bindInt(stmt, index, value)
   rc = sqlite3_bind_int64(stmt.handle, index, value)
   return _checkRc(stmt.db, rc, "bind int " + index)
 end function
 
+// @internal
 function bindNull(stmt, index)
   rc = sqlite3_bind_null(stmt.handle, index)
   return _checkRc(stmt.db, rc, "bind null " + index)
 end function
 
 // 100 = row available, 101 = done, anything else is an error.
+// @param stmt The prepared statement.
 function step(stmt)
   rc = sqlite3_step(stmt.handle)
   if rc == SQLITE_ROW or rc == SQLITE_DONE then return rc end if
   return _error(4104, "step failed: " + _message(stmt.db))
 end function
 
+// Finalizes a prepared statement.
+// @param stmt The prepared statement.
 function finalize(stmt)
   if stmt == void then return 0 end if
   handle = stmt.handle
@@ -142,18 +205,28 @@ function finalize(stmt)
   return sqlite3_finalize(handle)
 end function
 
+// Returns the SQLite type of a result column.
+// @param stmt The prepared statement.
+// @param index Zero-based index.
 function columnType(stmt, index)
   return sqlite3_column_type(stmt.handle, index)
 end function
 
+// @internal
 function columnIsNull(stmt, index)
   return sqlite3_column_type(stmt.handle, index) == COLUMN_NULL
 end function
 
+// Reads an integer result column.
+// @param stmt The prepared statement.
+// @param index Zero-based index.
 function columnInt(stmt, index)
   return sqlite3_column_int64(stmt.handle, index)
 end function
 
+// Reads a text result column as UTF-8.
+// @param stmt The prepared statement.
+// @param index Zero-based index.
 function columnText(stmt, index)
   kind = sqlite3_column_type(stmt.handle, index)
   if kind == COLUMN_NULL then return void end if
@@ -165,6 +238,9 @@ function columnText(stmt, index)
   return b.decodeUtf8(data)
 end function
 
+// Reads a blob result column.
+// @param stmt The prepared statement.
+// @param index Zero-based index.
 function columnBlob(stmt, index)
   kind = sqlite3_column_type(stmt.handle, index)
   if kind == COLUMN_NULL then return void end if
@@ -177,16 +253,23 @@ function columnBlob(stmt, index)
   return data
 end function
 
+// Returns the number of rows changed by the last statement.
+// @param db The open database handle.
 function changes(db)
   return sqlite3_changes(db.handle)
 end function
 
+// Returns the rowid of the last insert.
+// @param db The open database handle.
 function lastInsertId(db)
   return sqlite3_last_insert_rowid(db.handle)
 end function
 
 // Convenience: run a single-row query and copy the first row into an array of
 // column values (string, bytes, int or void). Returns void when there is no row.
+// @param db The open database handle.
+// @param sql The SQL statement.
+// @param parameters Positional SQL parameters.
 function queryRow(db, sql, parameters)
   stmt = prepare(db, sql)
   _bindAll(stmt, parameters)
@@ -214,6 +297,9 @@ function queryRow(db, sql, parameters)
 end function
 
 // Convenience: run a statement with parameters and finalize it.
+// @param db The open database handle.
+// @param sql The SQL statement.
+// @param parameters Positional SQL parameters.
 function run(db, sql, parameters)
   stmt = prepare(db, sql)
   _bindAll(stmt, parameters)
@@ -222,6 +308,7 @@ function run(db, sql, parameters)
   return rc
 end function
 
+// @internal
 function _bindAll(stmt, parameters)
   index = 1
   for each parameter in parameters

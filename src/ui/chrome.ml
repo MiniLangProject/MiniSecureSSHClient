@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Draws the shell chrome: application title, session tab strip and status bar.
 // The window fills the client area behind the content controls and reports tab
 // clicks to the application, which keeps the tab state and switches pages.
@@ -7,107 +17,201 @@ package ui.chrome
 
 import std.bytes as b
 
+// @internal
 const ERR = 481
+// @internal
 const CLASS_NAME = "MiniSecureChrome"
+// @internal
 const GWLP_USERDATA = -21
+// @internal
 const WM_PAINT = 15
+// @internal
 const WM_ERASEBKGND = 20
+// @internal
 const WM_SIZE = 5
+// @internal
 const WM_MOUSEMOVE = 512
+// @internal
 const WM_MOUSELEAVE = 675
+// @internal
 const WM_LBUTTONDOWN = 513
+// @internal
 const WM_RBUTTONUP = 517
+// @internal
 const WM_SETCURSOR = 32
+// @internal
 const TME_LEAVE = 2
+// @internal
 const HTCLIENT = 1
+// @internal
 const IDC_HAND = 32649
+// @internal
 const WS_CLIPSIBLINGS = 0x04000000
+// @internal
 const SW_HIDE = 0
+// @internal
 const SW_SHOW = 5
+// @internal
 const HWND_BOTTOM = 1
+// @internal
 const SWP_NOSIZE = 1
+// @internal
 const SWP_NOMOVE = 2
+// @internal
 const SWP_NOACTIVATE = 16
+// @internal
 const STYLE = 0x40000000 | 0x10000000 | WS_CLIPSIBLINGS // WS_CHILD | WS_VISIBLE
+// @internal
 const DT_LEFT = 0
+// @internal
 const DT_CENTER = 1
+// @internal
 const DT_VCENTER = 4
+// @internal
 const DT_SINGLELINE = 32
+// @internal
 const DT_NOPREFIX = 2048
 
+// @internal
 const HEADER_H = 84
+// @internal
 const STATUS_H = 26
+// @internal
 const TAB_Y = 46
+// @internal
 const TAB_H = 30
+// @internal
 const TAB_GAP = 8
+// @internal
 const TAB_PAD = 34
+// @internal
 const TAB_MIN = 92
+// @internal
 const ACTION_W = 104
 
+// @internal
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" returns ptr
+// @internal
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
+// @internal
 extern function GetModuleHandleW(moduleName as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function DefWindowProcW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetWindowLongPtrW(hwnd as ptr, index as int) from "user32.dll" returns ptr
+// @internal
 extern function GetClientRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function MoveWindow(hwnd as ptr, x as int, y as int, width as int, height as int, repaint as bool) from "user32.dll" returns bool
+// @internal
 extern function SetWindowPos(hwnd as ptr, insertAfter as ptr, x as int, y as int, width as int, height as int, flags as u32) from "user32.dll" returns bool
+// @internal
 extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "user32.dll" returns bool
+// @internal
 extern function SetWindowTextW(hwnd as ptr, text as wstr) from "user32.dll" returns bool
+// @internal
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
+// @internal
 extern function DestroyWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function TrackMouseEvent(tme as bytes) from "user32.dll" returns bool
+// @internal
 extern function SetCursor(cursor as ptr) from "user32.dll" returns ptr
+// @internal
 extern function LoadCursorW(instance as ptr, cursorName as ptr) from "user32.dll" returns ptr
+// @internal
 extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns ptr
+// @internal
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
+// @internal
 extern function GetDC(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function ReleaseDC(hwnd as ptr, hdc as ptr) from "user32.dll" returns int
+// @internal
 extern function CreateCompatibleDC(hdc as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateCompatibleBitmap(hdc as ptr, width as int, height as int) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteDC(hdc as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function BitBlt(dest as ptr, x as int, y as int, width as int, height as int, src as ptr, srcX as int, srcY as int, rop as u32) from "gdi32.dll" returns bool
+// @internal
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function CreatePen(style as int, width as int, color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function SelectObject(hdc as ptr, object as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteObject(object as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function SetTextColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
+// @internal
 extern function RoundRect(hdc as ptr, left as int, top as int, right as int, bottom as int, width as int, height as int) from "gdi32.dll" returns bool
+// @internal
 extern function Rectangle(hdc as ptr, left as int, top as int, right as int, bottom as int) from "gdi32.dll" returns bool
+// @internal
 extern function GetTextExtentPoint32W(hdc as ptr, text as wstr, count as int, size as bytes) from "gdi32.dll" returns bool
+// @internal
 extern function DrawTextW(hdc as ptr, text as wstr, count as int, rect as bytes, format as u32) from "user32.dll" returns int
 
+// Chrome state: tabs, widths, active tab, action button, status line and GDI resources.
 struct Chrome
+  // Handle of the chrome child window that paints the shell.
   hwnd,
+  // Chrome client width in pixels, refreshed on WM_SIZE.
   width,
+  // Chrome client height in pixels, refreshed on WM_SIZE.
   height,
+  // Tab titles; index 0 is the fixed profile tab.
   tabs,
+  // Measured pixel width of every tab, same order as tabs.
   widths,
+  // Per-tab lamp state: none, connected or closed.
   states,
+  // Index of the active tab, 0 for the profile page.
   active,
+  // Flag that shows the disconnect action in the tab row.
   actionVisible,
+  // Tab index under the pointer, -1 when none.
   hover,
+  // Flag that the pointer rests on the disconnect action.
   actionHover,
+  // Consumed tab click index, -2 for the disconnect action.
   pending,
+  // Consumed right-click tab index, -1 when none.
   menuPending,
+  // Status severity: idle, busy, ok or error.
   statusKind,
+  // Text painted in the status bar and mirrored as window title.
   statusText,
+  // GDI font of the application title.
   fontTitle,
+  // GDI font of the tab captions and their measurement.
   fontTab,
+  // GDI font of the status bar line.
   fontStatus,
+  // Memory device context of the double buffer.
   memDC,
+  // Memory bitmap selected into memDC.
   memBmp,
+  // Width in pixels the buffer was created for.
   memW,
+  // Height in pixels the buffer was created for.
   memH
 end struct
 
+// @internal
 function _rgb(r, g, bl)
   return (bl << 16) | (g << 8) | r
 end function
 
+// @internal
 function _writeU32LE(buf, off, value)
   buf[off] = value & 255
   buf[off + 1] = (value >> 8) & 255
@@ -116,18 +220,21 @@ function _writeU32LE(buf, off, value)
   return buf
 end function
 
+// @internal
 function _writePtrLE(buf, off, value)
   _writeU32LE(buf, off, value & 0xFFFFFFFF)
   _writeU32LE(buf, off + 4, (value >> 32) & 0xFFFFFFFF)
   return buf
 end function
 
+// @internal
 function _readI32LE(buf, off)
   value = b.readU32LE(buf, off)
   if value >= 2147483648 then value = value - 4294967296 end if
   return value
 end function
 
+// @internal
 function _utf16Len(text)
   data = bytes(text)
   count = 0
@@ -151,6 +258,7 @@ function _utf16Len(text)
   return count
 end function
 
+// @internal
 function _utf16z(text)
   data = bytes(text)
   output = bytes(len(data) * 2 + 2, 0)
@@ -162,11 +270,16 @@ function _utf16z(text)
   return output
 end function
 
+// State of every live chrome, in creation order.
 _states = []
+// True once the chrome window class is registered.
 _classRegistered = false
+// UTF-16 buffer that holds the chrome class name.
 _classNameBytes = bytes(0)
+// Address of the chrome window procedure.
 _procPtr = 0
 
+// @internal
 function _stateOf(hwnd)
   raw = GetWindowLongPtrW(hwnd, GWLP_USERDATA)
   if raw == 0 then return void end if
@@ -175,6 +288,7 @@ function _stateOf(hwnd)
   return state
 end function
 
+// @internal
 function _fill(hdc, left, top, width, height, color)
   brush = CreateSolidBrush(color)
   old = SelectObject(hdc, brush)
@@ -184,6 +298,7 @@ function _fill(hdc, left, top, width, height, color)
   return 0
 end function
 
+// @internal
 function _pill(hdc, left, top, width, height, bg, border)
   brush = CreateSolidBrush(bg)
   pen = CreatePen(0, 1, border)
@@ -197,6 +312,7 @@ function _pill(hdc, left, top, width, height, bg, border)
   return 0
 end function
 
+// @internal
 function _text(hdc, left, top, width, height, text, color, align)
   SetBkMode(hdc, 1)
   SetTextColor(hdc, color)
@@ -209,6 +325,7 @@ function _text(hdc, left, top, width, height, text, color, align)
   return 0
 end function
 
+// @internal
 function _measure(state, text)
   hdc = GetDC(state.hwnd)
   if hdc == 0 then return TAB_MIN end if
@@ -224,6 +341,7 @@ function _measure(state, text)
   return width
 end function
 
+// @internal
 function _tabStart(state, index)
   x = 20
   i = 0
@@ -234,10 +352,12 @@ function _tabStart(state, index)
   return x
 end function
 
+// @internal
 function _actionX(state)
   return state.width - 20 - ACTION_W
 end function
 
+// @internal
 function _tabAt(state, x, y)
   if y < TAB_Y - 2 or y > TAB_Y + TAB_H + 2 then return -1 end if
   i = 0
@@ -249,6 +369,7 @@ function _tabAt(state, x, y)
   return -1
 end function
 
+// @internal
 function _ensureBuffer(state, screenDc, width, height)
   if state.memDC != 0 and state.memW == width and state.memH == height then return 0 end if
   if state.memBmp != 0 then DeleteObject(state.memBmp) end if
@@ -270,6 +391,7 @@ function _ensureBuffer(state, screenDc, width, height)
   return 0
 end function
 
+// @internal
 function _paint(state)
   paint = bytes(72, 0)
   screenDc = BeginPaint(state.hwnd, paint)
@@ -368,6 +490,7 @@ function _paint(state)
   return 0
 end function
 
+// @internal
 function _trackLeave(state)
   tme = bytes(24, 0)
   _writeU32LE(tme, 0, 24)
@@ -377,6 +500,7 @@ function _trackLeave(state)
   return 0
 end function
 
+// @internal
 function _wndProc(hwnd, msg, wParam, lParam)
   state = _stateOf(hwnd)
   if state is void then return DefWindowProcW(hwnd, msg, wParam, lParam) end if
@@ -448,6 +572,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
   return DefWindowProcW(hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _ensureClass()
   global _classRegistered
   global _classNameBytes
@@ -474,6 +599,12 @@ function _ensureClass()
   return _classRegistered
 end function
 
+// Creates the chrome window that paints header, tab strip and status line.
+// @param parent Handle of the parent window.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
 function create(parent, x, y, width, height)
   global _states
   if not _ensureClass() then return error(ERR, "ui.chrome: cannot register the window class") end if
@@ -493,6 +624,11 @@ function create(parent, x, y, width, height)
   return state
 end function
 
+// Replaces the tab titles, their lamp states and the active tab.
+// @param state The control state.
+// @param titles The tab titles.
+// @param states Per-tab lamp states.
+// @param active Index of the active tab.
 function setTabs(state, titles, states, active)
   if state is void then return 0 end if
   state.tabs = titles
@@ -507,6 +643,9 @@ function setTabs(state, titles, states, active)
   return 0
 end function
 
+// Selects the active tab and repaints the tab strip.
+// @param state The control state.
+// @param active Index of the active tab.
 function setActive(state, active)
   if state is void then return 0 end if
   if state.active == active then return 0 end if
@@ -517,6 +656,8 @@ function setActive(state, active)
 end function
 
 // Shows or hides the disconnect action in the tab row.
+// @param state The control state.
+// @param visible True to show, false to hide.
 function setAction(state, visible)
   if state is void then return 0 end if
   if state.actionVisible == visible then return 0 end if
@@ -526,6 +667,10 @@ function setAction(state, visible)
   return 0
 end function
 
+// Updates the status text and colour and mirrors it into the window title.
+// @param state The control state.
+// @param kind The control, status or event kind.
+// @param text The text to display or inspect.
 function setStatus(state, kind, text)
   if state is void then return 0 end if
   state.statusKind = kind
@@ -539,6 +684,7 @@ end function
 
 // Returns the pending click: >= 0 is a tab index, -2 is the disconnect action,
 // -1 means nothing happened. The value is consumed.
+// @param state The control state.
 function takeClick(state)
   if state is void then return -1 end if
   pending = state.pending
@@ -548,6 +694,7 @@ end function
 
 // Returns the pending menu request: >= 0 is a tab index, -1 means nothing
 // happened. The value is consumed.
+// @param state The control state.
 function takeMenu(state)
   if state is void then return -1 end if
   pending = state.menuPending
@@ -555,14 +702,24 @@ function takeMenu(state)
   return pending
 end function
 
+// Returns the height of the header and tab strip.
+// @param state The control state.
 function headerHeight(state)
   return HEADER_H
 end function
 
+// Returns the height of the status line.
+// @param state The control state.
 function statusHeight(state)
   return STATUS_H
 end function
 
+// Moves and resizes the chrome and keeps it at the bottom of the z-order.
+// @param state The control state.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
 function move(state, x, y, width, height)
   if state is void then return 0 end if
   state.width = width
@@ -575,6 +732,7 @@ function move(state, x, y, width, height)
   return 0
 end function
 
+// @internal
 function show(state, visible)
   if state is void then return 0 end if
   if visible then
@@ -585,11 +743,14 @@ function show(state, visible)
   return 0
 end function
 
+// @internal
 function hwnd(state)
   if state is void then return 0 end if
   return state.hwnd
 end function
 
+// Destroys the chrome window and its GDI resources.
+// @param state The control state.
 function destroy(state)
   if state is void then return 0 end if
   if state.memBmp != 0 then DeleteObject(state.memBmp) end if
@@ -612,6 +773,7 @@ end function
 #else
 
 struct Chrome
+  // Unused window handle placeholder off Windows.
   hwnd
 end struct
 

@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // MiniSecureSSHClient desktop shell: unlock, profile management, session tabs
 // and the native terminal. All network progress is pumped on the GUI thread
 // from a background reader, so typing and output stay in one visible place.
@@ -34,141 +44,254 @@ import ui.prompt as prompt
 import ui.unlock as unlock
 import ui.form as darkform
 
+// @internal
 const EM_SETPASSWORDCHAR = 0x00CC
+// @internal
 const MARGIN = 18
+// @internal
 const TOOLBAR_H = 36
+// @internal
 const TOOLBAR_GAP = 8
+// @internal
 const HINT_H = 22
+// @internal
 const TAB_PROFILE = 0
 
+// @internal
 extern function SendMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function IsWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function CreateDirectoryW(path as wstr, security as ptr) from "kernel32.dll" returns bool
+// @internal
 extern function CreatePopupMenu() from "user32.dll" returns ptr
+// @internal
 extern function AppendMenuW(menu as ptr, flags as u32, id as u32, text as wstr) from "user32.dll" returns bool
+// @internal
 extern function DestroyMenu(menu as ptr) from "user32.dll" returns bool
+// @internal
 extern function TrackPopupMenu(menu as ptr, flags as u32, x as int, y as int, reserved as int, owner as ptr, rect as ptr) from "user32.dll" returns int
+// @internal
 extern function GetCursorPos(point as bytes) from "user32.dll" returns bool
+// @internal
 extern function SetForegroundWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function PostMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns bool
 
+// @internal
 const MF_STRING = 0
+// @internal
 const MF_SEPARATOR = 0x800
+// @internal
 const TPM_RIGHTBUTTON = 2
+// @internal
 const TPM_RETURNCMD = 0x100
+// @internal
 const WM_NULL = 0
+// @internal
 const CMD_DUPLICATE = 1001
+// @internal
 const CMD_DISCONNECT = 1002
+// @internal
 const CMD_CLOSE_TAB = 1003
+// @internal
 const CMD_RECONNECT = 1004
 
+// One tab: title, session, terminal control, log handle and pending input.
 struct Tab
+  // Tab caption: the profile name, plus " (getrennt)" after a disconnect.
   title,
+  // Handle of the SSH application session; void after the session ends.
   sess,
+  // Handle of the embedded terminal widget that renders the output.
   term,
+  // True once the session ended or the user closed the tab.
   closed,
+  // One-based position of the tab in the tab strip and session list.
   index,
+  // Handle of the encrypted session log; void when logging is off.
   log,
+  // Full path of the .mslog file that backs the session log.
   logPath,
+  // Typed input text still waiting to be written to the session log.
   pendingIn,
+  // Decoded remote output still waiting to be written to the session log.
   pendingOut,
+  // Earliest time in unix ms for the next automatic log flush.
   pendingAt,
+  // Database id of the profile this session was opened from.
   profileId,
+  // Unix time in ms when the shell request succeeded; 0 before that.
   connectedAt,
+  // "user@host:port" text shown in the status line while connected.
   summary,
+  // Characters of the line being typed, kept until Enter arrives.
   pendingCommand,
+  // Deadline in unix ms for an armed sudo prompt; 0 when not armed.
   sudoExpectAt,
+  // sudo command whose password prompt is expected.
   sudoExpectCommand,
+  // Who typed the sudo line: "user" or "ai".
   sudoExpectOrigin,
+  // Cursor row of the last handled sudo prompt; -1 when none was seen.
   sudoSeenRow,
+  // Prompt text of the last handled sudo prompt; "" when none was seen.
   sudoSeenText,
+  // End in unix ms of the approval window for inserting sudo passwords.
   sudoAllowedUntil,
+  // Time in unix ms when the queued sudo password may be typed.
   sudoSendAt,
+  // sudo command the queued password belongs to.
   sudoSendCommand,
+  // Deadline in unix ms to refine the OS badge from the MOTD; 0 disables it.
   osDeadline
 end struct
 
+// Controls of the profile editor dialog.
 struct ProfileForm
+  // Handle of the dark form dialog that owns the controls.
   form,
+  // Text field for the profile name.
   nameEdit,
+  // Text field for the server host name or address.
   hostEdit,
+  // Text field for the TCP port, parsed when the form is submitted.
   portEdit,
+  // Text field for the login user name.
   userEdit,
+  // Masked field for the optional password fallback; empty keeps it.
   secretEdit,
+  // Combo box choosing "Passwort" (0) or "SSH-Schlüssel" (1).
   authBox,
+  // Combo box listing "(kein Schlüssel)" and the stored keys.
   keyBox,
+  // Stored key ids, aligned with the entries of keyBox; 0 means none.
   keyIds,
+  // Combo box choosing the sudo delegation mode.
   sudoModeBox,
+  // Combo box choosing how long a sudo approval is reused.
   sudoWindowBox,
+  // Text field with the comma-separated sudo commands allowed for the AI.
   allowlistEdit,
+  // Label index used for the inline error message.
   errorIndex,
+  // Id of the edited profile, or -1 while creating a new one.
   profileId
 end struct
 
+// Controls of the key manager dialog.
 struct KeyForm
+  // Handle of the key manager dialog that owns the controls.
   form,
+  // List box showing the stored keys as label plus key type.
   list,
+  // Key records currently listed, index-aligned with the list box rows.
   items,
+  // Label index used for status and error text.
   statusIndex
 end struct
 
+// Controls of the settings dialog, including the host-key list.
 struct SettingsForm
+  // Handle of the settings dialog that owns the controls.
   form,
+  // Combo box choosing the terminal font face.
   faceBox,
+  // Combo box choosing the terminal font size in points.
   sizeBox,
+  // Combo box choosing the SSH connect timeout in seconds.
   timeoutBox,
+  // List box of known host keys with key type and fingerprint.
   hostList,
+  // Host-key records shown in hostList, in the same index order.
   hostKeys,
+  // Label index used for the settings error text.
   errorIndex
 end struct
 
+// Controls of the master-password change dialog.
 struct PasswordForm
+  // Handle of the master-password dialog that owns the controls.
   form,
+  // Masked field for the current master password.
   currentEdit,
+  // Masked field for the new master password.
   newEdit,
+  // Masked field repeating the new master password.
   repeatEdit,
+  // Label index used for the password error text.
   errorIndex
 end struct
 
 // UI state. The shell is single threaded; the SSH reader threads only touch
 // the session queues in app.channel.
 _app = void
+// Handle of the main window.
 _win = void
+// Chrome control that paints the header, tabs and status line.
 _chrome = void
+// Unlocked vault handle, void while the vault is locked.
 _vault = void
+// Path of the vault database that was opened.
 _dbPath = ""
+// Profiles loaded from the vault, in display order.
 _profiles = []
+// Open terminal tabs; index 0 is the profile page.
 _sessions = []
+// Index of the active tab, -1 before the window is built.
 _active = -1
+// Table control shown on the profile page.
 _profileList = void
+// Hint label below the profile table.
 _hint = void
+// Client width of the last layout pass.
 _lastWidth = 0
+// Client height of the last layout pass.
 _lastHeight = 0
+// Toolbar button that connects the selected profile.
 _bConnect = void
+// Toolbar button that opens the new-profile dialog.
 _bNew = void
+// Toolbar button that edits the selected profile.
 _bEdit = void
+// Toolbar button that deletes the selected profile.
 _bDelete = void
+// Toolbar button that opens the key manager.
 _bKeys = void
+// Toolbar button that cycles the AI permission mode.
 _bAi = void
+// Toolbar button that switches to the settings page.
 _bSettings = void
+// Open profile editor dialog, void when closed.
 _profileForm = void
+// Open key manager dialog, void when closed.
 _keyForm = void
+// Open settings dialog, void when closed.
 _settingsForm = void
+// Open master-password dialog, void when closed.
 _passwordForm = void
+// Stored terminal font face for new terminals.
 _settingsFontFace = "Consolas"
+// Stored terminal font size in pixels.
 _settingsFontSize = 16
+// Stored connect timeout for new sessions.
 _settingsTimeoutSeconds = 15
+// Severity of the text in the status line.
 _statusKind = "idle"
+// Minute counter that triggers tab strip repaints.
 _clockTick = 0
 // AI permission mode: "ask-always", "allow-read" (default) or "allow-all".
 // The mode is deliberately session-scoped so a restart starts conservative.
 _aiMode = "allow-read"
+// MCP pipe server, void while AI access is not started.
 _aiServer = void
 
+// @internal
 function _error(code, message)
   return error(code, message)
 end function
 
+// @internal
 function _setStatus(text, kind = "idle")
   global _chrome
   global _statusKind
@@ -182,6 +305,7 @@ end function
 // Preferences
 // ---------------------------------------------------------------------------
 
+// @internal
 function _settingText(key, fallback)
   global _vault
   text = try(vault.getSetting(_vault, key, fallback))
@@ -189,6 +313,7 @@ function _settingText(key, fallback)
   return text
 end function
 
+// @internal
 function _settingInt(key, fallback, low, high)
   text = _settingText(key, "" + fallback)
   value = toNumber(text)
@@ -211,6 +336,7 @@ function _loadSettings()
   return 0
 end function
 
+// @internal
 function _applyTerminalFonts()
   global _sessions
   global _settingsFontFace
@@ -223,18 +349,22 @@ function _applyTerminalFonts()
   return 0
 end function
 
+// @internal
 function _fontFaces()
   return ["Consolas", "Courier New"]
 end function
 
+// @internal
 function _fontSizes()
   return [11, 12, 13, 14, 15, 16, 18, 20, 22]
 end function
 
+// @internal
 function _timeoutValues()
   return [10, 15, 20, 30, 45, 60, 120]
 end function
 
+// @internal
 function _indexOfText(values, value)
   i = 0
   while i < len(values)
@@ -244,6 +374,7 @@ function _indexOfText(values, value)
   return 0
 end function
 
+// @internal
 function _indexOfInt(values, value)
   i = 0
   while i < len(values)
@@ -253,6 +384,7 @@ function _indexOfInt(values, value)
   return 0
 end function
 
+// @internal
 function _sizeLabels()
   sizes = _fontSizes()
   labels = []
@@ -262,6 +394,7 @@ function _sizeLabels()
   return labels
 end function
 
+// @internal
 function _timeoutLabels()
   values = _timeoutValues()
   labels = []
@@ -271,6 +404,7 @@ function _timeoutLabels()
   return labels
 end function
 
+// @internal
 function parsePort(text)
   raw = bytes(str.trim(text))
   if len(raw) == 0 then return -1 end if
@@ -283,12 +417,14 @@ function parsePort(text)
   return value
 end function
 
+// @internal
 function _profileAtIndex(index)
   global _profiles
   if index < 0 or index >= len(_profiles) then return void end if
   return _profiles[index]
 end function
 
+// @internal
 function _textOrEmpty(value)
   if typeof(value) == "string" then return value end if
   return ""
@@ -296,6 +432,7 @@ end function
 
 // Unix milliseconds as local "TT.MM.JJJJ HH:MM". The stored value is UTC; the
 // current local offset is applied so the column matches the user's clock.
+// @internal
 function _lastConnected(ms)
   if typeof(ms) != "int" or ms <= 0 then return "—" end if
   utcNow = time.datetime.nowUtc()
@@ -311,6 +448,7 @@ function _lastConnected(ms)
   return _pad2(date.day) + "." + _pad2(date.month) + "." + date.year + " " + _pad2(clock.hour) + ":" + _pad2(clock.minute)
 end function
 
+// @internal
 function _profileRows()
   global _profiles
   rows = []
@@ -323,6 +461,7 @@ function _profileRows()
   return rows
 end function
 
+// @internal
 function _selectedProfile()
   global _profileList
   if _profileList is void then return void end if
@@ -338,6 +477,7 @@ function _clientWidth()
   return MiniGui.Window.getClientWidth(_win)
 end function
 
+// @internal
 function _clientHeight()
   global _win
   return MiniGui.Window.getClientHeight(_win)
@@ -355,6 +495,7 @@ function _contentRect()
   return [left, top, width, height]
 end function
 
+// @internal
 function layoutShell()
   global _chrome
   global _profileList
@@ -399,6 +540,7 @@ function layoutShell()
   return 0
 end function
 
+// @internal
 function onWindowResized(ui, event)
   layoutShell()
   return 0
@@ -426,6 +568,7 @@ end function
 // Dark unlock flow. The shell is already painted when this runs, so the user
 // sees the application and the modal window instead of a bare system dialog.
 // Returns true once the vault is open.
+// @internal
 function _showUnlock(app)
   global _vault
   global _win
@@ -502,10 +645,12 @@ function refreshProfiles()
   return 0
 end function
 
+// @internal
 function onProfileSelected(ui, event)
   return 0
 end function
 
+// @internal
 function _readProfileForm(form)
   name = str.trim(darkform.text(form.nameEdit))
   host = str.trim(darkform.text(form.hostEdit))
@@ -535,6 +680,7 @@ function _readProfileForm(form)
   return [name, host, port, user, secret, mode, windowSeconds, allowlist, authMethod, keyId]
 end function
 
+// @internal
 function _profileError(form, message)
   darkform.setLabel(form.form, form.errorIndex, message)
   return 0
@@ -542,6 +688,7 @@ end function
 
 // Runs when the profile form is submitted (Enter or "Speichern"). Returning
 // "ok" closes the form; "" keeps it open so the inline error stays visible.
+// @internal
 function _onProfileAction(ui, id)
   global _profileForm
   global _vault
@@ -615,6 +762,7 @@ end function
 // combo controls stay keyboard-native; the frame, labels and buttons are drawn
 // by the application, so the popup matches the main window instead of looking
 // like a light system dialog.
+// @internal
 function _showProfileDialog(app, profile)
   global _profileForm
   global _win
@@ -692,6 +840,7 @@ function _showProfileDialog(app, profile)
   return result
 end function
 
+// @internal
 function _profileResult(result)
   if result == "ok" then
     refreshProfiles()
@@ -700,12 +849,14 @@ function _profileResult(result)
   return 0
 end function
 
+// @internal
 function onNewProfile(ui, event)
   global _app
   _profileResult(_showProfileDialog(_app, void))
   return 0
 end function
 
+// @internal
 function onEditProfile(ui, event)
   global _app
   profile = _selectedProfile()
@@ -717,6 +868,7 @@ function onEditProfile(ui, event)
   return 0
 end function
 
+// @internal
 function onDeleteProfile(ui, event)
   global _app
   global _vault
@@ -759,6 +911,7 @@ function refreshKeys()
   return 0
 end function
 
+// @internal
 function _keyStatus(form, text, kind)
   darkform.setLabel(form.form, form.statusIndex, text)
   darkform.setLabelKind(form.form, form.statusIndex, kind)
@@ -767,6 +920,7 @@ end function
 
 // Runs for every key-manager button. Only "Schließen" closes the window; the
 // other actions refresh the list and keep the form open.
+// @internal
 function _onKeyAction(ui, id)
   global _app
   global _vault
@@ -839,6 +993,7 @@ function _onKeyAction(ui, id)
   return ""
 end function
 
+// @internal
 function onKeys(ui, event)
   global _app
   global _keyForm
@@ -867,6 +1022,7 @@ end function
 // Settings and master-password change
 // ---------------------------------------------------------------------------
 
+// @internal
 function _hostKeyLabels(records)
   labels = []
   for each record in records
@@ -875,6 +1031,7 @@ function _hostKeyLabels(records)
   return labels
 end function
 
+// @internal
 function refreshSettingsHosts()
   global _settingsForm
   global _vault
@@ -888,12 +1045,14 @@ function refreshSettingsHosts()
   return 0
 end function
 
+// @internal
 function _settingsStatus(form, text, kind)
   darkform.setLabel(form.form, form.errorIndex, text)
   darkform.setLabelKind(form.form, form.errorIndex, kind)
   return 0
 end function
 
+// @internal
 function _passwordStatus(form, text, kind)
   darkform.setLabel(form.form, form.errorIndex, text)
   darkform.setLabelKind(form.form, form.errorIndex, kind)
@@ -903,6 +1062,7 @@ end function
 // Rewrites every .mslog file under the logs directory into a .rekey neighbour.
 // Nothing is replaced yet; the caller swaps the files only after the database
 // transaction succeeded. A failed stage leaves the originals untouched.
+// @internal
 function _stageLogRekey(plan)
   global _vault
   directory = _logsDirectory()
@@ -926,6 +1086,7 @@ function _stageLogRekey(plan)
   return entries
 end function
 
+// @internal
 function _swapLogs(entries)
   for each entry in entries
     path = entry[0]
@@ -938,6 +1099,7 @@ function _swapLogs(entries)
   return true
 end function
 
+// @internal
 function _restoreLogs(entries)
   for each entry in entries
     backup = entry[0] + ".old"
@@ -946,6 +1108,7 @@ function _restoreLogs(entries)
   return 0
 end function
 
+// @internal
 function _cleanupLogRekey(entries)
   for each entry in entries
     if fs.exists(entry[1]) then try(fs.delete(entry[1])) end if
@@ -958,6 +1121,7 @@ end function
 // Runs the whole password change: stage the logs, re-encrypt the database in one
 // transaction, swap the log files, commit. Any failure before the commit leaves
 // the old password and all old data in place.
+// @internal
 function _changeMasterPassword(form)
   global _vault
   global _sessions
@@ -1039,6 +1203,7 @@ function _changeMasterPassword(form)
   return "ok"
 end function
 
+// @internal
 function _onPasswordAction(ui, id)
   global _passwordForm
   form = _passwordForm
@@ -1048,6 +1213,7 @@ function _onPasswordAction(ui, id)
   return ""
 end function
 
+// @internal
 function _showPasswordDialog(owner)
   global _app
   global _passwordForm
@@ -1073,6 +1239,7 @@ function _showPasswordDialog(owner)
   return result
 end function
 
+// @internal
 function _onSettingsAction(ui, id)
   global _app
   global _vault
@@ -1154,6 +1321,7 @@ function _onSettingsAction(ui, id)
   return ""
 end function
 
+// @internal
 function onSettings(ui, event)
   global _app
   global _win
@@ -1226,6 +1394,7 @@ function _tabStates()
   return states
 end function
 
+// @internal
 function _activeTab()
   global _active
   global _sessions
@@ -1233,6 +1402,7 @@ function _activeTab()
   return _sessions[_active]
 end function
 
+// @internal
 function _syncChrome()
   global _chrome
   global _active
@@ -1243,6 +1413,7 @@ function _syncChrome()
   return 0
 end function
 
+// @internal
 function _showProfilePage(visible)
   global _profileList
   global _hint
@@ -1268,6 +1439,7 @@ function _showProfilePage(visible)
 end function
 
 // tabIndex 0 is the profile page, 1..n are the session tabs.
+// @internal
 function activateTab(tabIndex)
   global _sessions
   global _active
@@ -1299,6 +1471,7 @@ function activateTab(tabIndex)
   return 0
 end function
 
+// @internal
 function _newTab(title, sess, term, log, logPath, profileId)
   global _sessions
   index = len(_sessions) + 1
@@ -1311,12 +1484,14 @@ end function
 // Connection clock
 // ---------------------------------------------------------------------------
 
+// @internal
 function _pad2(value)
   if value < 10 then return "0" + ("" + value) end if
   return "" + value
 end function
 
 // "aa h bb min cc sec", e.g. "0 h 05 min 09 sec".
+// @internal
 function _humanDuration(ms)
   total = ms div 1000
   if total < 0 then total = 0 end if
@@ -1329,6 +1504,7 @@ end function
 // "Verbunden: user@host:port · seit HH.MM.SS (aa h bb min cc sec)".
 // The clock is local wall time; the duration is measured from the moment the
 // shell request succeeded, so it does not drift with wall-clock changes.
+// @internal
 function _connectedLine(tab, now)
   global _profiles
   stamp = time.datetime.nowLocal()
@@ -1381,6 +1557,7 @@ end function
 
 // Opens one log file per session. The session id is the file name and is bound
 // into the AEAD, so a log cannot be renamed onto another session.
+// @internal
 function _openLog(profileId)
   global _vault
   directory = _logsDirectory()
@@ -1394,6 +1571,7 @@ end function
 
 // Decoded terminal output with control sequences stripped, so a log entry stays
 // readable text instead of raw escape codes.
+// @internal
 function _logText(data)
   if typeof(data) != "bytes" or len(data) == 0 then return "" end if
   filtered = bytes(len(data))
@@ -1412,6 +1590,7 @@ end function
 
 // Writes buffered input/output at most a few times per second so a fast shell
 // cannot turn every pump into a disk write. `force` flushes on disconnect.
+// @internal
 function _flushLog(tab, force = false)
   if tab is void then return 0 end if
   if tab.log is void then
@@ -1436,6 +1615,7 @@ function _flushLog(tab, force = false)
   return 0
 end function
 
+// @internal
 function _closeLog(tab)
   if tab is void then return 0 end if
   _flushLog(tab, true)
@@ -1448,6 +1628,7 @@ end function
 // Sessions
 // ---------------------------------------------------------------------------
 
+// @internal
 function _askSecret(title, promptText)
   global _app
   global _win
@@ -1456,6 +1637,7 @@ function _askSecret(title, promptText)
   return prompt.ask(_app, owner, title, promptText, true)
 end function
 
+// @internal
 function _confirmHostKey(app, transportHandle, host, port)
   global _vault
   known = try(hostkeys.lookup(_vault, host, port))
@@ -1481,6 +1663,7 @@ function _confirmHostKey(app, transportHandle, host, port)
   return true
 end function
 
+// @internal
 function onConnect(ui, event)
   profile = _selectedProfile()
   if profile is void then
@@ -1490,6 +1673,7 @@ function onConnect(ui, event)
   return _connectProfile(profile)
 end function
 
+// @internal
 function _keyMaterial(profile)
   global _vault
   if typeof(profile.keyId) != "int" then return _error(4810, "Diesem Profil ist kein SSH-Schlüssel zugeordnet.") end if
@@ -1503,11 +1687,13 @@ function _keyMaterial(profile)
   return [privateKey, point]
 end function
 
+// @internal
 function _wipeKeyMaterial(privateKey)
   if typeof(privateKey) == "bytes" then crypto.secureZero(privateKey) end if
   return 0
 end function
 
+// @internal
 function _storedPassword(profile)
   global _vault
   secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
@@ -1515,6 +1701,7 @@ function _storedPassword(profile)
   return bytes(0)
 end function
 
+// @internal
 function _methodList(methods)
   if typeof(methods) != "array" then return "unbekannt" end if
   text = ""
@@ -1529,6 +1716,7 @@ end function
 // Opens a session for a stored profile. Used by "Verbinden" and by the tab
 // context menu ("Selbe Verbindung im neuen Tab"); both take the same path so a
 // duplicate tab cannot bypass host-key verification or the credential handling.
+// @internal
 function _connectProfile(profile)
   global _app
   global _vault
@@ -1743,6 +1931,7 @@ function _connectProfile(profile)
   return 0
 end function
 
+// @internal
 function onDisconnect(ui, event)
   global _active
   tab = _activeTab()
@@ -1770,6 +1959,7 @@ end function
 // Tab context menu
 // ---------------------------------------------------------------------------
 
+// @internal
 function _profileById(id)
   global _profiles
   for each profile in _profiles
@@ -1778,6 +1968,7 @@ function _profileById(id)
   return void
 end function
 
+// @internal
 function _duplicateTab(tab)
   if tab is void then return 0 end if
   profile = _profileById(tab.profileId)
@@ -1790,6 +1981,7 @@ end function
 
 // Rebuilds the connection in place: the old tab is dropped and a fresh session
 // with the stored profile becomes active, so the lamp starts green again.
+// @internal
 function _reconnectTab(tab)
   global _active
   global _sessions
@@ -1826,6 +2018,7 @@ end function
 
 // Removes a tab without asking. The caller owns the decision (button, context
 // menu or an approved AI call), so this path never shows a second dialog.
+// @internal
 function _removeTab(index)
   global _active
   global _sessions
@@ -1880,6 +2073,7 @@ end function
 
 // Closes a tab. An open session is disconnected only after the user confirmed
 // it; an already disconnected tab is removed without a question.
+// @internal
 function _closeTab(index)
   global _app
   global _sessions
@@ -1894,6 +2088,7 @@ function _closeTab(index)
   return _removeTab(index)
 end function
 
+// @internal
 function _showTabMenu(tabIndex)
   global _active
   global _win
@@ -1936,6 +2131,7 @@ end function
 // SSH banner names the distribution; the MOTD ("Welcome to Ubuntu 24.04.5 LTS")
 // adds the exact release. No extra channel is opened: a probe channel would
 // open the PAM session first and swallow that banner.
+// @internal
 function _maybeDetectOs(tab)
   global _vault
   if tab.osDeadline <= 0 then return 0 end if
@@ -1971,11 +2167,13 @@ end function
 // True while a sudo password prompt sits on the cursor row and a typed sudo
 // line armed the expectation. Typed input is then kept out of the session log,
 // so a manually typed sudo password never ends up in the transcript.
+// @internal
 function _passwordPromptPending(tab)
   if typeof(tab.term) != "struct" then return false end if
   return sudo.passwordPromptPending(tab.sudoExpectAt, terminal.promptLine(tab.term))
 end function
 
+// @internal
 function _noteTypedInput(tab, data, origin)
   if typeof(data) != "bytes" or len(data) == 0 then return 0 end if
   text = b.decodeUtf8(data)
@@ -2004,6 +2202,7 @@ function _noteTypedInput(tab, data, origin)
   return 0
 end function
 
+// @internal
 function _maybeSudoAssist(tab)
   global _app
   global _vault
@@ -2069,6 +2268,7 @@ end function
 // Sends the queued sudo password once the terminal no longer flushes pending
 // input. The prompt is re-checked first: if the command finished or was
 // cancelled in the meantime, nothing is typed.
+// @internal
 function _flushSudoSend(tab)
   global _vault
   if tab.sudoSendAt <= 0 then return 0 end if
@@ -2108,6 +2308,7 @@ function _flushSudoSend(tab)
   return 0
 end function
 
+// @internal
 function pumpSessions()
   global _sessions
   global _active
@@ -2194,6 +2395,7 @@ end function
 
 // Runs one UI action and reports a failure in the status bar instead of letting
 // it end the process.
+// @internal
 function _guard(result, label)
   if typeof(result) != "error" then return 0 end if
   _setStatus(label + ": " + result.message, "error")
@@ -2215,6 +2417,7 @@ function _aiModeText()
   return "Nur Lesen"
 end function
 
+// @internal
 function _aiModeLabel()
   global _aiMode
   if _aiMode == "allow-all" then return "KI: Alles" end if
@@ -2222,6 +2425,7 @@ function _aiModeLabel()
   return "KI: Lesen"
 end function
 
+// @internal
 function _cycleAiMode()
   global _app
   global _aiMode
@@ -2244,6 +2448,7 @@ function _cycleAiMode()
   return 0
 end function
 
+// @internal
 function _aiIsReadTool(name)
   if name == "profiles.list" then return true end if
   if name == "profile.get" then return true end if
@@ -2254,6 +2459,7 @@ function _aiIsReadTool(name)
   return false
 end function
 
+// @internal
 function _aiNeedsConfirmation(name)
   global _aiMode
   if _aiMode == "allow-all" then return false end if
@@ -2265,6 +2471,7 @@ end function
 // visible yes/no unless the user explicitly picked `allow-all`. The dialog shows
 // the exact text the tool will send as a read-only block, so an AI command can
 // never be approved sight unseen.
+// @internal
 function _aiConfirm(name, detail)
   global _app
   global _win
@@ -2274,6 +2481,7 @@ function _aiConfirm(name, detail)
   return darkform.confirmDetail(_app, owner, "KI-Aktion", message, detail, "Erlauben", "primary")
 end function
 
+// @internal
 function _aiProfileView(profile)
   m = hm.HashMap.new()
   m.set("id", profile.id)
@@ -2293,6 +2501,7 @@ function _aiProfileView(profile)
   return m
 end function
 
+// @internal
 function _aiSessionById(id)
   global _sessions
   for each tab in _sessions
@@ -2301,6 +2510,7 @@ function _aiSessionById(id)
   return void
 end function
 
+// @internal
 function _aiKeyView(record)
   m = hm.HashMap.new()
   m.set("id", record.id)
@@ -2312,6 +2522,7 @@ function _aiKeyView(record)
 end function
 
 // Text arrives with LF from JSON; a shell wants CR for Enter.
+// @internal
 function _aiInputBytes(text)
   source = bytes(text)
   result = bytes(0)
@@ -2332,6 +2543,7 @@ function _aiInputBytes(text)
   return result
 end function
 
+// @internal
 function _aiProfilesList()
   global _profiles
   items = []
@@ -2341,6 +2553,7 @@ function _aiProfilesList()
   return mcp.textResult(json.stringify(items), false)
 end function
 
+// @internal
 function _aiProfileGet(call)
   id = mcp.argumentInt(call, "id", -1)
   profile = _profileById(id)
@@ -2348,6 +2561,7 @@ function _aiProfileGet(call)
   return mcp.textResult(json.stringify(_aiProfileView(profile)), false)
 end function
 
+// @internal
 function _aiSessionList()
   global _active
   global _sessions
@@ -2364,6 +2578,7 @@ function _aiSessionList()
   return mcp.textResult(json.stringify(items), false)
 end function
 
+// @internal
 function _aiSessionOpen(call)
   global _sessions
   id = mcp.argumentInt(call, "profile_id", -1)
@@ -2387,6 +2602,7 @@ function _aiSessionOpen(call)
   return mcp.textResult(json.stringify(m), false)
 end function
 
+// @internal
 function _aiSessionClose(call)
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
@@ -2404,6 +2620,7 @@ function _aiSessionClose(call)
   return mcp.textResult(json.stringify(m), false)
 end function
 
+// @internal
 function _aiConsoleRead(call)
   global _vault
   id = mcp.argumentInt(call, "session_id", -1)
@@ -2430,6 +2647,7 @@ function _aiConsoleRead(call)
   return mcp.textResult(json.stringify(m), false)
 end function
 
+// @internal
 function _aiConsoleWrite(call)
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
@@ -2455,6 +2673,7 @@ function _aiConsoleWrite(call)
   return mcp.textResult(json.stringify(m), false)
 end function
 
+// @internal
 function _aiKeysList()
   global _vault
   records = try(keystore.list(_vault))
@@ -2466,6 +2685,7 @@ function _aiKeysList()
   return mcp.textResult(json.stringify(items), false)
 end function
 
+// @internal
 function _aiKeyPublicGet(call)
   global _vault
   id = mcp.argumentInt(call, "key_id", -1)
@@ -2477,6 +2697,7 @@ function _aiKeyPublicGet(call)
   return mcp.textResult("No key with id " + id + ".", true)
 end function
 
+// @internal
 function _aiDispatch(call)
   name = call.name
   if name == "profiles.list" then return _aiProfilesList() end if
@@ -2491,6 +2712,7 @@ function _aiDispatch(call)
   return mcp.textResult("Unknown tool: " + name + ". Call tools/list for the catalogue.", true)
 end function
 
+// @internal
 function _aiReadDetail(name)
   if name == "profiles.list" then return "Liste der gespeicherten Server abrufen (ohne Passwörter)." end if
   if name == "profile.get" then return "Ein Serverprofil lesen (ohne Passwort)." end if
@@ -2501,6 +2723,7 @@ function _aiReadDetail(name)
   return "Werkzeug ausführen."
 end function
 
+// @internal
 function _aiCall(call)
   global _aiMode
   name = call.name
@@ -2523,6 +2746,7 @@ function _aiCall(call)
 end function
 
 // One newline-delimited JSON-RPC message from the pipe server.
+// @internal
 function _mcpHandleLine(line)
   call = try(mcp.parse(line))
   if typeof(call) == "error" then return mcp.failure(void, mcp.PARSE_ERROR, call.message) end if
@@ -2551,6 +2775,7 @@ function _mcpPoll()
   return 0
 end function
 
+// @internal
 function _pumpShell()
   global _chrome
   click = chrome.takeClick(_chrome)
@@ -2580,6 +2805,7 @@ function _databasePath()
   return directory + "\\vault.db"
 end function
 
+// @internal
 function _buildProfilePage(app, win)
   global _profileList
   global _hint
@@ -2618,6 +2844,8 @@ function _buildProfilePage(app, win)
   return 0
 end function
 
+// Starts the GUI, opens the vault and runs the message loop until the window closes.
+// @param args Command-line arguments.
 function run(args)
   global _app
   global _win

@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // One SSH session channel: PTY request, shell or exec, data in both directions,
 // stderr, window changes and exit status (RFC 4254).
 package ssh.session
@@ -6,34 +16,55 @@ import std.bytes as b
 import ssh.wire as wire
 import ssh.transport as transport
 
+// @internal
 const ERR = 436
+// @internal
 const CHANNEL_WINDOW = 2 * 1024 * 1024
+// @internal
 const MAX_PACKET = 32768
 
+// State of one session channel: transport, ids, window credits, buffers and exit status.
 struct Channel
+  // Transport that carries this channel's packets.
   transport,
+  // Client-side channel number the server addresses in its replies.
   localId,
+  // Server-side channel number used in every packet we send.
   remoteId,
+  // Bytes the server currently allows us to send before it grants more.
   remoteWindow,
+  // Largest channel data packet the server accepts.
   remoteMaxPacket,
+  // True once the channel was closed locally or by the server.
   closed,
+  // Exit status reported by the server, void until it arrives.
   exitCode,
+  // Signal name when the remote process died from a signal, else void.
   exitSignal,
+  // Events read while a request reply was still outstanding.
   pending,
+  // Bytes queued until the server grants more window credit.
   outgoing,
+  // True after the server sent CHANNEL_EOF.
   eofSeen
 end struct
 
+// Event read from a channel: kind, payload and optional exit code.
 struct Event
+  // Event type: "data", "stderr", "exit", "eof" or "close".
   kind,
+  // Payload bytes of a data or stderr event, empty otherwise.
   data,
+  // Exit status, extended-data stream number or -1, per event kind.
   code
 end struct
 
+// @internal
 function _error(message)
   return error(ERR, "ssh.session: " + message)
 end function
 
+// @internal
 function _slice(data, start, count)
   if count <= 0 then return bytes(0) end if
   buf = bytes(count, 0)
@@ -46,6 +77,7 @@ end function
 // Answers a global request (type 80) with a failure. Servers such as OpenSSH
 // send `hostkeys-00@openssh.com` after authentication; a request marked
 // want_reply keeps the connection waiting until it is answered.
+// @internal
 function _rejectGlobal(t, packet)
   r = wire.reader(_slice(packet, 1, len(packet) - 1))
   name = wire.readText(r)
@@ -59,6 +91,7 @@ end function
 // session channel with an initial window of 0 and grants credit right after
 // the pty/shell request. Dropping that adjust leaves the remote window at 0,
 // so every later write is queued forever and the console looks dead.
+// @internal
 function _absorb(ch, packet)
   if len(packet) == 0 then return false end if
   kind = packet[0]
@@ -82,6 +115,8 @@ function _absorb(ch, packet)
   return false
 end function
 
+// Opens a session channel and waits for the server confirmation.
+// @param t The SSH transport.
 function open(t)
   payload = wire.byte(90) + wire.text("session") + wire.u32(0) + wire.u32(CHANNEL_WINDOW) + wire.u32(MAX_PACKET)
   sent = transport.send(t, payload)
@@ -134,6 +169,7 @@ function open(t)
   end while
 end function
 
+// @internal
 function _request(ch, name)
   payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text(name) + wire.bool(true)
   sent = transport.send(ch.transport, payload)
@@ -152,6 +188,11 @@ function _request(ch, name)
   end while
 end function
 
+// Requests a PTY with the given terminal type and window size.
+// @param ch The session channel.
+// @param term The terminal type name.
+// @param columns Terminal width in columns.
+// @param rows Number of rows.
 function requestPty(ch, term, columns, rows)
   payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text("pty-req") + wire.bool(true)
   payload = payload + wire.text(term) + wire.u32(columns) + wire.u32(rows) + wire.u32(0) + wire.u32(0)
@@ -172,10 +213,13 @@ function requestPty(ch, term, columns, rows)
   end while
 end function
 
+// Starts the remote login shell on the channel.
+// @param ch The session channel.
 function requestShell(ch)
   return _request(ch, "shell")
 end function
 
+// @internal
 function requestExec(ch, command)
   payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text("exec") + wire.bool(true) + wire.text(command)
   sent = transport.send(ch.transport, payload)
@@ -195,6 +239,7 @@ function requestExec(ch, command)
   end while
 end function
 
+// @internal
 function _consumeData(ch, payload)
   r = wire.reader(_slice(payload, 1, len(payload) - 1))
   recipient = wire.readU32(r)
@@ -210,6 +255,10 @@ function _consumeData(ch, payload)
   return len(data)
 end function
 
+// Sends a window-change request for the channel PTY.
+// @param ch The session channel.
+// @param columns Terminal width in columns.
+// @param rows Number of rows.
 function resize(ch, columns, rows)
   payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text("window-change") + wire.bool(true)
   payload = payload + wire.u32(columns) + wire.u32(rows) + wire.u32(0) + wire.u32(0)
@@ -221,6 +270,7 @@ end function
 // function, so a write never fails just because the window is momentarily
 // empty. Synchronized because the GUI thread writes while the reader thread
 // receives.
+// @internal
 function synchronized _flush(ch)
   while len(ch.outgoing) > 0
     limit = ch.remoteMaxPacket
@@ -243,6 +293,7 @@ function synchronized _flush(ch)
   return 0
 end function
 
+// @internal
 function synchronized _grantWindow(ch, amount)
   if typeof(amount) != "int" or amount <= 0 then return 0 end if
   ch.remoteWindow = ch.remoteWindow + amount
@@ -253,6 +304,7 @@ end function
 // server's window stays queued and is sent as soon as the server grants credit.
 // Synchronized because the reader thread also sends (window adjusts) on the same
 // transport: two concurrent writers would interleave SSH packets.
+// @internal
 function synchronized write(ch, data)
   if typeof(data) == "string" then data = bytes(data) end if
   if typeof(data) != "bytes" then return _error("write expects bytes") end if
@@ -265,6 +317,7 @@ end function
 
 // Bytes still waiting for server credit. A value that never drops means the
 // server never granted a window and nothing will ever reach it.
+// @param ch The session channel.
 function pendingBytes(ch)
   if ch == void then return 0 end if
   return len(ch.outgoing)
@@ -272,6 +325,7 @@ end function
 
 // Blocks until one channel event arrives. Kinds: "data", "stderr", "exit",
 // "eof", "close". A "close" event is final.
+// @param ch The session channel.
 function read(ch)
   if len(ch.pending) > 0 then
     event = ch.pending[0]
@@ -365,6 +419,8 @@ function read(ch)
   end while
 end function
 
+// Sends a channel close packet once and marks the channel closed.
+// @param ch The session channel.
 function close(ch)
   if ch == void or ch.closed then return 0 end if
   ch.closed = true

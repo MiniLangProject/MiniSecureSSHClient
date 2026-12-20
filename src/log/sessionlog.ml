@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // MiniSecureSSHClient - encrypted per-session log.
 //
 // Every session writes one append-only file. Each entry is sealed on its own so
@@ -22,37 +32,55 @@ import std.string as str
 import std.time as clock
 import vault.vault as vault
 
+// @internal
 const NONCE_LENGTH = 12
+// @internal
 const TAG_LENGTH = 16
+// @internal
 const LENGTH_FIELD = 4
+// @internal
 const MAX_ENTRY_BYTES = 1048576
 
+// Open session log: path, session id and the derived log key.
 struct SessionLog
+  // Filesystem path of the append-only log file.
   path,
+  // Session identifier, bound into every entry as AAD.
   sessionId,
+  // 32-byte HKDF subkey that seals the entries.
   key
 end struct
 
+// One decrypted log entry: timestamp, event kind and text.
 struct Entry
+  // Entry time as Unix milliseconds UTC.
   atMillis,
+  // Entry kind: "input", "output" or "event".
   kind,
+  // Logged text as it was shown on screen.
   text
 end struct
 
+// @internal
 function _error(code, message)
   return error(code, "sessionlog: " + message)
 end function
 
+// @internal
 function _purpose(sessionId)
   return "session-log:" + sessionId
 end function
 
+// @internal
 function _aad(sessionId)
   return "session-log:" + sessionId + ":entry"
 end function
 
 // Starts (or resumes) the log for one session. The caller owns the key and must
 // call close() when the session ends.
+// @param v The unlocked vault.
+// @param sessionId The session identifier.
+// @param path Filesystem path.
 function open(v, sessionId, path)
   if typeof(sessionId) != "string" or len(sessionId) == 0 then
     return _error(4800, "session id must not be empty")
@@ -67,6 +95,9 @@ end function
 
 // Appends one entry. The caller decides what goes in: the log never receives
 // secrets because the app only passes text it would show on screen.
+// @param log The open session log.
+// @param kind The control, status or event kind.
+// @param text The text to display or inspect.
 function append(log, kind, text)
   if log == void or log.key == void then return _error(4802, "log is closed") end if
   plaintext = "" + clock.datetime.nowUnixMillisUtc() + "|" + kind + "|" + text
@@ -98,6 +129,12 @@ end function
 // are preserved exactly, so entry times and kinds survive a password change.
 // `outPath` receives the new file; the caller replaces the original atomically
 // after the database transaction committed.
+// @param v The unlocked vault.
+// @param sessionId The session identifier.
+// @param path Filesystem path.
+// @param outPath Path of the staged output file.
+// @param newMasterKey Master key derived from the new password.
+// @param newSalt Salt for the new password.
 function rekey(v, sessionId, path, outPath, newMasterKey, newSalt)
   if typeof(sessionId) != "string" or len(sessionId) == 0 then
     return _error(4800, "session id must not be empty")
@@ -169,6 +206,9 @@ end function
 
 // Reads and verifies every entry. Any broken frame is an error, never a
 // silently skipped record.
+// @param v The unlocked vault.
+// @param sessionId The session identifier.
+// @param path Filesystem path.
 function read(v, sessionId, path)
   if typeof(sessionId) != "string" or len(sessionId) == 0 then
     return _error(4800, "session id must not be empty")
@@ -207,6 +247,7 @@ function read(v, sessionId, path)
   return entries
 end function
 
+// @internal
 function _appendEntry(entries, line)
   first = str.indexOf(line, "|", 0)
   if first < 0 then return entries end if
@@ -221,6 +262,7 @@ function _appendEntry(entries, line)
 end function
 
 // Wipes the key. Safe to call twice.
+// @param log The open session log.
 function close(log)
   if log == void then return true end if
   if log.key != void then crypto.secureZero(log.key) end if

@@ -1,0 +1,36 @@
+[project]
+name = "MiniSecureSSHClient"
+description = "A deliberately small, security-focused SSH client for Windows, written in MiniLang with MiniGui: encrypted SQLite vault, interactive terminal tabs, ECDSA key login, encrypted session logs, and an MCP tool layer that never receives credentials."
+entry = "src/app/main.ml"
+source_roots = ["src"]
+include = ["src"]
+exclude = ["build", "docs/api"]
+target = "windows-x64"
+
+[documentation]
+include_internal = false
+reachable_only = false
+strict = false
+dependencies = "summary"
+contract_warnings = "public"
+summary_quality_warnings = "public"
+duplicate_summary_threshold = 3
+
+[output]
+formats = ["html", "markdown"]
+html_dir = "docs/api/html"
+markdown_dir = "docs/api/markdown"
+markdown_profile = "repository"
+include_timestamp = false
+
+[graphs]
+imports = true
+calls = true
+types = true
+max_nodes = 300
+granularity = "package"
+hide_empty = true
+
+[links]
+repository = "https://github.com/MiniLangProject/MiniSecureSSHClient"
+ref = "main"

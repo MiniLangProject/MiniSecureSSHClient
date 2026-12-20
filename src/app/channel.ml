@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Application-level SSH session: a channel plus a background reader thread, so
 // the GUI thread never blocks on the network. The reader only stores data; the
 // GUI drains it with `feed`, and all writes are serialized by the transport.
@@ -9,21 +19,34 @@ import std.threading as threading
 import ssh.session as sshsess
 import ssh.transport as transport
 
+// @internal
 const ERR = 470
 
+// State of one SSH session: channel, lock, buffered bytes, queued events and reader thread.
 struct SshSession
+  // Connected SSH channel used for reads and writes.
   channel,
+  // Lock that guards incoming, events and state.
   lock,
+  // Received byte chunks not yet drained by feed.
   incoming,
+  // Queued status events such as "exit:0" or "close:0".
   events,
+  // Lifecycle name: "open", "closing", "closed" or "failed".
   state,
+  // Error text of a failed session; empty otherwise.
   errorText,
+  // Thread object running readerLoop, void until started.
   reader,
+  // Terminal width in columns last sent to the server.
   columns,
+  // Terminal height in rows last sent to the server.
   rows,
+  // True once the server reported exit, eof or close.
   sawEnd
 end struct
 
+// @internal
 function _error(message)
   return error(ERR, "app.session: " + message)
 end function
@@ -31,6 +54,7 @@ end function
 // Reader thread entry point. Runs until the channel closes or the transport
 // fails; both are reported through `state` and `events`.
 
+// @internal
 function readerLoop(sess)
   while true
     event = try(sshsess.read(sess.channel))
@@ -75,6 +99,8 @@ function readerLoop(sess)
   end while
 end function
 
+// Starts the reader loop that feeds one connected channel into the session buffers.
+// @param channel The connected SSH channel.
 function start(channel)
   if channel == void then return _error("start needs an open channel") end if
   // This function must never be inlined into another module: the compiler
@@ -95,6 +121,7 @@ function start(channel)
 end function
 
 // Concatenates and clears the received bytes. Safe on the GUI thread.
+// @param sess The channel session.
 function feed(sess)
   if sess is void then return bytes(0) end if
   data = bytes(0)
@@ -109,6 +136,7 @@ end function
 
 // Returns queued status events ("exit:0", "close:0", "error:...") and clears
 // the queue.
+// @param sess The channel session.
 function takeEvents(sess)
   if sess is void then return [] end if
   events = []
@@ -119,27 +147,37 @@ function takeEvents(sess)
   return events
 end function
 
+// Returns the name of the session state.
+// @param sess The channel session.
 function state(sess)
   if sess is void then return "closed" end if
   return sess.state
 end function
 
+// Returns the session error text or an empty string.
+// @param sess The channel session.
 function errorMessage(sess)
   if sess is void then return "" end if
   return sess.errorText
 end function
 
+// Reports whether the session channel is still open.
+// @param sess The channel session.
 function isOpen(sess)
   if sess is void then return false end if
   return sess.state == "open"
 end function
 
 // Remote terminal size in columns and rows, from the last resize.
+// @internal
 function dimensions(sess)
   if sess is void then return [0, 0] end if
   return [sess.columns, sess.rows]
 end function
 
+// Writes bytes to the session channel.
+// @param sess The channel session.
+// @param data The byte payload.
 function send(sess, data)
   if not isOpen(sess) then return _error("session is not open") end if
   if typeof(data) == "string" then data = bytes(data) end if
@@ -150,11 +188,16 @@ end function
 
 // Bytes written locally that the server has not accepted yet (its window is
 // exhausted). Zero for normal interactive input.
+// @param sess The channel session.
 function pending(sess)
   if sess is void then return 0 end if
   return sshsess.pendingBytes(sess.channel)
 end function
 
+// Sends a new window size to the server and records it.
+// @param sess The channel session.
+// @param columns Terminal width in columns.
+// @param rows Number of rows.
 function resize(sess, columns, rows)
   if not isOpen(sess) then return 0 end if
   sess.columns = columns
@@ -166,6 +209,7 @@ end function
 
 // Closes the channel and the socket. The reader thread ends on its own when
 // the socket goes away; it is not joined so the GUI never blocks.
+// @internal
 function close(sess)
   if sess is void then return 0 end if
   synchronized(sess.lock)
@@ -179,6 +223,8 @@ function close(sess)
   return 0
 end function
 
+// Stops the reader thread and closes the session channel.
+// @param sess The channel session.
 function dispose(sess)
   if sess is void then return 0 end if
   close(sess)

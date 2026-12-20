@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // SSH-2 transport layer (RFC 4253) with curve25519-sha256 (RFC 8731) and
 // aes256-gcm@openssh.com (RFC 5647).
 //
@@ -14,38 +24,65 @@ import std.string as strings
 import ssh.wire as wire
 import ssh.hostkey as hostkey
 
+// @internal
 const ERR = 432
+// @internal
 const CLIENT_VERSION = "SSH-2.0-MiniSecureSSHClient_0.1"
+// @internal
 const MAX_PACKET = 35000
+// @internal
 const BLOCK_SIZE = 16
+// @internal
 const TAG_LENGTH = 16
+// @internal
 const NONCE_LENGTH = 12
 
+// SSH transport state: socket, negotiated algorithms, sequence numbers and key material.
 struct Transport
+  // Connected TCP socket handle to the server.
   sock,
+  // Exchange hash of the first key exchange, reused as the session id.
   sessionId,
+  // Client identification string sent during the version exchange.
   clientVersion,
+  // Server identification line received during the version exchange.
   serverVersion,
+  // Raw payload of the KEXINIT packet we sent.
   clientKexInit,
+  // Raw payload of the KEXINIT packet received from the server.
   serverKexInit,
+  // 32-byte AES-256-GCM key for outbound packets.
   encryptKey,
+  // 12-byte GCM nonce for outbound packets, bumped after each packet.
   encryptIv,
+  // 32-byte AES-256-GCM key for inbound packets.
   decryptKey,
+  // 12-byte GCM nonce for inbound packets, bumped after each packet.
   decryptIv,
+  // Number of packets sent on this transport so far.
   outSeq,
+  // Number of packets received on this transport so far.
   inSeq,
+  // True once NEWKEYS switched the outbound direction to AES-GCM.
   outEncrypted,
+  // True once NEWKEYS switched the inbound direction to AES-GCM.
   inEncrypted,
+  // Raw host key blob taken from the server's KEX_ECDH_REPLY.
   hostKeyBlob,
+  // Host key algorithm name derived from the server key type.
   hostKeyAlgorithm,
+  // SHA256: fingerprint of the host key, compared against the TOFU store.
   hostKeyFingerprint,
+  // True after close() released the socket and wiped the key material.
   closed
 end struct
 
+// @internal
 function _error(code, message)
   return error(code, "ssh: " + message)
 end function
 
+// @internal
 function _slice(data, start, count)
   if count <= 0 then return bytes(0) end if
   buf = bytes(count, 0)
@@ -55,6 +92,7 @@ function _slice(data, start, count)
   return buf
 end function
 
+// @internal
 function _readExact(t, count)
   buf = bytes(count, 0)
   got = 0
@@ -71,6 +109,7 @@ function _readExact(t, count)
   return buf
 end function
 
+// @internal
 function _incrementNonce(iv)
   // The low 64 bits of the 12-byte GCM nonce are the invocation counter.
   i = 11
@@ -83,6 +122,7 @@ function _incrementNonce(iv)
   return _error(4331, "GCM invocation counter exhausted; rekey required")
 end function
 
+// @internal
 function _readPacket(t)
   header = _readExact(t, 4)
   if typeof(header) == "error" then return header end if
@@ -113,6 +153,7 @@ function _readPacket(t)
   return _payloadFromPlain(plain)
 end function
 
+// @internal
 function _payloadFromPlain(plain)
   if len(plain) < 5 then return _error(4335, "packet too short") end if
   padding = plain[0]
@@ -122,6 +163,7 @@ function _payloadFromPlain(plain)
   return _slice(plain, 1, payloadLength)
 end function
 
+// @internal
 function _sendPacket(t, payload)
   if typeof(payload) != "bytes" or len(payload) == 0 then return _error(4338, "cannot send an empty packet") end if
   padding = BLOCK_SIZE - ((len(payload) + 1) % BLOCK_SIZE)
@@ -156,6 +198,7 @@ function _sendPacket(t, payload)
   return true
 end function
 
+// @internal
 function _readLine(t)
   raw = bytes(0)
   while len(raw) < 1024
@@ -173,6 +216,7 @@ function _readLine(t)
   return _error(4339, "version line too long")
 end function
 
+// @internal
 function _kexInitPayload()
   cookie = crypto.secureRandom(16)
   if typeof(cookie) == "error" then return cookie end if
@@ -192,6 +236,7 @@ function _kexInitPayload()
   return payload
 end function
 
+// @internal
 function _containsName(names, wanted)
   for each name in names
     if name == wanted then return true end if
@@ -199,6 +244,7 @@ function _containsName(names, wanted)
   return false
 end function
 
+// @internal
 function _choose(clientPreference, serverNames, label)
   for each candidate in clientPreference
     if _containsName(serverNames, candidate) then return candidate end if
@@ -206,17 +252,27 @@ function _choose(clientPreference, serverNames, label)
   return _error(4340, "no common " + label + " algorithm")
 end function
 
+// Parsed KEXINIT name-lists for kex, host key, ciphers, MACs and compression.
 struct KexInit
+  // Server's key exchange algorithm name-list.
   kex,
+  // Server's host key algorithm name-list.
   hostKey,
+  // Ciphers the server offers for client-to-server packets.
   cipherClientToServer,
+  // Ciphers the server offers for server-to-client packets.
   cipherServerToClient,
+  // MAC algorithms the server offers for client-to-server packets.
   macClientToServer,
+  // MAC algorithms the server offers for server-to-client packets.
   macServerToClient,
+  // Compression algorithms offered for client-to-server packets.
   compressionClientToServer,
+  // Compression algorithms offered for server-to-client packets.
   compressionServerToClient
 end struct
 
+// @internal
 function _parseKexInit(payload)
   if len(payload) < 17 or payload[0] != 20 then return _error(4341, "expected SSH_MSG_KEXINIT") end if
   r = wire.reader(_slice(payload, 17, len(payload) - 17))
@@ -238,6 +294,7 @@ function _parseKexInit(payload)
   return KexInit(kex, host, c2s, s2c, m1, m2, z1, z2)
 end function
 
+// @internal
 function _derive(t, shared, exchangeHash, letter, length)
   seed = wire.mpint(shared) + exchangeHash + wire.byte(letter) + t.sessionId
   material = crypto.sha256(seed)
@@ -250,6 +307,7 @@ function _derive(t, shared, exchangeHash, letter, length)
   return _slice(material, 0, length)
 end function
 
+// @internal
 function _exchangeHash(t, hostKeyBlob, clientPublic, serverPublic, shared)
   data = wire.string(bytes(t.clientVersion))
   data = data + wire.string(bytes(t.serverVersion))
@@ -265,6 +323,9 @@ end function
 // Opens the socket, exchanges versions and completes one key exchange. The
 // returned transport is encrypted in both directions and authenticated as far
 // as the host key signature can prove.
+// @param host Target host name or address.
+// @param port TCP port number.
+// @param timeoutMs Timeout in milliseconds.
 function connect(host, port, timeoutMs = 15000)
   sock = net.tcpConnect(host, port)
   if typeof(sock) == "error" then return sock end if
@@ -378,6 +439,8 @@ function connect(host, port, timeoutMs = 15000)
   return t
 end function
 
+// Closes the socket and wipes the transport key material.
+// @param t The SSH transport.
 function close(t)
   if t == void or t.closed then return 0 end if
   t.closed = true
@@ -390,12 +453,14 @@ function close(t)
 end function
 
 // Reads one packet and returns its payload. The caller owns the bytes.
+// @param t The SSH transport.
 function receive(t)
   return _readPacket(t)
 end function
 
 // Sends one packet. Synchronized because the reader thread answers window
 // adjustments while the GUI thread forwards typed input.
+// @internal
 function synchronized send(t, payload)
   return _sendPacket(t, payload)
 end function

@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Dark, modal password prompt in the shell's palette. Enter confirms and Esc
 // cancels - the user does not have to aim at the button. The edit control is a
 // native EDIT window (masked, dark through WM_CTLCOLOREDIT) so caret, selection
@@ -11,100 +21,182 @@ import std.bytes as b
 import std.time as time
 import ui.button as button
 
+// @internal
 const CLASS_NAME = "MiniSecurePrompt"
+// @internal
 const ERR = 31001
 
+// @internal
 const WM_PAINT = 15
+// @internal
 const WM_ERASEBKGND = 20
+// @internal
 const WM_CLOSE = 16
+// @internal
 const WM_DESTROY = 2
+// @internal
 const WM_KEYDOWN = 256
+// @internal
 const WM_CHAR = 258
+// @internal
 const WM_CTLCOLOREDIT = 0x0133
+// @internal
 const WM_GETTEXT = 0x000D
+// @internal
 const WM_SETFONT = 0x0030
+// @internal
 const EM_SETPASSWORDCHAR = 0x00CC
+// @internal
 const EM_SETSEL = 0x00B1
 
+// @internal
 const WS_POPUP = 0x80000000
+// @internal
 const WS_VISIBLE = 0x10000000
+// @internal
 const WS_CLIPSIBLINGS = 0x04000000
+// @internal
 const WS_CHILD = 0x40000000
+// @internal
 const WS_TABSTOP = 0x00010000
+// @internal
 const ES_AUTOHSCROLL = 0x80
+// @internal
 const ES_PASSWORD = 0x20
+// @internal
 const SW_SHOW = 5
 
+// @internal
 const GWLP_WNDPROC = -4
+// @internal
 const GWLP_USERDATA = -21
 
+// @internal
 const VK_RETURN = 13
+// @internal
 const VK_ESCAPE = 27
 
+// @internal
 const DT_LEFT = 0
+// @internal
 const DT_VCENTER = 4
+// @internal
 const DT_SINGLELINE = 32
+// @internal
 const DT_NOPREFIX = 2048
+// @internal
 const DT_END_ELLIPSIS = 0x8000
 
+// @internal
 const PROMPT_W = 440
+// @internal
 const PROMPT_H = 196
 
+// @internal
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" returns ptr
+// @internal
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
+// @internal
 extern function GetModuleHandleW(moduleName as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function DefWindowProcW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function CallWindowProcW(prev as ptr, hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetWindowLongPtrW(hwnd as ptr, index as int) from "user32.dll" returns ptr
+// @internal
 extern function GetParent(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function EnableWindow(hwnd as ptr, enable as bool) from "user32.dll" returns bool
+// @internal
 extern function GetWindowRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function GetClientRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function SetForegroundWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function SetFocus(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function IsWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
+// @internal
 extern function DestroyWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "user32.dll" returns bool
+// @internal
 extern function PositionUpdate(hwnd as ptr, insertAfter as ptr, x as int, y as int, width as int, height as int, flags as u32) from "user32.dll" symbol "SetWindowPos" returns bool
+// @internal
 extern function SendMessageTextW(hwnd as ptr, msg as u32, wParam as int, lParam as bytes) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function SendMessageFontW(hwnd as ptr, msg as u32, font as ptr, redraw as int) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function SendMessageCharW(hwnd as ptr, msg as u32, wParam as int, lParam as int) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns ptr
+// @internal
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
+// @internal
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function CreatePen(style as int, width as int, color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function SelectObject(hdc as ptr, object as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteObject(object as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function SetTextColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
+// @internal
 extern function RoundRect(hdc as ptr, left as int, top as int, right as int, bottom as int, width as int, height as int) from "gdi32.dll" returns bool
+// @internal
 extern function Rectangle(hdc as ptr, left as int, top as int, right as int, bottom as int) from "gdi32.dll" returns bool
+// @internal
 extern function DrawTextTextW(hdc as ptr, text as wstr, count as int, rect as bytes, format as u32) from "user32.dll" symbol "DrawTextW" returns int
 
+// State of the single-value prompt dialog.
 struct Prompt
+  // Native handle of the prompt window, cleared by dispose.
   hwnd,
+  // Heading text of the prompt window.
   title,
+  // Label describing the requested value.
   prompt,
+  // Handle of the single-line EDIT control.
   edit,
+  // Primary OK button state returned by button.create.
   ok,
+  // Cancel button returned by button.create, void after dispose.
   cancel,
+  // Set once the prompt loop should stop.
   done,
+  // True when OK was pressed instead of cancel.
   confirmed,
+  // Original window procedure of the EDIT control.
   oldEditProc,
+  // Brush that paints the dark EDIT background.
   editBrush,
+  // Font handle for the heading text.
   fontTitle,
+  // Font handle for the prompt label.
   fontLabel,
+  // Font handle used inside the EDIT control.
   fontEdit
 end struct
 
+// @internal
 function _rgb(r, g, bl)
   return (bl << 16) | (g << 8) | r
 end function
 
+// @internal
 function _writeU32LE(buf, off, value)
   buf[off] = value & 255
   buf[off + 1] = (value >> 8) & 255
@@ -113,23 +205,27 @@ function _writeU32LE(buf, off, value)
   return buf
 end function
 
+// @internal
 function _writeI32LE(buf, off, value)
   if value < 0 then value = value + 4294967296 end if
   return _writeU32LE(buf, off, value)
 end function
 
+// @internal
 function _writePtrLE(buf, off, value)
   _writeU32LE(buf, off, value & 0xFFFFFFFF)
   _writeU32LE(buf, off + 4, (value >> 32) & 0xFFFFFFFF)
   return buf
 end function
 
+// @internal
 function _readI32LE(buf, off)
   value = b.readU32LE(buf, off)
   if value >= 2147483648 then value = value - 4294967296 end if
   return value
 end function
 
+// @internal
 function _utf16z(text)
   data = bytes(text)
   output = bytes(len(data) * 2 + 2, 0)
@@ -141,12 +237,18 @@ function _utf16z(text)
   return output
 end function
 
+// State of the open prompt dialogs, in creation order.
 _states = []
+// True once the prompt window class is registered.
 _classRegistered = false
+// UTF-16 buffer that holds the prompt class name.
 _classNameBytes = bytes(0)
+// Address of the prompt window procedure.
 _procPtr = 0
+// Address of the prompt edit-field window procedure.
 _editProcPtr = 0
 
+// @internal
 function _stateOf(hwnd)
   raw = GetWindowLongPtrW(hwnd, GWLP_USERDATA)
   if raw == 0 then return void end if
@@ -155,6 +257,7 @@ function _stateOf(hwnd)
   return state
 end function
 
+// @internal
 function _fill(hdc, left, top, width, height, color)
   brush = CreateSolidBrush(color)
   old = SelectObject(hdc, brush)
@@ -164,6 +267,7 @@ function _fill(hdc, left, top, width, height, color)
   return 0
 end function
 
+// @internal
 function _text(hdc, left, top, width, height, text, color, align)
   SetBkMode(hdc, 1)
   SetTextColor(hdc, color)
@@ -176,6 +280,7 @@ function _text(hdc, left, top, width, height, text, color, align)
   return 0
 end function
 
+// @internal
 function _paint(state)
   paint = bytes(72, 0)
   hdc = BeginPaint(state.hwnd, paint)
@@ -212,6 +317,7 @@ end function
 
 // Keyboard on the edit: Enter confirms, Esc cancels. Every other key goes to
 // the original EDIT window procedure so editing keeps working.
+// @internal
 function _editProc(hwnd, msg, wParam, lParam)
   parent = GetParent(hwnd)
   state = _stateOf(parent)
@@ -233,6 +339,7 @@ function _editProc(hwnd, msg, wParam, lParam)
   return CallWindowProcW(state.oldEditProc, hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _wndProc(hwnd, msg, wParam, lParam)
   state = _stateOf(hwnd)
   if state is void then return DefWindowProcW(hwnd, msg, wParam, lParam) end if
@@ -264,6 +371,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
   return DefWindowProcW(hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _ensureClass()
   global _classRegistered
   global _classNameBytes
@@ -291,6 +399,7 @@ function _ensureClass()
 end function
 
 // Centers a PROMPT_W x PROMPT_H window over the owner's screen rectangle.
+// @internal
 function _center(owner, width, height)
   coords = bytes(16, 0)
   x = 200
@@ -306,6 +415,7 @@ function _center(owner, width, height)
   return [x, y]
 end function
 
+// @internal
 function create(owner, title, prompt, password)
   global _states
   global _editProcPtr
@@ -339,6 +449,7 @@ function create(owner, title, prompt, password)
   return state
 end function
 
+// @internal
 function _readEdit(state)
   if state.edit == 0 then return "" end if
   capacity = 1024
@@ -348,6 +459,7 @@ function _readEdit(state)
   return b.decodeUtf16Z(buffer)
 end function
 
+// @internal
 function _dispose(state)
   if state is void then return 0 end if
   button.destroy(state.ok)
@@ -370,6 +482,11 @@ end function
 
 // Shows the modal prompt and returns the entered text ("" when cancelled).
 // Enter confirms, Esc cancels; the buttons work as well.
+// @param app The GUI application object.
+// @param owner Handle of the owning window.
+// @param title The dialog or tab title.
+// @param prompt The prompt text.
+// @param password The password value.
 function ask(app, owner, title, prompt, password = true)
   state = create(owner, title, prompt, password)
   if typeof(state) == "error" then return "" end if
@@ -402,6 +519,7 @@ end function
 #else
 
 struct Prompt
+  // Native handle kept for the non-Windows stub; always unused.
   hwnd
 end struct
 

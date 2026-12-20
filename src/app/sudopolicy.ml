@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Pure sudo-delegation policy: mode/window mapping, command extraction from
 // typed input, prompt detection and allowlist matching. No GUI, no vault, no
 // secret handling - `ui.app` uses these helpers so the security-relevant
@@ -7,18 +17,22 @@ package app.sudopolicy
 import std.string as str
 
 // Profile modes, in the order the profile dialog shows them.
+// @param index Zero-based index.
 function modeFromIndex(index)
   if index == 1 then return "assist" end if
   if index == 2 then return "nopasswd" end if
   return "manual"
 end function
 
+// Returns the combo-box index for a stored sudo mode.
+// @param mode The sudo mode.
 function modeIndex(mode)
   if mode == "assist" then return 1 end if
   if mode == "nopasswd" then return 2 end if
   return 0
 end function
 
+// @internal
 function modeLabel(mode)
   if mode == "assist" then return "assist" end if
   if mode == "nopasswd" then return "nopasswd" end if
@@ -27,6 +41,7 @@ end function
 
 // Confirmation window options. 0 means "ask for every invocation"; a positive
 // value allows later sudo prompts in the same session for that many seconds.
+// @param index Zero-based index.
 function windowSeconds(index)
   if index == 1 then return 300 end if
   if index == 2 then return 900 end if
@@ -34,6 +49,8 @@ function windowSeconds(index)
   return 0
 end function
 
+// Returns the combo-box index for a stored approval window.
+// @param seconds Window length in seconds.
 function windowIndex(seconds)
   if typeof(seconds) != "int" or seconds <= 0 then return 0 end if
   if seconds <= 300 then return 1 end if
@@ -41,6 +58,7 @@ function windowIndex(seconds)
   return 3
 end function
 
+// @internal
 function windowLabel(seconds)
   if typeof(seconds) != "int" or seconds <= 0 then return "Jedes Mal fragen" end if
   minutes = seconds div 60
@@ -48,6 +66,7 @@ function windowLabel(seconds)
   return "" + (minutes div 60) + " Stunde(n) erlauben"
 end function
 
+// @internal
 function _tokens(text)
   parts = str.split(text, " ")
   items = []
@@ -60,6 +79,7 @@ end function
 // Splits a locally typed command line into shell segments (`;`, `&&`, `||`,
 // `|`, `&`, newline). Only a segment that starts with `sudo` counts, so a fake
 // prompt printed by `echo sudo ...` can never arm the password injection.
+// @internal
 function _segments(text)
   normalized = str.replaceAll(text, "\r", " ; ")
   normalized = str.replaceAll(normalized, "\n", " ; ")
@@ -72,6 +92,7 @@ function _segments(text)
   return str.split(normalized, " ; ")
 end function
 
+// @internal
 function _unquote(token)
   if len(token) >= 2 then
     first = str.substr(token, 0, 1)
@@ -83,6 +104,7 @@ function _unquote(token)
   return token
 end function
 
+// @internal
 function _isOptionWithArgument(token)
   if token == "-u" or token == "-g" or token == "-p" or token == "-C" then return true end if
   if token == "-h" or token == "-r" or token == "-t" or token == "-T" or token == "-U" then return true end if
@@ -92,6 +114,7 @@ end function
 // Returns the command sudo would run, `shell` for `sudo -i`/`sudo -s`, and ""
 // when the line is not a sudo invocation. Options are skipped; the first
 // non-option token is the command.
+// @internal
 function _segmentTarget(segment)
   tokens = _tokens(str.trim(segment))
   if len(tokens) == 0 then return "" end if
@@ -133,6 +156,7 @@ end function
 
 // The sudo target of a typed line, e.g. `apt-get` for `sudo -n apt-get update`.
 // Returns "" when no shell segment invokes sudo.
+// @param line The input line or prompt text.
 function sudoTarget(line)
   if typeof(line) != "string" or str.trim(line) == "" then return "" end if
   for each segment in _segments(line)
@@ -144,6 +168,7 @@ end function
 
 // True when a segment invokes sudo without deciding what it runs (used for the
 // expectation flag; `sudo -i` also qualifies).
+// @internal
 function isSudoCommand(line)
   return sudoTarget(line) != ""
 end function
@@ -151,6 +176,7 @@ end function
 // Recognises the lines sudo/pam print before reading the password. Callers only
 // test this after a locally typed sudo command armed the expectation, so a
 // server-printed lookalike does not trigger an injection.
+// @param text The text to display or inspect.
 function isPromptLine(text)
   if typeof(text) != "string" then return false end if
   low = str.toLowerAscii(str.trim(text))
@@ -168,11 +194,14 @@ end function
 // expectation and the cursor sits on a prompt row. The session log uses this to
 // keep a manually typed sudo password out of the transcript. The expectation is
 // cleared by the next typed line, so this cannot hide input indefinitely.
+// @param expectAt Time the prompt was expected, or 0.
+// @param cursorLine Text of the cursor line.
 function passwordPromptPending(expectAt, cursorLine)
   if typeof(expectAt) != "int" or expectAt <= 0 then return false end if
   return isPromptLine(cursorLine)
 end function
 
+// @internal
 function _basename(path)
   index = str.lastIndexOf(path, "/")
   if index >= 0 then return str.substr(path, index + 1, len(path) - index - 1) end if
@@ -182,6 +211,8 @@ end function
 // An empty allowlist allows every sudo command. Entries are command names or
 // paths, separated by commas; `*` allows everything and `shell` covers
 // `sudo -i`/`sudo -s`.
+// @param allowlist Comma-separated command allowlist.
+// @param command The command to check.
 function allowed(allowlist, command)
   listText = str.trim(allowlist)
   if listText == "" then return true end if
@@ -199,18 +230,23 @@ end function
 
 // Replaces a secret in text that is about to leave the application (console
 // read for the AI). The password itself is never returned or logged.
+// @param text The text to display or inspect.
+// @param secret The secret bytes or text.
 function mask(text, secret)
   if typeof(text) != "string" then return "" end if
   if typeof(secret) != "string" or len(secret) == 0 then return text end if
   return str.replaceAll(text, secret, "[maskiert]")
 end function
 
+// @internal
 function _pad2(value)
   if value < 10 then return "0" + ("" + value) end if
   return "" + value
 end function
 
 // Remaining time of an approval window as "m:ss".
+// @param now Current time in milliseconds.
+// @param until Deadline in milliseconds.
 function countdown(now, until)
   if typeof(now) != "int" or typeof(until) != "int" then return "0:00" end if
   remaining = (until - now) div 1000

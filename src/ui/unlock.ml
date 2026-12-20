@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Dark modal master-password window. It is shown after the shell has been
 // painted, so the application never appears as a bare light system dialog. The
 // window frame, title, hint and error line are painted here; the password
@@ -12,108 +22,198 @@ import std.bytes as b
 import std.time as time
 import ui.button as button
 
+// @internal
 const CLASS_NAME = "MiniSecureUnlock"
+// @internal
 const ERR = 32001
 
+// @internal
 const WM_PAINT = 15
+// @internal
 const WM_ERASEBKGND = 20
+// @internal
 const WM_CLOSE = 16
+// @internal
 const WM_KEYDOWN = 256
+// @internal
 const WM_CHAR = 258
+// @internal
 const WM_CTLCOLOREDIT = 0x0133
+// @internal
 const WM_GETTEXT = 0x000D
+// @internal
 const WM_SETFONT = 0x0030
+// @internal
 const WM_SETFOCUS = 0x0007
+// @internal
 const EM_SETPASSWORDCHAR = 0x00CC
+// @internal
 const EM_SETSEL = 0x00B1
 
+// @internal
 const WS_POPUP = 0x80000000
+// @internal
 const WS_VISIBLE = 0x10000000
+// @internal
 const WS_CLIPSIBLINGS = 0x04000000
+// @internal
 const WS_CHILD = 0x40000000
+// @internal
 const WS_TABSTOP = 0x00010000
+// @internal
 const ES_AUTOHSCROLL = 0x80
+// @internal
 const ES_PASSWORD = 0x20
+// @internal
 const SW_SHOW = 5
 
+// @internal
 const GWLP_WNDPROC = -4
+// @internal
 const GWLP_USERDATA = -21
 
+// @internal
 const VK_TAB = 9
+// @internal
 const VK_RETURN = 13
+// @internal
 const VK_ESCAPE = 27
 
+// @internal
 const DT_LEFT = 0
+// @internal
 const DT_VCENTER = 4
+// @internal
 const DT_SINGLELINE = 32
+// @internal
 const DT_NOPREFIX = 2048
 
+// @internal
 const PANEL_W = 520
+// @internal
 const PANEL_H = 276
+// @internal
 const PAD = 24
 
+// @internal
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" returns ptr
+// @internal
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
+// @internal
 extern function GetModuleHandleW(moduleName as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function DefWindowProcW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function CallWindowProcW(prev as ptr, hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetWindowLongPtrW(hwnd as ptr, index as int) from "user32.dll" returns ptr
+// @internal
 extern function GetParent(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function EnableWindow(hwnd as ptr, enable as bool) from "user32.dll" returns bool
+// @internal
 extern function GetWindowRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function GetClientRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function SetForegroundWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function SetFocus(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function IsWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function IsWindowVisible(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
+// @internal
 extern function DestroyWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "user32.dll" returns bool
+// @internal
 extern function SendMessageTextW(hwnd as ptr, msg as u32, wParam as int, lParam as bytes) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function SendMessageFontW(hwnd as ptr, msg as u32, font as ptr, redraw as int) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function SendMessageCharW(hwnd as ptr, msg as u32, wParam as int, lParam as int) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns ptr
+// @internal
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
+// @internal
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function CreatePen(style as int, width as int, color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function SelectObject(hdc as ptr, object as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteObject(object as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function SetTextColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
+// @internal
 extern function RoundRect(hdc as ptr, left as int, top as int, right as int, bottom as int, width as int, height as int) from "gdi32.dll" returns bool
+// @internal
 extern function Rectangle(hdc as ptr, left as int, top as int, right as int, bottom as int) from "gdi32.dll" returns bool
+// @internal
 extern function DrawTextTextW(hdc as ptr, text as wstr, count as int, rect as bytes, format as u32) from "user32.dll" symbol "DrawTextW" returns int
 
+// State of the unlock and create dialog.
 struct Unlock
+  // Handle of the modal dialog window, 0 after disposal.
   hwnd,
+  // Heading text drawn at the top of the panel.
   title,
+  // Secondary hint line shown under the heading.
   hint,
+  // Error message drawn in red; empty while there is none.
   errorText,
+  // Caption of the primary confirmation button.
   okText,
+  // True for the create-vault dialog with a repeated password.
   createMode,
+  // Handle of the master-password edit control.
   edit,
+  // Handle of the repeat field, 0 in unlock mode.
   repeatEdit,
+  // Primary button state returned by button.create.
   ok,
+  // Cancel button state returned by button.create.
   cancel,
+  // Set once the modal pump loop should end.
   done,
+  // True when the dialog was confirmed instead of cancelled.
   confirmed,
+  // Original window procedure of the password edit control.
   oldEditProc,
+  // Original window procedure of the repeat edit control.
   oldRepeatProc,
+  // Dark background brush for the edit controls.
   editBrush,
+  // Font handle for the dialog heading.
   fontTitle,
+  // Font handle for the hint line.
   fontHint,
+  // Font handle for the repeat-field label.
   fontLabel,
+  // Font handle for the password edit controls.
   fontEdit,
+  // Font handle for the error message line.
   fontError
 end struct
 
+// @internal
 function _rgb(r, g, bl)
   return (bl << 16) | (g << 8) | r
 end function
 
+// @internal
 function _writeU32LE(buf, off, value)
   buf[off] = value & 255
   buf[off + 1] = (value >> 8) & 255
@@ -122,18 +222,21 @@ function _writeU32LE(buf, off, value)
   return buf
 end function
 
+// @internal
 function _writePtrLE(buf, off, value)
   _writeU32LE(buf, off, value & 0xFFFFFFFF)
   _writeU32LE(buf, off + 4, (value >> 32) & 0xFFFFFFFF)
   return buf
 end function
 
+// @internal
 function _readI32LE(buf, off)
   value = b.readU32LE(buf, off)
   if value >= 2147483648 then value = value - 4294967296 end if
   return value
 end function
 
+// @internal
 function _utf16z(text)
   data = bytes(text)
   output = bytes(len(data) * 2 + 2, 0)
@@ -145,11 +248,16 @@ function _utf16z(text)
   return output
 end function
 
+// True once the unlock window class is registered.
 _classRegistered = false
+// UTF-16 buffer that holds the unlock class name.
 _classNameBytes = bytes(0)
+// Address of the unlock window procedure.
 _procPtr = 0
+// Address of the unlock password field procedure.
 _editProcPtr = 0
 
+// @internal
 function _stateOf(hwnd)
   raw = GetWindowLongPtrW(hwnd, GWLP_USERDATA)
   if raw == 0 then return void end if
@@ -158,6 +266,7 @@ function _stateOf(hwnd)
   return state
 end function
 
+// @internal
 function _fill(hdc, left, top, width, height, color)
   brush = CreateSolidBrush(color)
   old = SelectObject(hdc, brush)
@@ -167,6 +276,7 @@ function _fill(hdc, left, top, width, height, color)
   return 0
 end function
 
+// @internal
 function _text(hdc, left, top, width, height, text, color, align)
   SetBkMode(hdc, 1)
   SetTextColor(hdc, color)
@@ -179,6 +289,7 @@ function _text(hdc, left, top, width, height, text, color, align)
   return 0
 end function
 
+// @internal
 function _paint(state)
   paint = bytes(72, 0)
   hdc = BeginPaint(state.hwnd, paint)
@@ -224,6 +335,7 @@ function _paint(state)
 end function
 
 // Enter confirms, Esc cancels, Tab moves between the two password fields.
+// @internal
 function _editProc(hwnd, msg, wParam, lParam)
   parent = GetParent(hwnd)
   state = _stateOf(parent)
@@ -253,6 +365,7 @@ function _editProc(hwnd, msg, wParam, lParam)
   return CallWindowProcW(state.oldEditProc, hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _wndProc(hwnd, msg, wParam, lParam)
   state = _stateOf(hwnd)
   if state is void then return DefWindowProcW(hwnd, msg, wParam, lParam) end if
@@ -284,6 +397,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
   return DefWindowProcW(hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _ensureClass()
   global _classRegistered
   global _classNameBytes
@@ -310,6 +424,7 @@ function _ensureClass()
   return _classRegistered
 end function
 
+// @internal
 function _center(owner, width, height)
   coords = bytes(16, 0)
   x = 200
@@ -325,6 +440,7 @@ function _center(owner, width, height)
   return [x, y]
 end function
 
+// @internal
 function _readEdit(hwnd)
   if hwnd == 0 then return "" end if
   capacity = 1024
@@ -334,6 +450,7 @@ function _readEdit(hwnd)
   return b.decodeUtf16Z(buffer)
 end function
 
+// @internal
 function _dispose(state)
   if state is void then return 0 end if
   button.destroy(state.ok)
@@ -359,6 +476,7 @@ function _dispose(state)
   return 0
 end function
 
+// @internal
 function _create(owner, createMode, title, hint, errorText, okText)
   global _editProcPtr
   if not _ensureClass() then return error(ERR, "ui.unlock: cannot register the window class") end if
@@ -403,6 +521,13 @@ function _create(owner, createMode, title, hint, errorText, okText)
 end function
 
 // Shows the dark unlock window modally and returns [confirmed, first, second].
+// @param app The GUI application object.
+// @param owner Handle of the owning window.
+// @param createMode True for the create-vault dialog.
+// @param title The dialog or tab title.
+// @param hint The input hint.
+// @param errorText Error text shown on failure.
+// @param okText Caption of the confirmation button.
 function ask(app, owner, createMode, title, hint, errorText, okText)
   state = _create(owner, createMode, title, hint, errorText, okText)
   if typeof(state) == "error" then return [false, "", ""] end if

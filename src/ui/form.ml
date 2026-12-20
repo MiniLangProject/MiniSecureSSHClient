@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Dark modal form in the shell's palette. Fields are native EDIT/COMBOBOX/
 // LISTBOX windows (caret, selection, IME and keyboard stay native) but the
 // frame, labels and buttons are painted here, and every field gets the dark
@@ -14,179 +24,332 @@ import std.string as str
 import std.time as time
 import ui.button as button
 
+// @internal
 const ERR = 33001
+// @internal
 const CLASS_NAME = "MiniSecureForm"
 
+// @internal
 const WM_PAINT = 15
+// @internal
 const WM_NCPAINT = 0x0085
+// @internal
 const WM_ERASEBKGND = 20
+// @internal
 const WM_CLOSE = 16
+// @internal
 const WM_KEYDOWN = 256
+// @internal
 const WM_CHAR = 258
+// @internal
 const WM_CTLCOLOREDIT = 0x0133
+// @internal
 const WM_CTLCOLORLISTBOX = 0x0134
+// @internal
 const WM_CTLCOLORBTN = 0x0135
+// @internal
 const WM_CTLCOLORSTATIC = 0x0138
+// @internal
 const WM_GETTEXT = 0x000D
+// @internal
 const WM_SETTEXT = 0x000C
+// @internal
 const WM_SETFONT = 0x0030
+// @internal
 const EM_SETPASSWORDCHAR = 0x00CC
+// @internal
 const EM_SETSEL = 0x00B1
+// @internal
 const CB_ADDSTRING = 0x0143
+// @internal
 const CB_RESETCONTENT = 0x014B
+// @internal
 const CB_SETCURSEL = 0x014E
+// @internal
 const CB_GETCURSEL = 0x0147
+// @internal
 const CB_GETDROPPEDSTATE = 0x0157
+// @internal
 const CB_GETLBTEXT = 0x0148
+// @internal
 const CB_SETITEMHEIGHT = 0x0153
+// @internal
 const WM_DRAWITEM = 0x002B
+// @internal
 const CB_GETITEMHEIGHT = 0x0154
+// @internal
 const CB_GETCOMBOBOXINFO = 0x0164
+// @internal
 const LB_ADDSTRING = 0x0180
+// @internal
 const LB_RESETCONTENT = 0x0184
+// @internal
 const LB_SETCURSEL = 0x0186
+// @internal
 const LB_GETCURSEL = 0x0188
 
+// @internal
 const WS_POPUP = 0x80000000
+// @internal
 const WS_VISIBLE = 0x10000000
+// @internal
 const WS_CLIPSIBLINGS = 0x04000000
+// @internal
 const WS_CHILD = 0x40000000
+// @internal
 const WS_TABSTOP = 0x00010000
+// @internal
 const WS_VSCROLL = 0x00200000
+// @internal
 const ES_AUTOHSCROLL = 0x80
+// @internal
 const ES_AUTOVSCROLL = 0x40
+// @internal
 const ES_MULTILINE = 0x0004
+// @internal
 const ES_READONLY = 0x0800
+// @internal
 const ES_PASSWORD = 0x20
+// @internal
 const CBS_DROPDOWNLIST = 0x0003
+// @internal
 const CBS_HASSTRINGS = 0x0200
+// @internal
 const CBS_OWNERDRAWFIXED = 0x0010
+// @internal
 const LBS_NOTIFY = 0x0001
+// @internal
 const LBS_NOINTEGRALHEIGHT = 0x0100
+// @internal
 const SW_SHOW = 5
 
+// @internal
 const GWLP_WNDPROC = -4
+// @internal
 const GWLP_USERDATA = -21
 
+// @internal
 const VK_TAB = 9
+// @internal
 const VK_RETURN = 13
+// @internal
 const VK_ESCAPE = 27
+// @internal
 const VK_SHIFT = 16
 
+// @internal
 const DT_LEFT = 0
+// @internal
 const DT_VCENTER = 4
+// @internal
 const DT_SINGLELINE = 32
+// @internal
 const DT_NOPREFIX = 2048
+// @internal
 const DT_WORDBREAK = 16
 
+// @internal
 const NULL_BRUSH = 5
+// @internal
 const COMBO_DROP = 320
 
 // Palette shared with ui.chrome / ui.button / ui.unlock.
+// @internal
 function _rgb(r, g, bl)
   return (bl << 16) | (g << 8) | r
 end function
 
+// @internal
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" returns ptr
+// @internal
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
+// @internal
 extern function GetModuleHandleW(moduleName as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function GetLastError() from "kernel32.dll" returns u32
+// @internal
 extern function DefWindowProcW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function CallWindowProcW(prev as ptr, hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetWindowLongPtrW(hwnd as ptr, index as int) from "user32.dll" returns ptr
+// @internal
 extern function GetParent(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function EnableWindow(hwnd as ptr, enable as bool) from "user32.dll" returns bool
+// @internal
 extern function GetWindowRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function GetClientRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function SetForegroundWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function SetFocus(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetFocus() from "user32.dll" returns ptr
+// @internal
 extern function GetKeyState(key as int) from "user32.dll" returns int
+// @internal
 extern function IsWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
+// @internal
 extern function DestroyWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "user32.dll" returns bool
+// @internal
 extern function UpdateWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function RedrawWindow(hwnd as ptr, rect as ptr, region as ptr, flags as u32) from "user32.dll" returns bool
+// @internal
 extern function SendMessageStrW(hwnd as ptr, msg as u32, wParam as int, lParam as wstr) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function SendMessageBufW(hwnd as ptr, msg as u32, wParam as int, lParam as bytes) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function SendMessageIntW(hwnd as ptr, msg as u32, wParam as int, lParam as int) from "user32.dll" symbol "SendMessageW" returns int
+// @internal
 extern function SendMessagePtrW(hwnd as ptr, msg as u32, wParam as int, lParam as ptr) from "user32.dll" symbol "SendMessageW" returns ptr
+// @internal
 extern function SetWindowTheme(hwnd as ptr, subApp as wstr, subId as wstr) from "uxtheme.dll" returns int
+// @internal
 extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns ptr
+// @internal
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
+// @internal
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function CreatePen(style as int, width as int, color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function GetStockObject(index as int) from "gdi32.dll" returns ptr
+// @internal
 extern function SelectObject(hdc as ptr, object as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteObject(object as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function SetTextColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
+// @internal
 extern function RoundRect(hdc as ptr, left as int, top as int, right as int, bottom as int, width as int, height as int) from "gdi32.dll" returns bool
+// @internal
 extern function Rectangle(hdc as ptr, left as int, top as int, right as int, bottom as int) from "gdi32.dll" returns bool
+// @internal
 extern function DrawTextTextW(hdc as ptr, text as wstr, count as int, rect as bytes, format as u32) from "user32.dll" symbol "DrawTextW" returns int
+// @internal
 extern function GetDC(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetWindowDC(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function ReleaseDC(hwnd as ptr, hdc as ptr) from "user32.dll" returns int
+// @internal
 extern function MoveToEx(hdc as ptr, x as int, y as int, point as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function LineTo(hdc as ptr, x as int, y as int) from "gdi32.dll" returns bool
+// @internal
 extern function RtlMoveMemory(dest as bytes, src as ptr, size as int) from "kernel32.dll" returns void
 
+// Painted label of a form.
 struct FormLabel
+  // Text drawn for this label, either single line or wrapped.
   text,
+  // Left edge of the label in form client pixels.
   x,
+  // Top edge of the label in form client pixels.
   y,
+  // Width of the label rectangle in pixels.
   width,
+  // Height of the label rectangle in pixels.
   height,
+  // Visual style key: body, head, note, error or message.
   kind
 end struct
 
+// Child input control of a form.
 struct FormField
+  // Native client window handle of the input control.
   handle,
+  // Left edge of the field frame in form client pixels.
   x,
+  // Top edge of the field frame in form client pixels.
   y,
+  // Width of the field frame in pixels.
   width,
+  // Height of the field frame in pixels.
   height,
+  // Previous window procedure replaced by the field hook.
   proc,
+  // Field type: text, password, multiline, combo or list.
   kind
 end struct
 
+// Button of a form with its action id.
 struct FormButton
+  // State of the painted button control.
   btn,
+  // Action id reported when the button is clicked.
   id
 end struct
 
+// Modal form state: window, labels, fields, buttons, handler and result.
 struct Form
+  // Handle of the borderless popup form window.
   hwnd,
+  // Title painted in the form header.
   title,
+  // Optional subtitle under the title, empty to hide it.
   subtitle,
+  // Form width in pixels, at least 600.
   width,
+  // Form height in pixels, at least 400.
   height,
+  // Painted labels in insertion order.
   labels,
+  // Native input controls registered as tab stops.
   fields,
+  // Painted buttons together with their action ids.
   buttons,
+  // Callback invoked with (form, id) on submit or click.
   handler,
+  // Keyboard action queued by the hooks: ok or cancel.
   pressed,
+  // Flag that ends the modal message loop.
   done,
+  // Result string that ask returns once the form closes.
   result,
+  // Dark background brush for EDIT and STATIC children.
   editBrush,
+  // Dark background brush for LISTBOX children and combo lists.
   listBrush,
+  // GDI font of the 20 px headline.
   fontTitle,
+  // GDI font of the 13 px subtitle line.
   fontSubtitle,
+  // GDI font of the 13 px bold section headings.
   fontHead,
+  // GDI font of the 14 px body text and fields.
   fontBody,
+  // GDI font of the 12 px grey note text.
   fontNote,
+  // GDI font of the 13 px red error text.
   fontError
 end struct
 
+// True once the form window class is registered.
 _classRegistered = false
+// UTF-16 buffer that holds the form class name.
 _classNameBytes = bytes(0)
+// Address of the form window procedure.
 _procPtr = 0
+// Address of the shared field window procedure.
 _fieldProcPtr = 0
 
+// @internal
 function _writeU32LE(buf, off, value)
   buf[off] = value & 255
   buf[off + 1] = (value >> 8) & 255
@@ -195,23 +358,27 @@ function _writeU32LE(buf, off, value)
   return buf
 end function
 
+// @internal
 function _writeI32LE(buf, off, value)
   if value < 0 then value = value + 4294967296 end if
   return _writeU32LE(buf, off, value)
 end function
 
+// @internal
 function _writePtrLE(buf, off, value)
   _writeU32LE(buf, off, value & 0xFFFFFFFF)
   _writeU32LE(buf, off + 4, (value >> 32) & 0xFFFFFFFF)
   return buf
 end function
 
+// @internal
 function _readI32LE(buf, off)
   value = b.readU32LE(buf, off)
   if value >= 2147483648 then value = value - 4294967296 end if
   return value
 end function
 
+// @internal
 function _utf16z(text)
   data = bytes(text)
   output = bytes(len(data) * 2 + 2, 0)
@@ -223,6 +390,7 @@ function _utf16z(text)
   return output
 end function
 
+// @internal
 function _stateOf(hwnd)
   raw = GetWindowLongPtrW(hwnd, GWLP_USERDATA)
   if raw == 0 then return void end if
@@ -231,6 +399,7 @@ function _stateOf(hwnd)
   return state
 end function
 
+// @internal
 function _fill(hdc, left, top, width, height, color)
   brush = CreateSolidBrush(color)
   old = SelectObject(hdc, brush)
@@ -240,6 +409,7 @@ function _fill(hdc, left, top, width, height, color)
   return 0
 end function
 
+// @internal
 function _text(hdc, left, top, width, height, text, color, align)
   SetBkMode(hdc, 1)
   SetTextColor(hdc, color)
@@ -252,6 +422,7 @@ function _text(hdc, left, top, width, height, text, color, align)
   return 0
 end function
 
+// @internal
 function _block(hdc, left, top, width, height, text, color)
   SetBkMode(hdc, 1)
   SetTextColor(hdc, color)
@@ -264,6 +435,7 @@ function _block(hdc, left, top, width, height, text, color)
   return 0
 end function
 
+// @internal
 function _frame(hdc, x, y, width, height)
   pen = CreatePen(0, 1, _rgb(51, 58, 70))
   oldPen = SelectObject(hdc, pen)
@@ -275,6 +447,7 @@ function _frame(hdc, x, y, width, height)
   return 0
 end function
 
+// @internal
 function _paint(state)
   paint = bytes(72, 0)
   hdc = BeginPaint(state.hwnd, paint)
@@ -343,6 +516,7 @@ function _paint(state)
   return 0
 end function
 
+// @internal
 function _oldFieldProc(state, hwnd)
   for each field in state.fields
     if field.handle == hwnd then return field.proc end if
@@ -350,6 +524,7 @@ function _oldFieldProc(state, hwnd)
   return 0
 end function
 
+// @internal
 function _fieldKind(state, hwnd)
   for each field in state.fields
     if field.handle == hwnd then return field.kind end if
@@ -360,6 +535,7 @@ end function
 // The closed combo box keeps its native arrow button (light in the classic
 // theme), so every paint is finished by covering that button with the field
 // colour and a small chevron. Clicks still reach the combo and open the list.
+// @internal
 function _paintComboArrow(hwnd)
   hdc = GetDC(hwnd)
   if hdc == 0 then return 0 end if
@@ -392,6 +568,7 @@ end function
 
 // The native combo draws a black 1px non-client border; redraw it in the
 // field border colour used by the rest of the form.
+// @internal
 function _paintComboBorder(hwnd)
   hdc = GetWindowDC(hwnd)
   if hdc == 0 then return 0 end if
@@ -412,6 +589,7 @@ function _paintComboBorder(hwnd)
   return 0
 end function
 
+// @internal
 function _focusNext(state, current, backwards)
   if len(state.fields) == 0 then return 0 end if
   count = len(state.fields)
@@ -438,6 +616,7 @@ end function
 
 // Keyboard hook on every field: Tab moves inside the form, Enter submits and
 // Esc cancels. Everything else stays with the native control.
+// @internal
 function _fieldProc(hwnd, msg, wParam, lParam)
   state = _stateOf(GetParent(hwnd))
   if state is void then return 0 end if
@@ -479,12 +658,14 @@ function _fieldProc(hwnd, msg, wParam, lParam)
   return result
 end function
 
+// @internal
 function _readPtrLE(buf, off)
   value = buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)
   value = value | (buf[off + 4] << 32) | (buf[off + 5] << 40) | (buf[off + 6] << 48) | (buf[off + 7] << 56)
   return value
 end function
 
+// @internal
 function _comboText(combo, index)
   if index < 0 then return "" end if
   capacity = 1024
@@ -496,6 +677,7 @@ end function
 
 // Owner-draw for the combo boxes: the native list would use black text on our
 // dark background, so the form paints the rows and the closed field itself.
+// @internal
 function _drawItem(state, item)
   data = bytes(64, 0)
   RtlMoveMemory(data, item, 64)
@@ -525,6 +707,7 @@ function _drawItem(state, item)
   return 0
 end function
 
+// @internal
 function _wndProc(hwnd, msg, wParam, lParam)
   state = _stateOf(hwnd)
   if state is void then return DefWindowProcW(hwnd, msg, wParam, lParam) end if
@@ -564,6 +747,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
   return DefWindowProcW(hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _ensureClass()
   global _classRegistered
   global _classNameBytes
@@ -590,6 +774,7 @@ function _ensureClass()
   return _classRegistered
 end function
 
+// @internal
 function _center(owner, width, height)
   coords = bytes(16, 0)
   x = 200
@@ -605,6 +790,12 @@ function _center(owner, width, height)
   return [x, y]
 end function
 
+// Creates a dark modal form window centred over its owner.
+// @param owner Handle of the owning window.
+// @param title The dialog or tab title.
+// @param subtitle The dialog subtitle.
+// @param width Width in pixels.
+// @param height Height in pixels.
 function create(owner, title, subtitle, width, height)
   global _fieldProcPtr
   if not _ensureClass() then return error(ERR, "ui.form: cannot register the window class") end if
@@ -632,11 +823,21 @@ function create(owner, title, subtitle, width, height)
   return state
 end function
 
+// Returns the form window handle.
+// @param state The control state.
 function window(state)
   if state is void then return 0 end if
   return state.hwnd
 end function
 
+// Adds a painted label and returns its index.
+// @param state The control state.
+// @param text The text to display or inspect.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
+// @param kind The control, status or event kind.
 function label(state, text, x, y, width, height, kind)
   if state is void then return -1 end if
   state.labels = state.labels + [FormLabel(text, x, y, width, height, kind)]
@@ -644,6 +845,10 @@ function label(state, text, x, y, width, height, kind)
   return len(state.labels) - 1
 end function
 
+// Replaces the text of one label.
+// @param state The control state.
+// @param index Zero-based index.
+// @param text The text to display or inspect.
 function setLabel(state, index, text)
   if state is void then return 0 end if
   if index < 0 or index >= len(state.labels) then return 0 end if
@@ -654,6 +859,10 @@ function setLabel(state, index, text)
   return 0
 end function
 
+// Changes the visual kind of one label.
+// @param state The control state.
+// @param index Zero-based index.
+// @param kind The control, status or event kind.
 function setLabelKind(state, index, kind)
   if state is void then return 0 end if
   if index < 0 or index >= len(state.labels) then return 0 end if
@@ -664,6 +873,7 @@ function setLabelKind(state, index, kind)
   return 0
 end function
 
+// @internal
 function _addField(state, handle, x, y, width, height, kind)
   if handle == 0 then return 0 end if
   old = SetWindowLongPtrW(handle, GWLP_WNDPROC, _fieldProcPtr)
@@ -673,6 +883,7 @@ end function
 
 // A native multiline EDIT breaks lines only on CRLF; a plain LF collapses the
 // text into one line, which would hide the structure of an AI command.
+// @internal
 function _crlf(text)
   if typeof(text) != "string" then return text end if
   normalized = str.replaceAll(text, "\r\n", "\n")
@@ -680,6 +891,13 @@ function _crlf(text)
 end function
 
 // Field kind: "text", "password" or "multiline" (read-only text area).
+// @param state The control state.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
+// @param value The value to store or encode.
+// @param kind The control, status or event kind.
 function edit(state, x, y, width, height, value, kind)
   if state is void then return 0 end if
   style = WS_CHILD | WS_VISIBLE | WS_TABSTOP
@@ -699,6 +917,13 @@ function edit(state, x, y, width, height, value, kind)
   return handle
 end function
 
+// Adds an owner-drawn drop-down combo box.
+// @param state The control state.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param items The list or combo items.
+// @param selected The initially selected index.
 function combo(state, x, y, width, items, selected)
   if state is void then return 0 end if
   style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST | CBS_HASSTRINGS | CBS_OWNERDRAWFIXED
@@ -719,6 +944,14 @@ function combo(state, x, y, width, items, selected)
   return handle
 end function
 
+// Adds a list box and registers it as a form field.
+// @param state The control state.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
+// @param items The list or combo items.
+// @param selected The initially selected index.
 function listbox(state, x, y, width, height, items, selected)
   if state is void then return 0 end if
   style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT
@@ -731,6 +964,11 @@ function listbox(state, x, y, width, height, items, selected)
   return handle
 end function
 
+// Replaces the items of a list box.
+// @param state The control state.
+// @param handle The native window or pipe handle.
+// @param items The list or combo items.
+// @param selected The initially selected index.
 function setList(state, handle, items, selected)
   if handle == 0 then return 0 end if
   SendMessageIntW(handle, LB_RESETCONTENT, 0, 0)
@@ -744,16 +982,22 @@ function setList(state, handle, items, selected)
   return 0
 end function
 
+// Returns the selected list index or -1.
+// @param handle The native window or pipe handle.
 function listIndex(handle)
   if handle == 0 then return -1 end if
   return SendMessageIntW(handle, LB_GETCURSEL, 0, 0)
 end function
 
+// Returns the selected combo index or -1.
+// @param handle The native window or pipe handle.
 function comboIndex(handle)
   if handle == 0 then return -1 end if
   return SendMessageIntW(handle, CB_GETCURSEL, 0, 0)
 end function
 
+// Returns the current text of an edit control.
+// @param handle The native window or pipe handle.
 function text(handle)
   if handle == 0 then return "" end if
   capacity = 4096
@@ -763,6 +1007,15 @@ function text(handle)
   return b.decodeUtf16Z(buffer)
 end function
 
+// Adds a painted button with an action id and returns its state.
+// @param state The control state.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
+// @param caption Button caption.
+// @param kind The control, status or event kind.
+// @param id The record or request identifier.
 function addButton(state, x, y, width, height, caption, kind, id)
   if state is void then return void end if
   created = try(button.create(state.hwnd, x, y, width, height, caption, kind))
@@ -771,6 +1024,7 @@ function addButton(state, x, y, width, height, caption, kind, id)
   return created
 end function
 
+// @internal
 function _activate(state, id)
   if id == "cancel" then
     state.done = true
@@ -787,6 +1041,7 @@ function _activate(state, id)
   return 0
 end function
 
+// @internal
 function _dispose(state)
   if state is void then return 0 end if
   for each item in state.buttons
@@ -819,6 +1074,7 @@ end function
 // Paints the freshly shown form synchronously. Child windows created while the
 // popup was still hidden queue their first paint and can otherwise appear blank
 // for a moment, so the whole tree is redrawn before the dialog enters its loop.
+// @internal
 function _repaint(state)
   // RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW
   RedrawWindow(state.hwnd, void, void, 0x0185)
@@ -829,6 +1085,10 @@ end function
 // Shows the form modally. `handler(form, id)` runs when Enter is pressed or a
 // button is clicked. It returns "" to keep the form open (for validation
 // errors) or a result string that closes it. Cancel/Esc close with "cancel".
+// @param app The GUI application object.
+// @param owner Handle of the owning window.
+// @param state The control state.
+// @param handler Form event handler.
 function ask(app, owner, state, handler)
   if state is void then return "" end if
   state.handler = handler
@@ -877,11 +1137,18 @@ function ask(app, owner, state, handler)
   return result
 end function
 
+// @internal
 function _onDismiss(ui, event)
   return event
 end function
 
 // Small dark confirmation: returns true for the primary button.
+// @param app The GUI application object.
+// @param owner Handle of the owning window.
+// @param title The dialog or tab title.
+// @param message The human-readable message.
+// @param okText Caption of the confirmation button.
+// @param kind The control, status or event kind.
 function confirm(app, owner, title, message, okText, kind)
   state = create(owner, title, "", 520, 216)
   if typeof(state) == "error" then return false end if
@@ -895,6 +1162,13 @@ end function
 // Dark confirmation with a read-only detail block. Used where the exact text
 // matters (an AI action about to be typed), so the user sees it verbatim before
 // pressing the primary button; Enter confirms, Esc cancels.
+// @param app The GUI application object.
+// @param owner Handle of the owning window.
+// @param title The dialog or tab title.
+// @param message The human-readable message.
+// @param detail The detail text.
+// @param okText Caption of the confirmation button.
+// @param kind The control, status or event kind.
 function confirmDetail(app, owner, title, message, detail, okText, kind)
   state = create(owner, title, "", 560, 320)
   if typeof(state) == "error" then return false end if
@@ -907,6 +1181,10 @@ function confirmDetail(app, owner, title, message, detail, okText, kind)
 end function
 
 // Dark message box with a single OK button.
+// @param app The GUI application object.
+// @param owner Handle of the owning window.
+// @param title The dialog or tab title.
+// @param message The human-readable message.
 function alert(app, owner, title, message)
   state = create(owner, title, "", 540, 216)
   if typeof(state) == "error" then return 0 end if
@@ -917,6 +1195,11 @@ function alert(app, owner, title, message)
 end function
 
 // Dark read-only text viewer (used for the public key).
+// @param app The GUI application object.
+// @param owner Handle of the owning window.
+// @param title The dialog or tab title.
+// @param subtitle The dialog subtitle.
+// @param content The text to show.
 function showText(app, owner, title, subtitle, content)
   state = create(owner, title, subtitle, 660, 400)
   if typeof(state) == "error" then return 0 end if
@@ -929,6 +1212,7 @@ end function
 #else
 
 struct Form
+  // Unused placeholder handle on non-Windows targets.
   hwnd
 end struct
 

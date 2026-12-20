@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Smoke test for the native terminal control. Registers the window class,
 // creates a child window inside a MiniGui window, paints, resizes and turns
 // posted keystrokes into VT byte sequences. Runs as a real GUI briefly.

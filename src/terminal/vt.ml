@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // VT100/xterm screen model: a fixed grid of cells plus the escape-sequence
 // parser that updates it. Rendering and input live in ui.terminal; this module
 // has no Win32 dependency so it can be tested headless.
@@ -5,67 +15,122 @@ package terminal.vt
 
 import std.string as str
 
+// Palette index that selects the default foreground colour.
 const DEFAULT_FG = 256
+// Palette index that selects the default background colour.
 const DEFAULT_BG = 257
+// @internal
 const MAX_SCROLLBACK = 2000
 
+// Cell attribute bit for bold text.
 const F_BOLD = 1
+// Cell attribute bit for underlined text.
 const F_UNDERLINE = 2
+// Cell attribute bit for reverse video.
 const F_REVERSE = 4
+// Cell attribute bit for dimmed text.
 const F_DIM = 8
+// @internal
 const F_ITALIC = 16
 
+// One screen cell: code point, foreground, background and attribute flags.
 struct Cell
+  // Unicode code point shown in this cell.
   cp,
+  // Foreground palette index, or DEFAULT_FG for the default colour.
   fg,
+  // Background palette index, or DEFAULT_BG for the default colour.
   bg,
+  // Bit mask of the F_BOLD, F_UNDERLINE and related attribute bits.
   flags
 end struct
 
 // Parser states.
 const ST_TEXT = 0
+// @internal
 const ST_ESC = 1
+// @internal
 const ST_CSI = 2
+// @internal
 const ST_OSC = 3
+// @internal
 const ST_OSC_ESC = 4
+// @internal
 const ST_ESC_DESIGNATE = 5
 
+// Terminal screen model: grid, cursor, pen, scrollback, alternate screen and parser state.
 struct Screen
+  // Width of the grid in character columns.
   cols,
+  // Height of the grid in character rows.
   rows,
+  // Row-major list of exactly cols * rows Cell values.
   cells,
+  // Zero-based row index of the cursor.
   cursorRow,
+  // Zero-based column index of the cursor.
   cursorCol,
+  // Foreground palette index applied to newly written cells.
   penFg,
+  // Background palette index applied to newly written cells.
   penBg,
+  // Attribute flag mask applied to newly written cells.
   penFlags,
+  // Cursor row saved by ESC 7 or CSI s.
   savedRow,
+  // Cursor column saved by ESC 7 or CSI s.
   savedCol,
+  // Foreground index saved by CSI s.
   savedFg,
+  // Background index saved by CSI s.
   savedBg,
+  // Attribute flags saved by CSI s.
   savedFlags,
+  // Zero-based first row of the scrolling region.
   scrollTop,
+  // Zero-based last row of the scrolling region.
   scrollBottom,
+  // Set when the next printable character must wrap to a new line.
   wrapPending,
+  // Current escape-sequence parser state, one of the ST_* constants.
   state,
+  // Numeric parameters gathered for the running CSI sequence.
   csiParams,
+  // Digits of the CSI parameter currently being accumulated.
   csiValue,
+  // True when the running CSI sequence was introduced by a question mark.
   csiPrivate,
+  // Number of UTF-8 continuation bytes still expected.
   utf8Need,
+  // Unused scratch slot; UTF-8 state is kept in utf8Code instead.
   utf8Value,
+  // Code point assembled so far from the current UTF-8 sequence.
   utf8Code,
+  // Rows pushed off the top, oldest first, each a list of Cells.
   scrollback,
+  // True while the alternate screen buffer is in use.
   altActive,
+  // Main-buffer cells saved while the alternate screen is active.
   mainCells,
+  // Main-buffer cursor row restored when the alternate screen is left.
   mainRow,
+  // Main-buffer cursor column restored when the alternate screen is left.
   mainCol,
+  // Cursor visibility set by DEC private mode 25.
   cursorVisible,
+  // Automatic line wrap set by DEC private mode 7.
   autoWrap,
+  // Active character set: 0 for ASCII, 1 for the VT100 graphics set.
   charset,
+  // Escape byte kept while waiting for the charset designator byte.
   escByte,
+  // Set when the grid changed since the renderer last cleared the flag.
   dirty
 end struct
 
+// Creates a blank screen with the given grid size.
+// @param cols Number of columns.
+// @param rows Number of rows.
 function new(cols = 80, rows = 24)
   s = Screen(cols, rows, [], 0, 0, DEFAULT_FG, DEFAULT_BG, 0, 0, 0, DEFAULT_FG, DEFAULT_BG, 0,
     0, rows - 1, false, ST_TEXT, [], 0, false, 0, 0, 0, [], false, [], 0, 0, true, true, 0, 0, true)
@@ -73,10 +138,12 @@ function new(cols = 80, rows = 24)
   return s
 end function
 
+// @internal
 function _blankCell()
   return Cell(32, DEFAULT_FG, DEFAULT_BG, 0)
 end function
 
+// @internal
 function _blankCells(s)
   cells = []
   total = s.cols * s.rows
@@ -88,6 +155,7 @@ function _blankCells(s)
   return cells
 end function
 
+// @internal
 function _blankRow(s)
   row = []
   i = 0
@@ -98,15 +166,18 @@ function _blankRow(s)
   return row
 end function
 
+// @internal
 function _index(s, row, col)
   return row * s.cols + col
 end function
 
+// @internal
 function _cellAt(s, row, col)
   if row < 0 or row >= s.rows or col < 0 or col >= s.cols then return _blankCell() end if
   return s.cells[_index(s, row, col)]
 end function
 
+// @internal
 function _setCell(s, row, col, cell)
   if row < 0 or row >= s.rows or col < 0 or col >= s.cols then return 0 end if
   s.cells[_index(s, row, col)] = cell
@@ -115,12 +186,14 @@ function _setCell(s, row, col, cell)
 end function
 
 // Marks the screen as not yet consumed by a renderer.
+// @internal
 function takeDirty(s)
   was = s.dirty
   s.dirty = false
   return was
 end function
 
+// @internal
 function _blankSpan(s, row, start, count)
   col = start
   while col < start + count and col < s.cols
@@ -130,6 +203,7 @@ function _blankSpan(s, row, start, count)
   return 0
 end function
 
+// @internal
 function _scrollUp(s, top, bottom, count)
   if top < 0 then top = 0 end if
   if bottom >= s.rows then bottom = s.rows - 1 end if
@@ -171,6 +245,7 @@ function _scrollUp(s, top, bottom, count)
   return 0
 end function
 
+// @internal
 function _scrollDown(s, top, bottom, count)
   if top < 0 then top = 0 end if
   if bottom >= s.rows then bottom = s.rows - 1 end if
@@ -195,6 +270,7 @@ function _scrollDown(s, top, bottom, count)
   return 0
 end function
 
+// @internal
 function _rowCells(s, row)
   cells = []
   col = 0
@@ -205,6 +281,7 @@ function _rowCells(s, row)
   return cells
 end function
 
+// @internal
 function _rowText(s, row)
   text = ""
   col = 0
@@ -216,6 +293,7 @@ function _rowText(s, row)
   return _trimEnd(text)
 end function
 
+// @internal
 function _trimEnd(text)
   n = len(text)
   while n > 0
@@ -228,6 +306,7 @@ function _trimEnd(text)
 end function
 
 // Plain text of the visible screen, one line per row.
+// @internal
 function dump(s)
   text = ""
   row = 0
@@ -239,10 +318,14 @@ function dump(s)
   return text
 end function
 
+// Returns the text of one visible row.
+// @param s The screen model.
+// @param row The row index.
 function line(s, row)
   return _rowText(s, row)
 end function
 
+// @internal
 function _utf8(cp)
   if cp < 0 then cp = 63 end if
   if cp < 128 then
@@ -271,6 +354,7 @@ function _utf8(cp)
   return decode(buf)
 end function
 
+// @internal
 function _putChar(s, cp)
   if s.wrapPending and s.autoWrap then
     s.cursorCol = 0
@@ -288,6 +372,7 @@ function _putChar(s, cp)
   return 0
 end function
 
+// @internal
 function _lineFeed(s)
   if s.cursorRow == s.scrollBottom then
     _scrollUp(s, s.scrollTop, s.scrollBottom, 1)
@@ -299,6 +384,7 @@ function _lineFeed(s)
   return 0
 end function
 
+// @internal
 function _reverseIndex(s)
   if s.cursorRow == s.scrollTop then
     _scrollDown(s, s.scrollTop, s.scrollBottom, 1)
@@ -309,6 +395,7 @@ function _reverseIndex(s)
   return 0
 end function
 
+// @internal
 function _param(s, index, fallback)
   if index >= len(s.csiParams) then return fallback end if
   value = s.csiParams[index]
@@ -316,6 +403,7 @@ function _param(s, index, fallback)
   return value
 end function
 
+// @internal
 function _eraseInLine(s, mode)
   if mode == 1 then
     _blankSpan(s, s.cursorRow, 0, s.cursorCol + 1)
@@ -327,6 +415,7 @@ function _eraseInLine(s, mode)
   return 0
 end function
 
+// @internal
 function _eraseInDisplay(s, mode)
   if mode == 3 then
     s.scrollback = []
@@ -358,6 +447,7 @@ function _eraseInDisplay(s, mode)
   return 0
 end function
 
+// @internal
 function _altEnter(s)
   if s.altActive then return 0 end if
   s.mainCells = s.cells
@@ -371,6 +461,7 @@ function _altEnter(s)
   return 0
 end function
 
+// @internal
 function _altLeave(s)
   if not s.altActive then return 0 end if
   s.cells = s.mainCells
@@ -381,6 +472,7 @@ function _altLeave(s)
   return 0
 end function
 
+// @internal
 function _sgr(s)
   if len(s.csiParams) == 0 then
     s.penFg = DEFAULT_FG
@@ -434,6 +526,7 @@ function _sgr(s)
   return 0
 end function
 
+// @internal
 function _channel(value)
   if value < 0 then return 0 end if
   if value > 255 then return 5 end if
@@ -442,6 +535,7 @@ function _channel(value)
   return (value - 35) div 40
 end function
 
+// @internal
 function _setScrollRegion(s, top, bottom)
   if top < 1 then top = 1 end if
   if bottom < 1 or bottom > s.rows then bottom = s.rows end if
@@ -453,6 +547,7 @@ function _setScrollRegion(s, top, bottom)
   return 0
 end function
 
+// @internal
 function _csiDispatch(s, code)
   c = code
   if c == 65 then
@@ -588,6 +683,7 @@ function _csiDispatch(s, code)
   return 0
 end function
 
+// @internal
 function _escDispatch(s, byte)
   if byte == 91 then
     // CSI
@@ -639,6 +735,7 @@ function _escDispatch(s, byte)
 end function
 
 // UTF-8 accumulation. Returns the codepoint once a sequence is complete, else -1.
+// @internal
 function _feedUtf8(s, byte)
   if s.utf8Need == 0 then
     if byte < 128 then return byte end if
@@ -674,6 +771,7 @@ end function
 
 // Maps the VT100 graphics charset (selected with ESC ( 0) to Unicode. ncurses
 // switches to it for box drawing, so apps such as htop and mc need it.
+// @internal
 function _acsCode(byte)
   if byte == 95 then return 32 end if
   if byte == 96 then return 9670 end if
@@ -711,6 +809,8 @@ function _acsCode(byte)
 end function
 
 // Feeds raw bytes from the SSH channel into the screen.
+// @param s The screen model.
+// @param data The byte payload.
 function feed(s, data)
   if typeof(data) == "string" then data = bytes(data) end if
   if typeof(data) != "bytes" then return 0 end if
@@ -784,6 +884,9 @@ function feed(s, data)
 end function
 
 // Resizes the grid, keeping the top-left content that still fits.
+// @param s The screen model.
+// @param cols Number of columns.
+// @param rows Number of rows.
 function resize(s, cols, rows)
   if cols < 2 or rows < 2 then return 0 end if
   if cols == s.cols and rows == s.rows then return 0 end if
@@ -814,10 +917,12 @@ function resize(s, cols, rows)
   return 0
 end function
 
+// @internal
 function historyCount(s)
   return len(s.scrollback)
 end function
 
+// @internal
 function historyLine(s, index)
   if index < 0 or index >= len(s.scrollback) then return "" end if
   cells = s.scrollback[index]
@@ -830,6 +935,10 @@ function historyLine(s, index)
   return _trimEnd(text)
 end function
 
+// Returns one cell from the scrollback history.
+// @param s The screen model.
+// @param index Zero-based index.
+// @param col The column index.
 function historyCell(s, index, col)
   if index < 0 or index >= len(s.scrollback) then return _blankCell() end if
   cells = s.scrollback[index]
@@ -837,16 +946,19 @@ function historyCell(s, index, col)
   return cells[col]
 end function
 
+// Returns a blank cell with default attributes.
 function blankCell()
   return _blankCell()
 end function
 
 // UTF-8 text of one cell, used by the GDI renderer.
+// @param cp Unicode code point.
 function glyphText(cp)
   return _utf8(cp)
 end function
 
 // UTF-8 bytes for one UTF-16 code unit as delivered by WM_CHAR/WM_SYSCHAR.
+// @param code Numeric result or error code.
 function inputBytes(code)
   if code == 13 then return bytes("\r") end if
   if code == 8 then

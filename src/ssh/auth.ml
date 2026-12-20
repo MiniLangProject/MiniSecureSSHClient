@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // SSH user authentication (RFC 4252): password, keyboard-interactive and
 // publickey with ECDSA P-256.
 //
@@ -12,33 +22,50 @@ import std.string as strings
 import ssh.wire as wire
 import ssh.transport as transport
 
+// @internal
 const ERR = 434
+// @internal
 const SSH_MSG_USERAUTH_REQUEST = 50
+// @internal
 const SSH_MSG_USERAUTH_FAILURE = 51
+// @internal
 const SSH_MSG_USERAUTH_SUCCESS = 52
+// @internal
 const SSH_MSG_USERAUTH_BANNER = 53
+// @internal
 const SSH_MSG_USERAUTH_INFO_REQUEST = 60
+// @internal
 const SSH_MSG_USERAUTH_INFO_RESPONSE = 61
 
+// Outcome of one authentication step: success flag, remaining methods and message.
 struct Attempt
+  // True when the server accepted this authentication step.
   success,
+  // Methods the server still offers, filled in on failure.
   methods,
+  // Server-supplied diagnostic text, empty when there is none.
   message
 end struct
 
 // Result of a profile login. `method` is "publickey" or "password" and is only
 // used for user-visible status text.
 struct Login
+  // True when the complete profile login succeeded.
   success,
+  // Name of the method that succeeded, empty on failure.
   method,
+  // Methods the server offers after a failed login.
   methods,
+  // Text of the last failed step, used for the error dialog.
   message
 end struct
 
+// @internal
 function _error(message)
   return error(ERR, "ssh.auth: " + message)
 end function
 
+// @internal
 function _failure(payload)
   r = wire.reader(payload)
   messageType = wire.readByte(r)
@@ -54,6 +81,7 @@ function _failure(payload)
   return Attempt(false, methods, text)
 end function
 
+// @internal
 function _awaitResult(t)
   while true
     reply = transport.receive(t)
@@ -73,6 +101,7 @@ function _awaitResult(t)
   end while
 end function
 
+// @internal
 function _serviceRequest(t)
   payload = wire.byte(5) + wire.text("ssh-userauth")
   ok = transport.send(t, payload)
@@ -83,6 +112,7 @@ function _serviceRequest(t)
   return true
 end function
 
+// @internal
 function _baseRequest(user, method)
   return wire.byte(SSH_MSG_USERAUTH_REQUEST) + wire.text(user) + wire.text("ssh-connection") + wire.text(method)
 end function
@@ -90,6 +120,7 @@ end function
 // Probe which methods the server offers. Some servers answer "none" with
 // success; that is legal, but this client never uses passwordless "none" auth to
 // open a session, because the profile is always bound to a credential.
+// @internal
 function methods(t, user)
   ok = _serviceRequest(t)
   if typeof(ok) == "error" then return ok end if
@@ -99,6 +130,10 @@ function methods(t, user)
   return _awaitResult(t)
 end function
 
+// Authenticates with the SSH password method.
+// @param t The SSH transport.
+// @param user The SSH user name.
+// @param secret The secret bytes or text.
 function password(t, user, secret)
   if typeof(secret) != "bytes" or len(secret) == 0 then return _error("password is empty") end if
   ok = _serviceRequest(t)
@@ -106,6 +141,7 @@ function password(t, user, secret)
   return _passwordStep(t, user, secret)
 end function
 
+// @internal
 function _passwordStep(t, user, secret)
   request = _baseRequest(user, "password") + wire.bool(false) + wire.string(secret)
   sent = transport.send(t, request)
@@ -117,6 +153,10 @@ end function
 // no password argument, so a rejected key can never fall through to a stored
 // password silently. The caller decides on a visible fallback and then uses
 // passwordOn on the same service.
+// @param t The SSH transport.
+// @param user The SSH user name.
+// @param privateKey The 32-byte private key.
+// @param publicKey The 64-byte public key.
 function login(t, user, privateKey, publicKey)
   if typeof(privateKey) != "bytes" or len(privateKey) != 32 then return _error("invalid ECDSA private key") end if
   if typeof(publicKey) != "bytes" or len(publicKey) != 64 then return _error("invalid ECDSA public key") end if
@@ -130,16 +170,21 @@ end function
 
 // Password attempt on a connection whose ssh-userauth service is already
 // active, e.g. after a rejected key in the same login. No service request.
+// @param t The SSH transport.
+// @param user The SSH user name.
+// @param secret The secret bytes or text.
 function passwordOn(t, user, secret)
   if typeof(secret) != "bytes" or len(secret) == 0 then return _error("password is empty") end if
   return _passwordStep(t, user, secret)
 end function
 
 // True when the server listed password authentication as still possible.
+// @param methods Server-offered authentication methods.
 function passwordOffered(methods)
   return _offers(methods, "password")
 end function
 
+// @internal
 function _slice(data, start, count)
   if count <= 0 then return bytes(0) end if
   buf = bytes(count, 0)
@@ -149,10 +194,12 @@ function _slice(data, start, count)
   return buf
 end function
 
+// @internal
 function _keyBlob(publicKey)
   return wire.text("ecdsa-sha2-nistp256") + wire.text("nistp256") + wire.string(wire.byte(4) + publicKey)
 end function
 
+// @internal
 function _signatureData(t, user, algorithm, keyBlob)
   return wire.string(t.sessionId) + wire.byte(SSH_MSG_USERAUTH_REQUEST) + wire.text(user) +
     wire.text("ssh-connection") + wire.text("publickey") + wire.bool(true) +
@@ -162,6 +209,7 @@ end function
 // publickey authentication with an in-memory P-256 key pair. `privateKey` is the
 // 32-byte scalar, `publicKey` the 64-byte X||Y point. Both are wiped by the
 // caller (see clientkey.close).
+// @internal
 function publicKey(t, user, privateKey, publicKey)
   if typeof(privateKey) != "bytes" or len(privateKey) != 32 then return _error("invalid ECDSA private key") end if
   if typeof(publicKey) != "bytes" or len(publicKey) != 64 then return _error("invalid ECDSA public key") end if
@@ -172,6 +220,7 @@ end function
 
 // The key attempt without its own service request, so login() can reuse the
 // authenticated ssh-userauth service for a password fallback.
+// @internal
 function _publicKeyStep(t, user, privateKey, publicKey)
   algorithm = "ecdsa-sha2-nistp256"
   keyBlob = _keyBlob(publicKey)
@@ -214,6 +263,7 @@ function _publicKeyStep(t, user, privateKey, publicKey)
   return _awaitResult(t)
 end function
 
+// @internal
 function _offers(methods, wanted)
   if typeof(methods) != "array" then return false end if
   for each method in methods
@@ -225,6 +275,7 @@ end function
 
 // keyboard-interactive with a single stored secret. The password is supplied for
 // every prompt; echo flags are ignored because the secret must never be echoed.
+// @internal
 function keyboardInteractive(t, user, secret)
   if typeof(secret) != "bytes" or len(secret) == 0 then return _error("keyboard-interactive secret is empty") end if
   ok = _serviceRequest(t)

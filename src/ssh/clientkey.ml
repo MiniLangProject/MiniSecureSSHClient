@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Client key material for SSH authentication.
 //
 // v1 uses ECDSA P-256 only. The compiler's Ed25519 signer is a portable soft
@@ -13,27 +23,40 @@ import std.encoding.base64 as base64
 import std.string as strings
 import ssh.wire as wire
 
+// @internal
 const ERR = 435
+// @internal
 const ALGORITHM = "ecdsa-sha2-nistp256"
 
+// Generated ECDSA P-256 key pair with label, keys, public blob and comment.
 struct KeyPair
+  // User-visible label of this key.
   label,
+  // SSH algorithm name, ecdsa-sha2-nistp256 for every key here.
   algorithm,
+  // 32-byte ECDSA P-256 private scalar.
   privateKey,
+  // 64-byte public point, X followed by Y.
   publicKey,
+  // SSH wire blob of the public key, as stored and exported.
   publicBlob,
+  // Optional comment appended to the authorized_keys line.
   comment
 end struct
 
+// @internal
 function _error(message)
   return error(ERR, "ssh.clientkey: " + message)
 end function
 
+// @internal
 function publicBlob(publicKey)
   if typeof(publicKey) != "bytes" or len(publicKey) != 64 then return _error("P-256 public key must be 64 bytes") end if
   return wire.text(ALGORITHM) + wire.text("nistp256") + wire.string(wire.byte(4) + publicKey)
 end function
 
+// Returns the SHA-256 fingerprint of a public key blob in OpenSSH form.
+// @param blob The SSH key blob.
 function fingerprint(blob)
   digest = crypto.sha256(blob)
   if typeof(digest) == "error" then return digest end if
@@ -44,6 +67,9 @@ function fingerprint(blob)
   return "SHA256:" + encoded
 end function
 
+// Generates a new ECDSA P-256 key pair with label and comment.
+// @param label The key label.
+// @param comment The public key comment.
 function generate(label, comment = "")
   if not ecdsa.supportedSigning() then return _error("this platform cannot generate P-256 keys") end if
   pair = ecdsa.generateKeyPair()
@@ -55,6 +81,7 @@ end function
 
 // "ecdsa-sha2-nistp256 AAAA... comment" - the line that goes into
 // authorized_keys. Public data only.
+// @internal
 function openSshLine(key)
   encoded = base64.toBase64(key.publicBlob)
   line = key.algorithm + " " + encoded
@@ -62,6 +89,7 @@ function openSshLine(key)
   return line
 end function
 
+// @internal
 function descriptor(key)
   return key.label + " (" + key.algorithm + ", " + fingerprint(key.publicBlob) + ")"
 end function
@@ -69,6 +97,7 @@ end function
 // Extracts the 64-byte P-256 point (X||Y) from a stored public blob. Used by
 // the login path, which has the public half in SQLite and needs the raw point
 // for the SSH request. No private material is involved.
+// @param blob The SSH key blob.
 function publicPoint(blob)
   if typeof(blob) != "bytes" then return _error("public key blob must be bytes") end if
   r = wire.reader(blob)
@@ -85,6 +114,8 @@ function publicPoint(blob)
   return buffer
 end function
 
+// Wipes the pair's private key and leaves an empty buffer.
+// @param key The setting name or key material.
 function close(key)
   if key == void then return 0 end if
   if typeof(key.privateKey) == "bytes" then crypto.secureZero(key.privateKey) end if

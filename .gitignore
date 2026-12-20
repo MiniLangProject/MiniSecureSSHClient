@@ -44,3 +44,6 @@ desktop.ini
 # Logs and temporary data
 *.log
 tmp/
+
+# Generated API reference (MiniDoc output, rebuild from minidoc.toml)
+docs/api/

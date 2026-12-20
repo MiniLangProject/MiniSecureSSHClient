@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Server identification for the overview table. The SSH banner and the text the
 // server prints after login (the MOTD, which starts with "Welcome to ...") are
 // free hints; both are parsed here. No extra exec channel is opened, because
@@ -7,12 +17,14 @@ package app.probe
 
 import std.string as str
 
+// @internal
 function _strip(value)
   return str.trim(str.replaceAll(str.trim(value), "\"", ""))
 end function
 
 // Maps an os-release ID or uname string to the small set of badges the table
 // knows. Unknown distributions stay "linux" so they still get a Tux-less badge.
+// @internal
 function canonical(raw)
   id = str.toLowerAscii(str.trim(raw))
   if str.contains(id, "ubuntu") then return "ubuntu" end if
@@ -28,6 +40,7 @@ function canonical(raw)
   return ""
 end function
 
+// @internal
 function _defaultName(id)
   if id == "ubuntu" then return "Ubuntu" end if
   if id == "debian" then return "Debian" end if
@@ -44,6 +57,7 @@ end function
 
 // Parses /etc/os-release. Returns [id, displayName] or ["", ""] when the text
 // is not a release file.
+// @internal
 function fromRelease(text)
   lines = str.split(text, "\n")
   rawId = ""
@@ -68,6 +82,7 @@ function fromRelease(text)
 end function
 
 // Banner heuristic, e.g. "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13".
+// @param serverVersion The server version banner.
 function fromBanner(serverVersion)
   banner = str.toLowerAscii(serverVersion)
   if banner == "" then return ["", ""] end if
@@ -82,6 +97,7 @@ function fromBanner(serverVersion)
   return ["", ""]
 end function
 
+// @internal
 function _hasDigit(text)
   digits = "0123456789"
   i = 0
@@ -97,6 +113,7 @@ end function
 // carries the exact release ("Ubuntu 24.04.5 LTS"). Only a name with a version
 // digit is accepted, so a partially received line does not replace a better
 // cached name; the SSH banner remains the fallback in the caller.
+// @param text The text to display or inspect.
 function fromLoginText(text)
   if typeof(text) != "string" or len(text) == 0 then return ["", ""] end if
   lines = str.split(text, "\n")

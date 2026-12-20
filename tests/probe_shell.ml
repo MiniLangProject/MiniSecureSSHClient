@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Manual probe against a real sshd (OpenSSH behaves differently from the
 // paramiko peer in tests/interop). Opens a pty shell, types one line and
 // reports whether the server echoed it.

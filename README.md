@@ -74,6 +74,7 @@ testable invariants are:
 
 - Windows 10/11 x64; `winsqlite3.dll` ships with Windows, no extra SQLite DLL.
 - To build: MiniLangCompilerML (reference build: 1.3.36) and MiniGui 0.4.0.
+- To regenerate the API reference: MiniDoc 0.4.7 (see [Documentation](#documentation)).
 - At runtime `minigui_extra.dll` and `minigui_desktop.dll` must sit next to
   `msssh.exe`.
 
@@ -196,8 +197,21 @@ in [docs/VALIDATION.md](docs/VALIDATION.md).
 - [docs/MCP.md](docs/MCP.md) - MCP architecture, client configuration, tools
 - [docs/VALIDATION.md](docs/VALIDATION.md) - dated build and test evidence
 
+The source is documented in place, and [MiniDoc](https://github.com/MiniLangProject/MiniDoc)
+turns those comments into an API reference with symbols, call and import graphs
+and code metrics. `minidoc.toml` holds the configuration; the reference is
+generated on demand and not committed:
+
+```
+minidoc.exe --config minidoc.toml -I %C% -I %M%
+```
+
+Rendered output goes to `docs/api/html` and `docs/api/markdown`. Every public
+declaration carries a summary plus `@param` contracts; file-local helpers are
+marked `@internal`, which MiniDoc reports separately and never presents as API
+surface.
+
 ## License
 
-No license has been chosen yet. The source is publicly readable for review and
-evaluation; reuse requires a license, which should be added before the project is
-distributed or used by others.
+Licensed under the Apache License, Version 2.0 - see [LICENSE](LICENSE). Every
+source file carries the short Apache-2.0 header that MiniDoc expects.

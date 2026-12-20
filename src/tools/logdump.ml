@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Prints one encrypted session log. The session id is the log file's base name,
 // because it is bound into the AEAD of every entry. The master password is read
 // from the console so it never appears on the command line.
@@ -9,6 +19,7 @@ import std.console as console
 import std.string as str
 import vault.vault as vault
 
+// @internal
 function _baseName(path)
   index = str.lastIndexOf(path, "\\")
   if index < 0 then index = str.lastIndexOf(path, "/") end if
@@ -19,6 +30,7 @@ function _baseName(path)
   return name
 end function
 
+// @internal
 function main(args)
   if len(args) < 2 then
     print "usage: logdump <vault.db> <session>.mslog"

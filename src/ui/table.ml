@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Win32 server table: a dark, owner-painted list with a header, three columns,
 // keyboard selection and a scrollbar that only appears when rows overflow.
 // The control owns presentation only; the shell supplies formatted rows and
@@ -10,105 +20,199 @@ import std.string as str
 
 #if TARGET_OS == "windows"
 
+// @internal
 const ERR = 470
+// @internal
 const CLASS_NAME = "MiniSecureTable"
+// @internal
 const GWLP_USERDATA = -21
+// @internal
 const WM_PAINT = 15
+// @internal
 const WM_ERASEBKGND = 20
+// @internal
 const WM_SIZE = 5
+// @internal
 const WM_KEYDOWN = 256
+// @internal
 const WM_MOUSEMOVE = 512
+// @internal
 const WM_LBUTTONDOWN = 513
+// @internal
 const WM_LBUTTONUP = 514
+// @internal
 const WM_LBUTTONDBLCLK = 515
+// @internal
 const WM_MOUSEWHEEL = 522
+// @internal
 const WM_CAPTURECHANGED = 533
+// @internal
 const WM_SETFOCUS = 7
+// @internal
 const WM_KILLFOCUS = 8
+// @internal
 const VK_UP = 38
+// @internal
 const VK_DOWN = 40
+// @internal
 const VK_HOME = 36
+// @internal
 const VK_END = 35
+// @internal
 const VK_PRIOR = 33
+// @internal
 const VK_NEXT = 34
+// @internal
 const VK_RETURN = 13
+// @internal
 const IDC_ARROW = 32512
+// @internal
 const WS_CLIPSIBLINGS = 0x04000000
+// @internal
 const STYLE = 0x40000000 | 0x10000000 | WS_CLIPSIBLINGS // WS_CHILD | WS_VISIBLE
+// @internal
 const CS_DBLCLKS = 0x0008
+// @internal
 const SW_HIDE = 0
+// @internal
 const SW_SHOW = 5
+// @internal
 const SCROLLBAR_W = 10
+// @internal
 const SCROLLBAR_MIN_THUMB = 24
+// @internal
 const HEADER_H = 30
+// @internal
 const ROW_H = 34
+// @internal
 const PAD_LEFT = 16
+// @internal
 const PAD_COL = 12
 
+// @internal
 const DT_LEFT = 0
+// @internal
 const DT_VCENTER = 4
+// @internal
 const DT_SINGLELINE = 32
+// @internal
 const DT_NOPREFIX = 2048
+// @internal
 const DT_END_ELLIPSIS = 0x8000
+// @internal
 const DT_CENTER = 1
 
+// @internal
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" returns ptr
+// @internal
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
+// @internal
 extern function GetModuleHandleW(moduleName as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function LoadCursorW(instance as ptr, cursorName as ptr) from "user32.dll" returns ptr
+// @internal
 extern function DefWindowProcW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetWindowLongPtrW(hwnd as ptr, index as int) from "user32.dll" returns ptr
+// @internal
 extern function GetClientRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "user32.dll" returns bool
+// @internal
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
+// @internal
 extern function DestroyWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function SetFocus(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns ptr
+// @internal
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
+// @internal
 extern function GetDC(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function ReleaseDC(hwnd as ptr, hdc as ptr) from "user32.dll" returns int
+// @internal
 extern function SetCapture(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function ReleaseCapture() from "user32.dll" returns bool
+// @internal
 extern function DrawTextW(hdc as ptr, text as wstr, count as int, rect as bytes, format as u32) from "user32.dll" returns int
+// @internal
 extern function GetTextExtentPoint32W(hdc as ptr, text as wstr, count as int, size as bytes) from "gdi32.dll" returns bool
+// @internal
 extern function CreateCompatibleDC(hdc as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateCompatibleBitmap(hdc as ptr, width as int, height as int) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteDC(hdc as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function BitBlt(dest as ptr, x as int, y as int, width as int, height as int, src as ptr, srcX as int, srcY as int, rop as u32) from "gdi32.dll" returns bool
+// @internal
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function SelectObject(hdc as ptr, object as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteObject(object as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function SetTextColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
+// @internal
 extern function FillRect(hdc as ptr, rect as bytes, brush as ptr) from "user32.dll" returns int
+// @internal
 extern function Ellipse(hdc as ptr, left as int, top as int, right as int, bottom as int) from "gdi32.dll" returns bool
 
+// Profile table state: rows, selection, scroll offset and GDI resources.
 struct Table
+  // Handle of the owner-painted table window.
   hwnd,
+  // Rows as [name, user@host:port, lastConnected, osId, osName, fingerprint].
   rows,
+  // Index of the selected row, -1 when empty.
   selected,
+  // Index of the top-most visible row, the scroll offset.
   first,
+  // Row index under the pointer, -1 when none.
   hover,
+  // Flag that a double-click or Enter opened a row.
   activated,
+  // Flag that the table holds keyboard focus and draws the ring.
   focused,
+  // Flag that the scrollbar thumb is being dragged.
   dragging,
+  // Pointer offset inside the thumb during a drag, in pixels.
   grab,
+  // Memory device context used to double-buffer the paint.
   memDC,
+  // Bitmap selected into the table's memory device context.
   memBmp,
+  // Pixel width the current buffer bitmap was sized for.
   memW,
+  // Pixel height the current buffer bitmap was sized for.
   memH,
+  // GDI font of the 15 px data rows.
   fontRow,
+  // GDI font of the 12 px bold column headers.
   fontHead,
+  // GDI font of the two-letter OS badge letters.
   fontBadge
 end struct
 
+// State of every live table, in creation order.
 _states = []
+// True once the table window class is registered.
 _classRegistered = false
+// UTF-16 buffer that holds the table class name.
 _classNameBytes = bytes(0)
+// Address of the table window procedure.
 _procPtr = 0
 
+// @internal
 function _writeU32LE(buf, off, value)
   buf[off] = value & 255
   buf[off + 1] = (value >> 8) & 255
@@ -117,22 +221,26 @@ function _writeU32LE(buf, off, value)
   return buf
 end function
 
+// @internal
 function _writePtrLE(buf, off, value)
   _writeU32LE(buf, off, value & 0xFFFFFFFF)
   _writeU32LE(buf, off + 4, (value >> 32) & 0xFFFFFFFF)
   return buf
 end function
 
+// @internal
 function _readI32LE(buf, off)
   value = buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)
   if value >= 2147483648 then value = value - 4294967296 end if
   return value
 end function
 
+// @internal
 function _rgb(r, g, bl)
   return r | (g << 8) | (bl << 16)
 end function
 
+// @internal
 function _utf16z(text)
   data = bytes(text)
   output = bytes(len(data) * 2 + 2, 0)
@@ -144,6 +252,7 @@ function _utf16z(text)
   return output
 end function
 
+// @internal
 function _stateOf(hwnd)
   raw = GetWindowLongPtrW(hwnd, GWLP_USERDATA)
   if raw == 0 then return void end if
@@ -152,6 +261,7 @@ function _stateOf(hwnd)
   return state
 end function
 
+// @internal
 function _fillRect(hdc, x, y, width, height, color)
   rect = bytes(16, 0)
   _writeU32LE(rect, 0, x)
@@ -164,6 +274,7 @@ function _fillRect(hdc, x, y, width, height, color)
   return 0
 end function
 
+// @internal
 function _text(hdc, x, y, width, height, text, color, align)
   if width <= 0 then return 0 end if
   SetBkMode(hdc, 1)
@@ -180,6 +291,7 @@ end function
 // Width of a string in the given font; the column layout is derived from the
 // real content instead of fixed guesses, so a full `SHA256:` fingerprint stays
 // readable while short columns do not waste space.
+// @internal
 function _textWidth(hdc, font, text)
   if hdc == 0 or text == "" then return 0 end if
   old = 0
@@ -195,6 +307,7 @@ end function
 // `SHA256:` fingerprint is never clipped while short columns do not waste space.
 // Spare width goes back to name and address. On a narrow window the System
 // column and the timestamp give way first, then the name, then the address.
+// @internal
 function _fitColumns(state, hdc, width)
   headFont = state.fontHead
   rowFont = state.fontRow
@@ -284,6 +397,7 @@ end function
 
 // Colour and short label of the operating system badge. The palette follows
 // the distro colours so the row is recognisable at a glance.
+// @internal
 function _badgeColor(osId)
   if osId == "ubuntu" then return _rgb(233, 84, 32) end if
   if osId == "debian" then return _rgb(168, 29, 51) end if
@@ -298,6 +412,7 @@ function _badgeColor(osId)
   return _rgb(58, 65, 80)
 end function
 
+// @internal
 function _badgeLabel(osId)
   if osId == "ubuntu" then return "UB" end if
   if osId == "debian" then return "DE" end if
@@ -313,6 +428,7 @@ function _badgeLabel(osId)
 end function
 
 // Round OS badge, 18 px, drawn with GDI so the table ships no image assets.
+// @internal
 function _badge(state, hdc, x, y, osId)
   brush = CreateSolidBrush(_badgeColor(osId))
   oldBrush = SelectObject(hdc, brush)
@@ -326,6 +442,7 @@ function _badge(state, hdc, x, y, osId)
   return 0
 end function
 
+// @internal
 function _osLabel(osName, osId)
   if osName != "" then
     label = osName
@@ -349,12 +466,14 @@ function _osLabel(osName, osId)
 end function
 
 // Visible data rows for the current client height.
+// @internal
 function _visibleRows(height)
   rows = (height - HEADER_H) div ROW_H
   if rows < 1 then rows = 1 end if
   return rows
 end function
 
+// @internal
 function _maxFirst(state, height)
   visible = _visibleRows(height)
   max = len(state.rows) - visible
@@ -362,6 +481,7 @@ function _maxFirst(state, height)
   return max
 end function
 
+// @internal
 function _clampFirst(state, height)
   max = _maxFirst(state, height)
   if state.first < 0 then state.first = 0 end if
@@ -371,6 +491,7 @@ end function
 
 // Scrollbar geometry for a table: [visible, top, thumbHeight]. The thumb is at
 // the top for the first row and at the bottom for the last page.
+// @internal
 function scrollbarGeometry(rows, visible, first, trackHeight)
   if rows <= visible or visible <= 0 or trackHeight <= 0 then return [false, 0, 0] end if
   maxFirst = rows - visible
@@ -385,6 +506,7 @@ function scrollbarGeometry(rows, visible, first, trackHeight)
   return [true, y, thumb]
 end function
 
+// @internal
 function _ensureBuffer(state, screenDc, width, height)
   if state.memDC != 0 and state.memW == width and state.memH == height then return 0 end if
   if state.memBmp != 0 then DeleteObject(state.memBmp) end if
@@ -406,6 +528,7 @@ function _ensureBuffer(state, screenDc, width, height)
   return 0
 end function
 
+// @internal
 function _paint(state)
   screenDc = GetDC(state.hwnd)
   if screenDc == 0 then return 0 end if
@@ -524,6 +647,7 @@ function _paint(state)
   return 0
 end function
 
+// @internal
 function _rowFromPoint(state, lParam, height)
   y = (lParam >> 16) & 0xFFFF
   if y < HEADER_H then return -1 end if
@@ -532,6 +656,7 @@ function _rowFromPoint(state, lParam, height)
   return row
 end function
 
+// @internal
 function _select(state, index)
   if index < 0 or index >= len(state.rows) then return 0 end if
   state.selected = index
@@ -546,6 +671,7 @@ function _select(state, index)
   return 0
 end function
 
+// @internal
 function _scrollBy(state, lines, height)
   state.first = state.first + lines
   _clampFirst(state, height)
@@ -553,6 +679,7 @@ function _scrollBy(state, lines, height)
   return 0
 end function
 
+// @internal
 function _wndProc(hwnd, msg, wParam, lParam)
   state = _stateOf(hwnd)
   if state is void then return DefWindowProcW(hwnd, msg, wParam, lParam) end if
@@ -696,6 +823,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
   return DefWindowProcW(hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _ensureClass()
   global _classRegistered
   global _classNameBytes
@@ -722,6 +850,12 @@ function _ensureClass()
   return _classRegistered
 end function
 
+// Creates the custom-painted profile table.
+// @param parent Handle of the parent window.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
 function create(parent, x, y, width, height)
   global _states
   if not _ensureClass() then return error(ERR, "ui.table: cannot register the window class") end if
@@ -741,6 +875,8 @@ function create(parent, x, y, width, height)
 end function
 
 // Replaces all rows. `rows` is an array of [name, user@host, lastConnected].
+// @param state The control state.
+// @param rows Number of rows.
 function setRows(state, rows)
   if state is void then return 0 end if
   state.rows = rows
@@ -756,16 +892,21 @@ function setRows(state, rows)
   return 0
 end function
 
+// Returns the selected row index or -1.
+// @param state The control state.
 function selected(state)
   if state is void then return -1 end if
   return state.selected
 end function
 
+// @internal
 function setSelected(state, index)
   if state is void then return 0 end if
   return _select(state, index)
 end function
 
+// Reports and clears a pending double-click or Enter activation.
+// @param state The control state.
 function takeActivated(state)
   if state is void then return false end if
   if not state.activated then return false end if
@@ -773,6 +914,12 @@ function takeActivated(state)
   return true
 end function
 
+// Moves and resizes the table.
+// @param state The control state.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
 function move(state, x, y, width, height)
   if state is void then return 0 end if
   if state.hwnd == 0 then return 0 end if
@@ -780,8 +927,12 @@ function move(state, x, y, width, height)
   return 0
 end function
 
+// @internal
 extern function MoveWindow(hwnd as ptr, x as int, y as int, width as int, height as int, repaint as bool) from "user32.dll" returns bool
 
+// Shows or hides the table.
+// @param state The control state.
+// @param visible True to show, false to hide.
 function show(state, visible)
   if state is void then return 0 end if
   if visible then
@@ -792,12 +943,15 @@ function show(state, visible)
   return 0
 end function
 
+// @internal
 function focus(state)
   if state is void then return 0 end if
   SetFocus(state.hwnd)
   return 0
 end function
 
+// Destroys the table window and its GDI resources.
+// @param state The control state.
 function destroy(state)
   if state is void then return 0 end if
   if state.memBmp != 0 then DeleteObject(state.memBmp) end if

@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // SSH host key parsing, verification and fingerprints.
 //
 // A host key arrives as an SSH blob. We never trust the blob's type label: the
@@ -14,18 +24,25 @@ import std.encoding.base64 as base64
 import std.string as strings
 import ssh.wire as wire
 
+// @internal
 const ERR = 431
 
+// Parsed host key with algorithm, raw blob and SHA-256 fingerprint.
 struct HostKey
+  // Key type name read from the front of the blob.
   algorithm,
+  // Raw host key blob exactly as the server sent it.
   blob,
+  // SHA256: prefixed base64 digest of the blob.
   fingerprint
 end struct
 
+// @internal
 function _error(message)
   return error(ERR, "ssh.hostkey: " + message)
 end function
 
+// @internal
 function _slice(data, start, count)
   if count <= 0 then return bytes(0) end if
   buf = bytes(count, 0)
@@ -37,6 +54,7 @@ end function
 
 // Algorithms we accept for server host keys. rsa-sha2-* verify the same
 // ssh-rsa key material with a modern hash; bare "ssh-rsa" (SHA-1) is refused.
+// @internal
 function supported(keyType)
   if keyType == "ssh-ed25519" then return true end if
   if keyType == "ecdsa-sha2-nistp256" then return true end if
@@ -44,6 +62,7 @@ function supported(keyType)
   return false
 end function
 
+// @internal
 function algorithmForKeyType(keyType)
   if keyType == "ssh-ed25519" then return "ssh-ed25519" end if
   if keyType == "ecdsa-sha2-nistp256" then return "ecdsa-sha2-nistp256" end if
@@ -51,6 +70,8 @@ function algorithmForKeyType(keyType)
   return void
 end function
 
+// Parses a host key blob into algorithm, blob and fingerprint.
+// @param blob The SSH key blob.
 function describe(blob)
   r = wire.reader(blob)
   keyType = wire.readText(r)
@@ -58,6 +79,7 @@ function describe(blob)
   return HostKey(keyType, blob, fingerprint(blob))
 end function
 
+// @internal
 function fingerprint(blob)
   digest = crypto.sha256(blob)
   if typeof(digest) == "error" then return digest end if
@@ -68,6 +90,7 @@ function fingerprint(blob)
   return "SHA256:" + encoded
 end function
 
+// @internal
 function _decodeEcdsaSignature(signature)
   if len(signature) == 64 then return signature end if
   // RFC 5656 form used by OpenSSH/Paramiko: two length-prefixed mpints r and s.
@@ -100,6 +123,7 @@ function _decodeEcdsaSignature(signature)
   return _fixed32(rBytes) + _fixed32(sBytes)
 end function
 
+// @internal
 function _decodeEcdsaPair(signature)
   r = wire.reader(signature)
   first = wire.readString(r)
@@ -110,6 +134,7 @@ function _decodeEcdsaPair(signature)
   return _fixed32(first) + _fixed32(second)
 end function
 
+// @internal
 function _fixed32(value)
   if len(value) >= 32 then return _slice(value, len(value) - 32, 32) end if
   buf = bytes(32, 0)
@@ -122,6 +147,9 @@ function _fixed32(value)
 end function
 
 // Verifies a signature over `data` with the public key in `keyBlob`.
+// @param keyBlob The host key blob.
+// @param signatureBlob The signature blob from the server.
+// @param data The byte payload.
 function verify(keyBlob, signatureBlob, data)
   key = wire.reader(keyBlob)
   keyType = wire.readText(key)

@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Flat, themed push button drawn with GDI. MiniGui's native buttons keep the
 // classic Win32 look and cannot be colored, so the shell uses this control for
 // its own actions. The application polls `takeClick` in its event loop.
@@ -7,70 +17,128 @@ package ui.button
 
 import std.bytes as b
 
+// @internal
 const ERR = 480
+// @internal
 const CLASS_NAME = "MiniSecureButton"
+// @internal
 const GWLP_USERDATA = -21
+// @internal
 const WM_PAINT = 15
+// @internal
 const WM_ERASEBKGND = 20
+// @internal
 const WM_LBUTTONDOWN = 513
+// @internal
 const WM_LBUTTONUP = 514
+// @internal
 const WM_MOUSEMOVE = 512
+// @internal
 const WM_MOUSELEAVE = 675
+// @internal
 const WM_CAPTURECHANGED = 533
+// @internal
 const TME_LEAVE = 2
+// @internal
 const WS_CLIPSIBLINGS = 0x04000000
+// @internal
 const SW_HIDE = 0
+// @internal
 const SW_SHOW = 5
+// @internal
 const STYLE = 0x40000000 | 0x10000000 | WS_CLIPSIBLINGS // WS_CHILD | WS_VISIBLE
+// @internal
 const DT_CENTER = 1
+// @internal
 const DT_VCENTER = 4
+// @internal
 const DT_SINGLELINE = 32
+// @internal
 const DT_NOPREFIX = 2048
 
+// @internal
 extern function CreateWindowExW(exStyle as int, className as wstr, windowName as wstr, style as int, x as int, y as int, width as int, height as int, parent as ptr, menu as ptr, instance as ptr, param as ptr) from "user32.dll" returns ptr
+// @internal
 extern function RegisterClassW(wndClass as bytes) from "user32.dll" returns u32
+// @internal
 extern function GetModuleHandleW(moduleName as ptr) from "kernel32.dll" returns ptr
+// @internal
 extern function DefWindowProcW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
+// @internal
 extern function SetWindowLongPtrW(hwnd as ptr, index as int, value as ptr) from "user32.dll" returns ptr
+// @internal
 extern function GetWindowLongPtrW(hwnd as ptr, index as int) from "user32.dll" returns ptr
+// @internal
 extern function GetClientRect(hwnd as ptr, rect as bytes) from "user32.dll" returns bool
+// @internal
 extern function MoveWindow(hwnd as ptr, x as int, y as int, width as int, height as int, repaint as bool) from "user32.dll" returns bool
+// @internal
 extern function InvalidateRect(hwnd as ptr, rect as ptr, erase as bool) from "user32.dll" returns bool
+// @internal
 extern function ShowWindow(hwnd as ptr, command as int) from "user32.dll" returns bool
+// @internal
 extern function DestroyWindow(hwnd as ptr) from "user32.dll" returns bool
+// @internal
 extern function SetCapture(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function ReleaseCapture() from "user32.dll" returns bool
+// @internal
 extern function TrackMouseEvent(tme as bytes) from "user32.dll" returns bool
+// @internal
 extern function BeginPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns ptr
+// @internal
 extern function EndPaint(hwnd as ptr, paint as bytes) from "user32.dll" returns bool
+// @internal
 extern function GetDC(hwnd as ptr) from "user32.dll" returns ptr
+// @internal
 extern function ReleaseDC(hwnd as ptr, hdc as ptr) from "user32.dll" returns int
+// @internal
 extern function CreateFontW(height as int, width as int, escapement as int, orientation as int, weight as int, italic as int, underline as int, strikeOut as int, charSet as int, outPrecision as int, clipPrecision as int, quality as int, pitchAndFamily as int, face as wstr) from "gdi32.dll" returns ptr
+// @internal
 extern function CreateSolidBrush(color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function CreatePen(style as int, width as int, color as u32) from "gdi32.dll" returns ptr
+// @internal
 extern function SelectObject(hdc as ptr, object as ptr) from "gdi32.dll" returns ptr
+// @internal
 extern function DeleteObject(object as ptr) from "gdi32.dll" returns bool
+// @internal
 extern function SetTextColor(hdc as ptr, color as u32) from "gdi32.dll" returns u32
+// @internal
 extern function SetBkMode(hdc as ptr, mode as int) from "gdi32.dll" returns int
+// @internal
 extern function RoundRect(hdc as ptr, left as int, top as int, right as int, bottom as int, width as int, height as int) from "gdi32.dll" returns bool
+// @internal
 extern function FillRect(hdc as ptr, rect as bytes, brush as ptr) from "user32.dll" returns int
+// @internal
 extern function DrawTextW(hdc as ptr, text as wstr, count as int, rect as bytes, format as u32) from "user32.dll" returns int
 
+// State of one owner-drawn button.
 struct Btn
+  // Handle of the button child window; 0 before creation or after destroy.
   hwnd,
+  // Caption text drawn centered inside the button.
   text,
+  // Visual style name: "primary", "danger" or "normal".
   kind,
+  // True while the button accepts clicks and tracks the mouse.
   enabled,
+  // True while the mouse pointer is inside the client area.
   hover,
+  // True while the left mouse button is held on the button.
   pressed,
+  // One-shot click flag set on release, cleared by takeClick.
   clicked,
+  // GDI font handle used for the caption; 0 once released.
   font
 end struct
 
+// @internal
 function _rgb(r, g, bl)
   return (bl << 16) | (g << 8) | r
 end function
 
+// @internal
 function _writeU32LE(buf, off, value)
   buf[off] = value & 255
   buf[off + 1] = (value >> 8) & 255
@@ -79,18 +147,21 @@ function _writeU32LE(buf, off, value)
   return buf
 end function
 
+// @internal
 function _writePtrLE(buf, off, value)
   _writeU32LE(buf, off, value & 0xFFFFFFFF)
   _writeU32LE(buf, off + 4, (value >> 32) & 0xFFFFFFFF)
   return buf
 end function
 
+// @internal
 function _readI32LE(buf, off)
   value = b.readU32LE(buf, off)
   if value >= 2147483648 then value = value - 4294967296 end if
   return value
 end function
 
+// @internal
 function _utf16z(text)
   data = bytes(text)
   output = bytes(len(data) * 2 + 2, 0)
@@ -102,11 +173,16 @@ function _utf16z(text)
   return output
 end function
 
+// State of every live button, in creation order.
 _states = []
+// True once the button window class is registered.
 _classRegistered = false
+// UTF-16 buffer that holds the button class name.
 _classNameBytes = bytes(0)
+// Address of the shared button window procedure.
 _procPtr = 0
 
+// @internal
 function _stateOf(hwnd)
   raw = GetWindowLongPtrW(hwnd, GWLP_USERDATA)
   if raw == 0 then return void end if
@@ -115,6 +191,7 @@ function _stateOf(hwnd)
   return state
 end function
 
+// @internal
 function _inside(state, lParam)
   x = lParam & 65535
   y = (lParam >> 16) & 65535
@@ -125,6 +202,7 @@ function _inside(state, lParam)
   return x >= 0 and y >= 0 and x < _readI32LE(rect, 8) and y < _readI32LE(rect, 12)
 end function
 
+// @internal
 function _trackLeave(state)
   tme = bytes(24, 0)
   _writeU32LE(tme, 0, 24)
@@ -134,6 +212,7 @@ function _trackLeave(state)
   return 0
 end function
 
+// @internal
 function _paint(state)
   paint = bytes(72, 0)
   hdc = BeginPaint(state.hwnd, paint)
@@ -208,6 +287,7 @@ function _paint(state)
   return 0
 end function
 
+// @internal
 function _wndProc(hwnd, msg, wParam, lParam)
   state = _stateOf(hwnd)
   if state is void then return DefWindowProcW(hwnd, msg, wParam, lParam) end if
@@ -257,6 +337,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
   return DefWindowProcW(hwnd, msg, wParam, lParam)
 end function
 
+// @internal
 function _ensureClass()
   global _classRegistered
   global _classNameBytes
@@ -283,6 +364,14 @@ function _ensureClass()
   return _classRegistered
 end function
 
+// Creates a flat owner-drawn button as a child window.
+// @param parent Handle of the parent window.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
+// @param text The text to display or inspect.
+// @param kind The control, status or event kind.
 function create(parent, x, y, width, height, text, kind)
   global _states
   if not _ensureClass() then return error(ERR, "ui.button: cannot register the window class") end if
@@ -300,6 +389,9 @@ function create(parent, x, y, width, height, text, kind)
   return state
 end function
 
+// Replaces the button caption and repaints the button.
+// @param state The control state.
+// @param text The text to display or inspect.
 function setText(state, text)
   if state is void then return 0 end if
   state.text = text
@@ -307,6 +399,7 @@ function setText(state, text)
   return 0
 end function
 
+// @internal
 function setEnabled(state, enabled)
   if state is void then return 0 end if
   if state.enabled == enabled then return 0 end if
@@ -319,12 +412,14 @@ function setEnabled(state, enabled)
   return 0
 end function
 
+// @internal
 function isEnabled(state)
   if state is void then return false end if
   return state.enabled
 end function
 
 // Returns true once after the user clicked the button and clears the flag.
+// @param state The control state.
 function takeClick(state)
   if state is void then return false end if
   if not state.clicked then return false end if
@@ -332,12 +427,21 @@ function takeClick(state)
   return true
 end function
 
+// Moves and resizes the button.
+// @param state The control state.
+// @param x Horizontal position in pixels.
+// @param y Vertical position in pixels.
+// @param width Width in pixels.
+// @param height Height in pixels.
 function move(state, x, y, width, height)
   if state is void then return 0 end if
   MoveWindow(state.hwnd, x, y, width, height, true)
   return 0
 end function
 
+// Shows or hides the button.
+// @param state The control state.
+// @param visible True to show, false to hide.
 function show(state, visible)
   if state is void then return 0 end if
   if visible then
@@ -348,11 +452,14 @@ function show(state, visible)
   return 0
 end function
 
+// @internal
 function hwnd(state)
   if state is void then return 0 end if
   return state.hwnd
 end function
 
+// Destroys the button window and releases its font.
+// @param state The control state.
 function destroy(state)
   if state is void then return 0 end if
   if state.font != 0 then
@@ -369,6 +476,7 @@ end function
 #else
 
 struct Btn
+  // Unused handle slot; the non-Windows build never creates a window.
   hwnd
 end struct
 

@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // MiniSecureSSHClient - the encrypted vault.
 //
 // One master password, everything else follows from it:
@@ -16,55 +26,79 @@ import std.crypto.aes_gcm as gcm
 import std.time as clock
 import storage.sqlite as sqlite
 
+// @internal
 const SCHEMA_VERSION = 1
+// @internal
 const KDF_PBKDF2_SHA256 = "pbkdf2-sha256"
+// @internal
 const DEFAULT_ITERATIONS = 250000
+// @internal
 const NONCE_LENGTH = 12
+// @internal
 const TAG_LENGTH = 16
+// @internal
 const VERIFIER_TEXT = "MiniSecureSSHClient verifier v1"
+// @internal
 const VERIFIER_AAD = "vault-verifier"
 
+// Unlocked vault handle: database, master key, salt, KDF iterations and lock flag.
 struct Vault
+  // Open SQLite handle of the vault database file.
   db,
+  // 32-byte master key derived from the password; wiped on lock.
   masterKey,
+  // 16-byte PBKDF2 salt that is stored in the vault metadata.
   salt,
+  // PBKDF2-HMAC-SHA-256 work factor used for the master key.
   iterations,
+  // True while the master key in this handle may be used.
   unlocked
 end struct
 
+// AES-GCM payload with the nonce it was sealed under.
 struct Sealed
+  // Fresh random 12-byte AES-GCM nonce.
   nonce,
+  // Ciphertext with the 16-byte GCM tag appended.
   sealed
 end struct
 
 // New key material for a master-password change. The old key stays in the Vault
 // until rekeyCommit swaps it, so a failed change leaves the vault untouched.
 struct PasswordPlan
+  // Newly derived 32-byte master key for the new password.
   newKey,
+  // Freshly generated 16-byte salt that replaces the stored one.
   newSalt,
+  // Work factor carried over from the current vault.
   iterations
 end struct
 
+// @internal
 function _error(code, message)
   return error(code, "vault: " + message)
 end function
 
+// @internal
 function _now()
   return clock.datetime.nowUnixMillisUtc()
 end function
 
+// @internal
 function _deriveMasterKey(password, salt, iterations)
   return crypto.pbkdf2Sha256(bytes(password), salt, iterations, 32)
 end function
 
 // Runs one schema statement and returns the first error instead of letting a
 // failed statement propagate as an unhandled error value.
+// @internal
 function _execChecked(db, sql)
   result = try(sqlite.exec(db, sql))
   if typeof(result) == "error" then return result end if
   return 0
 end function
 
+// @internal
 function _ensureSchema(db)
   statements = [
     "create table if not exists vault_meta (" +
@@ -150,6 +184,8 @@ function _ensureSchema(db)
 end function
 
 // Create a new vault. Fails if the file already holds a vault.
+// @param path Filesystem path.
+// @param password The password value.
 function create(path, password)
   if typeof(password) != "string" or len(password) < 8 then
     return _error(4200, "master password must have at least 8 characters")
@@ -186,6 +222,8 @@ function create(path, password)
 end function
 
 // Open and unlock an existing vault. A wrong password fails before any data is read.
+// @param path Filesystem path.
+// @param password The password value.
 function unlock(path, password)
   db = try(sqlite.open(path))
   if typeof(db) == "error" then return db end if
@@ -235,6 +273,7 @@ function unlock(path, password)
 end function
 
 // Drop all key material and close the database.
+// @param vault The unlocked vault.
 function lock(vault)
   if vault == void then return 0 end if
   if typeof(vault.masterKey) == "bytes" then
@@ -247,12 +286,15 @@ function lock(vault)
   return 0
 end function
 
+// @internal
 function _requireUnlocked(vault)
   if vault == void or not vault.unlocked then return _error(4206, "vault is locked") end if
   return true
 end function
 
 // Purpose-separated subkey, so one leaked subkey cannot decrypt another purpose.
+// @param vault The unlocked vault.
+// @param purpose HKDF purpose label.
 function subkey(vault, purpose)
   check = _requireUnlocked(vault)
   if typeof(check) == "error" then return check end if
@@ -261,22 +303,35 @@ end function
 
 // Purpose subkey for explicit key material. The password change uses it to
 // derive the new subkeys before the Vault switches to them.
+// @param masterKey The master key bytes.
+// @param salt The KDF salt.
+// @param purpose HKDF purpose label.
 function subkeyWith(masterKey, salt, purpose)
   return crypto.hkdfSha256(masterKey, salt, bytes(purpose), 32)
 end function
 
+// Encrypts bytes with AES-256-GCM and a fresh nonce.
+// @param key The setting name or key material.
+// @param plaintext The plaintext bytes.
+// @param aad Additional authenticated data.
 function sealWithKey(key, plaintext, aad)
   nonce = crypto.secureRandom(NONCE_LENGTH)
   sealed = gcm.seal(key, nonce, plaintext, bytes(aad), TAG_LENGTH)
   return Sealed(nonce, sealed)
 end function
 
+// Decrypts an AES-256-GCM payload and verifies its tag.
+// @param key The setting name or key material.
+// @param nonce The AES-GCM nonce.
+// @param sealed The ciphertext with its tag.
+// @param aad Additional authenticated data.
 function openWithKey(key, nonce, sealed, aad)
   return gcm.open(key, nonce, sealed, bytes(aad), TAG_LENGTH)
 end function
 
 // True when the password reproduces the stored verifier. It derives a key and
 // decrypts the verifier exactly like unlock, but keeps the current key.
+// @internal
 function verifyPassword(vault, password)
   check = _requireUnlocked(vault)
   if typeof(check) == "error" then return false end if
@@ -294,6 +349,9 @@ end function
 
 // Prepares a password change. The current password is verified and a fresh salt
 // plus master key are derived; nothing is written yet.
+// @param vault The unlocked vault.
+// @param currentPassword The current master password.
+// @param newPassword The new master password.
 function planPasswordChange(vault, currentPassword, newPassword)
   check = _requireUnlocked(vault)
   if typeof(check) == "error" then return check end if
@@ -309,6 +367,7 @@ function planPasswordChange(vault, currentPassword, newPassword)
 end function
 
 // Opens the transaction that re-encrypts every row under the new key.
+// @param vault The unlocked vault.
 function rekeyStart(vault)
   check = _requireUnlocked(vault)
   if typeof(check) == "error" then return check end if
@@ -319,6 +378,8 @@ end function
 
 // Re-encrypts profile_secrets inside the open transaction. The caller must also
 // rekey the key store and the verifier before committing.
+// @param vault The unlocked vault.
+// @param plan The prepared password-change plan.
 function rekeyProfileSecrets(vault, plan)
   stmt = try(sqlite.prepare(vault.db, "select profile_id, field, nonce, sealed from profile_secrets"))
   if typeof(stmt) == "error" then return stmt end if
@@ -356,6 +417,8 @@ end function
 
 // Writes the verifier and KDF parameters for the new password. Must run inside
 // the transaction opened by rekeyStart.
+// @param vault The unlocked vault.
+// @param plan The prepared password-change plan.
 function rekeyMeta(vault, plan)
   nonce = crypto.secureRandom(NONCE_LENGTH)
   sealed = gcm.seal(plan.newKey, nonce, bytes(VERIFIER_TEXT), bytes(VERIFIER_AAD), TAG_LENGTH)
@@ -367,6 +430,8 @@ end function
 
 // Commits the re-encryption and swaps the in-memory master key. After this the
 // old password no longer opens the vault.
+// @param vault The unlocked vault.
+// @param plan The prepared password-change plan.
 function rekeyCommit(vault, plan)
   committed = try(sqlite.exec(vault.db, "commit"))
   if typeof(committed) == "error" then return committed end if
@@ -378,20 +443,28 @@ function rekeyCommit(vault, plan)
   return true
 end function
 
+// Rolls back an interrupted password change.
+// @param vault The unlocked vault.
 function rekeyAbort(vault)
   try(sqlite.exec(vault.db, "rollback"))
   return 0
 end function
 
+// @internal
 function _secretPurpose(profileId)
   return "profile-secret:" + profileId
 end function
 
+// @internal
 function _secretAad(profileId, field)
   return "profile:" + profileId + ":" + field
 end function
 
 // Store (or replace) one encrypted profile secret. Only the vault can read it.
+// @param vault The unlocked vault.
+// @param profileId The profile identifier.
+// @param field The secret field name.
+// @param value The value to store or encode.
 function setProfileSecret(vault, profileId, field, value)
   _requireUnlocked(vault)
   if typeof(value) == "string" then value = bytes(value) end if
@@ -405,6 +478,10 @@ function setProfileSecret(vault, profileId, field, value)
   return true
 end function
 
+// Decrypts one profile secret.
+// @param vault The unlocked vault.
+// @param profileId The profile identifier.
+// @param field The secret field name.
 function getProfileSecret(vault, profileId, field)
   _requireUnlocked(vault)
   row = try(sqlite.queryRow(vault.db, "select nonce, sealed from profile_secrets where profile_id = ? and field = ?", [profileId, field]))
@@ -416,6 +493,10 @@ function getProfileSecret(vault, profileId, field)
   return plaintext
 end function
 
+// Reports whether a profile secret exists.
+// @param vault The unlocked vault.
+// @param profileId The profile identifier.
+// @param field The secret field name.
 function hasProfileSecret(vault, profileId, field)
   _requireUnlocked(vault)
   row = try(sqlite.queryRow(vault.db, "select count(*) from profile_secrets where profile_id = ? and field = ?", [profileId, field]))
@@ -423,6 +504,7 @@ function hasProfileSecret(vault, profileId, field)
   return typeof(row) == "array" and row[0] > 0
 end function
 
+// @internal
 function clearProfileSecret(vault, profileId, field)
   _requireUnlocked(vault)
   removed = try(sqlite.run(vault.db, "delete from profile_secrets where profile_id = ? and field = ?", [profileId, field]))
@@ -432,6 +514,9 @@ end function
 
 // Plain application preferences. They contain no secrets, so they stay readable
 // without a key; the vault still protects the profiles and credentials.
+// @param vault The unlocked vault.
+// @param key The setting name or key material.
+// @param fallback Value used when the argument is absent.
 function getSetting(vault, key, fallback)
   check = _requireUnlocked(vault)
   if typeof(check) == "error" then return check end if
@@ -441,6 +526,10 @@ function getSetting(vault, key, fallback)
   return row[0]
 end function
 
+// Stores or replaces a plain preference value.
+// @param vault The unlocked vault.
+// @param key The setting name or key material.
+// @param value The value to store or encode.
 function setSetting(vault, key, value)
   check = _requireUnlocked(vault)
   if typeof(check) == "error" then return check end if
@@ -449,6 +538,7 @@ function setSetting(vault, key, value)
   return true
 end function
 
+// @internal
 function audit(vault, actor, tool, arguments, result, sessionId)
   if vault == void or vault.db == void then return false end if
   written = try(sqlite.run(vault.db, "insert into audit_log(at_time, actor, tool, arguments, result, session_id) values(?, ?, ?, ?, ?, ?)",

@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // Headless test for the threaded SSH session wrapper: connects to the local
 // paramiko peer, drives a shell through the reader thread and checks state.
 import ssh.transport as transport

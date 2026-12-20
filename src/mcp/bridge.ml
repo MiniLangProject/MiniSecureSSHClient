@@ -1,3 +1,13 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
 // stdio MCP server: a thin process that speaks JSON-RPC 2.0 on stdin/stdout and
 // forwards tool calls to the running GUI over the local named pipe. It holds no
 // vault, no key and no password; it cannot answer a tool call while the GUI is
@@ -9,14 +19,21 @@ import std.string as str
 import mcp.pipe as pipe
 import mcp.protocol as protocol
 
+// @internal
 const PIPE_NAME = protocol.PIPE_NAME
+// @internal
 const STD_INPUT_HANDLE = -10
+// @internal
 const STD_OUTPUT_HANDLE = -11
+// @internal
 const HINT = " Start MiniSecureSSHClient, unlock the vault and retry."
 
+// @internal
 extern function GetStdHandle(which as int) from "kernel32.dll" returns ptr
 
+// Connected pipe client, or void while the bridge has none.
 _client = void
+// Text of the last failed connection attempt.
 _lastError = "MiniSecureSSHClient is not running or the vault is locked."
 
 // MiniLang re-raises an error value that a function returns, so this helper
@@ -36,6 +53,7 @@ end function
 
 // Forwards the original request line so the GUI sees the exact JSON and can
 // log it unchanged. A dead pipe is dropped so the next call reconnects.
+// @internal
 function _forward(line, id)
   global _client
   global _lastError
@@ -53,6 +71,7 @@ function _forward(line, id)
   return answer
 end function
 
+// @internal
 function _handle(line)
   call = try(protocol.parse(line))
   if typeof(call) == "error" then
@@ -66,6 +85,7 @@ function _handle(line)
   return protocol.failure(call.id, protocol.METHOD_NOT_FOUND, "method not supported: " + call.method)
 end function
 
+// Runs the stdio JSON-RPC loop that forwards tool calls to the GUI.
 function serve()
   global _client
   inputHandle = GetStdHandle(STD_INPUT_HANDLE)
