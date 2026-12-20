@@ -487,6 +487,10 @@ a denied dialog leaves the session and the vault untouched.
 - The install step hands the verified file to the Windows shell with the
   `runas` verb, so the setup elevates with the normal UAC prompt and closes the
   running application through the Restart Manager.
+- A silent setup run (`/VERYSILENT`) cannot answer the two questions, so it
+  replaces the program files of a previous installation without asking and a
+  silent uninstall keeps `%APPDATA%\MiniSecureSSHClient`. Interactive runs ask
+  both questions as above; the vault and the logs are never part of an upgrade.
 
 ## 8. UI requirements (MiniGui)
 

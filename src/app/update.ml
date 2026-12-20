@@ -53,7 +53,9 @@ end struct
 
 // Shared state between the worker threads and the UI pump. Each binding is
 // monitor-protected, so a reader on the UI thread never sees a half-written
-// value; the worker only replaces whole values.
+// value; the worker only replaces whole values. The accessor functions below
+// declare `global` for these names: without that declaration an assignment
+// would create a function-local binding and the UI thread would never see it.
 // "idle", "checking", "available", "downloading", "ready" or "failed".
 synchronized _phase = "idle"
 // Release details once a newer version is known, else void.
@@ -67,6 +69,9 @@ synchronized _started = false
 
 // @internal
 function _setPhase(value, info = void, message = "")
+  global _phase
+  global _info
+  global _message
   _phase = value
   if typeof(info) == "struct" then _info = info end if
   _message = message
@@ -75,21 +80,25 @@ end function
 
 // Reports the current phase without blocking the UI thread.
 function phase()
+  global _phase
   return _phase
 end function
 
 // Returns the release details of the offered update, or void.
 function available()
+  global _info
   return _info
 end function
 
 // Returns the failure text of the last attempt, or an empty string.
 function failure()
+  global _message
   return _message
 end function
 
 // Returns the local path of the verified setup, or void.
 function setupPath()
+  global _path
   return _path
 end function
 
@@ -469,6 +478,7 @@ end function
 
 // Starts the single startup check. Does nothing when a check already ran.
 function startCheck(delayMs = 2500)
+  global _started
   if _started then return 0 end if
   _started = true
   worker = Thread(_checkWorker, "update-check")
@@ -487,7 +497,8 @@ function _checkWorker(delayMs)
   result = try(fetchLatest())
   if typeof(result) == "error" then
     // Offline or rate-limited: stay quiet instead of nagging at every start.
-    _setPhase("idle")
+    // The text stays available through `failure()` for a later manual check.
+    _setPhase("idle", void, result.message)
     return 0
   end if
   if compareVersions(result.version, version.APP_VERSION) > 0 then
@@ -514,6 +525,7 @@ end function
 
 // @internal
 function _downloadWorker(_ignored)
+  global _path
   info = available()
   if typeof(info) != "struct" then return 0 end if
   directory = _updateDirectory()

@@ -1,0 +1,128 @@
+# Packaging rehearsal for the Inno Setup package.
+#
+# Builds a copy of installer\MiniSecureSSHClient.iss with the lowest privilege
+# level, a throwaway AppId and a throwaway install directory, so the file list,
+# the uninstall key, the previous-install cleanup and the uninstaller can be
+# exercised without an elevation prompt. The released setup keeps
+# PrivilegesRequired=admin and installs into {autopf}.
+#
+# The script expects artifacts\publish\win-x64 from tools\build-installer.ps1,
+# prints one PASS/FAIL line per check and exits non-zero on the first failure.
+
+param(
+    [string]$WorkDir = (Join-Path $env:TEMP "msssh-installer-verify")
+)
+
+$ErrorActionPreference = "Stop"
+
+$repo = Split-Path -Parent $PSScriptRoot
+$iscc = "C:\Users\$env:USERNAME\AppData\Local\Programs\Inno Setup 6\ISCC.exe"
+$resolved = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+if ($resolved) { $iscc = $resolved.Source } elseif (-not (Test-Path -LiteralPath $iscc)) {
+    throw "ISCC.exe not found; install Inno Setup 6 or put it on PATH"
+}
+
+$version = (Get-Content -LiteralPath (Join-Path $repo "VERSION") -Raw).Trim()
+$publish = Join-Path $repo "artifacts\publish\win-x64"
+if (-not (Test-Path -LiteralPath $publish)) { throw "missing $publish; run tools\build-installer.ps1 first" }
+
+$failures = 0
+function Check($name, $condition) {
+    if ($condition) {
+        Write-Host ("PASS  " + $name)
+    }
+    else {
+        Write-Host ("FAIL  " + $name)
+        $script:failures = $script:failures + 1
+    }
+}
+
+# Throwaway identity: never the released AppId, never HKCU of a real install.
+$testGuid = "0F7C2A55-9E63-4C0B-9C1D-6B2E8A4D7F10"
+$installDir = Join-Path $env:LOCALAPPDATA "MiniSecureSSHClientVerify"
+$uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{" + $testGuid + "}_is1"
+
+$source = Get-Content -LiteralPath (Join-Path $repo "installer\MiniSecureSSHClient.iss") -Raw
+$test = $source
+$test = $test -replace 'PrivilegesRequired=admin', 'PrivilegesRequired=lowest'
+$test = $test -replace '\{autopf\}', '{localappdata}'
+$test = $test -replace 'B4C8F1D2-6A3E-4E9B-9C57-2F8D1A6E0C43', $testGuid
+$test = $test -replace 'OutputBaseFilename=MiniSecureSSHClient-\{#AppVersion\}-win-x64-setup', 'OutputBaseFilename=MiniSecureSSHClient-verify-setup'
+
+New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
+$testScript = Join-Path $repo "installer\.verify-installer.iss"
+Set-Content -LiteralPath $testScript -Value $test -Encoding UTF8
+try {
+    & $iscc "/DAppVersion=$version" "/DAppVersionInfo=$version.0" "/DSourceDir=$publish" "/DOutputDir=$WorkDir" $testScript | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "ISCC failed with $LASTEXITCODE" }
+}
+finally {
+    Remove-Item -LiteralPath $testScript -Force -ErrorAction SilentlyContinue
+}
+$setup = Join-Path $WorkDir "MiniSecureSSHClient-verify-setup.exe"
+if (-not (Test-Path -LiteralPath $setup)) { throw "test setup missing: $setup" }
+
+function Install-Setup {
+    $p = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir") -Wait -PassThru
+    return $p.ExitCode
+}
+
+function Start-InstalledApp {
+    $app = Join-Path $installDir "msssh.exe"
+    if (-not (Test-Path -LiteralPath $app)) { return $false }
+    $proc = Start-Process -FilePath $app -PassThru
+    Start-Sleep -Seconds 5
+    $running = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+    if ($running) { Stop-Process -Id $proc.Id -Force; return $true }
+    return $false
+}
+
+# Clean state before the rehearsal.
+if (Test-Path -LiteralPath $installDir) { Remove-Item -LiteralPath $installDir -Recurse -Force }
+if (Test-Path -LiteralPath $uninstallKey) { Remove-Item -LiteralPath $uninstallKey -Recurse -Force }
+
+Write-Host "install"
+Check "installer exit code 0" ((Install-Setup) -eq 0)
+foreach ($name in @("msssh.exe", "msssh-mcp.exe", "minigui_desktop.dll", "minigui_extra.dll", "msssh.ico", "LICENSE.txt", "README.md", "VERSION")) {
+    Check "installed $name" (Test-Path -LiteralPath (Join-Path $installDir $name))
+}
+Check "uninstall entry registered" (Test-Path -LiteralPath $uninstallKey)
+if (Test-Path -LiteralPath $uninstallKey) {
+    $entry = Get-ItemProperty -LiteralPath $uninstallKey
+    Check "uninstall entry names version $version" ($entry.DisplayVersion -eq $version)
+    Check "uninstall entry points at the install dir" ($entry.InstallLocation.TrimEnd('\') -eq $installDir.TrimEnd('\'))
+}
+Check "installed application starts and stays up" (Start-InstalledApp)
+
+Write-Host "upgrade over the same installation"
+$stale = Join-Path $installDir "stale-from-old-version.txt"
+Set-Content -LiteralPath $stale -Value "stale" -Encoding ASCII
+Check "second installer exit code 0" ((Install-Setup) -eq 0)
+Check "previous program files were removed (silent cleanup)" (-not (Test-Path -LiteralPath $stale))
+Check "installed application starts after the upgrade" (Start-InstalledApp)
+
+Write-Host "uninstall"
+$uninstaller = Get-ChildItem -LiteralPath $installDir -Filter "unins*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $uninstaller) { throw "no uninstaller in $installDir" }
+$u = Start-Process -FilePath $uninstaller.FullName -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+Check "uninstaller exit code 0" ($u.ExitCode -eq 0)
+# The uninstaller relaunches itself from %TEMP% to delete the last file, so the
+# directory disappears a moment after the process ends.
+$gone = $false
+for ($i = 0; $i -lt 120 -and -not $gone; $i++) {
+    Start-Sleep -Milliseconds 250
+    $gone = -not (Test-Path -LiteralPath $installDir)
+}
+if (-not $gone) {
+    Write-Host "      leftovers:"
+    Get-ChildItem -LiteralPath $installDir -Force -Recurse | ForEach-Object { Write-Host ("      " + $_.FullName) }
+}
+Check "install directory removed" $gone
+Check "uninstall entry removed" (-not (Test-Path -LiteralPath $uninstallKey))
+
+if ($failures -gt 0) {
+    Write-Host ("installer verification failed: " + $failures + " check(s)")
+    exit 1
+}
+Write-Host "installer verification passed"
+exit 0

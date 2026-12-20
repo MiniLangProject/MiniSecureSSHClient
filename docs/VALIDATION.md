@@ -1663,10 +1663,133 @@ The same build re-ran the other suites: `build\test_mcp.exe` (`mcp: all checks p
 `tools\capture-screenshots.ps1 -Port 2223 -Settle 1200`; only
 `docs\images\terminal.png` changed.
 
+## 2026-12-20 - Windows setup (M8) and update check over GitHub Releases
+
+### Scope
+
+`tools\build-installer.ps1` compiles both executables from the current sources,
+copies `minigui_desktop.dll` and `minigui_extra.dll` from the MiniGui runtime
+directory plus `LICENSE`, `README.md` and `VERSION` into
+`artifacts\publish\win-x64`, and runs Inno Setup 6 on
+`installer\MiniSecureSSHClient.iss`. The script aborts when `VERSION` and
+`const APP_VERSION` in `src\app\version.ml` differ.
+
+The setup installs with administrator rights into
+`%ProgramFiles%\MiniSecureSSHClient`, writes a start-menu entry and an optional
+desktop shortcut, cleans up a previous installation and asks separately before
+removing `%APPDATA%\MiniSecureSSHClient` on uninstall. The application checks
+`https://api.github.com/repos/MiniLangProject/MiniSecureSSHClient/releases/latest`
+once per start on a worker thread, offers only a strictly newer tag, downloads
+only an `https://` asset named `*-win-x64-setup.exe` after its SHA-256 matches
+the asset `digest`, and hands it to the shell with the `runas` verb.
+
+Two harnesses make the results reproducible: `tools\verify-installer.ps1` and
+`tools\verify-update-ui.ps1`. Both print `PASS`/`FAIL` per check and exit
+non-zero on a failure.
+
+### Build
+
+```
+Get-Process msssh* -ErrorAction SilentlyContinue | Stop-Process -Force
+powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
+```
+
+Output:
+
+| Item | Value |
+| --- | --- |
+| file | `artifacts\installer\MiniSecureSSHClient-1.0.0-win-x64-setup.exe` |
+| size | 5 658 754 bytes |
+| SHA-256 | `a58659e83c130b435531b6690489bbece4c1635c92c04c3ad041e1fc27b96228` |
+| file version | `1.0.0.0`, product version `1.0.0`, description `MiniSecureSSHClient Setup` |
+| published release | `v1.0.0`, same size and digest (`gh api .../releases/latest`) |
+
+### Updater unit and live checks
+
+```
+mlc_win64.exe tests\test_update.ml build\test_update.exe -I src -I <compiler>
+build\test_update.exe
+build\test_update.exe --live
+```
+
+`update tests for 1.0.0: all checks passed` covers version comparison
+(`v1.2.3`, `1.2`, pre-release suffixes, garbage as no offer), digest
+normalisation, asset selection, the `https://` rule, rejection of
+`http://` and `user@host` URLs, chunked decoding and release parsing. The live
+run printed
+
+```
+live check against https://api.github.com/repos/MiniLangProject/MiniSecureSSHClient/releases/latest
+[OK]   live release 1.0.0 asset=MiniSecureSSHClient-1.0.0-win-x64-setup.exe digest=64 chars
+[OK]   downloaded 5658754 bytes, sha256 matches the release digest
+```
+
+### Installer rehearsal
+
+```
+powershell -ExecutionPolicy Bypass -File tools\verify-installer.ps1
+```
+
+The harness builds a copy of the setup script with `PrivilegesRequired=lowest`,
+`{localappdata}`, a throwaway AppId and a throwaway output name, so no elevation
+prompt appears. All 19 checks passed:
+
+| Check | Observed |
+| --- | --- |
+| install | exit code 0 |
+| file list | `msssh.exe`, `msssh-mcp.exe`, `minigui_desktop.dll`, `minigui_extra.dll`, `msssh.ico`, `LICENSE.txt`, `README.md`, `VERSION` |
+| uninstall entry | registered under the expected key, `DisplayVersion` 1.0.0, `InstallLocation` equals the install directory |
+| start | the installed application starts and stays up |
+| upgrade | a second silent install exits 0, removes a stale marker file from the old installation and leaves a working application |
+| uninstall | exit code 0, install directory and uninstall entry removed |
+
+The first upgrade rehearsal left an empty install directory behind. The cause
+was `ForceDirectories` in `CurStepChanged`: it recreated the directory after
+Inno had decided that Setup did not create it, so the uninstaller kept it. The
+script now leaves the directory creation to Setup; the same rehearsal then
+removed the directory.
+
+### Update flow in the running application
+
+```
+powershell -ExecutionPolicy Bypass -File tools\verify-update-ui.ps1
+```
+
+The harness temporarily builds `build\msssh-verify-update.exe` with
+`APP_VERSION = "0.9.0"` (restoring `src\app\version.ml` afterwards), creates a
+throwaway vault in a temporary `%APPDATA%`, and drives the real dialogs:
+
+| Check | Observed |
+| --- | --- |
+| window title | `MiniSecureSSHClient 0.9.0` |
+| offer | `Update verfügbar` names `Version 1.0.0` and `Installiert ist 0.9.0` |
+| buttons | `Ja` / `Nein`; `Ja` starts the download |
+| install question | `Update installieren` appears after the download |
+| declining | `Nein` keeps the application running |
+| downloaded file | `%TEMP%\MiniSecureSSHClient\updates\MiniSecureSSHClient-1.0.0-win-x64-setup.exe`, 5 658 754 bytes, SHA-256 `a58659e8...` equals the release digest |
+
+The offer dialog shows the installed and the offered version plus the note that
+the setup is checked against the published SHA-256 before it starts; the second
+dialog asks before the application is closed. Both are separate decisions.
+
+### Not covered by the automated runs
+
+The last step of the update calls
+`ShellExecuteW(..., "runas", setup, "/CLOSEAPPLICATIONS", ...)`, which raises the
+Windows consent prompt. The session used for these runs is not elevated, so a
+scripted run cannot accept it; the harness declines the question. The setup
+itself, the silent upgrade path and the uninstaller were exercised above, and
+the shell hand-off is a single documented call. Authenticode signing of the setup
+and the executables remains a follow-up.
+
+The same build re-ran `build\test_mcp.exe` (`mcp: all checks passed`) and
+`build\crypto.exe` (`crypto_modern: all checks passed`).
+
 ## Not yet verified
 
 | Item | Why it matters | When |
 | --- | --- | --- |
+| Setup started by the application through the UAC prompt | the harness can drive the two dialogs and the verified download but cannot accept the Windows consent prompt, so the `ShellExecuteW` hand-off and the Restart Manager close are not exercised end to end | once by hand on an installed copy, see the M8 section above |
 | Optical check of the font change and the master-password dialogs | the console session was locked during the automated M9 run; the settings dialog itself is now shown in `docs/images/settings.png`, and the behaviour is proven by window state, SQLite and log checks | repeat `settings_e2e.ps1` with a person at the console |
 | Ed25519 and RSA signing/key generation for client keys | not required for v1, ECDSA P-256 covers the requirement | not planned |
 | SSH rekeying and key re-exchange | long sessions | M2 |

@@ -104,15 +104,25 @@ begin
 
   if FindPreviousInstallDir(InstallDir) and DirExists(InstallDir) then
   begin
-    MessageText :=
-      'A previous MiniSecureSSHClient installation was found:' + #13#10 + #13#10 +
-      InstallDir + #13#10 + #13#10 +
-      'Do you want Setup to remove the old application files before installing this version?' + #13#10 + #13#10 +
-      'This update cleanup does not touch your encrypted vault or the session logs in %APPDATA%\MiniSecureSSHClient.';
-
-    if MsgBox(MessageText, mbConfirmation, MB_YESNO) = IDYES then
+    // A silent run cannot answer a question, so it replaces the old program
+    // files without asking. The vault and the logs live outside the install
+    // directory either way.
+    if WizardSilent() then
     begin
       PreviousInstallDir := InstallDir;
+    end
+    else
+    begin
+      MessageText :=
+        'A previous MiniSecureSSHClient installation was found:' + #13#10 + #13#10 +
+        InstallDir + #13#10 + #13#10 +
+        'Do you want Setup to remove the old application files before installing this version?' + #13#10 + #13#10 +
+        'This update cleanup does not touch your encrypted vault or the session logs in %APPDATA%\MiniSecureSSHClient.';
+
+      if MsgBox(MessageText, mbConfirmation, MB_YESNO) = IDYES then
+      begin
+        PreviousInstallDir := InstallDir;
+      end;
     end;
   end;
 end;
@@ -121,8 +131,8 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssInstall) and (PreviousInstallDir <> '') then
   begin
+    // Setup recreates the directory when it copies the new files.
     DelTree(PreviousInstallDir, True, True, True);
-    ForceDirectories(PreviousInstallDir);
   end;
 end;
 
@@ -131,8 +141,9 @@ var
   DataDir: string;
 begin
   // The vault and the logs are user data, not program files: only the explicit
-  // answer removes them, so an uninstall/reinstall keeps the profiles.
-  if CurUninstallStep = usPostUninstall then
+  // answer removes them, so an uninstall/reinstall keeps the profiles. A silent
+  // run keeps them, which is the default answer of the question below.
+  if (CurUninstallStep = usPostUninstall) and (not WizardSilent()) then
   begin
     DataDir := ExpandConstant('{userappdata}\MiniSecureSSHClient');
     if DirExists(DataDir) then

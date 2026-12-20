@@ -237,9 +237,27 @@ build\test_probe.exe                                   # banner/MOTD system dete
 build\test_sudo.exe                                    # sudo policy
 build\test_scrollbar.exe                               # scrollbar geometry
 build\test_sessionlog.exe <temp>\sessionlog.db         # encrypted log format
+build\test_update.exe                                  # release parsing, versions, digest
+build\test_update.exe --live                           # download and check the release digest
 build\test_vault.exe <temp>\vault_check.db             # KDF, verifier, tamper cases
 build\test_ssh.exe 127.0.0.1 <port> password tester testpass
 ```
+
+The package has its own checks:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
+powershell -ExecutionPolicy Bypass -File tools\verify-installer.ps1
+powershell -ExecutionPolicy Bypass -File tools\verify-update-ui.ps1
+```
+
+`verify-installer.ps1` compiles a lowest-privilege copy of the setup script with
+a throwaway AppId, installs it into `%LOCALAPPDATA%`, checks the file list and
+the uninstall entry, installs over the same directory and verifies that the old
+program files are gone, then uninstalls. `verify-update-ui.ps1` builds a
+throwaway binary that reports an older version, drives the two update dialogs,
+declines the install (that step would raise UAC) and compares the downloaded
+setup with the digest of the latest release.
 
 `tests\test_ssh.ml` also has `exec`, `key`, `login` and `fallback` modes; the
 interop peer is `tests\interop\paramiko_server.py`. Dated commands and outputs are
@@ -256,6 +274,8 @@ in [docs/VALIDATION.md](docs/VALIDATION.md).
 | `src/ui` | MiniGui shell, tables, chrome, terminal control, dark dialogs |
 | `src/mcp` | stdio bridge, named pipe, tool catalogue |
 | `src/log` | Encrypted session log format |
+| `installer` | Inno Setup script and the application icon |
+| `tools` | Build, screenshot and verification scripts |
 | `tests` | Unit tests and the paramiko interop peer |
 | `docs` | Spec, roadmap, MCP guide, validation report |
 
