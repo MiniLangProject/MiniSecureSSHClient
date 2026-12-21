@@ -61,18 +61,12 @@ German original of the user's requirement:
 |  Tabs         session manager, one SSH connection per tab                |
 |  Logger       encrypted, append-only, per session, redaction rules       |
 |  Audit        every tool call and every privileged action                |
+|  MCP HTTP     127.0.0.1:42871/mcp, fixed tool catalogue, UI queue         |
 |                                                                          |
-|  [ Secret boundary: nothing below this line ever receives key material ] |
+|  [ Secret boundary: MCP tools never return credential material ]        |
 +-----------------------------------|--------------------------------------+
-                                    | local IPC (named pipe / 127.0.0.1 +
-                                    | per-launch token), capability allowlist
-+-----------------------------------|--------------------------------------+
-| MCP bridge process (thin)         |                                      |
-|  exposes tools, forwards calls,   |                                      |
-|  holds NO secrets, stores NO keys |                                      |
-+-----------------------------------|--------------------------------------+
-                                    |
-                             AI / MCP client (Claude, ...)
+                                    | Streamable HTTP, loopback only
+                             AI / MCP client
 ```
 
 Design rules:
@@ -80,8 +74,8 @@ Design rules:
 - **R1.** Secrets exist only inside the app process and only for the duration of
   an operation. They are never a tool result, never written to a plain-text
   file, never passed to the MCP process as an argument.
-- **R2.** The MCP bridge is a separate process with a fixed tool allowlist. It
-  has no database access and no key material.
+- **R2.** The MCP HTTP endpoint is hosted by the GUI with a fixed tool allowlist.
+  It exposes no database or key material and starts only after the user enables KI.
 - **R3.** Session audit events record the operation and its result where applicable.
 - **R4.** Cryptographic material for a session is used inside the SSH engine and
   discarded afterwards; the engine does not expose it.
@@ -409,20 +403,20 @@ events. The event names, byte counts and line counts provide audit context
 without retaining terminal streams. The application marks a failed log write
 in the session status. `logdump` streams entries for the original frame format.
 
-### 7.8 MCP bridge and tool layer
+### 7.8 MCP endpoint and tool layer
 
-Transport (O4 decided): the MCP client starts `build\msssh-mcp.exe` and speaks
-newline-delimited JSON-RPC 2.0 over stdio. That bridge process holds no vault,
-key or password. It forwards `tools/call` over the local named pipe
-`\\.\pipe\MiniSecureSSHClient.mcp.v3`, which the running GUI hosts with an
-explicit current-user Windows DACL with remote clients rejected.
+Transport (O4 revised 2026-12-21): the running GUI hosts Streamable HTTP at
+`http://127.0.0.1:42871/mcp`. It binds only to IPv4 loopback, validates
+`Host` and `Origin`, and accepts bounded JSON-RPC POST requests. Each newly
+initialized MCP client requires one GUI approval. The approved session receives
+a cryptographically random `Mcp-Session-Id` header that is required for later
+requests; approving another client replaces the previous session.
 The GUI executes every tool call on its UI thread, so the action is visible in
-the tab. The operator enables the bridge after unlock and approves each new
-local connection by its reported process identity.
-One MCP client is served at a time. A local grant binds each live tab to one
-approved connection. Read access permits listing and console reads. Write
-access also permits console writes and close. Closing the tab or ending the MCP
-connection invalidates its grant.
+the tab. The operator enables the endpoint after unlock and approves local
+access. Requests are serialized. The global KI mode sets permissions for all
+current tabs and is inherited by new tabs. Read access permits listing and
+console reads. Write access also permits console writes and close. A tab may
+be overridden individually. Disabling KI revokes all access.
 
 Implemented tool catalogue (M6):
 
@@ -430,8 +424,8 @@ Implemented tool catalogue (M6):
 | --- | --- | --- |
 | `profiles.list` | id, name, host, port, username, auth method, last connection, OS, fingerprint | **no secrets** |
 | `profile.get` | same fields for one profile | redacted view only |
-| `session.list` | session id, profile id, title, connected, active, access | granted tabs only |
-| `session.open` | session id, title, access | always requires explicit approval and starts without tab access |
+| `session.list` | session id, profile id, title, connected, active, access, close diagnostic when available | granted tabs only; closed tabs retain technical metadata until removed |
+| `session.open` | session id, title, access | inherits the global tab permission; `allow-all` opens without another approval |
 | `session.close` | closed status | write grant and confirmation according to the AI mode |
 | `console.read` | visible console text, `max_lines` 1-2000 | logged as an AI event |
 | `console.write` | bytes sent | text is visible in the tab; the accepted byte count is logged. With "Tippmodus" on, the GUI sends it character by character with short, irregular pauses so the input can be watched; off, the text leaves in one write |
@@ -447,7 +441,8 @@ a fixed allowlist in `src/mcp/protocol.ml`; `tests\test_mcp.ml` fails if a tool
 name suggests a secret getter or if the catalogue grows accidentally.
 
 The toolbar starts in `KI: Aus`. Once enabled and the connection is approved,
-`allow-read` confirms state changes, `ask-always` confirms every call and
+`allow-read` allows normal console input after a tab write grant and confirms
+session changes, `ask-always` confirms every call and
 `allow-all` requires explicit opt-in. Returning to `KI: Aus` revokes the connection.
 
 #### SFTP file browser
@@ -520,7 +515,7 @@ runs the setup through the browser and Windows.
   and rows `client height / cell height`, and the PTY is set to exactly that
   size. A full line therefore keeps its last column visible beside the bar and
   wraps once, instead of hiding a character behind the bar.
-- Visible AI indicator: when the MCP bridge is active, the window shows a state
+- Visible AI indicator: when the MCP endpoint is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
 - Update prompt: name the installed and offered versions and ask whether to
   open the official release page in the browser.
@@ -585,8 +580,8 @@ runs the setup through the browser and Windows.
   logs are readable with the new one.
 - MCP: `tests\test_mcp.ml` checks request parsing, the JSON-RPC envelopes and a
   fixed nine-tool catalogue; it fails if a tool name suggests a secret getter.
-  The GUI/pipe path is exercised end-to-end with a scripted stdio client (see
-  `docs\VALIDATION.md`).
+  `tests\test_mcp_http.py` exercises the loopback HTTP transport, including
+  session-ID issuance, rejection and replacement (see `docs\VALIDATION.md`).
 - Crypto test vectors before anything depends on them: PBKDF2 (RFC 8018), HKDF
   (RFC 5869), AES-GCM (NIST SP 800-38D), X25519 (RFC 7748), ECDSA P-256
   verification, plus the SSH key-exchange hash and packet-MAC vectors.
@@ -636,7 +631,7 @@ runs the setup through the browser and Windows.
 | O1 | Storage engine | `winsqlite3.dll` (system) / shipped `sqlite3.dll` / MiniSQL | **decided**: `winsqlite3.dll` - SQLite 3.53.4, no extra DLL, verified 2026-12-18 |
 | O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | **decided**: PBKDF2 now, algorithm id stored so Argon2id can follow |
 | O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | **decided**: pure MiniLang; every primitive needed is verified in `docs/VALIDATION.md` |
-| O4 | MCP transport | stdio / local HTTP+SSE | stdio bridge to the GUI over the local owner-only named pipe `\\.\pipe\MiniSecureSSHClient.mcp.v3` (no network listener) |
+| O4 | MCP transport | stdio / local HTTP | **revised 2026-12-21**: GUI-hosted Streamable HTTP on `127.0.0.1:42871/mcp` |
 | O5 | Platform | Windows only / cross-platform | Windows desktop first. The Linux agent transport is independent of the desktop |
 | O6 | Key formats | OpenSSH only / + `.ppk` | OpenSSH first, `.ppk` later |
 | O7 | UI language | German / English / both | German UI, English code and docs |

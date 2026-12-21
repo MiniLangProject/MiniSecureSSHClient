@@ -26,7 +26,7 @@ package log.sessionlog
 import std.array as arr
 import std.bytes as b
 import std.crypto as crypto
-import std.crypto.aes_gcm as gcm
+import crypto.gcm as gcm
 import std.fs as fs
 import std.io.file as file
 import std.string as str

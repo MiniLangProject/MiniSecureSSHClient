@@ -27,12 +27,12 @@ before changing an interface.
 
 ## Toolchain
 
-- Compiler: `K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML`
-  (1.3.33), binary `build\mlc_win64.exe`. Use this tree.
+- Compiler: the official MiniLang Compiler 1.3.37 Windows x64 release,
+  binary `build\mlc_win64.exe`. The exact local path used for each validation
+  is recorded in `docs/VALIDATION.md`.
 - Do **not** build against `K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerML`
   (1.3.3): it has no SHA-512, no ECDSA signing, no RSA and no Ed25519.
-- GUI: `K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui`
-  (0.4.0, `.mson` layout plus MiniLang handlers).
+- GUI: MiniGui 0.4.0 (`.mson` layout plus MiniLang handlers).
 - Language and library documentation: `docs\LANGUAGE_REFERENCE.md`,
   `docs\NATIVE_LIBRARIES.md`, `docs\NATIVE_PRIMITIVES.md` in the compiler tree.
 
@@ -48,12 +48,11 @@ binds `winsqlite3.dll` directly.
 # unpacked image for debugging (same sources, no --pack)
 <compiler>\build\mlc_win64.exe src\app\main.ml build\msssh-debug.exe -I src -I <minigui> -I <compiler> --subsystem windows
 
-# stdio MCP bridge (console subsystem: it owns stdin/stdout)
-<compiler>\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I <compiler>
-
-# MCP protocol and tool-catalogue tests
+# MCP protocol, tool catalogue and direct loopback HTTP tests
 <compiler>\build\mlc_win64.exe tests\test_mcp.ml build\test_mcp.exe -I src -I <compiler>
 build\test_mcp.exe
+<compiler>\build\mlc_win64.exe tests\test_mcp_http.ml build\test_mcp_http.exe -I src -I <compiler>
+python tests\test_mcp_http.py build\test_mcp_http.exe
 
 # crypto baseline (SHA-2, HMAC, HKDF, AES-GCM, X25519, ECDSA, RSA, Ed25519)
 <compiler>\build\mlc_win64.exe <compiler>\tests\crypto_modern.ml build\crypto.exe -I <compiler>

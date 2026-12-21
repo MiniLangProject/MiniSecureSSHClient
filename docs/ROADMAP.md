@@ -13,13 +13,23 @@ progress; the spec is authoritative for behaviour.
 | Crypto | `std.crypto` of MiniLangCompilerML 1.3.3 (CNG backend): PBKDF2-SHA-256, HKDF-SHA-256, AES-256-GCM, X25519, `secureRandom`, `secureZero` |
 | SSH | SSH-2 implemented in MiniLang on `std.crypto` + `std.net`; native binding only as fallback (O3) |
 | Host keys | mandatory verification, TOFU with explicit confirmation, no bypass |
-| AI access | MCP bridge process without secrets, fixed tool allowlist |
+| AI access | GUI-hosted loopback MCP endpoint, fixed tool allowlist |
 | Platform | Windows x64 desktop, Linux agent transport validated separately |
+
+## Direct loopback MCP endpoint (requested 2026-12-21)
+
+- Replace the stdio bridge and named pipe in the Windows app with a Streamable HTTP endpoint hosted by `msssh.exe` on `127.0.0.1:42871/mcp`.
+- Keep the fixed tool catalogue, one visible approval of the local AI client, global permissions inherited by every tab, optional tab overrides, and UI-thread dispatch.
+- Bind only to loopback, validate `Host` and `Origin`, cap request size, and refuse browser cross-origin requests. No credential endpoint is added.
+- Remove `msssh-mcp.exe` from the installer. Completed for v1.3.0: the
+  installed GUI answered direct HTTP MCP requests, required a session ID after
+  one client approval, opened a new server tab with the global write grant, and
+  handled repeated console writes without disconnecting the SSH session.
 
 ## Open decisions
 
-See section 14 of `docs/SPEC.md` (O1-O8). O4 (MCP transport) is decided: stdio
-bridge plus a local owner-only named pipe to the GUI.
+See section 14 of `docs/SPEC.md` (O1-O8). O4 was revised on 2026-12-21 to a
+GUI-hosted loopback HTTP endpoint.
 
 ## Audit follow-up (v1.1)
 
@@ -120,10 +130,10 @@ they decide M6.
 | Console word selection | a double click selects the run of cells that share the cursor cell's class (0 blank, 1 word = ASCII alnum plus `_` and everything >= 128, 2 punctuation) and copies it through the same `_copyToClipboard` path as a drag; a double click on blank cells leaves the clipboard untouched. The terminal registers `CS_DBLCLKS` - without that class style Windows never sends `WM_LBUTTONDBLCLK` |
 | Console scrollbar | painted overlay at the right edge (`SCROLLBAR_W = 10`), proportional thumb with a 24 px minimum, drag, track paging and wheel; hidden entirely while the tab has no scrollback, so a fresh console stays clean |
 | Console grid width | the grid is laid out inside `client width - SCROLLBAR_W` and `client height` with integer division, so the bar never covers a glyph; the PTY is resized to exactly those columns and rows (`stty size` reports the same pair, checked by `tools\verify-terminal-features.ps1`). Without the reserved strip the bar hid the last column of a full line and a wrapped line looked truncated |
-| MCP transport | the MCP client starts `build\msssh-mcp.exe` (stdio, newline-delimited JSON-RPC 2.0); it holds no vault and forwards tool calls over `\\.\pipe\MiniSecureSSHClient.mcp.v2`, hosted by the GUI with an explicit current-user DACL. No TCP listener |
-| MCP execution | one background pipe thread accepts a client and queues requests; the UI pump executes at most one tool call per pass, so output, typing and repaints are not starved. Requests during a modal dialog wait in the queue |
+| MCP transport | revised 2026-12-21: the GUI hosts Streamable HTTP on `127.0.0.1:42871/mcp`; the old stdio bridge and pipe are historical |
+| MCP execution | one background HTTP listener accepts requests and queues them; the UI pump executes at most one tool call per pass, so output, typing and repaints are not starved. Requests during a modal dialog wait in the queue |
 | MCP catalogue | fixed allowlist in `src/mcp/protocol.ml` with JSON input schemas: `profiles.list`, `profile.get`, `session.list`, `session.open`, `session.close`, `console.read`, `console.write`, `keys.list`, `key.public.get`; `tests\test_mcp.ml` rejects secret-sounding names |
-| MCP permissions | the bridge starts disabled, requires approval per local connection and can be disabled again from the KI toolbar |
+| MCP permissions | the HTTP endpoint starts disabled, requires local approval and can be disabled again from the KI toolbar |
 | MCP logging | `console.read` writes an `ai: console.read` event, `console.write` records the accepted byte count; session open/close reuse the normal connect/disconnect audit path. Tool calls never receive vault secrets |
 | Settings page | `Einstellungen` in the toolbar (only on the profile tab, where the toolbar is visible): font face (Consolas/Courier New) and size (11-22 px), connect timeout (10/15/20/30/45/60/120 s, default 15 s), typing mode for AI input (Aus/An, default Aus), known host keys with a removal button, master-password change. Values live in the plain `settings` table via `vault.getSetting`/`setSetting`; the dialog is a `darkform` popup (600x752) with four owner-drawn combos, one list box and painted buttons |
 | Typing mode | `ui.typing.mode` = `on`/`off` in the settings table, default `off`; it only affects `console.write`, never manual typing, paste or the sudo injection. Each UTF-8 character is sent after a 25-85 ms pause drawn from a small LCG (reproducible, not cryptographic) plus 220 ms after CR/LF, with the GUI pump and the SSH reader serviced between steps so the console repaints while it types; a tab that closes mid-run aborts with 4820 |

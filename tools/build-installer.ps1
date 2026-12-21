@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Builds the Windows setup: both executables, the publish directory and the Inno
+# Builds the Windows setup: the GUI executable, the publish directory and the Inno
 # Setup package. The version comes from the VERSION file and must match
 # `const APP_VERSION` in src\app\version.ml, because that constant is what the
 # running application compares against the release tag.
@@ -118,13 +118,9 @@ if (-not $SkipBuild) {
     New-Item -ItemType Directory -Path $resolvedPublish -Force | Out-Null
 
     $appTarget = Join-Path $resolvedPublish "msssh.exe"
-    $mcpTarget = Join-Path $resolvedPublish "msssh-mcp.exe"
 
     & $compiler (Join-Path $repoRoot "src\app\main.ml") $appTarget -I (Join-Path $repoRoot "src") -I $MiniGuiRoot -I $CompilerRoot --subsystem windows --pack
     if ($LASTEXITCODE -ne 0) { throw "building msssh.exe failed with exit code $LASTEXITCODE" }
-
-    & $compiler (Join-Path $repoRoot "src\mcp\main.ml") $mcpTarget -I (Join-Path $repoRoot "src") -I $CompilerRoot
-    if ($LASTEXITCODE -ne 0) { throw "building msssh-mcp.exe failed with exit code $LASTEXITCODE" }
 
     # The compiler keeps its object pipeline under `<output>\tmp`; those files are
     # build internals, not part of the installed product.
@@ -147,7 +143,7 @@ if (-not $SkipBuild) {
     }
 }
 
-foreach ($required in @("msssh.exe", "msssh-mcp.exe", "LICENSE.txt", "minigui_desktop.dll", "minigui_extra.dll")) {
+foreach ($required in @("msssh.exe", "LICENSE.txt", "minigui_desktop.dll", "minigui_extra.dll")) {
     $path = Join-Path $resolvedPublish $required
     if (-not (Test-Path -LiteralPath $path)) {
         throw "publish directory is incomplete, missing $required"

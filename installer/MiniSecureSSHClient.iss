@@ -2,8 +2,8 @@
 ;
 ; Build it through tools\build-installer.ps1: the script passes the version,
 ; the publish directory and the output directory, so this file never carries a
-; stale version of its own. The setup installs the GUI (msssh.exe) together with
-; the stdio MCP bridge (msssh-mcp.exe); the updater in the application expects
+; stale version of its own. The GUI (msssh.exe) hosts the loopback MCP endpoint;
+; the updater in the application expects
 ; the asset name built here (…-win-x64-setup.exe).
 
 #ifndef AppVersion
@@ -63,13 +63,15 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#SourceDir}\msssh.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\msssh-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\minigui_desktop.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\minigui_extra.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\VERSION"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\installer\msssh.ico"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+Type: files; Name: "{app}\msssh-mcp.exe"
 
 [Icons]
 Name: "{group}\MiniSecureSSHClient"; Filename: "{app}\msssh.exe"; WorkingDir: "{app}"; IconFilename: "{app}\msssh.ico"

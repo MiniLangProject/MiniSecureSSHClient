@@ -8,9 +8,8 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-// JSON-RPC 2.0 glue for the MCP bridge: request parsing, response envelopes and
-// the fixed tool catalogue. Everything here is pure, so the stdio bridge and the
-// local pipe transport share one definition and can be tested headlessly.
+// JSON-RPC 2.0 glue for the direct local MCP endpoint: request parsing,
+// response envelopes and the fixed tool catalogue, tested headlessly.
 //
 // The catalogue is the security boundary: it is a fixed allowlist of tools that
 // operate on metadata, public keys and console text. No tool returns a password,
@@ -22,15 +21,11 @@ import std.json as json
 import std.string as str
 
 // @internal
-const PROTOCOL_VERSION = "2024-11-05"
+const PROTOCOL_VERSION = "2025-11-25"
 // @internal
 const SERVER_NAME = "MiniSecureSSHClient"
 // @internal
-const SERVER_VERSION = "0.7.0"
-// Local named pipe the GUI hosts and the stdio bridge connects to. The default
-// Windows security descriptor keeps it owner-only; there is no TCP listener.
-// Keep the per-tab permission protocol separate from older running clients.
-const PIPE_NAME = "MiniSecureSSHClient.mcp.v3"
+const SERVER_VERSION = "1.3.0"
 
 // JSON-RPC error code for a request body that is not valid JSON.
 const PARSE_ERROR = -32700
@@ -178,7 +173,7 @@ function tools()
 
   openProperties = hm.HashMap.new()
   openProperties.set("profile_id", _prop("integer", "Profile id from profiles.list."))
-  sessionOpen = _tool("session.open", "Open a connection to a stored profile using its vaulted credential. The session appears as a new tab and is visible in the UI. Always requires user confirmation. A new tab needs a separate access grant.", openProperties, ["profile_id"])
+  sessionOpen = _tool("session.open", "Open a connection to a stored profile using its vaulted credential. The session appears as a new tab and inherits the global KI permission. The KI: Alles mode permits opening it without another confirmation.", openProperties, ["profile_id"])
 
   closeProperties = hm.HashMap.new()
   closeProperties.set("session_id", _prop("integer", "Granted session id from session.list."))

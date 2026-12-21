@@ -110,7 +110,12 @@ function readerLoop(sess)
         sess.events = sess.events + ["error:" + sess.errorText]
       else
         sess.state = "closed"
-        sess.events = sess.events + ["close:0"]
+        if dropped and not sess.sawEnd then
+          sess.errorText = result.message
+          sess.events = sess.events + ["close:reset"]
+        else
+          sess.events = sess.events + ["close:0"]
+        end if
       end if
     else
       sess.state = "closed"

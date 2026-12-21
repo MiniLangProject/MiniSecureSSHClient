@@ -2152,3 +2152,76 @@ and protocol tests passed. The update tests reported all checks passed for
 1.2.1. The resulting Windows x64 setup is 5,736,024 bytes with SHA-256
 `f507565d5c35005750d439dd0ca108c25514c0c532335a61d1a8534f7ce44ece`.
 The release setup itself was not installed on the user's active client.
+
+## 2026-12-21 - Direct loopback MCP and SSH encryption diagnosis
+
+The official MiniLang 1.3.37 package at
+`C:\Users\nilsk\Desktop\Projekte\Alles mögliche\tmp\MiniLangCompilerML-1.3.37\package\MiniLangCompilerML-1.3.37-windows-x64`
+and MiniGui 0.4.0 package at
+`C:\Users\nilsk\Desktop\Projekte\Alles mögliche\tmp\MiniGui-0.4.0-release\package`
+were used. From the repository root these commands exited 0:
+
+```powershell
+$c = 'C:\Users\nilsk\Desktop\Projekte\Alles mögliche\tmp\MiniLangCompilerML-1.3.37\package\MiniLangCompilerML-1.3.37-windows-x64'
+$g = 'C:\Users\nilsk\Desktop\Projekte\Alles mögliche\tmp\MiniGui-0.4.0-release\package'
+& "$c\build\mlc_win64.exe" tests\test_mcp_http.ml build\test_mcp_http.exe -I src -I $c
+python tests\test_mcp_http.py build\test_mcp_http.exe
+& "$c\build\mlc_win64.exe" tests\test_gcm_stress.ml build\test_gcm_stress.exe -I src -I $c
+& build\test_gcm_stress.exe
+& "$c\build\mlc_win64.exe" tests\test_mcp.ml build\test_mcp.exe -I src -I $c
+& build\test_mcp.exe
+& "$c\build\mlc_win64.exe" tests\test_storage.ml build\test_storage.exe -I src -I $c
+& build\test_storage.exe "$env:TEMP\msssh-test_storage-130.db"
+& "$c\build\mlc_win64.exe" tests\test_sessionlog.ml build\test_sessionlog.exe -I src -I $c
+& build\test_sessionlog.exe "$env:TEMP\msssh-test_sessionlog-130.db"
+& "$c\build\mlc_win64.exe" tests\test_vault.ml build\test_vault.exe -I src -I $c
+& build\test_vault.exe "$env:TEMP\msssh-test_vault-130.db"
+& .\tools\build-installer.ps1 -CompilerRoot $c -MiniGuiRoot $g
+& .\tools\verify-installer.ps1 -WorkDir 'C:\Users\nilsk\Desktop\Projekte\Alles mögliche\MiniSecureSSHClient\artifacts\installer-check-1.3.0-final'
+```
+
+The HTTP test checked JSON-RPC responses, loopback binding, exclusive port
+ownership, Host and Origin validation, content type rejection, GET 405, the
+session ID header, rejection of missing or invalid IDs, and replacement of a
+previous client session.
+The GCM test completed 400 encrypt/decrypt round trips across two threads and
+was repeated three times. Storage, vault, encrypted log, MCP catalogue, and
+installer rehearsal passed. Ten `test_ssh.exe 127.0.0.1 2223 shell tester
+testpass` runs against `python -u tests\interop\paramiko_server.py --port 2223
+--password testpass` each completed handshake, authentication and shell input.
+
+The direct HTTP endpoint was also checked in the installed application with
+`curl.exe` POST requests for `initialize`, `notifications/initialized`,
+`profiles.list`, `session.open`, `session.list`, `console.write`, and
+`console.read`. A `pwd` and a `docker ps` command reached the Netcup server.
+A later command exposed the original client-side failure as
+`AES-256-GCM encryption failed`. The current build serializes CNG GCM calls and
+retries a failed encryption before any packet is sent. After that fix, the
+installed GUI opened the Netcup SSH profile through local MCP with inherited
+write access. Repeated `console.write`/`console.read` calls changed the trusted
+proxy address in MiniCodeBridge's `.env`, recreated only its app container, and
+left the SSH tab connected. The public HTTPS root then returned 302 to `/login`,
+the login page returned 200, and `/healthz` returned 200.
+
+The final session-ID transport hardening passed the headless HTTP test, the
+packed GUI build, and the isolated installer rehearsal:
+
+```powershell
+& "$c\build\mlc_win64.exe" tests\test_mcp_http.ml build\test_mcp_http.exe -I src -I $c
+python tests\test_mcp_http.py build\test_mcp_http.exe
+& .\tools\build-installer.ps1 -CompilerRoot $c -MiniGuiRoot $g
+& .\tools\verify-installer.ps1 -WorkDir 'C:\Users\nilsk\Desktop\Projekte\Alles mögliche\MiniSecureSSHClient\artifacts\installer-check-1.3.0-token'
+```
+
+The rehearsal passed initial installation, upgrade, process start and removal
+with the old bridge executable absent. The final setup is 5,440,114 bytes and
+has SHA-256 `2eb4fbbaee9d9d94049c9b2eb54439a88e757d4ff1d8770ee272f7677672c2db`.
+The installed GUI executable matches the packaged one by SHA-256. In that GUI,
+`initialize` returned `Mcp-Session-Id`, a `tools/call` request without that
+header returned HTTP 400, and an invalid ID returned HTTP 404. The valid ID
+listed an already connected Netcup tab with `write` access. `session.open`
+created another tab with inherited `write` access and no tab-specific dialog;
+`console.write` ran `pwd`, `console.read` showed `/root`, and `session.close`
+removed only the test tab. `session.list` still showed the original tab as
+connected. The public `https://minicode.kopaldev.de/` again resolved to the
+login page with HTTP 200 after following its redirect and TLS verification 0.

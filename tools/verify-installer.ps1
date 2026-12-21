@@ -85,9 +85,10 @@ function Start-InstalledApp {
 
 Write-Host "install"
 Check "installer exit code 0" ((Install-Setup) -eq 0)
-foreach ($name in @("msssh.exe", "msssh-mcp.exe", "minigui_desktop.dll", "minigui_extra.dll", "msssh.ico", "LICENSE.txt", "README.md", "VERSION")) {
+foreach ($name in @("msssh.exe", "minigui_desktop.dll", "minigui_extra.dll", "msssh.ico", "LICENSE.txt", "README.md", "VERSION")) {
     Check "installed $name" (Test-Path -LiteralPath (Join-Path $installDir $name))
 }
+Check "legacy bridge is absent" (-not (Test-Path -LiteralPath (Join-Path $installDir "msssh-mcp.exe")))
 Check "uninstall entry registered" (Test-Path -LiteralPath $uninstallKey)
 if (Test-Path -LiteralPath $uninstallKey) {
     $entry = Get-ItemProperty -LiteralPath $uninstallKey

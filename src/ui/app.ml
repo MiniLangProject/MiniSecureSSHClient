@@ -40,7 +40,7 @@ import app.update as update
 import app.version as version
 import log.sessionlog as sessionlog
 import log.passwordchange as passwordchange
-import mcp.pipe as mcpPipe
+import mcp.http as mcpHttp
 import mcp.protocol as mcp
 import ui.terminal as terminal
 import ui.sftp as files
@@ -135,6 +135,8 @@ struct Tab
   sessionId,
   mcpMode,
   mcpGeneration,
+  // Technical close reason retained after the SSH handle is disposed.
+  diagnostic,
   // Encrypted audit event log and write failure state.
   log,
   logFailed,
@@ -315,7 +317,7 @@ _clockTick = 0
 // AI permission mode: "ask-always", "allow-read" (default) or "allow-all".
 // The mode is deliberately session-scoped so a restart starts conservative.
 _aiMode = "disabled"
-// MCP pipe server, void while AI access is not started.
+// Loopback MCP HTTP server, void while AI access is not started.
 _aiServer = void
 _nextSessionId = 1
 _aiConnection = 0
@@ -1511,8 +1513,10 @@ end function
 function _newTab(title, sess, term, profile)
   global _sessions
   global _nextSessionId
+  global _aiConnection
   index = len(_sessions) + 1
-  tab = Tab(title, sess, term, false, index, _nextSessionId, "none", 0, void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0)
+  mode = _globalTabMode()
+  tab = Tab(title, sess, term, false, index, _nextSessionId, mode, _aiConnection, "", void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0)
   _nextSessionId = _nextSessionId + 1
   _sessions = _sessions + [tab]
   return tab
@@ -2134,7 +2138,27 @@ function _mcpTabAccess(tab, writing)
   global _aiServer
   if tab is void or tab.closed then return false end if
   if not mcp.tabAllows(tab.mcpMode, tab.mcpGeneration, _aiConnection, writing) then return false end if
-  return mcpPipe.active(_aiServer, _aiConnection)
+  return mcpHttp.active(_aiServer, _aiConnection)
+end function
+
+// The global KI choice is the default permission of every current and future
+// tab. A tab-specific choice can override it until the global mode changes.
+function _globalTabMode()
+  global _aiMode
+  if _aiMode == "disabled" then return "none" end if
+  if _aiMode == "allow-read" then return "read" end if
+  return "write"
+end function
+
+function _applyGlobalTabAccess()
+  global _sessions
+  global _aiConnection
+  mode = _globalTabMode()
+  for each tab in _sessions
+    tab.mcpMode = mode
+    tab.mcpGeneration = _aiConnection
+  end for
+  return 0
 end function
 
 function _setTabMcp(tab, mode)
@@ -2147,7 +2171,7 @@ function _setTabMcp(tab, mode)
     _setStatus("KI-Zugriff für diesen Tab entzogen.")
     return 0
   end if
-  if tab.closed or not mcpPipe.active(_aiServer, _aiConnection) then
+  if tab.closed or not mcpHttp.active(_aiServer, _aiConnection) then
     _setStatus("Zuerst eine lokale KI-Verbindung freigeben.", "error")
     return 0
   end if
@@ -2176,7 +2200,7 @@ function _showTabMcp(tab)
     if tab.mcpMode == "write" then current = "Lesen und Schreiben" end if
   end if
   state = darkform.create(_win.handle, "KI-Zugriff für diesen Tab", tab.title + " · " + current, 620, 233)
-  darkform.label(state, "Die Freigabe gilt für den aktuell bestätigten KI-Client und diesen Tab.", 24, 83, 570, 40, "message")
+  darkform.label(state, "Der globale KI-Modus gilt automatisch. Hier kannst du die Rechte dieses Tabs gezielt ändern.", 24, 83, 570, 40, "message")
   darkform.addButton(state, 24, 154, 96, 34, "Entziehen", "danger", "none")
   darkform.addButton(state, 130, 154, 124, 34, "Lesen erlauben", "normal", "read")
   darkform.addButton(state, 264, 154, 196, 34, "Lesen und Schreiben", "primary", "write")
@@ -2478,11 +2502,16 @@ function pumpSessions()
         else if item == "eof" then
           _setStatus(tab.title + ": Verbindung beendet.")
         else if str.startsWith(item, "error:") then
+          tab.diagnostic = str.substr(item, 6, len(item) - 6)
           _setStatus(item, "error")
+        else if item == "close:reset" then
+          tab.diagnostic = appsession.errorMessage(tab.sess)
         end if
       end for
       open = try(appsession.isOpen(tab.sess))
       if open != true and not appsession.hasOutput(tab.sess) then
+        if tab.diagnostic == "" then tab.diagnostic = appsession.errorMessage(tab.sess) end if
+        if tab.diagnostic == "" then tab.diagnostic = "SSH channel closed without a transport error" end if
         appsession.dispose(tab.sess)
         tab.sess = void
         tab.closed = true
@@ -2525,10 +2554,10 @@ function _guard(result, label)
 end function
 
 // ---------------------------------------------------------------------------
-// MCP tool layer (AI bridge)
+// MCP tool layer (direct loopback HTTP)
 // ---------------------------------------------------------------------------
-// The AI never talks to the vault directly. A thin stdio bridge process relays
-// JSON-RPC over the local named pipe; this dispatcher runs on the UI thread, so
+// The AI never talks to the vault directly. The loopback HTTP listener queues
+// JSON-RPC requests; this dispatcher runs on the UI thread, so
 // every AI action is visible in the tab and written to the session log. The
 // tool catalogue in mcp.protocol is a fixed allowlist without secret getters.
 
@@ -2537,7 +2566,7 @@ function _aiModeText()
   if _aiMode == "disabled" then return "Ausgeschaltet" end if
   if _aiMode == "allow-all" then return "Alles erlauben" end if
   if _aiMode == "ask-always" then return "Jede Aktion fragen" end if
-  return "Nur Lesen"
+  return "Lesen für alle Tabs"
 end function
 
 // @internal
@@ -2560,9 +2589,9 @@ function _cycleAiMode()
   next = "disabled"
   if _aiMode == "disabled" then
     next = "allow-read"
-    server = try(mcpPipe.start(mcp.PIPE_NAME))
+    server = try(mcpHttp.start())
     if typeof(server) == "error" then
-      _setStatus("KI-Bridge nicht verfügbar: " + server.message, "error")
+      _setStatus("Lokaler MCP-Endpunkt nicht verfügbar: " + server.message, "error")
       return 0
     end if
     _aiServer = server
@@ -2570,19 +2599,14 @@ function _cycleAiMode()
     next = "ask-always"
   else if _aiMode == "ask-always" then
     next = "allow-all"
-    message = "Der Modus „Alles erlauben“ erlaubt einem verbundenen KI-Client Konsoleneingaben und Sitzungswechsel. Fortfahren?"
-    if MiniGui.Dialog.showMessage(_app, "KI-Modus", message, "yesNo", "question") != "yes" then return 0 end if
   else
-    mcpPipe.stop(_aiServer)
+    mcpHttp.stop(_aiServer)
     _aiServer = void
     _aiConnection = 0
     _aiDeniedConnection = 0
-    for each tab in _sessions
-      tab.mcpMode = "none"
-      tab.mcpGeneration = 0
-    end for
   end if
   _aiMode = next
+  _applyGlobalTabAccess()
   if typeof(_bAi) == "struct" then button.setText(_bAi, _aiModeLabel()) end if
   _setStatus("KI-Modus: " + _aiModeText() + ".", "ok")
   return 0
@@ -2603,12 +2627,14 @@ end function
 function _aiNeedsConfirmation(name)
   global _aiMode
   if _aiMode == "allow-all" then return false end if
+  // The explicit write grant authorizes normal input in this tab.
+  if name == "console.write" then return _aiMode == "ask-always" end if
   if _aiMode == "allow-read" and _aiIsReadTool(name) then return false end if
   return true
 end function
 
-// Read tools run silently in `allow-read`; writes and session changes need a
-// visible yes/no unless the user explicitly picked `allow-all`. The dialog shows
+// Read tools run silently in `allow-read`; session changes need a visible
+// yes/no unless the user explicitly picked `allow-all`. In `ask-always` the dialog shows
 // the exact text the tool will send as a read-only block, so an AI command can
 // never be approved sight unseen.
 // @internal
@@ -2705,9 +2731,11 @@ end function
 function _aiSessionList()
   global _active
   global _sessions
+  global _aiConnection
+  global _aiServer
   items = []
   for each tab in _sessions
-    if not _mcpTabAccess(tab, false) then continue end if
+    if not mcp.tabAllows(tab.mcpMode, tab.mcpGeneration, _aiConnection, false) or not mcpHttp.active(_aiServer, _aiConnection) then continue end if
     m = hm.HashMap.new()
     m.set("session_id", tab.sessionId)
     m.set("profile_id", tab.profileId)
@@ -2715,6 +2743,7 @@ function _aiSessionList()
     m.set("connected", not tab.closed)
     m.set("access", tab.mcpMode)
     m.set("active", tab.index == _active + 1)
+    if tab.closed then m.set("diagnostic", tab.diagnostic) end if
     items = items + [m]
   end for
   return mcp.textResult(json.stringify(items), false)
@@ -2727,7 +2756,7 @@ function _aiSessionOpen(call)
   profile = _profileById(id)
   if profile is void then return mcp.textResult("No profile with id " + id + ".", true) end if
   detail = "Verbindung zu „" + profile.name + "“ (" + profile.username + "@" + profile.host + ":" + profile.port + ") öffnen?"
-  if not _aiConfirm("session.open", detail) then return mcp.textResult("The user denied session.open.", true) end if
+  if _aiNeedsConfirmation("session.open") and not _aiConfirm("session.open", detail) then return mcp.textResult("The user denied session.open.", true) end if
   before = len(_sessions)
   try(_connectProfile(profile))
   if len(_sessions) <= before then
@@ -2736,7 +2765,7 @@ function _aiSessionOpen(call)
   tab = _sessions[len(_sessions) - 1]
   m = hm.HashMap.new()
   m.set("session_id", tab.sessionId)
-  m.set("access", "none")
+  m.set("access", tab.mcpMode)
   m.set("profile_id", profile.id)
   m.set("title", tab.title)
   m.set("connected", not tab.closed)
@@ -2959,7 +2988,7 @@ function _aiCall(call)
   return result
 end function
 
-// One newline-delimited JSON-RPC message from the pipe server.
+// One JSON-RPC message from the loopback HTTP server.
 // @internal
 function _mcpHandleLine(line)
   call = try(mcp.parse(line))
@@ -2984,26 +3013,32 @@ function _mcpPoll()
   global _aiConnection
   global _aiDeniedConnection
   if _aiServer is void then return 0 end if
-  request = mcpPipe.take(_aiServer)
+  request = mcpHttp.take(_aiServer)
   if typeof(request) != "struct" then return 0 end if
   if request.generation != _aiConnection and request.generation != _aiDeniedConnection then
-    message = "Diesem lokalen KI-Client für die Dauer seiner Verbindung Zugriff erlauben?\n\n" + request.client
+    message = "Diesem lokalen KI-Client für diese MCP-Sitzung Zugriff erlauben?\n\n" + request.client
     if MiniGui.Dialog.showMessage(_app, "KI-Verbindung freigeben", message, "yesNo", "question") == "yes" then
-      _aiConnection = request.generation
+      if mcpHttp.authorize(_aiServer, request.generation) then
+        _aiConnection = request.generation
+        _applyGlobalTabAccess()
+      else
+        _aiDeniedConnection = request.generation
+        _setStatus("KI-Verbindung konnte nicht sicher freigegeben werden.", "error")
+      end if
     else
       _aiDeniedConnection = request.generation
     end if
   end if
-  if request.generation != _aiConnection or time.ticks() >= request.deadline or not mcpPipe.active(_aiServer, request.generation) then
+  if request.generation != _aiConnection or time.ticks() >= request.deadline or not mcpHttp.active(_aiServer, request.generation) then
     call = try(mcp.parse(request.line))
     id = void
     if typeof(call) == "struct" then id = call.id end if
-    mcpPipe.respond(request, mcp.ok(id, mcp.textResult("The local MCP connection is not approved.", true)))
+    mcpHttp.respond(request, mcp.ok(id, mcp.textResult("The local MCP connection is not approved.", true)))
     return 0
   end if
   answer = try(_mcpHandleLine(request.line))
   if typeof(answer) == "error" then answer = mcp.failure(void, mcp.INTERNAL_ERROR, answer.message) end if
-  mcpPipe.respond(request, answer)
+  mcpHttp.respond(request, answer)
   return 0
 end function
 
@@ -3037,7 +3072,7 @@ function _pumpShell()
   menu = chrome.takeMenu(_chrome)
   if menu > 0 then _guard(try(_showTabMenu(menu)), "Tab-Menü") end if
   pumpSessions()
-  _guard(try(_mcpPoll()), "KI-Bridge")
+  _guard(try(_mcpPoll()), "KI-MCP")
   return 0
 end function
 
@@ -3185,7 +3220,7 @@ function _run(path)
   // running while GitHub is contacted; `_pollUpdate` reacts to the result.
   update.startCheck()
 
-  bridgeText = "KI-Bridge ausgeschaltet"
+  bridgeText = "Lokaler MCP-Endpunkt ausgeschaltet"
   if len(_profiles) == 0 then
     _setStatus(bridgeText + ". Noch keine Profile. „Neues Profil“ anlegen.")
   else
@@ -3235,7 +3270,7 @@ function _run(path)
   button.destroy(_bTabAi)
   table.destroy(_profileList)
   button.destroy(_bAi)
-  mcpPipe.stop(_aiServer)
+  mcpHttp.stop(_aiServer)
   _aiServer = void
   for each tab in _sessions
     if typeof(tab.term) == "struct" then terminal.destroy(tab.term) end if

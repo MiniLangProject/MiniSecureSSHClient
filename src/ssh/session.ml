@@ -345,7 +345,8 @@ function write(ch, data)
     if ch.closed then return _error("channel is closed") end if
     if len(ch.outgoing) + len(data) > MAX_OUTGOING then return _error("send queue is full") end if
     ch.outgoing = ch.outgoing + data
-    _flush(ch)
+    flushed = _flush(ch)
+    if typeof(flushed) == "error" then return flushed end if
   end synchronized
   return len(data)
 end function

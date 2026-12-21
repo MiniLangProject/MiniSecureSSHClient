@@ -17,7 +17,7 @@ package ssh.transport
 
 import std.bytes as b
 import std.crypto as crypto
-import std.crypto.aes_gcm as gcm
+import crypto.gcm as gcm
 import std.net as net
 import std.string as strings
 import std.threading as threading
@@ -147,10 +147,11 @@ function _readPacket(t)
   if t.inEncrypted then
     sealed = _readExact(t, length + TAG_LENGTH)
     if typeof(sealed) == "error" then return sealed end if
-    nonce = t.decryptIv
+    nonce = _slice(t.decryptIv, 0, len(t.decryptIv))
     plain = gcm.open(t.decryptKey, nonce, sealed, header, TAG_LENGTH)
     if typeof(plain) == "error" then return _error(4334, "packet authentication failed") end if
-    _incrementNonce(t.decryptIv)
+    advanced = _incrementNonce(t.decryptIv)
+    if typeof(advanced) == "error" then return advanced end if
     t.inSeq = t.inSeq + 1
     return _payloadFromPlain(plain)
   end if
@@ -199,11 +200,17 @@ function _sendPacket(t, payload)
   length = len(plain)
   header = wire.u32(length)
   if t.outEncrypted then
-    sealed = gcm.seal(t.encryptKey, t.encryptIv, plain, header, TAG_LENGTH)
-    if typeof(sealed) == "error" then return sealed end if
+    // Nothing has reached the socket yet. A transient CNG failure can be
+    // retried with the same nonce without risking nonce reuse on the wire.
+    nonce = _slice(t.encryptIv, 0, len(t.encryptIv))
+    sealed = gcm.seal(t.encryptKey, nonce, plain, header, TAG_LENGTH)
+    if typeof(sealed) == "error" then sealed = gcm.seal(t.encryptKey, nonce, plain, header, TAG_LENGTH) end if
+    if typeof(sealed) == "error" then sealed = gcm.seal(t.encryptKey, nonce, plain, header, TAG_LENGTH) end if
+    if typeof(sealed) == "error" then return _error(4352, "AES-256-GCM encryption failed after 3 attempts (payload " + len(payload) + " bytes)") end if
     written = net.tcpSendAll(t.sock, header + sealed)
     if typeof(written) == "error" then return written end if
-    _incrementNonce(t.encryptIv)
+    advanced = _incrementNonce(t.encryptIv)
+    if typeof(advanced) == "error" then return advanced end if
   else
     written = net.tcpSendAll(t.sock, header + plain)
     if typeof(written) == "error" then return written end if

@@ -1,4 +1,4 @@
-# MCP bridge
+# Direct local MCP endpoint
 
 MiniSecureSSHClient exposes a small MCP server so an AI client can list stored
 servers, open and close sessions, read and type in the console, and read public
@@ -8,62 +8,43 @@ file or the master password - there is no tool that could return one.
 ## Architecture
 
 ```
-MCP client  --stdio JSON-RPC-->  msssh-mcp.exe  --local named pipe-->  msssh.exe
-                                                                       (UI thread,
-                                                                        vault, logs)
+MCP client  --Streamable HTTP on 127.0.0.1:42871/mcp-->  msssh.exe
+                                                          (UI thread, vault, logs)
 ```
 
-- `build\msssh-mcp.exe` is a small console program. It holds no vault, no key
-  and no session. With the GUI closed or the vault locked, a tool call returns
-  an error instead of data.
-- The GUI hosts `\\.\pipe\MiniSecureSSHClient.mcp.v3` with a DACL for the current Windows user and SYSTEM. Remote clients are rejected.
+- `msssh.exe` binds the endpoint only to IPv4 loopback. With the GUI closed or
+  KI access disabled, there is no listener.
+- The endpoint accepts JSON-RPC POST requests and validates HTTP `Host` and
+  `Origin` headers. Browser cross-origin requests are rejected.
+- After `initialize` is approved, the endpoint returns a random
+  `Mcp-Session-Id`. The client sends it on subsequent requests. A missing
+  session ID is rejected and an unknown one receives HTTP 404. A newly
+  initialized client requires a new approval and replaces the previous session.
 - The GUI executes every tool call on its UI thread. The action is visible in
   the tab. Session activity is recorded as encrypted audit events.
-- One MCP client is served at a time; the bridge keeps the connection open for
-  the duration of a connection. An idle client can reconnect with fresh approval.
+- Requests are serialized through the GUI queue. Each local MCP session is
+  approved once; switching to `KI: Aus` revokes its token and all tab grants.
 
 ## Start
 
 1. Start `build\msssh.exe` and unlock the vault.
 2. Switch the toolbar from `KI: Aus` to a permission mode. Approve the
-   connection identified by its Windows process when the first tool runs.
-3. Configure the MCP client (below) to run `build\msssh-mcp.exe`.
-4. In a connected terminal tab, use `KI-Zugriff` to grant read or write
-   access to the currently approved MCP connection.
+   local connection when the first tool runs.
+3. Configure the MCP client with `http://127.0.0.1:42871/mcp`.
+4. Existing and new terminal tabs inherit the selected global KI permission.
+   Use `KI-Zugriff` only to override one tab.
 
-The bridge does not need the vault password; it cannot unlock anything.
+The endpoint has no tool for unlocking the vault or reading credentials.
 
 ## Client configuration
 
-OpenCode (`opencode.json`):
+Codex CLI:
 
-```json
-{
-  "mcp": {
-    "minisecuressh": {
-      "type": "local",
-      "command": ["K:\\KI-Projekte\\Anwendungsentwicklung mit KI\\MiniSecureSSHClient\\build\\msssh-mcp.exe"],
-      "enabled": true
-    }
-  }
-}
+```powershell
+codex mcp add mini_secure_ssh --url http://127.0.0.1:42871/mcp
 ```
 
-Claude Desktop and other stdio clients (`claude_desktop_config.json` style):
-
-```json
-{
-  "mcpServers": {
-    "minisecuressh": {
-      "command": "K:\\KI-Projekte\\Anwendungsentwicklung mit KI\\MiniSecureSSHClient\\build\\msssh-mcp.exe",
-      "args": []
-    }
-  }
-}
-```
-
-Use an absolute path; the client starts the process in its own working
-directory.
+Other clients should select Streamable HTTP and use the same URL.
 
 ## Tools
 
@@ -72,7 +53,7 @@ directory.
 | `profiles.list` | all profiles with id, name, host, port, user, auth method, last connection, detected OS and verified host-key fingerprint |
 | `profile.get` | one profile summary by id |
 | `session.list` | granted tabs with session id, profile id, title, access level and connected and active flags |
-| `session.open` | ask for approval to connect a stored profile, then open a tab with access set to `none` |
+| `session.open` | connect a stored profile and open a tab that inherits the global permission; `KI: Alles` needs no extra approval |
 | `session.close` | disconnect and remove a tab with a write grant |
 | `console.read` | visible text from a tab with a read or write grant, last `max_lines` (default 200, max 2000) |
 | `console.write` | type text into a tab with a write grant; a trailing newline runs the command |
@@ -90,22 +71,28 @@ The profile page has a `KI:` button. It cycles:
 
 | Mode | Button | Behaviour |
 | --- | --- | --- |
-| `allow-read` | `KI: Lesen` | read tools run automatically; `session.open`, `session.close` and `console.write` ask with a yes/no dialog |
-| `ask-always` | `KI: Fragen` | every tool asks, including `profiles.list` and `console.read` |
-| `allow-all` | `KI: Alles` | granted operations run automatically. Enabling this mode and opening a session each require confirmation |
+| `allow-read` | `KI: Lesen` | existing and new tabs inherit read access; session changes ask; a tab-specific write grant permits `console.write` without another prompt |
+| `ask-always` | `KI: Fragen` | existing and new tabs inherit write access; every tool asks, including reads and writes |
+| `allow-all` | `KI: Alles` | existing and new tabs inherit write access; the agent can open sessions and type without another prompt |
 
-The global mode controls confirmation prompts. Tab grants apply in every mode:
+The global mode sets the permission of all current tabs and is inherited by
+new tabs. The local MCP connection asks for approval once per newly initialized
+client session, independent of the number of tabs or tool calls.
+Tab controls allow an exception for one tab:
 
 - `Lesen erlauben` exposes the tab in `session.list` and allows `console.read`.
 - `Lesen und Schreiben` also allows `console.write` and `session.close`.
 - `Entziehen` revokes the grant immediately.
 
-The grant binds a live SSH tab to its approved MCP connection. A reopened
-session or a new MCP connection requires a new grant. File transfers are
+The grant binds a live SSH tab to the current KI-on interval. A reopened
+session inherits the global permission. File transfers are
 available through the operator's SFTP window.
+If the SSH connection ends unexpectedly, `session.list` retains its granted
+tab entry with `connected: false` and a technical `diagnostic` string until
+the tab is removed. Console access remains disabled for that tab.
 
-The bridge starts disabled on every launch. The toolbar also revokes a
-previous connection when switched back to `KI: Aus`. The status
+The endpoint starts disabled on every launch. The toolbar also revokes a
+previous grant when switched back to `KI: Aus`. The status
 line names the running tool (`KI: console.write …`) and the completed action.
 A denied dialog is a normal tool error; the session and the vault stay
 untouched.
@@ -153,7 +140,7 @@ can still contain transcripts and are readable with `logdump`.
 
 | Symptom | Cause |
 | --- | --- |
-| `MiniSecureSSHClient is not running or the vault is locked` | start the GUI, unlock it, enable KI, then approve the connection |
+| Connection refused | start the GUI, unlock it and enable KI |
 | `The connection ... could not be opened` | server unreachable or host key changed; the status bar and dialog in the GUI show the reason |
 | `This tab has not granted the requested access` | the tab is closed or the grant is missing, insufficient or expired |
 | `The user denied ...` | the confirmation dialog was answered with No, or dismissed |
@@ -167,4 +154,4 @@ can still contain transcripts and are readable with `logdump`.
   than the cursor row, or a password prompt from `su`, is not served.
 - The console tools work on the visible screen and scrollback; there is no
   separate command channel.
-- One client at a time. A second MCP client waits until the first disconnects.
+- Requests are served one at a time; a request waits while the GUI shows an approval dialog.

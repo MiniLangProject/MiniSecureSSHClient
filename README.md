@@ -9,8 +9,8 @@ stored passwords, private keys and encrypted audit logs. A connection is a singl
 password, the assigned ECDSA P-256 key or an identity from a local SSH agent.
 A rejected key leads to a visible password prompt when the server offers
 password authentication. SFTP transfers use a second connection to the verified
-server. The MCP bridge gives an approved client access to the console of each tab
-the user grants, without exposing passwords or private keys.
+server. The local MCP endpoint gives an approved client access to tabs according
+to the global KI mode, without exposing passwords or private keys.
 
 > **Status:** early and actively developed. Milestones M1-M7, M9 and M10 are
 > implemented and validated on Windows x64 against a local paramiko peer and WSL
@@ -68,7 +68,7 @@ terminal completeness:
 | SFTP | Browse remote directories, upload and download files with progress, cancel a transfer and confirm any replacement |
 | Session logs | Encrypted per-session audit events. `logdump` reads current and legacy logs with the master password |
 | Settings (M9) | Terminal font face/size (Consolas/Courier New, 11-22 px), connect timeout (10/15/20/30/45/60/120 s), `Tippmodus` for AI input, host-key removal, master-password change with full rekey |
-| AI over MCP | Fixed nine-tool catalogue over a Windows user-scoped pipe, opt-in, per-connection approval and separate per-tab read or write grants |
+| AI over MCP | Fixed nine-tool catalogue over loopback HTTP, one local-client approval, global permissions inherited by every tab and optional per-tab overrides |
 | sudo delegation | `manual` (default), `assist` with approval per invocation or per window and restricted console access, `nopasswd` for server-side rules; AI-only command allowlist |
 
 SSH responds to peer-initiated rekeying. Port, agent and X11 forwarding,
@@ -86,7 +86,7 @@ testable invariants are:
   are excluded from new logs.
 - Host key verification is mandatory. Unknown key: explicit TOFU confirmation.
   Changed key: connection refused, no bypass.
-- The master password is never stored, logged or sent to the MCP process.
+- The master password is never stored, logged or exposed through MCP.
 - A locked application holds no usable key material.
 - Key auth never falls back to a stored password silently; the fallback needs a
   visible confirmation.
@@ -101,8 +101,8 @@ The Windows setup is published on
 [GitHub Releases](https://github.com/MiniLangProject/MiniSecureSSHClient/releases)
 as `MiniSecureSSHClient-<version>-win-x64-setup.exe`.
 
-1. Run the setup. It asks for administrator rights, installs `msssh.exe`, the
-   stdio MCP bridge `msssh-mcp.exe` and the two MiniGui runtime libraries into
+1. Run the setup. It asks for administrator rights, installs `msssh.exe` and
+   the two MiniGui runtime libraries into
    `%ProgramFiles%\MiniSecureSSHClient`, and adds a start-menu entry.
 2. The first start asks for the master password of a new vault. Profiles,
    private keys and session logs stay in `%APPDATA%\MiniSecureSSHClient` and are
@@ -142,8 +142,6 @@ rem application, window subsystem, packed with the compiler's built-in LZ4
 rem unpacked image for debugging (same sources)
 %C%\build\mlc_win64.exe src\app\main.ml build\msssh-debug.exe -I src -I %M% -I %C% --subsystem windows
 
-rem stdio MCP bridge (console subsystem: it owns stdin/stdout)
-%C%\build\mlc_win64.exe src\mcp\main.ml build\msssh-mcp.exe -I src -I %C%
 ```
 
 `--pack` is the compiler's built-in packer and needs no external tool; it turns
@@ -226,11 +224,10 @@ connection pinned to the same host key as the tab.
 
 ## AI over MCP
 
-The AI client starts `build\msssh-mcp.exe` and speaks newline-delimited JSON-RPC
-2.0 over stdio. The bridge holds no vault and forwards `tools/call` over the
-local named pipe `\\.\pipe\MiniSecureSSHClient.mcp.v3`, hosted by the GUI with
-an explicit Windows user-SID DACL with remote connections disabled. Enable the
-KI toolbar mode after unlocking and approve the bridge connection when prompted.
+The GUI hosts a Streamable HTTP MCP endpoint at
+`http://127.0.0.1:42871/mcp`. Configure Codex with
+`codex mcp add mini_secure_ssh --url http://127.0.0.1:42871/mcp`.
+Enable the KI toolbar mode after unlocking and approve the local client when prompted.
 The optional `Tippmodus` (settings page) types `console.write` input character by character
 with short, irregular pauses so the AI input can be watched; off, the text leaves
 in one write.
@@ -239,13 +236,13 @@ Fixed catalogue: `profiles.list`, `profile.get`, `session.list`, `session.open`,
 `session.close`, `console.read`, `console.write`, `keys.list`,
 `key.public.get`.
 
-The toolbar starts in `KI: Aus`. Once enabled and the connection is approved,
-`KI: Lesen` confirms state changes, `KI: Fragen` confirms every call and
-`KI: Alles` requires explicit opt-in. Open `KI-Zugriff` in the active terminal
-tab to grant read access, grant read and write access, or revoke access.
-Only granted tabs appear in `session.list`. A new tab and a newly approved
-MCP connection start without tab access. Opening a session through MCP
-always asks for confirmation.
+The toolbar starts in `KI: Aus`. Once enabled and the MCP session is approved,
+`KI: Lesen` grants read access to every tab and confirms session changes.
+`KI: Fragen` gives every tab write access but asks for each action.
+`KI: Alles` gives every tab write access and permits the agent to open server
+sessions without another prompt. Each newly initialized MCP client is approved
+once; its session ID protects subsequent requests. Every new tab inherits the
+global mode; `KI-Zugriff` can override an individual tab.
 
 ## Tests
 
@@ -289,7 +286,7 @@ in [docs/VALIDATION.md](docs/VALIDATION.md).
 | `src/ssh` | Wire format, transport/kex, host-key verify, auth, channels |
 | `src/terminal` | VT/xterm screen model |
 | `src/ui` | MiniGui shell, tables, chrome, terminal control, dark dialogs |
-| `src/mcp` | stdio bridge, named pipe, tool catalogue |
+| `src/mcp` | loopback HTTP endpoint and tool catalogue |
 | `src/log` | Encrypted session log format |
 | `installer` | Inno Setup script and the application icon |
 | `tools` | Build, screenshot and verification scripts |

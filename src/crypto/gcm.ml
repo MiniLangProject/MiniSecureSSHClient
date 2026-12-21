@@ -1,0 +1,35 @@
+/*
+Copyright 2026 Nils Kopal
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+*/
+
+// The current MiniLang Windows CNG wrapper can fail or stall when the SSH
+// reader and writer call AES-GCM concurrently. Serialize all app-level GCM
+// operations until the toolchain's CNG path is safe under concurrent calls.
+package crypto.gcm
+
+import std.crypto.aes_gcm as native
+import std.threading as threading
+
+_lock = threading.Lock.new()
+
+function seal(key, nonce, plaintext, aad, tagLength)
+  result = void
+  synchronized(_lock)
+    result = native.seal(key, nonce, plaintext, aad, tagLength)
+  end synchronized
+  return result
+end function
+
+function open(key, nonce, sealed, aad, tagLength)
+  result = void
+  synchronized(_lock)
+    result = native.open(key, nonce, sealed, aad, tagLength)
+  end synchronized
+  return result
+end function

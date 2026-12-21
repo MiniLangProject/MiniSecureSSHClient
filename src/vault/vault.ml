@@ -22,7 +22,7 @@ package vault.vault
 import std.bytes as b
 import std.array as arr
 import std.crypto as crypto
-import std.crypto.aes_gcm as gcm
+import crypto.gcm as gcm
 import std.time as clock
 import storage.sqlite as sqlite
 
