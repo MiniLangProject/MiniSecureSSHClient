@@ -7,7 +7,7 @@
 package app.version
 
 // Semantic version without a leading "v": MAJOR.MINOR.PATCH.
-const APP_VERSION = "1.2.0"
+const APP_VERSION = "1.2.1"
 
 // Repository that hosts the Windows setup and the update metadata.
 const REPOSITORY = "MiniLangProject/MiniSecureSSHClient"

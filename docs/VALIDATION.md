@@ -2082,3 +2082,73 @@ reinstallation, and removal of the install directory and registry entry.
 The packaged binaries passed the native SFTP browser and MCP tab-grant
 checks again. The release executable reports product version 1.2.0 and is
 unsigned.
+
+## 2026-12-21 - MCP connection survives idle time
+
+On Windows x64, the running v1.2.0 client kept its SSH connection while the
+MCP tab grant disappeared after an idle period. The pipe server had a 60-second
+deadline on every read, including reads waiting for the first byte of a new
+request. The server now starts that deadline only after a partial request has
+arrived. A connected, idle client keeps its approved connection generation.
+
+The official MiniLang Compiler 1.3.37 Windows archive matched its published
+SHA-256 sidecar. MiniGui was checked out at v0.4.0. From the repository root,
+with these dependencies in the adjacent `tmp` directory, the exact commands
+were:
+
+```powershell
+$c = (Resolve-Path '..\tmp\MiniLangCompilerML-1.3.37\package\MiniLangCompilerML-1.3.37-windows-x64').Path
+$g = (Resolve-Path '..\tmp\MiniGui-0.4.0').Path
+& "$c\mlc.exe" tests\test_mcp_pipe.ml build\test_mcp_pipe.exe -I src -I $c
+& .\build\test_mcp_pipe.exe
+& "$c\mlc.exe" tests\test_mcp.ml build\test_mcp.exe -I src -I $c
+& .\build\test_mcp.exe
+& "$c\mlc.exe" src\mcp\main.ml build\msssh-mcp.exe -I src -I $c
+& "$c\mlc.exe" src\app\main.ml build\msssh.exe -I src -I $g -I $c --subsystem windows --pack
+```
+
+All commands exited 0. The pipe test used a 200 ms partial-line timeout,
+waited 500 ms between two requests on each of two clients, and observed the
+same connection generation for both requests. The MCP catalogue test passed,
+and the bridge and packed GUI compiled successfully. The installed GUI was not
+replaced during this validation.
+
+A portable archive with the two compiled executables and the installed
+MiniGui 0.4.0 runtime DLLs was staged at
+`artifacts/publish/MiniSecureSSHClient-1.2.0-mcp-idle-fix.zip`.
+Its SHA-256 is
+`3f3423b10539a26e9f78e6c8061dbf09679fdefced8143eedb49f671b3c6620f`.
+Inno Setup 6.7.3 also compiled the local setup from that staging directory
+with the following command (the output was then renamed to distinguish this
+unpublished fix from the official v1.2.0 release):
+
+```powershell
+& 'C:\Users\nilsk\AppData\Local\Programs\Inno Setup 6\ISCC.exe' '/DAppVersion=1.2.0' '/DAppVersionInfo=1.2.0.0' '/DSourceDir=C:\Users\nilsk\Desktop\Projekte\Alles mögliche\MiniSecureSSHClient\artifacts\publish\win-x64' '/DOutputDir=C:\Users\nilsk\Desktop\Projekte\Alles mögliche\MiniSecureSSHClient\artifacts\installer' 'installer\MiniSecureSSHClient.iss'
+```
+
+`artifacts/installer/MiniSecureSSHClient-1.2.0-mcp-idle-fix-setup.exe` has
+SHA-256
+`91f8e86a3163bed5199cb79dee025fd1b28f0e59108986c5fe84ff2bca473e97`.
+It was built but not installed, so a live-client validation remains open.
+
+## 2026-12-21 - v1.2.1 release build
+
+`VERSION` and `src/app/version.ml` both declare 1.2.1. The official MiniLang
+Compiler 1.3.37 and MiniGui 0.4.0 Windows archives each matched their
+published SHA-256 sidecars. From the repository root, the following commands
+exited 0:
+
+```powershell
+& .\tools\build-installer.ps1 -CompilerRoot 'C:\Users\nilsk\Desktop\Projekte\Alles mögliche\tmp\MiniLangCompilerML-1.3.37\package\MiniLangCompilerML-1.3.37-windows-x64' -MiniGuiRoot 'C:\Users\nilsk\Desktop\Projekte\Alles mögliche\tmp\MiniGui-0.4.0-release\package'
+& .\tools\verify-installer.ps1 -WorkDir 'C:\Users\nilsk\Desktop\Projekte\Alles mögliche\MiniSecureSSHClient\artifacts\installer-check-1.2.1'
+& .\build\test_mcp_pipe.exe
+& .\build\test_mcp.exe
+& .\build\test_update.exe
+```
+
+The installer rehearsal passed a separate, lowest-privilege installation,
+upgrade, application start and uninstall under a throwaway AppId. The MCP pipe
+and protocol tests passed. The update tests reported all checks passed for
+1.2.1. The resulting Windows x64 setup is 5,736,024 bytes with SHA-256
+`f507565d5c35005750d439dd0ca108c25514c0c532335a61d1a8534f7ce44ece`.
+The release setup itself was not installed on the user's active client.

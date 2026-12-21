@@ -21,6 +21,9 @@ function client(name)
       pipe.disconnect(connection)
       return error(1, "wrong named pipe response")
     end if
+    // The test server uses a short partial-line timeout. Waiting longer here
+    // must not expire a healthy but idle MCP connection.
+    if message == "ping" then time.sleep(500) end if
   end for
   pipe.disconnect(connection)
   return true
@@ -28,7 +31,7 @@ end function
 
 function main(args)
   name = "MiniSecureSSHClient.test." + b.toHex(crypto.secureRandom(8))
-  server = pipe.start(name)
+  server = pipe.start(name, 200)
   for generation = 1 to 2
     worker = Thread(client, "pipe-test-client")
     expect(worker.Start(name), "client starts")

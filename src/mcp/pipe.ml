@@ -36,7 +36,7 @@ const PIPE_NOWAIT = 1
 const ERROR_PIPE_LISTENING = 536
 const ERROR_NO_DATA = 232
 const SECURITY_IDENTIFICATION_SQOS = 0x00110000
-const CLIENT_IDLE_MS = 60000
+const PARTIAL_LINE_TIMEOUT_MS = 60000
 // @internal
 const BUFFER_SIZE = 16384
 // @internal
@@ -161,7 +161,8 @@ struct Server
   thread,
   // True while a client is attached to the pipe.
   connected,
-  generation
+  generation,
+  partialLineTimeoutMs
 end struct
 
 // Connected MCP client pipe with its handle and full pipe name.
@@ -196,11 +197,13 @@ end function
 function _readLine(input, server = void)
   size = 0
   count = bytes(4)
-  deadline = time.ticks() + CLIENT_IDLE_MS
+  deadline = 0
+  timeoutMs = PARTIAL_LINE_TIMEOUT_MS
+  if server is not void then timeoutMs = server.partialLineTimeoutMs end if
   while size < MAX_LINE
     if server is not void and not _isRunning(server) then return void end if
     if input.offset == input.endAt then
-      if input.nonblocking and time.ticks() >= deadline then return void end if
+      if input.nonblocking and deadline > 0 and time.ticks() >= deadline then return void end if
       if not ReadFile(input.handle, nativeBytesPtr(input.input), len(input.input), count, void) then
         if input.nonblocking and GetLastError() == ERROR_NO_DATA then
           time.sleep(10)
@@ -218,7 +221,12 @@ function _readLine(input, server = void)
     end while
     n = input.offset - start
     if size + n >= MAX_LINE then return void end if
-    if n > 0 then _copy(nativeBytesPtr(input.line) + size, nativeBytesPtr(input.input) + start, n) end if
+    if n > 0 then
+      // An idle, approved client stays connected. Bound only a message that
+      // starts but never finishes, so it cannot hold the single pipe forever.
+      if size == 0 and input.nonblocking then deadline = time.ticks() + timeoutMs end if
+      _copy(nativeBytesPtr(input.line) + size, nativeBytesPtr(input.input) + start, n)
+    end if
     size = size + n
     if input.offset < input.endAt then
       input.offset = input.offset + 1
@@ -324,7 +332,7 @@ end function
 
 // Creates the named-pipe server and starts its accept thread.
 // @param pipeName The pipe name without the prefix.
-function start(pipeName)
+function start(pipeName, partialLineTimeoutMs = PARTIAL_LINE_TIMEOUT_MS)
   descriptor = _securityDescriptor()
   attributes = bytes(24)
   b.writeU32LE(attributes, 0, len(attributes))
@@ -344,7 +352,7 @@ function start(pipeName)
     CloseHandle(handle)
     return _error("cannot create pipe queue")
   end if
-  server = Server(handle, pipeName, queue, true, lock, void, false, 0)
+  server = Server(handle, pipeName, queue, true, lock, void, false, 0, partialLineTimeoutMs)
   thread = Thread(serveLoop, "mcp-pipe")
   if typeof(thread) == "error" then
     CloseHandle(handle)
