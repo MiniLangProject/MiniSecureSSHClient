@@ -9,7 +9,7 @@ section 14.
 ## 1. One-sentence summary
 
 A Putty-style SSH client written in MiniLang with MiniGui that stores server
-profiles and credentials in an SQLite database encrypted with a master password,
+profile metadata and encrypted credentials in an SQLite vault,
 lets the user connect with one click, and lets an AI operate those servers over
 MCP **without ever being able to obtain a credential**.
 
@@ -35,7 +35,7 @@ German original of the user's requirement:
 8. Optional delegated sudo: the application authenticates on behalf of the AI so
    it can use `sudo` without knowing the password.
 9. Everything the user and the AI do is visible live in the tab, and everything
-   is written to an encrypted session log automatically.
+   is recorded as audit metadata in the encrypted log where applicable.
 
 ## 3. Non-goals
 
@@ -82,8 +82,7 @@ Design rules:
   file, never passed to the MCP process as an argument.
 - **R2.** The MCP bridge is a separate process with a fixed tool allowlist. It
   has no database access and no key material.
-- **R3.** Every AI-initiated call is logged (tool, arguments, result summary,
-  session, timestamp) and visible in the UI.
+- **R3.** Session audit events record the operation and its result where applicable.
 - **R4.** Cryptographic material for a session is used inside the SSH engine and
   discarded afterwards; the engine does not expose it.
 
@@ -148,8 +147,8 @@ These are testable requirements, not aspirations:
 - **N2** No tool schema contains a field that could carry such a value.
 - **N3** No secret is written to disk in plain text (profiles, logs, exports are
   the only exception and exports are explicit, confirmed user actions).
-- **N4** No secret appears in a log file, in an error message, in a tool result,
-  in a UI status line or in the clipboard without an explicit user action.
+- **N4** New audit logs exclude terminal streams and tool arguments. Stored
+  credentials are supplied only in the intended authentication operation.
 - **N5** Host key verification is mandatory. Unknown key: interactive confirmation
   with fingerprint (TOFU). Changed key: connection is refused, no bypass flag.
 - **N6** The master password is never stored, never logged and never sent to the
@@ -162,8 +161,8 @@ These are testable requirements, not aspirations:
 - **N9** A master password change requires the current password and re-encrypts
   every secret - profile secrets, private key blobs, the verifier and all session
   logs - under a fresh salt and key. The change is refused while a session is
-  live; a failure before the commit leaves the old key material intact and no
-  log is replaced.
+  live. SQLite commits the verifier and the replacement journal together.
+  Staged logs are flushed before that commit and installed atomically afterward.
 
 ### 5.3 Key derivation and encryption
 
@@ -189,15 +188,11 @@ Implemented with `std.crypto` (CNG on Windows, OpenSSL elsewhere):
   timeout are stored in the plain `settings` table (key/value text). Reading a
   missing or out-of-range value returns the conservative default instead of
   failing (Consolas 16 px, 15 s).
-- Master password change (implemented): `planPasswordChange` verifies the current
-  password against the verifier with `constantTimeEquals`, rejects a new password
-  shorter than 8 characters and derives the replacement key from a fresh
-  16-byte salt. The rekey itself runs in one SQLite transaction
-  (`rekeyProfileSecrets`, `keys.rekey`, `rekeyMeta`); session logs are rewritten
-  into `.rekey` neighbours with fresh nonces and swapped in only after
-  `rekeyCommit` succeeded. `rekeyAbort` plus `.rekey` cleanup restores the old
-  state, so a partial change never leaves a secret that only one of the two
-  passwords opens. The change is refused while any session is live.
+- The password change writes each log into a durable staged file before
+  committing the SQLite rekey and replacement journal. After commit, each
+  replacement uses an atomic rename. Interrupted replacements resume after
+  unlocking with the new password. The log reader keeps the existing frame
+  format for logs from older releases.
 - Randomness: only `secureRandom` (CNG `BCryptGenRandom`), never `std.random`.
 - Database: SQLite through `winsqlite3.dll`, secrets stored as BLOB ciphertext
   (verified: `spikes/sqlite_binding/probe.ml`, see `docs/VALIDATION.md`).
@@ -212,7 +207,7 @@ The application can authenticate `sudo` on behalf of the AI. Three modes:
 | Mode | Behaviour | Recommendation |
 | --- | --- | --- |
 | `manual` (default) | App never supplies the sudo password. The AI must ask the user. | default |
-| `assist` | App detects the password prompt and injects the stored password into the PTY. The injected bytes are masked in the log and excluded from console read results. | opt-in per profile |
+| `assist` | App detects the password prompt and injects the stored password into the PTY. The session does not allow MCP console reads. | opt-in per profile |
 | `nopasswd` | Server is configured with a scoped `NOPASSWD` rule for a dedicated admin user. No secret is involved at all. | recommended primary path |
 
 Implemented behaviour (v1, milestone M7):
@@ -237,14 +232,10 @@ Implemented behaviour (v1, milestone M7):
   everything, `shell` covers `sudo -i`/`sudo -s`. A denied command is not
   injected; the session log and the status line name the blocked command. Commands
   the person at the keyboard types are never filtered.
-- The sudo password is never echoed, never logged, never part of a tool result.
-  The session log records `sudo: Passwort eingefügt (<command>)` without the
-  secret, typed input while a detected sudo prompt is pending is logged as
-  `input [Eingabe verborgen]` (or `input ai: [Eingabe verborgen]` for an AI
-  write; the placeholder stays while the prompt sits on the cursor row and the
-  next typed line clears it, so a person may take longer than 15 s to type),
-  `console.read` replaces the stored password with `[maskiert]` while
-  `assist` is active, and the password is never sent as a separate MCP argument.
+- Password assistance is bound to the approved connection's profile revision,
+  the user and the verified host key. Editing a profile or its credentials
+  revokes the existing session's delegation. Audit logs contain status events
+  and omit terminal input and output.
 - `assist` requires a stored profile password. A profile without one reports
   `sudo: kein gespeichertes Passwort` and injects nothing.
 - There is no `sudo.run` MCP tool. The AI types `sudo …` through
@@ -256,13 +247,12 @@ Honest statement for the user: in `assist` and `nopasswd` mode the AI effectivel
 holds root rights on that server. The protection is against credential theft, not
 against the AI doing damage as root. This must be a deliberate per-profile choice.
 
-### 5.5 Console visibility and self-typed secrets
+### 5.5 Console visibility
 
-- If the user types into a password prompt inside an SSH session, the terminal
-  switches to masked input and console read results return a placeholder.
-- AI console read results are size- and rate-limited and always logged.
-- The AI can watch a session live (subscription/stream), which is the intended
-  way to follow long-running commands.
+An approved MCP client can request bounded terminal history in ordinary
+sessions. A remote application can display sensitive output, so the operator
+decides which sessions the client may see. Sessions configured to inject a
+sudo password reject MCP console reads for their lifetime.
 
 ## 6. Data model (SQLite)
 
@@ -278,6 +268,7 @@ Logical schema; column names are indicative.
 | `profiles` (sudo policy) | `sudo_mode` (`manual`/`assist`/`nopasswd`), `sudo_allowlist`, `sudo_window_seconds` | 5.4; migrated with idempotent `alter table` and `not null` defaults, no separate table |
 | `audit_log` | timestamp, actor (`user`/`ai`), tool, arguments_json, result_summary, session_id | append-only |
 | `session_meta` | id, profile_id, opened/closed, log_path, log_key_info | log index |
+| `log_replacements` | session_id | committed password-change recovery work |
 | `settings` | key, value, updated_at | plain, non-secret preferences (`ui.terminal.font`, `ui.terminal.size`, `ssh.connect.timeout`); created by `_ensureSchema` on create and open |
 
 Missing keys and out-of-range values fall back to the documented default; the
@@ -353,9 +344,10 @@ Target algorithm set (v1):
 | User auth | `password`, `keyboard-interactive`, `publickey` with ECDSA P-256 keys. A profile login uses one `ssh-userauth` service: the assigned key first; a password is only sent after a visible "Passwort statt Schlüssel" confirmation and only if the server still lists `password` |
 | Connection | one `session` channel per connection: PTY request, `env`, `shell`, `exec`, `window-change`, `exit-status`, stderr as extended data, keepalive |
 
-Explicitly not implemented: port forwarding, agent forwarding, X11 forwarding,
-`none` auth, rekeying beyond the mandatory limits (rekey support is required and
-planned, see 9).
+The client responds to a peer-initiated key re-exchange and requires the
+verified host key to remain unchanged during the connection. Port forwarding,
+agent forwarding, X11 forwarding and client-initiated rekey remain outside
+the implemented scope.
 
 Behaviour: host key check before any authentication, hard failure on mismatch,
 configurable connect/auth timeouts, clean disconnect, no automatic reconnect with
@@ -409,25 +401,21 @@ tab or status bar.
 
 ### 7.7 Logger
 
-- Automatic, per session, encrypted (AES-256-GCM, subkey from HKDF), append-only.
-- Content: user input (masked where required), remote output, AI tool calls and
-  result summaries, events (connect, disconnect, host key change, auth result,
-  sudo approval), timestamps.
-- Excluded: private keys, master password, sudo password injection, any secret
-  the app itself supplied.
-- Export requires an unlocked vault, an explicit user confirmation and a warning
-  that the log contains server output.
+The GUI appends encrypted session lifecycle, authentication and AI activity
+events. The event names, byte counts and line counts provide audit context
+without retaining terminal streams. The application marks a failed log write
+in the session status. `logdump` streams entries for the original frame format.
 
 ### 7.8 MCP bridge and tool layer
 
 Transport (O4 decided): the MCP client starts `build\msssh-mcp.exe` and speaks
 newline-delimited JSON-RPC 2.0 over stdio. That bridge process holds no vault,
 key or password. It forwards `tools/call` over the local named pipe
-`\\.\pipe\MiniSecureSSHClient.mcp`, which the running GUI hosts with the default
-owner-only Windows security descriptor (no TCP listener, no network exposure).
+`\\.\pipe\MiniSecureSSHClient.mcp.v2`, which the running GUI hosts with the default
+explicit current-user Windows DACL with remote clients rejected.
 The GUI executes every tool call on its UI thread, so the action is visible in
-the tab and written to the session log. The pipe exists only while the vault is
-unlocked; with the application closed or locked, a call returns a tool error.
+the tab. The operator enables the bridge after unlock and approves each new
+local connection by its reported process identity.
 One MCP client is served at a time.
 
 Implemented tool catalogue (M6):
@@ -440,7 +428,7 @@ Implemented tool catalogue (M6):
 | `session.open` | session id, title | uses the stored credential internally; confirmation according to the AI mode |
 | `session.close` | closed status | confirmation according to the AI mode |
 | `console.read` | visible console text, `max_lines` 1-2000 | logged as an AI event |
-| `console.write` | bytes sent | text is visible in the tab; logged as AI input. With "Tippmodus" on, the GUI sends it character by character with short, irregular pauses so the input can be watched; off, the text leaves in one write |
+| `console.write` | bytes sent | text is visible in the tab; the accepted byte count is logged. With "Tippmodus" on, the GUI sends it character by character with short, irregular pauses so the input can be watched; off, the text leaves in one write |
 | `keys.list` | id, label, algorithm, fingerprint, public key | public data only |
 | `key.public.get` | one public key in OpenSSH format | |
 
@@ -452,45 +440,20 @@ passphrase, a key file, a session token or the master password. The catalogue is
 a fixed allowlist in `src/mcp/protocol.ml`; `tests\test_mcp.ml` fails if a tool
 name suggests a secret getter or if the catalogue grows accidentally.
 
-Permission modes for AI calls: `ask-always` (per call dialog for every tool),
-`allow-read` (read-only tools automatic, everything else confirmed), `allow-all`
-(explicitly enabled with a warning dialog). The mode is chosen on the profile
-page (`KI: Lesen` / `KI: Fragen` / `KI: Alles`), starts as `allow-read` on every
-launch and is session-scoped. The status line names the AI tool while it runs;
-a denied dialog leaves the session and the vault untouched.
+The toolbar starts in `KI: Aus`. Once enabled and the connection is approved,
+`allow-read` confirms state changes, `ask-always` confirms every call and
+`allow-all` requires explicit opt-in. Returning to `KI: Aus` revokes the connection.
 
 ### 7.9 Packaging and updates
 
-- The Windows setup is an Inno Setup 6 package (`installer\MiniSecureSSHClient.iss`,
-  built by `tools\build-installer.ps1`). It installs `msssh.exe`,
-  `msssh-mcp.exe`, `minigui_desktop.dll`, `minigui_extra.dll`, `LICENSE.txt`,
-  `README.md` and the version file into `%ProgramFiles%\MiniSecureSSHClient`,
-  requests administrator rights and offers a start-menu and an optional desktop
-  shortcut.
-- `VERSION` at the repository root and `const APP_VERSION` in
-  `src\app\version.ml` carry one number; the build script aborts when they
-  differ, and the release tag is `v` plus that number. The asset name is
-  `MiniSecureSSHClient-<version>-win-x64-setup.exe`.
-- The uninstaller removes the program files and asks separately before deleting
-  `%APPDATA%\MiniSecureSSHClient`; the default keeps the encrypted vault and the
-  session logs.
-- The update check runs once per start on a background thread against
-  `https://api.github.com/repos/MiniLangProject/MiniSecureSSHClient/releases/latest`.
-  It offers an update only when the release `tag_name` parses and is newer than
-  the compiled `APP_VERSION`; a missing, unparsable or older tag, an offline
-  machine and a rate-limited request all leave the application silent.
-- Only an `https://` asset whose name ends in `-win-x64-setup.exe` is accepted.
-  The setup is written to `%TEMP%\MiniSecureSSHClient\updates` only after its
-  SHA-256 digest equals the `digest` field of that asset; a mismatch, a missing
-  digest or a short read deletes the temporary file and reports the failure.
-  Updates are never installed silently and the vault is not involved.
-- The install step hands the verified file to the Windows shell with the
-  `runas` verb, so the setup elevates with the normal UAC prompt and closes the
-  running application through the Restart Manager.
-- A silent setup run (`/VERYSILENT`) cannot answer the two questions, so it
-  replaces the program files of a previous installation without asking and a
-  silent uninstall keeps `%APPDATA%\MiniSecureSSHClient`. Interactive runs ask
-  both questions as above; the vault and the logs are never part of an upgrade.
+Inno Setup installs a fixed list of application files and manages their
+replacement during upgrades. Vault and log files live under the user's
+application data directory. Uninstall asks before removing those data files.
+
+The desktop app fetches bounded metadata from the official GitHub Releases
+endpoint with WinHTTP. A newer stable release with the expected Windows asset
+offers a link to the canonical GitHub release page. The user downloads and
+runs the setup through the browser and Windows.
 
 ## 8. UI requirements (MiniGui)
 
@@ -540,13 +503,9 @@ a denied dialog leaves the session and the vault untouched.
   wraps once, instead of hiding a character behind the bar.
 - Visible AI indicator: when the MCP bridge is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
-- Update prompts: when the background check finds a newer release, one yes/no
-  dialog names the installed and the offered version and explains the download
-  and the digest check. After the verified download a second dialog asks to
-  close the application and start the setup. Declining either question ends the
-  update for that launch; a failed check or download is reported in the status
-  line only, so an offline start stays quiet. The window title carries the
-  running version.
+- Update prompt: name the installed and offered versions and ask whether to
+  open the official release page in the browser.
+
 - Dialogs: host key confirmation (fingerprint, algorithm, first/last seen),
   sudo approval, export confirmation, delete confirmation.
 - Lock/quit: wipes key material (N7).
@@ -560,7 +519,7 @@ a denied dialog leaves the session and the vault untouched.
 | Wrong current password on change | Rejected (4211), dialog stays open, nothing is re-encrypted |
 | Short or mismatched new password | Rejected before any key is derived (4210 for fewer than 8 characters) |
 | Password change with a live session | Refused; disconnect first so no log is being written |
-| Password-change failure midway | Transaction rollback, `.rekey` logs deleted, old password stays valid |
+| Password-change failure midway | SQLite rolls back before commit. Committed replacements resume after unlock |
 | Missing or invalid settings value | Falls back to Consolas 16 px / 15 s and is rewritten on the next save |
 | Host key unknown | Interactive confirmation with fingerprint; refused on cancel |
 | Host key changed | Connection refused, profile marked, user must confirm explicitly |
@@ -593,7 +552,7 @@ a denied dialog leaves the session and the vault untouched.
 | M5 | Encrypted logging + audit | per-session logs, redaction, audit trail, live AI indicator |
 | M6 | MCP bridge | tool catalogue, permission modes, negative tests for secret access |
 | M7 | sudo delegation | `assist` and `nopasswd` modes, approval flow, masking |
-| M8 | Packaging | build script, Inno Setup installer, GitHub release with SHA-256-verified in-application update check, documentation, validation report |
+| M8 | Packaging | build script, Inno Setup installer, GitHub release with browser-based update discovery, documentation, validation report |
 | M9 | Settings and master-password change | font face/size, connect timeout, host-key removal, password change with full rekey |
 
 ## 12. Validation strategy
@@ -658,7 +617,7 @@ a denied dialog leaves the session and the vault untouched.
 | O1 | Storage engine | `winsqlite3.dll` (system) / shipped `sqlite3.dll` / MiniSQL | **decided**: `winsqlite3.dll` - SQLite 3.53.4, no extra DLL, verified 2026-12-18 |
 | O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | **decided**: PBKDF2 now, algorithm id stored so Argon2id can follow |
 | O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | **decided**: pure MiniLang; every primitive needed is verified in `docs/VALIDATION.md` |
-| O4 | MCP transport | stdio / local HTTP+SSE | stdio bridge to the GUI over the local owner-only named pipe `\\.\pipe\MiniSecureSSHClient.mcp` (no network listener) |
+| O4 | MCP transport | stdio / local HTTP+SSE | stdio bridge to the GUI over the local owner-only named pipe `\\.\pipe\MiniSecureSSHClient.mcp.v2` (no network listener) |
 | O5 | Platform | Windows only / cross-platform | Windows only for v1 (MiniLang is Win64) |
 | O6 | Key formats | OpenSSH only / + `.ppk` | OpenSSH first, `.ppk` later |
 | O7 | UI language | German / English / both | German UI, English code and docs |

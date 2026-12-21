@@ -162,6 +162,7 @@ function _ensureSchema(db)
       "opened_at integer not null, " +
       "closed_at integer, " +
       "log_path text)",
+    "create table if not exists log_replacements (session_id text primary key)",
     "create table if not exists settings (" +
       "key text primary key, " +
       "value text not null)"

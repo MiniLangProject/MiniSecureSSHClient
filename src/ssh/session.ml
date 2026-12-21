@@ -13,13 +13,15 @@ http://www.apache.org/licenses/LICENSE-2.0
 package ssh.session
 
 import std.bytes as b
+import std.threading as threading
 import ssh.wire as wire
 import ssh.transport as transport
 
 // @internal
 const ERR = 436
 // @internal
-const CHANNEL_WINDOW = 2 * 1024 * 1024
+const CHANNEL_WINDOW = 262144
+const MAX_OUTGOING = 1048576
 // @internal
 const MAX_PACKET = 32768
 
@@ -46,7 +48,10 @@ struct Channel
   // Bytes queued until the server grants more window credit.
   outgoing,
   // True after the server sent CHANNEL_EOF.
-  eofSeen
+  eofSeen,
+  localWindow,
+  flowLock,
+  sendLock
 end struct
 
 // Event read from a channel: kind, payload and optional exit code.
@@ -99,13 +104,14 @@ function _absorb(ch, packet)
     r = wire.reader(_slice(packet, 1, len(packet) - 1))
     recipient = wire.readU32(r)
     amount = wire.readU32(r)
-    if typeof(amount) != "int" then return _error("malformed window adjust") end if
+    if recipient != ch.localId or typeof(amount) != "int" then return _error("malformed window adjust") end if
     granted = _grantWindow(ch, amount)
     if typeof(granted) == "error" then return granted end if
     return true
   end if
   if kind == 94 or kind == 95 then
-    _consumeData(ch, packet)
+    if len(ch.pending) >= 512 then return _error("too many pending channel messages") end if
+    ch.pending = ch.pending + [_dataEvent(ch, packet)]
     return true
   end if
   if kind == 80 then
@@ -124,6 +130,8 @@ function open(t)
 
   // Credit granted before the confirmation itself has to be kept; OpenSSH
   // sends the channel window adjust right after the open confirmation.
+  flowLock = threading.Lock.new()
+  sendLock = threading.Lock.new()
   extraWindow = 0
   while true
     reply = transport.receive(t)
@@ -136,19 +144,22 @@ function open(t)
       sender = wire.readU32(r)
       window = wire.readU32(r)
       packet = wire.readU32(r)
-      if typeof(sender) == "error" then return _error("malformed channel confirmation") end if
+      if recipient != 0 or typeof(sender) != "int" then return _error("malformed channel confirmation") end if
       // Some servers open the channel with a zero window and grant credit with
       // the first WINDOW_ADJUST. Keep the window as received and buffer writes
       // until credit arrives instead of failing them.
       if typeof(window) != "int" or window < 0 then window = 0 end if
-      if typeof(packet) != "int" or packet < 1 or packet > 65535 then packet = MAX_PACKET end if
-      return Channel(t, recipient, sender, window + extraWindow, packet, false, void, void, [], bytes(0), false)
+      if typeof(packet) != "int" or packet < 1 then return _error("invalid peer packet limit") end if
+      if packet > MAX_PACKET then packet = MAX_PACKET end if
+      if window + extraWindow > 0xFFFFFFFF then return _error("invalid peer window") end if
+      return Channel(t, recipient, sender, window + extraWindow, packet, false, void, void, [], bytes(0), false, CHANNEL_WINDOW, flowLock, sendLock)
     end if
     if kind == 93 then
       r = wire.reader(_slice(reply, 1, len(reply) - 1))
       recipient = wire.readU32(r)
       amount = wire.readU32(r)
-      if typeof(amount) == "int" and amount > 0 then extraWindow = extraWindow + amount end if
+      if recipient != 0 or typeof(amount) != "int" or extraWindow + amount > 0xFFFFFFFF then return _error("invalid window adjustment") end if
+      extraWindow = extraWindow + amount
       continue
     end if
     if kind == 80 then
@@ -184,7 +195,7 @@ function _request(ch, name)
     absorbed = _absorb(ch, reply)
     if typeof(absorbed) == "error" then return absorbed end if
     if absorbed == true then continue end if
-    if kind == 2 then return _error("server disconnected during " + name) end if
+    if kind == 1 then return _error("server disconnected during " + name) end if
   end while
 end function
 
@@ -209,7 +220,7 @@ function requestPty(ch, term, columns, rows)
     absorbed = _absorb(ch, reply)
     if typeof(absorbed) == "error" then return absorbed end if
     if absorbed == true then continue end if
-    if kind == 2 then return _error("server disconnected during PTY setup") end if
+    if kind == 1 then return _error("server disconnected during PTY setup") end if
   end while
 end function
 
@@ -232,27 +243,44 @@ function requestExec(ch, command)
     if kind == 99 then return true end if
     if kind == 100 then return _error("server rejected exec") end if
     if kind == 94 or kind == 95 then
-      _consumeData(ch, reply)
+      if len(ch.pending) >= 512 then return _error("too many pending channel messages") end if
+      ch.pending = ch.pending + [_dataEvent(ch, reply)]
       continue
     end if
-    if kind == 2 then return _error("server disconnected during exec") end if
+    if kind == 1 then return _error("server disconnected during exec") end if
   end while
 end function
 
 // @internal
-function _consumeData(ch, payload)
+function _dataEvent(ch, payload)
   r = wire.reader(_slice(payload, 1, len(payload) - 1))
   recipient = wire.readU32(r)
   stream = 0
   if payload[0] == 95 then stream = wire.readU32(r) end if
   data = wire.readString(r)
-  if typeof(data) == "error" then return 0 end if
-  kind = "data"
-  if payload[0] == 95 then kind = "stderr" end if
-  ch.pending = ch.pending + [Event(kind, data, stream)]
-  adjust = wire.byte(93) + wire.u32(ch.remoteId) + wire.u32(len(data))
-  transport.send(ch.transport, adjust)
-  return len(data)
+  if recipient != ch.localId or typeof(data) != "bytes" or len(data) > MAX_PACKET then
+    return _error("malformed channel data")
+  end if
+  available = 0
+  synchronized(ch.flowLock)
+    available = ch.localWindow
+    if len(data) <= available then ch.localWindow = available - len(data) end if
+  end synchronized
+  if len(data) > available then return _error("peer exceeded the receive window") end if
+  if payload[0] == 95 then return Event("stderr", data, stream) end if
+  return Event("data", data, 0)
+end function
+
+// Grant back only the bytes the consumer has processed.
+function consume(ch, count)
+  if count <= 0 or ch.closed then return 0 end if
+  updated = 0
+  synchronized(ch.flowLock)
+    updated = ch.localWindow + count
+    if updated <= CHANNEL_WINDOW then ch.localWindow = updated end if
+  end synchronized
+  if updated > CHANNEL_WINDOW then return _error("invalid receive credit") end if
+  return transport.send(ch.transport, wire.byte(93) + wire.u32(ch.remoteId) + wire.u32(count))
 end function
 
 // Sends a window-change request for the channel PTY.
@@ -260,7 +288,7 @@ end function
 // @param columns Terminal width in columns.
 // @param rows Number of rows.
 function resize(ch, columns, rows)
-  payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text("window-change") + wire.bool(true)
+  payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text("window-change") + wire.bool(false)
   payload = payload + wire.u32(columns) + wire.u32(rows) + wire.u32(0) + wire.u32(0)
   return transport.send(ch.transport, payload)
 end function
@@ -271,7 +299,7 @@ end function
 // empty. Synchronized because the GUI thread writes while the reader thread
 // receives.
 // @internal
-function synchronized _flush(ch)
+function _flush(ch)
   while len(ch.outgoing) > 0
     limit = ch.remoteMaxPacket
     if limit < 1 then limit = MAX_PACKET end if
@@ -294,24 +322,26 @@ function synchronized _flush(ch)
 end function
 
 // @internal
-function synchronized _grantWindow(ch, amount)
+function _grantWindow(ch, amount)
   if typeof(amount) != "int" or amount <= 0 then return 0 end if
-  ch.remoteWindow = ch.remoteWindow + amount
-  return _flush(ch)
+  synchronized(ch.sendLock)
+    if ch.remoteWindow + amount > 0xFFFFFFFF then return _error("peer window overflow") end if
+    ch.remoteWindow = ch.remoteWindow + amount
+    return _flush(ch)
+  end synchronized
 end function
 
-// Queues terminal input. Small writes go out immediately; anything above the
-// server's window stays queued and is sent as soon as the server grants credit.
-// Synchronized because the reader thread also sends (window adjusts) on the same
-// transport: two concurrent writers would interleave SSH packets.
-// @internal
-function synchronized write(ch, data)
+// Queue terminal input until the peer grants enough window credit.
+function write(ch, data)
   if typeof(data) == "string" then data = bytes(data) end if
   if typeof(data) != "bytes" then return _error("write expects bytes") end if
   if len(data) == 0 then return 0 end if
-  ch.outgoing = ch.outgoing + data
-  sent = _flush(ch)
-  if typeof(sent) == "error" then return sent end if
+  synchronized(ch.sendLock)
+    if ch.closed then return _error("channel is closed") end if
+    if len(ch.outgoing) + len(data) > MAX_OUTGOING then return _error("send queue is full") end if
+    ch.outgoing = ch.outgoing + data
+    _flush(ch)
+  end synchronized
   return len(data)
 end function
 
@@ -326,7 +356,7 @@ end function
 // Blocks until one channel event arrives. Kinds: "data", "stderr", "exit",
 // "eof", "close". A "close" event is final.
 // @param ch The session channel.
-function read(ch)
+function read(ch, autoCredit = true)
   if len(ch.pending) > 0 then
     event = ch.pending[0]
     rest = []
@@ -336,6 +366,7 @@ function read(ch)
       index = index + 1
     end while
     ch.pending = rest
+    if autoCredit and len(event.data) > 0 then consume(ch, len(event.data)) end if
     return event
   end if
   while true
@@ -353,22 +384,16 @@ function read(ch)
     kind = packet[0]
 
     if kind == 94 or kind == 95 then
-      r = wire.reader(_slice(packet, 1, len(packet) - 1))
-      recipient = wire.readU32(r)
-      stream = 0
-      if kind == 95 then stream = wire.readU32(r) end if
-      data = wire.readString(r)
-      if typeof(data) == "error" then return _error("malformed channel data") end if
-      adjust = wire.byte(93) + wire.u32(ch.remoteId) + wire.u32(len(data))
-      transport.send(ch.transport, adjust)
-      if kind == 95 then return Event("stderr", data, stream) end if
-      return Event("data", data, 0)
+      event = _dataEvent(ch, packet)
+      if autoCredit then consume(ch, len(event.data)) end if
+      return event
     end if
 
     if kind == 93 then
       r = wire.reader(_slice(packet, 1, len(packet) - 1))
       recipient = wire.readU32(r)
       amount = wire.readU32(r)
+      if recipient != ch.localId or typeof(amount) != "int" then return _error("malformed window adjust") end if
       granted = _grantWindow(ch, amount)
       if typeof(granted) == "error" then return granted end if
       continue

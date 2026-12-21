@@ -9,11 +9,9 @@ http://www.apache.org/licenses/LICENSE-2.0
 */
 
 // Headless tests for the GitHub release updater: version comparison, release
-// parsing, digest normalization, redirect/URL rules and chunked decoding. The
+// parsing, digest normalization and the release URL. The
 // network path runs only with `--live` so the default suite stays offline.
 // Usage: test_update.exe [--live]
-import std.bytes as b
-import std.crypto as crypto
 import std.string as str
 import app.update as update
 import app.version as version
@@ -64,12 +62,6 @@ function main(args)
   expect(update.normalizeDigest("sha1:" + _digest()) == "", "unknown algorithm is rejected")
   expect(update.normalizeDigest(void) == "", "missing digest normalizes to empty")
 
-  // --- asset selection ------------------------------------------------------
-  expect(update.isSetupAsset("MiniSecureSSHClient-1.0.0-win-x64-setup.exe"), "setup asset is recognized")
-  expect(update.isSetupAsset("minisecuresshclient-1.0.0-WIN-X64-SETUP.EXE"), "suffix match ignores case")
-  expect(not update.isSetupAsset("MiniSecureSSHClient-1.0.0-win-x64.zip"), "zip asset is ignored")
-  expect(not update.isSetupAsset("SHA256SUMS.txt"), "checksum file is ignored")
-
   // --- release parsing ------------------------------------------------------
   name = "MiniSecureSSHClient-1.0.1-win-x64-setup.exe"
   parsed = update.parseRelease(_releaseJson("1.0.1", name, _digest()))
@@ -77,7 +69,6 @@ function main(args)
   if typeof(parsed) == "struct" then
     expect(parsed.version == "1.0.1", "release version is extracted")
     expect(parsed.assetName == name, "setup asset is selected")
-    expect(str.startsWith(parsed.assetUrl, "https://"), "asset URL stays https")
     expect(parsed.digest == _digest(), "asset digest is extracted")
     expect(str.contains(parsed.htmlUrl, "/releases/tag/"), "release page is kept")
   end if
@@ -86,19 +77,10 @@ function main(args)
   expect(typeof(update.parseRelease("{\"tag_name\":\"v1.0.0\",\"assets\":[]}")) == "void", "release without setup is rejected")
   expect(typeof(update.parseRelease("{\"tag_name\":\"v1.0.0\",\"assets\":[{\"name\":\"setup.exe\",\"browser_download_url\":\"http://x/setup.exe\"}]}")) == "void", "http asset URL is rejected")
 
-  // --- URL handling ---------------------------------------------------------
-  url = update.parseUrl("https://api.github.com/repos/x/y/releases/latest")
-  expect(typeof(url) == "array" and url[0] == "api.github.com", "https host is parsed")
-  expect(typeof(url) == "array" and url[1] == "/repos/x/y/releases/latest", "request path is parsed")
-  expect(typeof(update.parseUrl("http://api.github.com/x")) == "void", "plain http is rejected")
-  expect(typeof(update.parseUrl("https://user@api.github.com/x")) == "void", "host with credentials is rejected")
-
-  // --- chunked transfer -----------------------------------------------------
-  chunked = bytes("4\r\nWiki\r\n5\r\npedia\r\n0\r\n\r\n")
-  decoded = update.decodeChunked(chunked)
-  expect(typeof(decoded) == "bytes" and b.decodeUtf8(decoded) == "Wikipedia", "chunked body is decoded")
-  expect(typeof(update.decodeChunked(bytes("zz\r\n"))) == "void", "invalid chunk size fails")
-  expect(update.chunkSize("1a;ext=1") == 26, "chunk extensions are ignored")
+  foreignPage = str.replaceAll(_releaseJson("1.0.1", name, _digest()), "github.com", "example.invalid")
+  expect(update.parseRelease(foreignPage).htmlUrl == parsed.htmlUrl, "release URL uses the project origin")
+  expect(typeof(update.parseRelease(_releaseJson("1.0.1-beta.1", name, _digest()))) == "void", "non-release tag is ignored")
+  expect(typeof(update.parseRelease(_releaseJson("1.0.1", name, "ab"))) == "void", "missing full digest is rejected")
 
   print "update tests for " + version.APP_VERSION + ": all checks passed"
 
@@ -115,18 +97,7 @@ function main(args)
       print "[FAIL] live asset has no usable digest"
       return 1
     end if
-    // Same download path the background worker uses, then the same comparison.
-    setup = update._fetch(live.assetUrl, update.MAX_SETUP_BYTES, update.DOWNLOAD_TIMEOUT_MS)
-    if typeof(setup) == "error" then
-      print "[FAIL] live setup download: " + setup.message
-      return 1
-    end if
-    actual = b.toHex(crypto.sha256(setup.body))
-    if not str.equalsIgnoreCaseAscii(actual, live.digest) then
-      print "[FAIL] live setup digest " + actual + " does not match " + live.digest
-      return 1
-    end if
-    print "[OK]   downloaded " + len(setup.body) + " bytes, sha256 matches the release digest"
+
   end if
   return 0
 end function

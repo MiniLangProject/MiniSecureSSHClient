@@ -21,6 +21,9 @@ const DEFAULT_FG = 256
 const DEFAULT_BG = 257
 // @internal
 const MAX_SCROLLBACK = 2000
+const MAX_CSI_PARAMS = 32
+// Occupied by the preceding double-width glyph.
+const WIDE_TAIL = 0
 
 // Cell attribute bit for bold text.
 const F_BOLD = 1
@@ -106,8 +109,12 @@ struct Screen
   utf8Value,
   // Code point assembled so far from the current UTF-8 sequence.
   utf8Code,
-  // Rows pushed off the top, oldest first, each a list of Cells.
+  // Ring of rows pushed off the top. Each entry is a list of Cells.
   scrollback,
+  historyStart,
+  historySize,
+  // Total rows pushed since creation, including rows evicted from the ring.
+  rowsScrolled,
   // True while the alternate screen buffer is in use.
   altActive,
   // Main-buffer cells saved while the alternate screen is active.
@@ -116,6 +123,7 @@ struct Screen
   mainRow,
   // Main-buffer cursor column restored when the alternate screen is left.
   mainCol,
+  mainWrap,
   // Cursor visibility set by DEC private mode 25.
   cursorVisible,
   // Automatic line wrap set by DEC private mode 7.
@@ -133,7 +141,7 @@ end struct
 // @param rows Number of rows.
 function new(cols = 80, rows = 24)
   s = Screen(cols, rows, [], 0, 0, DEFAULT_FG, DEFAULT_BG, 0, 0, 0, DEFAULT_FG, DEFAULT_BG, 0,
-    0, rows - 1, false, ST_TEXT, [], 0, false, 0, 0, 0, [], false, [], 0, 0, true, true, 0, 0, true)
+    0, rows - 1, false, ST_TEXT, [], 0, false, 0, 0, 0, array(MAX_SCROLLBACK), 0, 0, 0, false, [], 0, 0, false, true, true, 0, 0, true)
   s.cells = _blankCells(s)
   return s
 end function
@@ -145,25 +153,7 @@ end function
 
 // @internal
 function _blankCells(s)
-  cells = []
-  total = s.cols * s.rows
-  i = 0
-  while i < total
-    cells = cells + [_blankCell()]
-    i = i + 1
-  end while
-  return cells
-end function
-
-// @internal
-function _blankRow(s)
-  row = []
-  i = 0
-  while i < s.cols
-    row = row + [_blankCell()]
-    i = i + 1
-  end while
-  return row
+  return array(s.cols * s.rows, _blankCell())
 end function
 
 // @internal
@@ -197,6 +187,7 @@ end function
 function _blankSpan(s, row, start, count)
   col = start
   while col < start + count and col < s.cols
+    _clearGlyph(s, row, col)
     _setCell(s, row, col, _blankCell())
     col = col + 1
   end while
@@ -210,22 +201,17 @@ function _scrollUp(s, top, bottom, count)
   if top >= bottom or count <= 0 then return 0 end if
   visible = bottom - top + 1
   if count > visible then count = visible end if
-  // Keep the rows that leave the top of the region as scrollback text.
-  if top == 0 then
-    i = 0
-    while i < count
-      s.scrollback = s.scrollback + [_rowCells(s, i)]
-      i = i + 1
-    end while
-    while len(s.scrollback) > MAX_SCROLLBACK
-      rest = []
-      j = 1
-      while j < len(s.scrollback)
-        rest = rest + [s.scrollback[j]]
-        j = j + 1
-      end while
-      s.scrollback = rest
-    end while
+  if top == 0 and not s.altActive then
+    for i = 0 to count - 1
+      index = (s.historyStart + s.historySize) % MAX_SCROLLBACK
+      s.scrollback[index] = _rowCells(s, i)
+      if s.historySize == MAX_SCROLLBACK then
+        s.historyStart = (s.historyStart + 1) % MAX_SCROLLBACK
+      else
+        s.historySize = s.historySize + 1
+      end if
+      s.rowsScrolled = s.rowsScrolled + 1
+    end for
   end if
   row = top
   while row <= bottom - count
@@ -272,12 +258,10 @@ end function
 
 // @internal
 function _rowCells(s, row)
-  cells = []
-  col = 0
-  while col < s.cols
-    cells = cells + [s.cells[_index(s, row, col)]]
-    col = col + 1
-  end while
+  cells = array(s.cols)
+  for col = 0 to s.cols - 1
+    cells[col] = s.cells[_index(s, row, col)]
+  end for
   return cells
 end function
 
@@ -287,7 +271,7 @@ function _rowText(s, row)
   col = 0
   while col < s.cols
     cp = _cellAt(s, row, col).cp
-    text = text + _utf8(cp)
+    if cp != WIDE_TAIL then text = text + _utf8(cp) end if
     col = col + 1
   end while
   return _trimEnd(text)
@@ -355,16 +339,44 @@ function _utf8(cp)
 end function
 
 // @internal
+function _wide(cp)
+  return (cp >= 0x1100 and cp <= 0x115F) or (cp >= 0x2E80 and cp <= 0xA4CF and cp != 0x303F) or
+    (cp >= 0xAC00 and cp <= 0xD7A3) or (cp >= 0xF900 and cp <= 0xFAFF) or
+    (cp >= 0xFE10 and cp <= 0xFE19) or (cp >= 0xFE30 and cp <= 0xFE6F) or
+    (cp >= 0xFF01 and cp <= 0xFF60) or (cp >= 0xFFE0 and cp <= 0xFFE6) or
+    (cp >= 0x20000 and cp <= 0x3FFFD)
+end function
+
+// Clear both cells of an overwritten wide glyph.
+function _clearGlyph(s, row, col)
+  if _cellAt(s, row, col).cp == WIDE_TAIL then
+    _setCell(s, row, col - 1, _blankCell())
+  end if
+  if col + 1 < s.cols and _cellAt(s, row, col + 1).cp == WIDE_TAIL then
+    _setCell(s, row, col + 1, _blankCell())
+  end if
+end function
+
 function _putChar(s, cp)
-  if s.wrapPending and s.autoWrap then
+  wide = _wide(cp)
+  if s.autoWrap and (s.wrapPending or (wide and s.cursorCol == s.cols - 1)) then
     s.cursorCol = 0
     _lineFeed(s)
     s.wrapPending = false
   end if
   if s.cursorCol >= s.cols then s.cursorCol = s.cols - 1 end if
-  cell = Cell(cp, s.penFg, s.penBg, s.penFlags)
-  _setCell(s, s.cursorRow, s.cursorCol, cell)
+  _clearGlyph(s, s.cursorRow, s.cursorCol)
+  if wide and s.cursorCol == s.cols - 1 then
+    cp = 0xFFFD
+    wide = false
+  end if
+  if wide then _clearGlyph(s, s.cursorRow, s.cursorCol + 1) end if
+  _setCell(s, s.cursorRow, s.cursorCol, Cell(cp, s.penFg, s.penBg, s.penFlags))
   s.cursorCol = s.cursorCol + 1
+  if wide then
+    _setCell(s, s.cursorRow, s.cursorCol, Cell(WIDE_TAIL, s.penFg, s.penBg, s.penFlags))
+    s.cursorCol = s.cursorCol + 1
+  end if
   if s.cursorCol >= s.cols then
     s.cursorCol = s.cols - 1
     s.wrapPending = true
@@ -418,7 +430,11 @@ end function
 // @internal
 function _eraseInDisplay(s, mode)
   if mode == 3 then
-    s.scrollback = []
+    if not s.altActive then
+      s.scrollback = array(MAX_SCROLLBACK)
+      s.historyStart = 0
+      s.historySize = 0
+    end if
     return 0
   end if
   if mode == 2 then
@@ -453,6 +469,8 @@ function _altEnter(s)
   s.mainCells = s.cells
   s.mainRow = s.cursorRow
   s.mainCol = s.cursorCol
+  s.mainWrap = s.wrapPending
+  s.wrapPending = false
   s.altActive = true
   s.cells = _blankCells(s)
   s.cursorRow = 0
@@ -467,6 +485,8 @@ function _altLeave(s)
   s.cells = s.mainCells
   s.cursorRow = s.mainRow
   s.cursorCol = s.mainCol
+  s.wrapPending = s.mainWrap
+  s.mainCells = []
   s.altActive = false
   s.dirty = true
   return 0
@@ -856,9 +876,9 @@ function feed(s, data)
       s.state = ST_TEXT
     else if s.state == ST_CSI then
       if byte >= 48 and byte <= 57 then
-        s.csiValue = s.csiValue * 10 + (byte - 48)
+        if s.csiValue < 1000000 then s.csiValue = s.csiValue * 10 + (byte - 48) end if
       else if byte == 59 then
-        s.csiParams = s.csiParams + [s.csiValue]
+        if len(s.csiParams) < MAX_CSI_PARAMS then s.csiParams = s.csiParams + [s.csiValue] end if
         s.csiValue = 0
       else if byte == 63 and len(s.csiParams) == 0 and s.csiValue == 0 then
         s.csiPrivate = true
@@ -883,6 +903,22 @@ function feed(s, data)
   return 0
 end function
 
+function _resizeCells(cells, oldCols, oldRows, cols, rows)
+  resized = array(cols * rows, _blankCell())
+  limitRows = oldRows
+  if rows < limitRows then limitRows = rows end if
+  limitCols = oldCols
+  if cols < limitCols then limitCols = cols end if
+  for row = 0 to limitRows - 1
+    for col = 0 to limitCols - 1
+      cell = cells[row * oldCols + col]
+      if col == cols - 1 and _wide(cell.cp) then cell = _blankCell() end if
+      resized[row * cols + col] = cell
+    end for
+  end for
+  return resized
+end function
+
 // Resizes the grid, keeping the top-left content that still fits.
 // @param s The screen model.
 // @param cols Number of columns.
@@ -890,27 +926,18 @@ end function
 function resize(s, cols, rows)
   if cols < 2 or rows < 2 then return 0 end if
   if cols == s.cols and rows == s.rows then return 0 end if
-  oldCells = s.cells
-  oldCols = s.cols
-  oldRows = s.rows
+  s.cells = _resizeCells(s.cells, s.cols, s.rows, cols, rows)
+  if s.altActive then
+    s.mainCells = _resizeCells(s.mainCells, s.cols, s.rows, cols, rows)
+    if s.mainRow >= rows then s.mainRow = rows - 1 end if
+    if s.mainCol >= cols then s.mainCol = cols - 1 end if
+    s.mainWrap = false
+  end if
   s.cols = cols
   s.rows = rows
-  s.cells = _blankCells(s)
-  limitRows = oldRows
-  if rows < limitRows then limitRows = rows end if
-  limitCols = oldCols
-  if cols < limitCols then limitCols = cols end if
-  row = 0
-  while row < limitRows
-    col = 0
-    while col < limitCols
-      s.cells[_index(s, row, col)] = oldCells[row * oldCols + col]
-      col = col + 1
-    end while
-    row = row + 1
-  end while
-  if s.cursorRow > rows - 1 then s.cursorRow = rows - 1 end if
-  if s.cursorCol > cols - 1 then s.cursorCol = cols - 1 end if
+  if s.cursorRow >= rows then s.cursorRow = rows - 1 end if
+  if s.cursorCol >= cols then s.cursorCol = cols - 1 end if
+  s.wrapPending = false
   s.scrollTop = 0
   s.scrollBottom = rows - 1
   s.dirty = true
@@ -919,17 +946,18 @@ end function
 
 // @internal
 function historyCount(s)
-  return len(s.scrollback)
+  if s.altActive then return 0 end if
+  return s.historySize
 end function
 
 // @internal
 function historyLine(s, index)
-  if index < 0 or index >= len(s.scrollback) then return "" end if
-  cells = s.scrollback[index]
+  if index < 0 or index >= historyCount(s) then return "" end if
+  cells = s.scrollback[(s.historyStart + index) % MAX_SCROLLBACK]
   text = ""
   col = 0
   while col < len(cells)
-    text = text + _utf8(cells[col].cp)
+    if cells[col].cp != WIDE_TAIL then text = text + _utf8(cells[col].cp) end if
     col = col + 1
   end while
   return _trimEnd(text)
@@ -940,8 +968,8 @@ end function
 // @param index Zero-based index.
 // @param col The column index.
 function historyCell(s, index, col)
-  if index < 0 or index >= len(s.scrollback) then return _blankCell() end if
-  cells = s.scrollback[index]
+  if index < 0 or index >= historyCount(s) then return _blankCell() end if
+  cells = s.scrollback[(s.historyStart + index) % MAX_SCROLLBACK]
   if col < 0 or col >= len(cells) then return _blankCell() end if
   return cells[col]
 end function

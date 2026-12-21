@@ -20,6 +20,7 @@ package mcp.pipe
 import std.bytes as b
 import std.concurrent.channel as ch
 import std.threading as threading
+import std.time as time
 
 // @internal
 const ERR = 491
@@ -30,9 +31,14 @@ const PIPE_ACCESS_DUPLEX = 0x3
 // @internal
 const PIPE_REJECT_REMOTE_CLIENTS = 0x8
 // @internal
-const PIPE_UNLIMITED_INSTANCES = 255
+const FILE_FLAG_FIRST_PIPE_INSTANCE = 0x00080000
+const PIPE_NOWAIT = 1
+const ERROR_PIPE_LISTENING = 536
+const ERROR_NO_DATA = 232
+const SECURITY_IDENTIFICATION_SQOS = 0x00110000
+const CLIENT_IDLE_MS = 60000
 // @internal
-const BUFFER_SIZE = 65536
+const BUFFER_SIZE = 16384
 // @internal
 const MAX_LINE = 1048576
 // @internal
@@ -55,9 +61,9 @@ extern function ConnectNamedPipe(handle as ptr, overlapped as ptr) from "kernel3
 // @internal
 extern function DisconnectNamedPipe(handle as ptr) from "kernel32.dll" returns bool
 // @internal
-extern function ReadFile(handle as ptr, buffer as bytes, toRead as u32, readOut as bytes, overlapped as ptr) from "kernel32.dll" returns bool
+extern function ReadFile(handle as ptr, buffer as ptr, toRead as u32, readOut as bytes, overlapped as ptr) from "kernel32.dll" returns bool
 // @internal
-extern function WriteFile(handle as ptr, buffer as bytes, toWrite as u32, writtenOut as bytes, overlapped as ptr) from "kernel32.dll" returns bool
+extern function WriteFile(handle as ptr, buffer as ptr, toWrite as u32, writtenOut as bytes, overlapped as ptr) from "kernel32.dll" returns bool
 // @internal
 extern function CloseHandle(handle as ptr) from "kernel32.dll" returns bool
 // @internal
@@ -67,12 +73,76 @@ extern function WaitNamedPipeW(name as wstr, timeout as u32) from "kernel32.dll"
 // @internal
 extern function GetLastError() from "kernel32.dll" returns u32
 
+extern function GetCurrentProcess() from "kernel32.dll" returns ptr
+extern function OpenProcessToken(process as ptr, access as u32, tokenOut as bytes) from "advapi32.dll" returns bool
+extern function GetTokenInformation(token as ptr, klass as u32, data as bytes, size as u32, needed as bytes) from "advapi32.dll" returns bool
+extern function ConvertSidToStringSidW(sid as ptr, textOut as bytes) from "advapi32.dll" returns bool
+extern function ConvertStringSecurityDescriptorToSecurityDescriptorW(text as wstr, revision as u32, descriptorOut as bytes, sizeOut as ptr) from "advapi32.dll" returns bool
+extern function LocalFree(memory as ptr) from "kernel32.dll" returns ptr
+extern function PeekNamedPipe(handle as ptr, buffer as ptr, size as u32, readCount as ptr, available as ptr, left as ptr) from "kernel32.dll" returns bool
+extern function GetNamedPipeClientProcessId(handle as ptr, pid as bytes) from "kernel32.dll" returns bool
+extern function OpenProcess(access as u32, inherit as bool, pid as u32) from "kernel32.dll" returns ptr
+extern function QueryFullProcessImageNameW(process as ptr, flags as u32, name as bytes, length as bytes) from "kernel32.dll" returns bool
+extern function lstrlenW(address as ptr) from "kernel32.dll" returns i32
+extern function _copy(dest as ptr, source as ptr, count as i64) from "kernel32.dll" symbol "RtlMoveMemory" returns void
+
+struct LineReader
+  handle,
+  input,
+  offset,
+  endAt,
+  line,
+  nonblocking
+end struct
+
+function reader(handle, nonblocking = false)
+  return LineReader(handle, bytes(BUFFER_SIZE), 0, 0, bytes(MAX_LINE), nonblocking)
+end function
+
+function _securityDescriptor()
+  tokenRaw = bytes(8)
+  if not OpenProcessToken(GetCurrentProcess(), 8, tokenRaw) then return _error("cannot open the user token") end if
+  token = b.readU64LE(tokenRaw, 0)
+  user = bytes(1024)
+  needed = bytes(4)
+  ok = GetTokenInformation(token, 1, user, len(user), needed)
+  CloseHandle(token)
+  if not ok then return _error("cannot read the user SID") end if
+  sidRaw = bytes(8)
+  if not ConvertSidToStringSidW(b.readU64LE(user, 0), sidRaw) then return _error("cannot encode the user SID") end if
+  sidAddress = b.readU64LE(sidRaw, 0)
+  sidBytes = bytes((lstrlenW(sidAddress) + 1) * 2)
+  _copy(nativeBytesPtr(sidBytes), sidAddress, len(sidBytes))
+  sid = b.decodeUtf16Z(sidBytes)
+  LocalFree(sidAddress)
+  descriptorRaw = bytes(8)
+  if not ConvertStringSecurityDescriptorToSecurityDescriptorW("D:P(A;;GA;;;SY)(A;;GA;;;" + sid + ")", 1, descriptorRaw, void) then
+    return _error("cannot create the pipe DACL")
+  end if
+  return b.readU64LE(descriptorRaw, 0)
+end function
+
+function _peerImage(pid)
+  process = OpenProcess(0x1000, false, pid)
+  if process == 0 then return "" end if
+  name = bytes(4096)
+  count = bytes(4)
+  b.writeU32LE(count, 0, len(name) div 2)
+  ok = QueryFullProcessImageNameW(process, 0, name, count)
+  CloseHandle(process)
+  if not ok then return "" end if
+  return b.decodeUtf16Z(name)
+end function
+
 // Queued request line and the mailbox the GUI answers on.
 struct Request
   // One raw JSON-RPC message line read from the pipe.
   line,
   // Single-slot channel on which the UI thread sends the response.
-  reply
+  reply,
+  client,
+  generation,
+  deadline
 end struct
 
 // Named-pipe server state: handle, request queue, accept thread and client flag.
@@ -90,7 +160,8 @@ struct Server
   // Thread object running the accept loop, or void.
   thread,
   // True while a client is attached to the pipe.
-  connected
+  connected,
+  generation
 end struct
 
 // Connected MCP client pipe with its handle and full pipe name.
@@ -98,7 +169,8 @@ struct Client
   // Native handle returned by CreateFileW for the pipe.
   handle,
   // Pipe name the client connected to, without the prefix.
-  name
+  name,
+  input
 end struct
 
 // @internal
@@ -121,75 +193,144 @@ function _isRunning(server)
   end synchronized
 end function
 
-// Reads one newline-delimited message byte by byte. Requests are small and this
-// keeps the server free of a partial-line state machine.
-// @internal
-function _readLine(handle)
-  line = bytes(0)
-  one = bytes(1, 0)
-  count = bytes(4, 0)
-  guard = 0
-  while guard < MAX_LINE
-    guard = guard + 1
-    if not ReadFile(handle, one, 1, count, void) then return void end if
-    if b.readU32LE(count, 0) == 0 then return void end if
-    c = one[0]
-    if c == 10 then return b.decodeUtf8(line) end if
-    if c != 13 then line = line + bytes(1, c) end if
+function _readLine(input, server = void)
+  size = 0
+  count = bytes(4)
+  deadline = time.ticks() + CLIENT_IDLE_MS
+  while size < MAX_LINE
+    if server is not void and not _isRunning(server) then return void end if
+    if input.offset == input.endAt then
+      if input.nonblocking and time.ticks() >= deadline then return void end if
+      if not ReadFile(input.handle, nativeBytesPtr(input.input), len(input.input), count, void) then
+        if input.nonblocking and GetLastError() == ERROR_NO_DATA then
+          time.sleep(10)
+          continue
+        end if
+        return void
+      end if
+      input.endAt = b.readU32LE(count, 0)
+      input.offset = 0
+      if input.endAt == 0 then return void end if
+    end if
+    start = input.offset
+    while input.offset < input.endAt and input.input[input.offset] != 10
+      input.offset = input.offset + 1
+    end while
+    n = input.offset - start
+    if size + n >= MAX_LINE then return void end if
+    if n > 0 then _copy(nativeBytesPtr(input.line) + size, nativeBytesPtr(input.input) + start, n) end if
+    size = size + n
+    if input.offset < input.endAt then
+      input.offset = input.offset + 1
+      if size > 0 and input.line[size - 1] == 13 then size = size - 1 end if
+      return b.decodeUtf8(slice(input.line, 0, size))
+    end if
   end while
   return void
 end function
 
-// @internal
-function _writeAll(handle, data)
-  written = bytes(4, 0)
+function _writeAll(handle, data, nonblocking)
+  if len(data) > MAX_LINE then return false end if
+  written = bytes(4)
   offset = 0
+  deadline = time.ticks() + 5000
   while offset < len(data)
-    chunk = b.sub(data, offset, len(data) - offset)
-    if not WriteFile(handle, chunk, len(chunk), written, void) then return false end if
+    if nonblocking and time.ticks() >= deadline then return false end if
+    if not WriteFile(handle, nativeBytesPtr(data) + offset, len(data) - offset, written, void) then return false end if
     n = b.readU32LE(written, 0)
-    if n <= 0 then return false end if
-    offset = offset + n
+    if n == 0 then
+      if not nonblocking then return false end if
+      time.sleep(10)
+    else
+      offset = offset + n
+    end if
   end while
   return true
 end function
 
 // @internal
-function _writeLine(handle, text)
-  return _writeAll(handle, bytes(text + "\n"))
+function _writeLine(handle, text, nonblocking = false)
+  return _writeAll(handle, bytes(text + "\n"), nonblocking)
 end function
 
 // Server thread: accept one client at a time, forward each request to the UI
 // thread and write the matching response back.
 // @internal
-function serveLoop(server)
+function _serve(server)
+  generation = 0
+  identity = bytes(4)
   while _isRunning(server)
     connected = ConnectNamedPipe(server.handle, void)
+    if connected then continue end if
     if not connected then
-      if GetLastError() != ERROR_PIPE_CONNECTED then return 0 end if
+      code = GetLastError()
+      if code == ERROR_PIPE_LISTENING then
+        time.sleep(10)
+        continue
+      end if
+      if code == ERROR_NO_DATA then
+        DisconnectNamedPipe(server.handle)
+        continue
+      end if
+      if code != ERROR_PIPE_CONNECTED then return 0 end if
     end if
-    server.connected = true
+    if not GetNamedPipeClientProcessId(server.handle, identity) then
+      DisconnectNamedPipe(server.handle)
+      continue
+    end if
+    pid = b.readU32LE(identity, 0)
+    client = "PID " + pid + "\n" + _peerImage(pid)
+    generation = generation + 1
+    input = reader(server.handle, true)
+    synchronized(server.lock)
+      server.connected = true
+      server.generation = generation
+    end synchronized
     while _isRunning(server)
-      line = _readLine(server.handle)
+      line = _readLine(input, server)
       if typeof(line) == "void" then break end if
       if len(line) > 0 then
         reply = ch.Channel.new(1)
         if typeof(reply) == "error" then break end if
-        server.requests.send(Request(line, reply))
-        answer = reply.receiveFor(120000)
-        if answer.received then _writeLine(server.handle, answer.value) end if
+        deadline = time.ticks() + 180000
+        server.requests.send(Request(line, reply, client, generation, deadline))
+        answer = reply.receiveFor(25)
+        while not answer.received and _isRunning(server) and time.ticks() < deadline
+          answer = reply.receiveFor(25)
+        end while
+        if not answer.received or not _writeLine(server.handle, answer.value, true) then break end if
       end if
     end while
-    server.connected = false
+    synchronized(server.lock)
+      server.connected = false
+    end synchronized
     DisconnectNamedPipe(server.handle)
   end while
   return 0
 end function
 
+function serveLoop(server)
+  result = try(_serve(server))
+  CloseHandle(server.handle)
+  return result
+end function
+
+function active(server, generation)
+  if server is void then return false end if
+  synchronized(server.lock)
+    return server.running and server.connected and server.generation == generation and PeekNamedPipe(server.handle, void, 0, void, void, void)
+  end synchronized
+end function
+
 // Creates the named-pipe server and starts its accept thread.
 // @param pipeName The pipe name without the prefix.
 function start(pipeName)
-  handle = CreateNamedPipeW(PIPE_PREFIX + pipeName, PIPE_ACCESS_DUPLEX, PIPE_REJECT_REMOTE_CLIENTS, PIPE_UNLIMITED_INSTANCES, BUFFER_SIZE, BUFFER_SIZE, 0, void)
+  descriptor = _securityDescriptor()
+  attributes = bytes(24)
+  b.writeU32LE(attributes, 0, len(attributes))
+  b.writeU64LE(attributes, 8, descriptor)
+  handle = CreateNamedPipeW(PIPE_PREFIX + pipeName, PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_REJECT_REMOTE_CLIENTS | PIPE_NOWAIT, 1, BUFFER_SIZE, BUFFER_SIZE, 0, nativeBytesPtr(attributes))
+  LocalFree(descriptor)
   if handle == 0 or handle == INVALID_HANDLE then
     return _error("cannot create pipe " + pipeName + " (error " + str(GetLastError()) + ")")
   end if
@@ -203,7 +344,7 @@ function start(pipeName)
     CloseHandle(handle)
     return _error("cannot create pipe queue")
   end if
-  server = Server(handle, pipeName, queue, true, lock, void, false)
+  server = Server(handle, pipeName, queue, true, lock, void, false, 0)
   thread = Thread(serveLoop, "mcp-pipe")
   if typeof(thread) == "error" then
     CloseHandle(handle)
@@ -238,8 +379,8 @@ end function
 
 // Shared line helpers for stdio handles used by the bridge.
 // @param handle The native window or pipe handle.
-function readLine(handle)
-  return _readLine(handle)
+function readLine(input)
+  return _readLine(input)
 end function
 
 // Writes one newline-terminated line to a pipe handle.
@@ -254,9 +395,11 @@ end function
 function stop(server)
   if server is void then return 0 end if
   _setRunning(server, false)
-  CloseHandle(server.handle)
-  if typeof(server.thread) == "struct" then server.thread.Close() end if
   server.requests.close()
+  if server.thread is Thread then
+    server.thread.Join(250)
+    server.thread.Close()
+  end if
   return 0
 end function
 
@@ -266,18 +409,18 @@ end function
 // @param pipeName The pipe name without the prefix.
 function connect(pipeName)
   path = PIPE_PREFIX + pipeName
-  handle = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, void, OPEN_EXISTING, 0, void)
+  handle = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, void, OPEN_EXISTING, SECURITY_IDENTIFICATION_SQOS, void)
   if handle == 0 or handle == INVALID_HANDLE then
     if GetLastError() == ERROR_PIPE_BUSY then
       if WaitNamedPipeW(path, 2000) then
-        handle = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, void, OPEN_EXISTING, 0, void)
+        handle = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, void, OPEN_EXISTING, SECURITY_IDENTIFICATION_SQOS, void)
       end if
     end if
   end if
   if handle == 0 or handle == INVALID_HANDLE then
     return _error("MiniSecureSSHClient is not running or the vault is locked")
   end if
-  return Client(handle, pipeName)
+  return Client(handle, pipeName, reader(handle))
 end function
 
 // Sends one request line and returns the response line.
@@ -286,7 +429,7 @@ end function
 function exchange(client, line)
   if client is void then return _error("not connected") end if
   if not _writeLine(client.handle, line) then return _error("write to the application failed") end if
-  answer = _readLine(client.handle)
+  answer = _readLine(client.input)
   if typeof(answer) == "void" then return _error("the application closed the pipe") end if
   return answer
 end function

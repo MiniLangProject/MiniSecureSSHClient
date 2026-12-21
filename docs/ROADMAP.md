@@ -21,6 +21,18 @@ progress; the spec is authoritative for behaviour.
 See section 14 of `docs/SPEC.md` (O1-O8). O4 (MCP transport) is decided: stdio
 bridge plus a local owner-only named pipe to the GUI.
 
+## Audit follow-up (v1.1)
+
+- Replace recursive upgrade cleanup with Inno Setup's managed file replacement.
+  Keep updates user-initiated at the browser while release signing is unavailable.
+- Bind sudo approval and credential selection to live connection identity. Require
+  explicit approval for newly connected local MCP clients and bound all queues.
+- Persist a recoverable SQLite log-replacement journal in the password-change
+  transaction and stream log frames in both directions.
+- Keep network operations off the GUI thread, clean up failed and closed
+  transports, validate protocol interoperability and cover the terminal's
+  history and alternate screen in regression tests.
+
 ## Toolchain dependency: MiniLang 1.3.34
 
 The compiler maintainers published `docs/PLAN_1.3.34.md` in both compiler repos.
@@ -94,17 +106,17 @@ they decide M6.
 | Console word selection | a double click selects the run of cells that share the cursor cell's class (0 blank, 1 word = ASCII alnum plus `_` and everything >= 128, 2 punctuation) and copies it through the same `_copyToClipboard` path as a drag; a double click on blank cells leaves the clipboard untouched. The terminal registers `CS_DBLCLKS` - without that class style Windows never sends `WM_LBUTTONDBLCLK` |
 | Console scrollbar | painted overlay at the right edge (`SCROLLBAR_W = 10`), proportional thumb with a 24 px minimum, drag, track paging and wheel; hidden entirely while the tab has no scrollback, so a fresh console stays clean |
 | Console grid width | the grid is laid out inside `client width - SCROLLBAR_W` and `client height` with integer division, so the bar never covers a glyph; the PTY is resized to exactly those columns and rows (`stty size` reports the same pair, checked by `tools\verify-terminal-features.ps1`). Without the reserved strip the bar hid the last column of a full line and a wrapped line looked truncated |
-| MCP transport | the MCP client starts `build\msssh-mcp.exe` (stdio, newline-delimited JSON-RPC 2.0); it holds no vault and forwards tool calls over `\\.\pipe\MiniSecureSSHClient.mcp`, hosted by the GUI with the default owner-only DACL. No TCP listener |
+| MCP transport | the MCP client starts `build\msssh-mcp.exe` (stdio, newline-delimited JSON-RPC 2.0); it holds no vault and forwards tool calls over `\\.\pipe\MiniSecureSSHClient.mcp.v2`, hosted by the GUI with an explicit current-user DACL. No TCP listener |
 | MCP execution | one background pipe thread accepts a client and queues requests; the UI pump executes at most one tool call per pass, so output, typing and repaints are not starved. Requests during a modal dialog wait in the queue |
 | MCP catalogue | fixed allowlist in `src/mcp/protocol.ml` with JSON input schemas: `profiles.list`, `profile.get`, `session.list`, `session.open`, `session.close`, `console.read`, `console.write`, `keys.list`, `key.public.get`; `tests\test_mcp.ml` rejects secret-sounding names |
-| MCP permissions | `allow-read` is the default on every launch; `ask-always` confirms every tool; `allow-all` needs an explicit warning dialog. The mode is session-scoped and shown by the `KI:` toolbar button and the status line |
-| MCP logging | `console.read` writes an `ai: console.read` event, `console.write` an `ai: <text>` input entry; session open/close reuse the normal connect/disconnect audit path. Tool calls never receive vault secrets |
+| MCP permissions | the bridge starts disabled, requires approval per local connection and can be disabled again from the KI toolbar |
+| MCP logging | `console.read` writes an `ai: console.read` event, `console.write` records the accepted byte count; session open/close reuse the normal connect/disconnect audit path. Tool calls never receive vault secrets |
 | Settings page | `Einstellungen` in the toolbar (only on the profile tab, where the toolbar is visible): font face (Consolas/Courier New) and size (11-22 px), connect timeout (10/15/20/30/45/60/120 s, default 15 s), typing mode for AI input (Aus/An, default Aus), known host keys with a removal button, master-password change. Values live in the plain `settings` table via `vault.getSetting`/`setSetting`; the dialog is a `darkform` popup (600x752) with four owner-drawn combos, one list box and painted buttons |
 | Typing mode | `ui.typing.mode` = `on`/`off` in the settings table, default `off`; it only affects `console.write`, never manual typing, paste or the sudo injection. Each UTF-8 character is sent after a 25-85 ms pause drawn from a small LCG (reproducible, not cryptographic) plus 220 ms after CR/LF, with the GUI pump and the SSH reader serviced between steps so the console repaints while it types; a tab that closes mid-run aborts with 4820 |
 | Terminal font | `terminal.setFont` recreates the HFONT from the stored face/size, recomputes the cell metrics and reflows the grid; saving applies it to every open tab and `_newSession` uses it for new tabs. A missing or out-of-range value falls back to Consolas 16 px |
 | Connect timeout | the stored seconds are passed to `transport.connect(host, port, timeoutMs)`; the value covers the handshake and is cleared after `NEWKEYS`, so an idle shell stays connected. A running session keeps the timeout it was opened with |
 | Host-key removal | `hostkeys.remove` deletes the TOFU row; the status note states that the next connection asks again. Removing a key never weakens the mandatory verification - it only forces a new confirmation |
-| Master-password change | the dialog asks for the current password, the new one (at least 8 characters) and a repetition; `vault.planPasswordChange` verifies the current password (4211) and rejects a short new one (4210). Live sessions block the change. Logs are first rewritten to `.rekey` files, then the SQLite rekey transaction commits (secrets, keys, verifier), then the `.rekey` files replace the logs; any failure aborts the transaction and deletes the staged files |
+| Master-password change | the dialog asks for the current password, the new one (at least 8 characters) and a repetition; `vault.planPasswordChange` verifies the current password (4211) and rejects a short new one (4210). Live sessions block the change. Logs are first rewritten to `.rekey` files, then the SQLite rekey transaction commits (secrets, keys, verifier), then the `.rekey` files replace the logs; the journal allows an interrupted replacement to resume after unlock |
 | Settings errors | inline error line in the dialog (`_settingsStatus`/`_passwordStatus`); a wrong current password leaves the dialog and the vault untouched. Success is reported inline and in the status line |
 
 ## SSH transport decisions (spike C result)
@@ -131,28 +143,18 @@ they decide M6.
 | sudo tool surface | no `sudo.run` tool: the AI types `sudo …` through `console.write`, so approval, prompt detection and the secret stay inside the GUI process; `console.read` replaces the stored password with `[maskiert]` while `assist` is active |
 | Process image | built with `--subsystem windows` so no console window opens next to the application, and with `--pack` (built-in LZ4, no external tool): 18 585 600 -> 4 348 976 bytes (M7 build). `build\msssh-debug.exe` keeps the unpacked image for debugging |
 
-## Packaging and updates (M8)
+## Packaging and updates
 
-| Topic | Decision |
-| --- | --- |
-| Installer | Inno Setup 6 script `installer\MiniSecureSSHClient.iss`, built by `tools\build-installer.ps1`; admin install into `%ProgramFiles%\MiniSecureSSHClient`, start-menu entry, optional desktop shortcut, `lzma2/ultra64` and modern wizard, same shape as the C64Emulator package. It installs `msssh.exe`, `msssh-mcp.exe`, both MiniGui runtime DLLs, `LICENSE.txt`, `README.md` and `VERSION` |
-| Version source | one number in `VERSION` and `const APP_VERSION` in `src\app\version.ml`; the build script refuses to package when they differ and the release tag is `v<version>`. The setup carries `VersionInfoVersion`, so Programs and Features and the file properties agree |
-| Icon | `installer\msssh.ico` (dark tile, green prompt) is installed next to the executable and used for the shortcuts and the setup; MiniLang cannot embed a resource icon into the image, so the shortcut carries it |
-| Uninstall | program files are removed; `%APPDATA%\MiniSecureSSHClient` (vault and session logs) is only deleted when the user answers the extra question, default No. An upgrade never touches it |
-| Silent runs | `/VERYSILENT` cannot answer questions, so a silent install replaces the program files of a previous installation without asking, and a silent uninstall keeps the data. Interactive runs ask both questions; Inno only removes the install directory when Setup created it, so the previous-install cleanup does not recreate it |
-| Update channel | `GET https://api.github.com/repos/MiniLangProject/MiniSecureSSHClient/releases/latest` once per start on a background thread (`src\app\update.ml`); the HTTP client is `std.net` + `std.tls` (SChannel) with a redirect limit of 5, so no WinHTTP/WinINet binding and no third-party updater |
-| Update selection | only an asset whose name ends in `-win-x64-setup.exe` and whose URL starts with `https://`; the version comes from `tag_name` parsed as two to four numeric parts, and only a strictly newer version is offered. Garbage tags parse as 0.0.0, so a broken release never announces itself |
-| Update verification | the downloaded bytes are only kept when `SHA-256` matches the release asset's `digest` field (GitHub computes it server-side); the digest must be 64 hex characters and is compared case-insensitively. Missing digest, digest mismatch or a short/failed transfer deletes the temporary file and reports in the status line |
-| Update install | `ShellExecuteW` with the `runas` verb on the verified setup plus `/CLOSEAPPLICATIONS`; the installer closes the running application through the Restart Manager and keeps the vault. Nothing installs silently, and the download prompt plus the install prompt are separate decisions |
-| Update tests | `tests\test_update.ml` covers version comparison, digest normalisation, asset selection, URL rules, chunked decoding and release parsing offline; `--live` additionally fetches the latest release, downloads the setup and compares the SHA-256 against the published digest |
-| Package verification | `tools\verify-installer.ps1` compiles a lowest-privilege copy of the setup with a throwaway AppId, installs into `%LOCALAPPDATA%`, checks the file list and uninstall entry, installs over itself to prove the previous-install cleanup and uninstalls; `tools\verify-update-ui.ps1` builds a throwaway binary that reports an older version and drives the two update prompts against the published release, comparing the downloaded setup with the release digest and declining the UAC hand-off |
+The Inno Setup package replaces its managed files. The GUI checks GitHub
+release metadata with WinHTTP and offers the official release page in the
+browser. Authenticode signing requires a publisher signing identity.
 
 ## Immediate next steps
 
 1. M6 follow-ups: profile create/update/delete tools, `console.resize`, live
    `console.watch`, `key.generate`, and a dedicated `tool` audit entry kind
    (the current entries are `event`/`input` with an `ai:` prefix).
-2. M2 follow-up: rekeying and an OpenSSH `sshd` interop run.
+2. M2 follow-up: client-initiated rekeying.
 3. M7 follow-ups: a dedicated `sudo.run`-style tool that skips the terminal,
    keepass/agent-backed sudo secrets, and an allowlist editor with per-entry
    suggestions instead of a comma-separated text box.

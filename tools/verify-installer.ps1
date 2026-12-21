@@ -2,7 +2,7 @@
 #
 # Builds a copy of installer\MiniSecureSSHClient.iss with the lowest privilege
 # level, a throwaway AppId and a throwaway install directory, so the file list,
-# the uninstall key, the previous-install cleanup and the uninstaller can be
+# the uninstall key, preservation of unmanaged files and the uninstaller can be
 # exercised without an elevation prompt. The released setup keeps
 # PrivilegesRequired=admin and installs into {autopf}.
 #
@@ -38,8 +38,8 @@ function Check($name, $condition) {
 }
 
 # Throwaway identity: never the released AppId, never HKCU of a real install.
-$testGuid = "0F7C2A55-9E63-4C0B-9C1D-6B2E8A4D7F10"
-$installDir = Join-Path $env:LOCALAPPDATA "MiniSecureSSHClientVerify"
+$testGuid = [guid]::NewGuid().ToString().ToUpperInvariant()
+$installDir = Join-Path $env:LOCALAPPDATA ("MiniSecureSSHClientVerify-" + $testGuid)
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{" + $testGuid + "}_is1"
 
 $source = Get-Content -LiteralPath (Join-Path $repo "installer\MiniSecureSSHClient.iss") -Raw
@@ -63,23 +63,25 @@ $setup = Join-Path $WorkDir "MiniSecureSSHClient-verify-setup.exe"
 if (-not (Test-Path -LiteralPath $setup)) { throw "test setup missing: $setup" }
 
 function Install-Setup {
-    $p = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir") -Wait -PassThru
+    $p = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", ('/DIR="' + $installDir + '"')) -WindowStyle Hidden -Wait -PassThru
     return $p.ExitCode
 }
 
 function Start-InstalledApp {
     $app = Join-Path $installDir "msssh.exe"
     if (-not (Test-Path -LiteralPath $app)) { return $false }
-    $proc = Start-Process -FilePath $app -PassThru
+    $oldAppData = $env:APPDATA
+    try {
+        $env:APPDATA = Join-Path $WorkDir ("appdata-" + $testGuid)
+        New-Item -ItemType Directory -Path $env:APPDATA -Force | Out-Null
+        $proc = Start-Process -FilePath $app -WindowStyle Hidden -PassThru
+    }
+    finally { $env:APPDATA = $oldAppData }
     Start-Sleep -Seconds 5
     $running = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
     if ($running) { Stop-Process -Id $proc.Id -Force; return $true }
     return $false
 }
-
-# Clean state before the rehearsal.
-if (Test-Path -LiteralPath $installDir) { Remove-Item -LiteralPath $installDir -Recurse -Force }
-if (Test-Path -LiteralPath $uninstallKey) { Remove-Item -LiteralPath $uninstallKey -Recurse -Force }
 
 Write-Host "install"
 Check "installer exit code 0" ((Install-Setup) -eq 0)
@@ -98,13 +100,14 @@ Write-Host "upgrade over the same installation"
 $stale = Join-Path $installDir "stale-from-old-version.txt"
 Set-Content -LiteralPath $stale -Value "stale" -Encoding ASCII
 Check "second installer exit code 0" ((Install-Setup) -eq 0)
-Check "previous program files were removed (silent cleanup)" (-not (Test-Path -LiteralPath $stale))
+Check "upgrade preserves an unmanaged file" ((Get-Content -LiteralPath $stale -Raw).Trim() -eq "stale")
+Remove-Item -LiteralPath $stale -ErrorAction Stop
 Check "installed application starts after the upgrade" (Start-InstalledApp)
 
 Write-Host "uninstall"
 $uninstaller = Get-ChildItem -LiteralPath $installDir -Filter "unins*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $uninstaller) { throw "no uninstaller in $installDir" }
-$u = Start-Process -FilePath $uninstaller.FullName -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+$u = Start-Process -FilePath $uninstaller.FullName -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -WindowStyle Hidden -Wait -PassThru
 Check "uninstaller exit code 0" ($u.ExitCode -eq 0)
 # The uninstaller relaunches itself from %TEMP% to delete the last file, so the
 # directory disappears a moment after the process ends.

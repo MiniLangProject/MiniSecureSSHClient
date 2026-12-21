@@ -23,9 +23,10 @@
 param(
   [string]$Exe = '',
   [string]$Bridge = '',
-  [string]$AppData = "$env:TEMP\opencode\appdata_verify",
+  [string]$AppData = (Join-Path $env:TEMP ("msssh-terminal-verify-" + [guid]::NewGuid().ToString("N"))),
   [string]$Password = 'validate-pass-1234',
   [int]$Port = 2223,
+  [switch]$ConnectionOnly,
   [switch]$Discover
 )
 
@@ -47,6 +48,7 @@ public class T {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowTextW(IntPtr h, StringBuilder t, int n);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h, StringBuilder t, int n);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc p, IntPtr l);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr h, EnumProc p, IntPtr l);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -187,13 +189,14 @@ public class T {
 "@
 
 $script:failures = 0
+$script:targetProcessId = 0
 function Check($name, $ok, $detail) {
   if ($ok) { Write-Host ("PASS  " + $name + "  " + $detail) }
   else { Write-Host ("FAIL  " + $name + "  " + $detail); $script:failures++ }
 }
 
 function TopClass($cls) {
-  foreach ($h in [T]::Top()) { if ([T]::IsWindowVisible($h) -and [T]::Cls($h) -eq $cls) { return $h } }
+  foreach ($h in [T]::Top()) { if ([T]::Pid($h) -eq $script:targetProcessId -and [T]::IsWindowVisible($h) -and [T]::Cls($h) -eq $cls) { return $h } }
   return [IntPtr]::Zero
 }
 
@@ -208,7 +211,7 @@ function WaitClass($cls, $timeoutMs = 15000) {
 }
 
 function TopTitle($title) {
-  foreach ($h in [T]::Top()) { if ([T]::IsWindowVisible($h) -and [T]::Text($h) -eq $title) { return $h } }
+  foreach ($h in [T]::Top()) { if ([T]::Pid($h) -eq $script:targetProcessId -and [T]::IsWindowVisible($h) -and [T]::Text($h) -eq $title) { return $h } }
   return [IntPtr]::Zero
 }
 
@@ -224,7 +227,7 @@ function WaitTitle($title, $timeoutMs = 15000) {
 
 function FormByTitle($title) {
   foreach ($h in [T]::Top()) {
-    if ([T]::IsWindowVisible($h) -and [T]::Cls($h) -eq 'MiniSecureForm' -and [T]::Text($h) -like $title) { return $h }
+    if ([T]::Pid($h) -eq $script:targetProcessId -and [T]::IsWindowVisible($h) -and [T]::Cls($h) -eq 'MiniSecureForm' -and [T]::Text($h) -like $title) { return $h }
   }
   return [IntPtr]::Zero
 }
@@ -244,7 +247,7 @@ function WaitBox($title, $timeoutMs = 10000) {
   $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
   while ([DateTime]::UtcNow -lt $deadline) {
     foreach ($h in [T]::Top()) {
-      if ([T]::IsWindowVisible($h) -and [T]::Cls($h) -eq '#32770' -and [T]::Text($h) -like $title) { return $h }
+      if ([T]::Pid($h) -eq $script:targetProcessId -and [T]::IsWindowVisible($h) -and [T]::Cls($h) -eq '#32770' -and [T]::Text($h) -like $title) { return $h }
     }
     Start-Sleep -Milliseconds 200
   }
@@ -297,10 +300,11 @@ function DumpWindows($label, $parent = [IntPtr]::Zero) {
 # --- application control ----------------------------------------------------
 # Starts the application with a fresh vault and returns its process and window.
 function Start-App($dataDir, $tag) {
-  if (Test-Path $dataDir) { Remove-Item -Recurse -Force $dataDir }
+  if (Test-Path -LiteralPath $dataDir) { throw "Test data directory must be new: $dataDir" }
   New-Item -ItemType Directory -Force $dataDir | Out-Null
   $env:APPDATA = $dataDir
-  $proc = Start-Process -FilePath $Exe -PassThru
+  $proc = Start-Process -FilePath $Exe -WindowStyle Hidden -PassThru
+  $script:targetProcessId = $proc.Id
   if ($proc.HasExited) { Write-Host ('FAIL: app exited at start (' + $tag + ')'); exit 1 }
   $dlg = WaitClass 'MiniSecureUnlock' 20000
   if ($dlg -eq [IntPtr]::Zero) { Write-Host ('FAIL: no unlock dialog (' + $tag + ')'); Stop-Process -Id $proc.Id -Force; exit 1 }
@@ -324,13 +328,25 @@ function Start-App($dataDir, $tag) {
   $closed = $false
   for ($i = 0; $i -lt 100 -and -not $closed; $i++) { Start-Sleep -Milliseconds 200; $closed = (TopClass 'MiniSecureUnlock') -eq [IntPtr]::Zero }
   if (-not $closed) { Write-Host ('FAIL: unlock did not close (' + $tag + ')'); Stop-Process -Id $proc.Id -Force; exit 1 }
-  $main = WaitTitle 'MiniSecureSSHClient' 15000
+  $main = [IntPtr]::Zero
+  foreach ($candidate in [T]::Top()) {
+    if ([T]::Pid($candidate) -eq $proc.Id -and [T]::Text($candidate) -like 'MiniSecureSSHClient *') {
+      $main = $candidate
+      break
+    }
+  }
   if ($main -eq [IntPtr]::Zero) { Write-Host ('FAIL: no main window (' + $tag + ')'); Stop-Process -Id $proc.Id -Force; exit 1 }
+  [T]::ShowWindowAsync($main, 4) | Out-Null
+  for ($i = 0; $i -lt 50 -and (Kid $main 'Neues Profil') -eq [IntPtr]::Zero; $i++) {
+    Start-Sleep -Milliseconds 100
+  }
   return [pscustomobject]@{ Proc = $proc; Main = $main }
 }
 
 function New-Profile($main) {
-  [T]::Press((Kid $main 'Neues Profil'))
+  $button = Kid $main 'Neues Profil'
+  if ($button -eq [IntPtr]::Zero) { Write-Host ('FAIL: profile button missing, status ' + (ChromeText $main)); return $false }
+  [T]::Press($button)
   $form = WaitForm 'Neues Profil' 10000
   if ($form -eq [IntPtr]::Zero) { Write-Host 'FAIL: profile dialog missing'; return $false }
   $fields = Kids $form 'Edit'
@@ -421,8 +437,16 @@ function Connect-Peer($main, $proc) {
     }
   }
   if ($box -ne [IntPtr]::Zero) {
-    PressYes $box
-    Start-Sleep -Seconds 3
+    $caption = [T]::Text($box)
+    if ($caption -like 'Hostschl*ssel best*tigen') {
+      PressYes $box
+      Start-Sleep -Seconds 2
+    }
+    else {
+      $messages = foreach ($child in [T]::Kids($box)) { [T]::Text($child) }
+      Write-Host ('FAIL: unexpected connection dialog ' + $caption + ' ' + ($messages -join ' '))
+      return [IntPtr]::Zero
+    }
   }
   $term = [IntPtr]::Zero
   for ($i = 0; $i -lt 60 -and $term -eq [IntPtr]::Zero; $i++) {
@@ -430,7 +454,7 @@ function Connect-Peer($main, $proc) {
     $t = Kids $main 'MiniSecureTerminal'
     if ($t.Count -gt 0) { $term = $t[0] }
   }
-  if ($term -eq [IntPtr]::Zero) { Write-Host 'FAIL: no terminal'; return $term }
+  if ($term -eq [IntPtr]::Zero) { Write-Host ('FAIL: no terminal, status ' + (ChromeText $main)); return $term }
   # The control is created before the shell lays out the content area, so its
   # client rect can still be the default 80x80 when it first appears. Measure and
   # click only once the real size is there.
@@ -464,6 +488,8 @@ function Send-Tool($bridge, $request, $timeoutMs = 30000) {
   $read = $bridge.StandardOutput.ReadLineAsync()
   $approved = 0
   while (-not $read.Wait(40)) {
+    $connectionPrompt = TopTitle 'KI-Verbindung freigeben'
+    if ($connectionPrompt -ne [IntPtr]::Zero) { PressYes $connectionPrompt }
     $dlg = FormByTitle 'KI-Aktion'
     if ($dlg -ne [IntPtr]::Zero) {
       $allow = Kid $dlg 'Erlauben'
@@ -488,11 +514,31 @@ function Write-Request($id, $sessionId, $text) {
 
 $listRequest = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"session.list","arguments":{}}}'
 
+if ($ConnectionOnly) {
+  $app = Start-App (Join-Path $AppData 'connection') 'connection'
+  try {
+    if (-not (New-Profile $app.Main)) { exit 1 }
+    $connectionBridge = Start-Bridge
+    try {
+      $disabled = Send-Tool $connectionBridge $listRequest
+      Check 'MCP is closed by default' ($disabled.Output -match '"isError":true') $disabled.Output
+      if (-not (Enable-AllowAll $app.Main)) { throw ("could not enable MCP: " + (ChromeText $app.Main)) }
+      $term = Connect-Peer $app.Main $app.Proc
+      if ($term -eq [IntPtr]::Zero) { exit 1 }
+      $listed = Send-Tool $connectionBridge $listRequest
+      Check 'approved MCP client sees the session' ((Session-Id $listed.Output) -ge 0) $listed.Output
+    }
+    finally { $connectionBridge.Kill() }
+  }
+  finally { Stop-Process -Id $app.Proc.Id -Force -ErrorAction SilentlyContinue }
+  exit $script:failures
+}
+
 # --- run A: double click, and the write with the typing mode off ------------
 $a = Start-App (Join-Path $AppData 'off') 'off'
 if (-not (New-Profile $a.Main)) { Stop-Process -Id $a.Proc.Id -Force; exit 1 }
 $allowOff = Enable-AllowAll $a.Main
-Check 'run A reaches allow-all' $allowOff ''
+Check 'run A reaches allow-all' $allowOff (ChromeText $a.Main)
 $term = Connect-Peer $a.Main $a.Proc
 if ($term -eq [IntPtr]::Zero) { Stop-Process -Id $a.Proc.Id -Force; exit 1 }
 Start-Sleep -Seconds 2
@@ -618,7 +664,7 @@ if (-not (New-Profile $b.Main)) { Stop-Process -Id $b.Proc.Id -Force; exit 1 }
 $typingIndex = Enable-Typing $b.Main
 Check 'typing mode is stored' ($typingIndex -eq 1) ("combo index " + $typingIndex)
 $allowOn = Enable-AllowAll $b.Main
-Check 'run B reaches allow-all' $allowOn ''
+Check 'run B reaches allow-all' $allowOn (ChromeText $b.Main)
 $termB = Connect-Peer $b.Main $b.Proc
 if ($termB -eq [IntPtr]::Zero) { Stop-Process -Id $b.Proc.Id -Force; exit 1 }
 Start-Sleep -Seconds 2

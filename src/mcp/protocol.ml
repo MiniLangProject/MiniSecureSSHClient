@@ -29,7 +29,8 @@ const SERVER_NAME = "MiniSecureSSHClient"
 const SERVER_VERSION = "0.7.0"
 // Local named pipe the GUI hosts and the stdio bridge connects to. The default
 // Windows security descriptor keeps it owner-only; there is no TCP listener.
-const PIPE_NAME = "MiniSecureSSHClient.mcp"
+// Keep the consent-capable bridge separate from already-running 1.0 clients.
+const PIPE_NAME = "MiniSecureSSHClient.mcp.v2"
 
 // JSON-RPC error code for a request body that is not valid JSON.
 const PARSE_ERROR = -32700

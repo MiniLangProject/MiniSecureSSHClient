@@ -12,8 +12,7 @@ http://www.apache.org/licenses/LICENSE-2.0
 // aes256-gcm@openssh.com (RFC 5647).
 //
 // Scope: one TCP connection, version exchange, one key exchange, host key
-// verification. Rekeying is deliberately not attempted in v1; the caller treats
-// a protocol error as a hard disconnect instead of silently degrading.
+// verification. A peer can request a new exchange after authentication.
 package ssh.transport
 
 import std.bytes as b
@@ -21,6 +20,8 @@ import std.crypto as crypto
 import std.crypto.aes_gcm as gcm
 import std.net as net
 import std.string as strings
+import std.threading as threading
+import std.time as time
 import ssh.wire as wire
 import ssh.hostkey as hostkey
 
@@ -74,7 +75,9 @@ struct Transport
   // SHA256: fingerprint of the host key, compared against the TOFU store.
   hostKeyFingerprint,
   // True after close() released the socket and wiped the key material.
-  closed
+  closed,
+  deadline,
+  sendLock
 end struct
 
 // @internal
@@ -97,6 +100,11 @@ function _readExact(t, count)
   buf = bytes(count, 0)
   got = 0
   while got < count
+    if t.deadline > 0 then
+      remaining = t.deadline - time.ticks()
+      if remaining <= 0 then return _error(4331, "SSH operation timed out") end if
+      net.setReceiveTimeout(t.sock, remaining)
+    end if
     n = net.tcpRecvInto(t.sock, buf, got, count - got)
     if typeof(n) == "error" then return n end if
     if n == 0 then return _error(4330, "connection closed while reading") end if
@@ -165,6 +173,12 @@ end function
 
 // @internal
 function _sendPacket(t, payload)
+  if t.closed then return _error(4338, "transport is closed") end if
+  if t.deadline > 0 then
+    remaining = t.deadline - time.ticks()
+    if remaining <= 0 then return _error(4331, "SSH operation timed out") end if
+    net.setSendTimeout(t.sock, remaining)
+  end if
   if typeof(payload) != "bytes" or len(payload) == 0 then return _error(4338, "cannot send an empty packet") end if
   padding = BLOCK_SIZE - ((len(payload) + 1) % BLOCK_SIZE)
   if not t.outEncrypted then
@@ -269,7 +283,8 @@ struct KexInit
   // Compression algorithms offered for client-to-server packets.
   compressionClientToServer,
   // Compression algorithms offered for server-to-client packets.
-  compressionServerToClient
+  compressionServerToClient,
+  follows
 end struct
 
 // @internal
@@ -291,7 +306,8 @@ function _parseKexInit(payload)
   if typeof(kex) == "error" or typeof(host) == "error" or typeof(c2s) == "error" or typeof(s2c) == "error" then
     return _error(4342, "malformed KEXINIT")
   end if
-  return KexInit(kex, host, c2s, s2c, m1, m2, z1, z2)
+  if typeof(follows) != "bool" or reserved != 0 then return _error(4342, "malformed KEXINIT trailer") end if
+  return KexInit(kex, host, c2s, s2c, m1, m2, z1, z2, follows)
 end function
 
 // @internal
@@ -320,23 +336,56 @@ function _exchangeHash(t, hostKeyBlob, clientPublic, serverPublic, shared)
   return crypto.sha256(data)
 end function
 
-// Opens the socket, exchanges versions and completes one key exchange. The
-// returned transport is encrypted in both directions and authenticated as far
-// as the host key signature can prove.
-// @param host Target host name or address.
-// @param port TCP port number.
-// @param timeoutMs Timeout in milliseconds.
-function connect(host, port, timeoutMs = 15000)
-  sock = net.tcpConnect(host, port)
-  if typeof(sock) == "error" then return sock end if
-  net.setReceiveTimeout(sock, timeoutMs)
-  net.setSendTimeout(sock, timeoutMs)
+function _finishConnect(sock, address, deadline)
+  net.setNonBlocking(sock, true)
+  rc = net.connect(sock, address, len(address))
+  if rc != 0 then
+    if net.lastError() != 10035 then return _error(4343, "TCP connect failed (" + net.lastError() + ")") end if
+    remaining = deadline - time.ticks()
+    if remaining <= 0 then return _error(4343, "TCP connect timed out") end if
+    ready = net.poll([sock], remaining)
+    if typeof(ready) != "array" or len(ready) == 0 then return _error(4343, "TCP connect timed out") end if
+    status = bytes(4)
+    size = bytes(4)
+    b.writeU32LE(size, 0, 4)
+    if net.getsockopt(sock, net.SOL_SOCKET, 0x1007, status, size) != 0 then
+      return _error(4343, "Could not read TCP connect status")
+    end if
+    err = b.readU32LE(status, 0)
+    if err != 0 then return _error(4343, "TCP connect failed (" + err + ")") end if
+    if not ready[0][2] or ready[0][3] then return _error(4343, "TCP connect timed out") end if
+  end if
+  net.setNonBlocking(sock, false)
   net.setNoDelay(sock, true)
   net.setKeepAlive(sock, true)
+  return true
+end function
 
-  t = Transport(sock, bytes(0), CLIENT_VERSION, "", bytes(0), bytes(0), bytes(0), bytes(0), bytes(0), bytes(0), 0, 0, false, false, bytes(0), "", "", false)
+function connect(host, port, timeoutMs = 15000)
+  if typeof(port) != "int" or port < 1 or port > 65535 then return _error(4343, "invalid port") end if
+  if not net.init() then return _error(4343, "Winsock initialization failed") end if
+  deadline = time.ticks() + timeoutMs
+  address = net.resolveIPv4(host)
+  if time.ticks() >= deadline then return _error(4343, "name resolution timed out") end if
+  lock = threading.Lock.new()
+  sock = net.socket(net.AF_INET, net.SOCK_STREAM, net.IPPROTO_TCP)
+  if sock == net.INVALID_SOCKET then return _error(4343, "socket creation failed") end if
+  connected = try(_finishConnect(sock, net._sockaddrIn(b.readU32LE(address, 0), port), deadline))
+  if typeof(connected) == "error" then
+    net.close(sock)
+    return connected
+  end if
+  t = Transport(sock, bytes(0), CLIENT_VERSION, "", bytes(0), bytes(0), bytes(0), bytes(0), bytes(0), bytes(0), 0, 0, false, false, bytes(0), "", "", false, deadline, lock)
+  started = try(_handshake(t))
+  if typeof(started) == "error" then
+    close(t)
+    return started
+  end if
+  return t
+end function
 
-  sent = net.tcpSendAll(sock, bytes(CLIENT_VERSION + "\r\n"))
+function _handshake(t)
+  sent = net.tcpSendAll(t.sock, bytes(CLIENT_VERSION + "\r\n"))
   if typeof(sent) == "error" then return sent end if
 
   serverLine = ""
@@ -354,36 +403,77 @@ function connect(host, port, timeoutMs = 15000)
   if not strings.startsWith(serverLine, "SSH-2.0-") then return _error(4344, "unsupported SSH protocol version") end if
   t.serverVersion = serverLine
 
+  return _exchange(t, void)
+end function
+
+function _kexRead(t, expected)
+  while true
+    packet = _readPacket(t)
+    kind = packet[0]
+    if kind == expected then return packet end if
+    if kind != 2 and kind != 4 then return _error(4345, "unexpected message during key exchange: " + kind) end if
+  end while
+end function
+
+function _exchange(t, serverKex)
+  initial = not t.outEncrypted
+
   clientKex = _kexInitPayload()
   if typeof(clientKex) == "error" then return clientKex end if
   t.clientKexInit = clientKex
   ok = _sendPacket(t, clientKex)
   if typeof(ok) == "error" then return ok end if
 
-  serverKex = _readPacket(t)
-  if typeof(serverKex) == "error" then return serverKex end if
-  if len(serverKex) == 0 or serverKex[0] != 20 then return _error(4345, "expected KEXINIT from server") end if
+  if serverKex is void then serverKex = _kexRead(t, 20) end if
   t.serverKexInit = serverKex
   server = _parseKexInit(serverKex)
   if typeof(server) == "error" then return server end if
 
   selectedKex = _choose(["curve25519-sha256", "curve25519-sha256@libssh.org"], server.kex, "key exchange")
   if typeof(selectedKex) == "error" then return selectedKex end if
-  selectedCipher = _choose(["aes256-gcm@openssh.com"], server.cipherClientToServer, "cipher")
-  if typeof(selectedCipher) == "error" then return selectedCipher end if
+  selectedHost = _choose(["ssh-ed25519", "rsa-sha2-512", "rsa-sha2-256", "ecdsa-sha2-nistp256"], server.hostKey, "host key")
+  _choose(["aes256-gcm@openssh.com"], server.cipherClientToServer, "outbound cipher")
+  _choose(["aes256-gcm@openssh.com"], server.cipherServerToClient, "inbound cipher")
+  _choose(["none"], server.compressionClientToServer, "outbound compression")
+  _choose(["none"], server.compressionServerToClient, "inbound compression")
+  if server.follows and (server.kex[0] != selectedKex or server.hostKey[0] != selectedHost) then
+    _readPacket(t)
+  end if
 
   privateKey = crypto.secureRandom(32)
-  if typeof(privateKey) == "error" then return privateKey end if
+  keys = try(_exchangeKeys(t, privateKey, initial, selectedHost))
+  crypto.secureZero(privateKey)
+  if typeof(keys) == "error" then return keys end if
+  sent = try(_sendPacket(t, wire.byte(21)))
+  if typeof(sent) == "error" then
+    for each part in keys
+      crypto.secureZero(part)
+    end for
+    return sent
+  end if
+  crypto.secureZero(t.encryptKey)
+  crypto.secureZero(t.encryptIv)
+  t.encryptKey = keys[0]
+  t.encryptIv = keys[2]
+  t.outEncrypted = true
+  reply = try(_kexRead(t, 21))
+  if typeof(reply) == "error" or len(reply) != 1 then
+    crypto.secureZero(keys[1])
+    crypto.secureZero(keys[3])
+    return _error(4350, "expected NEWKEYS from server")
+  end if
+  crypto.secureZero(t.decryptKey)
+  crypto.secureZero(t.decryptIv)
+  t.decryptKey = keys[1]
+  t.decryptIv = keys[3]
+  t.inEncrypted = true
+  return true
+end function
+
+function _exchangeKeys(t, privateKey, initial, selectedHost)
   clientPublic = crypto.x25519PublicKey(privateKey)
-  if typeof(clientPublic) == "error" then return clientPublic end if
-
-  init = wire.byte(30) + wire.string(clientPublic)
-  ok = _sendPacket(t, init)
-  if typeof(ok) == "error" then return ok end if
-
-  reply = _readPacket(t)
-  if typeof(reply) == "error" then return reply end if
-  if len(reply) == 0 or reply[0] != 31 then return _error(4346, "expected KEX_ECDH_REPLY") end if
+  _sendPacket(t, wire.byte(30) + wire.string(clientPublic))
+  reply = _kexRead(t, 31)
   rr = wire.reader(_slice(reply, 1, len(reply) - 1))
   hostKeyBlob = wire.readString(rr)
   serverPublic = wire.readString(rr)
@@ -393,50 +483,45 @@ function connect(host, port, timeoutMs = 15000)
   end if
   if len(serverPublic) != 32 then return _error(4348, "server ephemeral key has the wrong length") end if
 
-  shared = crypto.x25519(privateKey, serverPublic)
-  crypto.secureZero(privateKey)
-  if typeof(shared) == "error" then return shared end if
-
-  t.sessionId = _exchangeHash(t, hostKeyBlob, clientPublic, serverPublic, shared)
-  if typeof(t.sessionId) == "error" then return t.sessionId end if
-  verified = hostkey.verify(hostKeyBlob, signature, t.sessionId)
-  if typeof(verified) == "error" then return verified end if
-  described = hostkey.describe(hostKeyBlob)
-  if typeof(described) == "error" then return described end if
-  t.hostKeyBlob = hostKeyBlob
-  t.hostKeyAlgorithm = described.algorithm
-  t.hostKeyFingerprint = described.fingerprint
-
-  // aes256-gcm@openssh.com: 32-byte key, 12-byte nonce, no separate MAC key.
-  encKey = _derive(t, shared, t.sessionId, 67, 32)  // 'C'
-  decKey = _derive(t, shared, t.sessionId, 68, 32)  // 'D'
-  encIv = _derive(t, shared, t.sessionId, 65, NONCE_LENGTH)  // 'A'
-  decIv = _derive(t, shared, t.sessionId, 66, NONCE_LENGTH)  // 'B'
-  crypto.secureZero(shared)
-  if typeof(encKey) == "error" or typeof(decKey) == "error" or typeof(encIv) == "error" or typeof(decIv) == "error" then
-    return _error(4349, "key derivation failed")
+  if not initial and not crypto.constantTimeEquals(t.hostKeyBlob, hostKeyBlob) then
+    return _error(4351, "host key changed during key exchange")
   end if
-  t.encryptKey = encKey
-  t.decryptKey = decKey
-  t.encryptIv = encIv
-  t.decryptIv = decIv
+  if wire.readText(wire.reader(signature)) != selectedHost then
+    return _error(4351, "unexpected host signature algorithm")
+  end if
+  shared = crypto.x25519(privateKey, serverPublic)
+  keys = try(_verifiedKeys(t, hostKeyBlob, signature, clientPublic, serverPublic, shared, initial))
+  crypto.secureZero(shared)
+  return keys
+end function
 
-  ok = _sendPacket(t, wire.byte(21))  // NEWKEYS
-  if typeof(ok) == "error" then return ok end if
-  t.outEncrypted = true
+function _verifiedKeys(t, hostKeyBlob, signature, clientPublic, serverPublic, shared, initial)
+  exchangeHash = _exchangeHash(t, hostKeyBlob, clientPublic, serverPublic, shared)
+  hostkey.verify(hostKeyBlob, signature, exchangeHash)
+  if initial then
+    described = hostkey.describe(hostKeyBlob)
+    t.sessionId = exchangeHash
+    t.hostKeyBlob = hostKeyBlob
+    t.hostKeyAlgorithm = described.algorithm
+    t.hostKeyFingerprint = described.fingerprint
+  end if
+  return [_derive(t, shared, exchangeHash, 67, 32), _derive(t, shared, exchangeHash, 68, 32),
+    _derive(t, shared, exchangeHash, 65, NONCE_LENGTH), _derive(t, shared, exchangeHash, 66, NONCE_LENGTH)]
+end function
 
-  serverNewKeys = _readPacket(t)
-  if typeof(serverNewKeys) == "error" then return serverNewKeys end if
-  if len(serverNewKeys) != 1 or serverNewKeys[0] != 21 then return _error(4350, "expected NEWKEYS from server") end if
-  t.inEncrypted = true
+// Reset the phase timer after a local dialog. A live session has idle reads.
+function setDeadline(t, timeoutMs)
+  t.deadline = 0
+  if timeoutMs > 0 then t.deadline = time.ticks() + timeoutMs end if
+  net.setReceiveTimeout(t.sock, timeoutMs)
+  if timeoutMs == 0 then timeoutMs = 5000 end if
+  net.setSendTimeout(t.sock, timeoutMs)
+  return true
+end function
 
-  // The handshake needs a deadline, an interactive session does not: the reader
-  // thread waits for the next packet for as long as the session lives. Leaving
-  // the handshake timeout in place makes recv fail with WSAETIMEDOUT (10060)
-  // after a period of silence and tears the session down.
-  net.setReceiveTimeout(sock, 0)
-  net.setSendTimeout(sock, 0)
-  return t
+function interrupt(t)
+  if t is not void and not t.closed then net.shutdown(t.sock, net.SD_BOTH) end if
+  return 0
 end function
 
 // Closes the socket and wipes the transport key material.
@@ -452,15 +537,27 @@ function close(t)
   return 0
 end function
 
-// Reads one packet and returns its payload. The caller owns the bytes.
-// @param t The SSH transport.
+// Handle peer-initiated re-exchange in the read path. Application writes wait
+// on this transport's send lock until both directions have switched keys.
 function receive(t)
-  return _readPacket(t)
+  while true
+    packet = _readPacket(t)
+    if packet[0] != 20 then return packet end if
+    result = void
+    synchronized(t.sendLock)
+      previous = t.deadline
+      if previous == 0 then t.deadline = time.ticks() + 15000 end if
+      result = try(_exchange(t, packet))
+      if previous == 0 and result == true then setDeadline(t, 0) end if
+    end synchronized
+    if typeof(result) == "error" then return result end if
+  end while
 end function
 
-// Sends one packet. Synchronized because the reader thread answers window
-// adjustments while the GUI thread forwards typed input.
-// @internal
-function synchronized send(t, payload)
-  return _sendPacket(t, payload)
+function send(t, payload)
+  result = void
+  synchronized(t.sendLock)
+    result = try(_sendPacket(t, payload))
+  end synchronized
+  return result
 end function

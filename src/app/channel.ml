@@ -8,135 +8,227 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-// Application-level SSH session: a channel plus a background reader thread, so
-// the GUI thread never blocks on the network. The reader only stores data; the
-// GUI drains it with `feed`, and all writes are serialized by the transport.
+// Network and buffer ownership for an interactive tab. The reader and writer
+// wait on the network. The GUI only enqueues and drains bounded byte rings.
 package app.channel
 
-import std.bytes as b
+import std.crypto as crypto
 import std.string as str
 import std.threading as threading
 import ssh.session as sshsess
 import ssh.transport as transport
 
-// @internal
-const ERR = 470
+const FEED_BYTES = 16384
+const QUEUE_LIMIT = 1048576
 
-// State of one SSH session: channel, lock, buffered bytes, queued events and reader thread.
+extern function _copy(dest as ptr, source as ptr, count as i64) from "kernel32.dll" symbol "RtlMoveMemory" returns void
+
+struct ByteRing
+  data,
+  start,
+  used
+end struct
+
 struct SshSession
-  // Connected SSH channel used for reads and writes.
   channel,
-  // Lock that guards incoming, events and state.
   lock,
-  // Received byte chunks not yet drained by feed.
+  wake,
   incoming,
-  // Queued status events such as "exit:0" or "close:0".
+  outgoing,
   events,
-  // Lifecycle name: "open", "closing", "closed" or "failed".
   state,
-  // Error text of a failed session; empty otherwise.
   errorText,
-  // Thread object running readerLoop, void until started.
   reader,
-  // Terminal width in columns last sent to the server.
+  writer,
   columns,
-  // Terminal height in rows last sent to the server.
   rows,
-  // True once the server reported exit, eof or close.
+  resizePending,
+  credit,
   sawEnd
 end struct
 
-// @internal
 function _error(message)
-  return error(ERR, "app.session: " + message)
+  return error(470, "app.session: " + message)
 end function
 
-// Reader thread entry point. Runs until the channel closes or the transport
-// fails; both are reported through `state` and `events`.
+function _ringWrite(ring, data)
+  if len(data) > len(ring.data) - ring.used then return false end if
+  position = (ring.start + ring.used) % len(ring.data)
+  first = len(ring.data) - position
+  if first > len(data) then first = len(data) end if
+  if first > 0 then _copy(nativeBytesPtr(ring.data) + position, nativeBytesPtr(data), first) end if
+  rest = len(data) - first
+  if rest > 0 then _copy(nativeBytesPtr(ring.data), nativeBytesPtr(data) + first, rest) end if
+  ring.used = ring.used + len(data)
+  return true
+end function
 
-// @internal
-function readerLoop(sess)
+function _ringTake(ring, limit)
+  n = ring.used
+  if n > limit then n = limit end if
+  if n == 0 then return bytes(0) end if
+  data = bytes(n)
+  first = len(ring.data) - ring.start
+  if first > n then first = n end if
+  _copy(nativeBytesPtr(data), nativeBytesPtr(ring.data) + ring.start, first)
+  if n > first then _copy(nativeBytesPtr(data) + first, nativeBytesPtr(ring.data), n - first) end if
+  ring.start = (ring.start + n) % len(ring.data)
+  ring.used = ring.used - n
+  return data
+end function
+
+function _readLoop(sess)
   while true
-    event = try(sshsess.read(sess.channel))
-    if typeof(event) == "error" then
-      synchronized(sess.lock)
-        // A reset or abort means the peer is gone. For an interactive shell that
-        // is the normal way some servers end the connection, so it is reported
-        // as a close (with the Winsock code) instead of a session failure.
-        dropped = str.contains(event.message, "10053") or str.contains(event.message, "10054")
-        if sess.state == "closing" or sess.state == "closed" or sess.sawEnd then
-          sess.state = "closed"
-          sess.events = sess.events + ["close:0"]
-        else if dropped then
-          sess.state = "closed"
-          sess.events = sess.events + ["close:reset"]
-        else
-          sess.state = "failed"
-          sess.errorText = event.message
-          sess.events = sess.events + ["error:" + event.message]
-        end if
-      end synchronized
-      return 0
-    end if
-
+    event = sshsess.read(sess.channel, false)
     synchronized(sess.lock)
       if event.kind == "data" or event.kind == "stderr" then
-        sess.incoming = sess.incoming + [event.data]
-      else if event.kind == "exit" then
-        sess.sawEnd = true
+        accepted = _ringWrite(sess.incoming, event.data)
+        if not accepted then return _error("receive queue is full") end if
+      else if event.kind == "exit" and not sess.sawEnd then
         sess.events = sess.events + ["exit:" + event.code]
-      else if event.kind == "eof" then
         sess.sawEnd = true
+      else if event.kind == "eof" and not sess.sawEnd then
         sess.events = sess.events + ["eof"]
-      else if event.kind == "close" then
         sess.sawEnd = true
-        sess.events = sess.events + ["close:" + event.code]
-        sess.state = "closed"
+      else if event.kind == "close" then
+        if typeof(event.code) == "int" then return event.code end if
+        return 0
       end if
     end synchronized
-
-    if event.kind == "close" then return 0 end if
+    sess.wake.Set()
   end while
 end function
 
-// Starts the reader loop that feeds one connected channel into the session buffers.
-// @param channel The connected SSH channel.
+function readerLoop(sess)
+  result = try(_readLoop(sess))
+  synchronized(sess.lock)
+    if typeof(result) == "error" then
+      dropped = str.contains(result.message, "10053") or str.contains(result.message, "10054")
+      if sess.errorText != "" or (sess.state == "open" and not sess.sawEnd and not dropped) then
+        sess.state = "failed"
+        if sess.errorText == "" then sess.errorText = result.message end if
+        sess.events = sess.events + ["error:" + sess.errorText]
+      else
+        sess.state = "closed"
+        sess.events = sess.events + ["close:0"]
+      end if
+    else
+      sess.state = "closed"
+      sess.events = sess.events + ["close:" + result]
+    end if
+  end synchronized
+  transport.interrupt(sess.channel.transport)
+  sess.wake.Set()
+  sess.writer.Join()
+  sess.writer.Close()
+  transport.close(sess.channel.transport)
+  crypto.secureZero(sess.outgoing.data)
+  sess.wake.Close()
+  return 0
+end function
+
+function _writeLoop(sess)
+  while true
+    data = bytes(0)
+    credit = 0
+    resized = false
+    columns = 0
+    rows = 0
+    synchronized(sess.lock)
+      if sess.state != "open" then return 0 end if
+      credit = sess.credit
+      sess.credit = 0
+      resized = sess.resizePending
+      sess.resizePending = false
+      columns = sess.columns
+      rows = sess.rows
+      if sshsess.pendingBytes(sess.channel) <= sshsess.MAX_OUTGOING - FEED_BYTES then
+        data = _ringTake(sess.outgoing, FEED_BYTES)
+      end if
+    end synchronized
+    if credit > 0 then sshsess.consume(sess.channel, credit) end if
+    if resized then sshsess.resize(sess.channel, columns, rows) end if
+    if len(data) > 0 then
+      sent = try(sshsess.write(sess.channel, data))
+      crypto.secureZero(data)
+      if typeof(sent) == "error" then return sent end if
+    else
+      sess.wake.WaitFor(25)
+    end if
+  end while
+end function
+
+function writerLoop(sess)
+  result = try(_writeLoop(sess))
+  if typeof(result) == "error" then
+    synchronized(sess.lock)
+      if sess.state == "open" then sess.errorText = result.message end if
+    end synchronized
+    transport.interrupt(sess.channel.transport)
+  end if
+  return 0
+end function
+
 function start(channel)
-  if channel == void then return _error("start needs an open channel") end if
-  // This function must never be inlined into another module: the compiler
-  // resolves `Thread` entry points per module, and an inlined copy would lose
-  // the top-level `readerLoop` binding. A loop marks it as non-inlinable.
+  if channel is void then return _error("start needs an open channel") end if
+  // Keep the thread constructors in this module so their entry names resolve.
   guard = 0
   while guard < 1
     guard = guard + 1
   end while
-  lock = try(threading.Lock.new())
-  if typeof(lock) == "error" then return lock end if
-  sess = SshSession(channel, lock, [], [], "open", "", void, 0, 0, false)
+  transport.setDeadline(channel.transport, 0)
+  lock = threading.Lock.new()
+  wake = threading.Event.new(false, false)
+  input = ByteRing(bytes(sshsess.CHANNEL_WINDOW), 0, 0)
+  output = ByteRing(bytes(QUEUE_LIMIT), 0, 0)
   reader = Thread(readerLoop, "ssh-reader")
-  if typeof(reader) == "error" then return reader end if
-  sess.reader = reader
-  if not reader.Start(sess) then return _error("cannot start the reader thread") end if
+  writer = Thread(writerLoop, "ssh-writer")
+  sess = SshSession(channel, lock, wake, input, output, [], "open", "", reader, writer, 0, 0, false, 0, false)
+  if not writer.Start(sess) then
+    wake.Close()
+    writer.Close()
+    reader.Close()
+    return _error("cannot start the writer thread")
+  end if
+  if not reader.Start(sess) then
+    close(sess)
+    writer.Join()
+    wake.Close()
+    writer.Close()
+    reader.Close()
+    return _error("cannot start the reader thread")
+  end if
   return sess
 end function
 
-// Concatenates and clears the received bytes. Safe on the GUI thread.
-// @param sess The channel session.
-function feed(sess)
+function feed(sess, autoCredit = true)
   if sess is void then return bytes(0) end if
   data = bytes(0)
   synchronized(sess.lock)
-    for each chunk in sess.incoming
-      data = data + chunk
-    end for
-    sess.incoming = []
+    data = _ringTake(sess.incoming, FEED_BYTES)
   end synchronized
+  if autoCredit then consume(sess, len(data)) end if
   return data
 end function
 
-// Returns queued status events ("exit:0", "close:0", "error:...") and clears
-// the queue.
-// @param sess The channel session.
+function consume(sess, count)
+  if sess is void or count <= 0 then return 0 end if
+  synchronized(sess.lock)
+    if sess.state == "open" then
+      sess.credit = sess.credit + count
+      sess.wake.Set()
+    end if
+  end synchronized
+  return 0
+end function
+
+function hasOutput(sess)
+  if sess is void then return false end if
+  synchronized(sess.lock)
+    return sess.incoming.used > 0
+  end synchronized
+end function
+
 function takeEvents(sess)
   if sess is void then return [] end if
   events = []
@@ -147,88 +239,77 @@ function takeEvents(sess)
   return events
 end function
 
-// Returns the name of the session state.
-// @param sess The channel session.
 function state(sess)
   if sess is void then return "closed" end if
-  return sess.state
+  synchronized(sess.lock)
+    return sess.state
+  end synchronized
 end function
 
-// Returns the session error text or an empty string.
-// @param sess The channel session.
 function errorMessage(sess)
   if sess is void then return "" end if
-  return sess.errorText
+  synchronized(sess.lock)
+    return sess.errorText
+  end synchronized
 end function
 
-// Reports whether the session channel is still open.
-// @param sess The channel session.
 function isOpen(sess)
-  if sess is void then return false end if
-  return sess.state == "open"
+  return state(sess) == "open"
 end function
 
-// Remote terminal size in columns and rows, from the last resize.
-// @internal
 function dimensions(sess)
   if sess is void then return [0, 0] end if
-  return [sess.columns, sess.rows]
+  synchronized(sess.lock)
+    return [sess.columns, sess.rows]
+  end synchronized
 end function
 
-// Writes bytes to the session channel.
-// @param sess The channel session.
-// @param data The byte payload.
 function send(sess, data)
-  if not isOpen(sess) then return _error("session is not open") end if
+  if sess is void then return _error("session is not open") end if
   if typeof(data) == "string" then data = bytes(data) end if
-  written = try(sshsess.write(sess.channel, data))
-  if typeof(written) == "error" then return written end if
-  return written
+  if typeof(data) != "bytes" then return _error("send expects bytes") end if
+  synchronized(sess.lock)
+    if sess.state != "open" then return _error("session is not open") end if
+    if not _ringWrite(sess.outgoing, data) then return _error("send queue is full") end if
+    sess.wake.Set()
+  end synchronized
+  return len(data)
 end function
 
-// Bytes written locally that the server has not accepted yet (its window is
-// exhausted). Zero for normal interactive input.
-// @param sess The channel session.
 function pending(sess)
   if sess is void then return 0 end if
-  return sshsess.pendingBytes(sess.channel)
+  synchronized(sess.lock)
+    return sess.outgoing.used + sshsess.pendingBytes(sess.channel)
+  end synchronized
 end function
 
-// Sends a new window size to the server and records it.
-// @param sess The channel session.
-// @param columns Terminal width in columns.
-// @param rows Number of rows.
 function resize(sess, columns, rows)
-  if not isOpen(sess) then return 0 end if
-  sess.columns = columns
-  sess.rows = rows
-  sent = try(sshsess.resize(sess.channel, columns, rows))
-  if typeof(sent) == "error" then return sent end if
+  if sess is void then return 0 end if
+  synchronized(sess.lock)
+    if sess.state != "open" then return 0 end if
+    sess.columns = columns
+    sess.rows = rows
+    sess.resizePending = true
+    sess.wake.Set()
+  end synchronized
   return 0
 end function
 
-// Closes the channel and the socket. The reader thread ends on its own when
-// the socket goes away; it is not joined so the GUI never blocks.
-// @internal
 function close(sess)
   if sess is void then return 0 end if
   synchronized(sess.lock)
-    if sess.state == "open" then sess.state = "closing" end if
-  end synchronized
-  sshsess.close(sess.channel)
-  transport.close(sess.channel.transport)
-  synchronized(sess.lock)
-    sess.state = "closed"
+    if sess.state == "open" then
+      sess.state = "closing"
+      transport.interrupt(sess.channel.transport)
+      sess.wake.Set()
+    end if
   end synchronized
   return 0
 end function
 
-// Stops the reader thread and closes the session channel.
-// @param sess The channel session.
 function dispose(sess)
   if sess is void then return 0 end if
   close(sess)
-  if sess.reader is void then return 0 end if
   sess.reader.Close()
   return 0
 end function

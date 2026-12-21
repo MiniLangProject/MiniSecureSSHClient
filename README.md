@@ -4,8 +4,8 @@ A deliberately small, security-focused SSH client for Windows, written in
 MiniLang with MiniGui - no OpenSSH, PuTTY or third-party SSH library in the
 process.
 
-Server profiles and credentials live in an encrypted SQLite vault behind one
-master password. A connection is a single click: the vault supplies either the
+SQLite stores profile metadata in clear text. A master password protects the
+stored passwords, private keys and encrypted audit logs. A connection is a single click: the vault supplies either the
 password or the assigned ECDSA P-256 key, and a rejected key leads to a visible
 password prompt instead of a silent retry. An MCP tool layer lets an AI work on
 the same servers - listing profiles, opening sessions, typing and reading in the
@@ -43,14 +43,14 @@ lamp shows the session as connected.*
 The project optimises for a small auditable surface instead of protocol and
 terminal completeness:
 
-- **One vault, no plaintext secrets.** Profiles, passwords and private keys are
-  encrypted with AES-256-GCM under a PBKDF2-SHA-256 master key; only KDF
-  parameters, a salt and a verifier are stored in clear.
+- **Encrypted credentials.** Passwords, private keys and audit events are protected
+  with AES-256-GCM. SQLite keeps profile names, hosts, usernames and preferences
+  readable as metadata.
 - **Missing features instead of unsafe fallbacks.** No host-key-checking bypass,
   no legacy crypto downgrade, no silent password fallback for key profiles, no
   credentials on the command line.
-- **Visible automation.** Every AI action runs in the visible tab, is written to
-  the encrypted session log and is subject to an explicit permission mode.
+- **Visible automation.** AI session actions run in the visible tab, leave an
+  audit event and are subject to an explicit permission mode.
 - **Honest documentation.** Implemented behaviour and planned behaviour are kept
   apart; every claimed result has a dated entry in `docs/VALIDATION.md`.
 
@@ -63,14 +63,14 @@ terminal completeness:
 | SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth |
 | Terminal | Interactive PTY in tabs, xterm/VT subset, colours, alternate screen, resize, scrollback, clipboard with drag and double-click word selection, PuTTY-like keyboard handling |
 | Key manager | Generate ECDSA P-256 keys, show/copy the OpenSSH public line, assign one key per profile, deletion guard while a profile uses it; private key stays encrypted |
-| Session logs | Encrypted per-session logs with input, output, events and AI entries; `logdump` reads them with the master password; no secrets are written |
+| Session logs | Encrypted per-session audit events. `logdump` reads current and legacy logs with the master password |
 | Settings (M9) | Terminal font face/size (Consolas/Courier New, 11-22 px), connect timeout (10/15/20/30/45/60/120 s), `Tippmodus` for AI input, host-key removal, master-password change with full rekey |
-| AI over MCP | Fixed nine-tool allowlist over a local owner-only named pipe, three permission modes, visible AI indicator, no tool returns credentials |
-| sudo delegation | `manual` (default), `assist` with approval per invocation or per window and masked input, `nopasswd` for server-side rules; AI-only command allowlist |
+| AI over MCP | Fixed nine-tool catalogue over a Windows user-scoped pipe, opt-in and per-connection approval |
+| sudo delegation | `manual` (default), `assist` with approval per invocation or per window and restricted console access, `nopasswd` for server-side rules; AI-only command allowlist |
 
 Not implemented (by design for v1): port/agent/X11 forwarding, SFTP, a full
-terminal emulator, `.ppk` keys, Ed25519/RSA client keys, SSH rekeying, log
-rotation or a log browser, and an installer.
+terminal emulator, `.ppk` keys, Ed25519/RSA client keys, log rotation or a log
+browser. SSH responds to peer-initiated rekeying.
 
 ## Security model in one screen
 
@@ -79,8 +79,8 @@ testable invariants are:
 
 - No tool returns a password, private key, passphrase or derived key; no tool
   schema can carry one.
-- No secret is written to disk in plain text; logs are encrypted and contain no
-  credentials.
+- Audit logs contain fixed event metadata. Terminal streams and tool arguments
+  are excluded from new logs.
 - Host key verification is mandatory. Unknown key: explicit TOFU confirmation.
   Changed key: connection refused, no bypass.
 - The master password is never stored, logged or sent to the MCP process.
@@ -89,7 +89,8 @@ testable invariants are:
   visible confirmation.
 - A master-password change requires the current password and re-encrypts profile
   secrets, private keys, the verifier and all session logs under a fresh salt;
-  live sessions block it and failures roll back.
+  live sessions block it, and an interrupted post-commit log replacement resumes
+  on the next unlock.
 
 ## Install
 
@@ -108,17 +109,14 @@ as `MiniSecureSSHClient-<version>-win-x64-setup.exe`.
 
 ## Updates
 
-The application checks GitHub Releases once per start, on a background thread.
+The application checks the official GitHub Releases endpoint in the background
+with WinHTTP. When it finds a newer version it offers to open the corresponding
+release page in the browser. Download and run the Windows setup from that
+page. The installer uses Inno Setup's managed files for upgrades and preserves
+files outside that managed list.
 
-- Only a newer `tag_name` than the compiled `APP_VERSION` is offered; a broken
-  or missing tag never triggers an update.
-- The download is accepted only from `https://` and only as an asset whose name
-  ends in `-win-x64-setup.exe`, and it is written to disk only after its SHA-256
-  digest matches the `digest` field GitHub publishes for that asset.
-- After the check the setup is started with elevation through the Windows shell;
-  the installer closes the running application through the Restart Manager. The
-  user confirms both the download and the install, and nothing is installed
-  silently.
+Users upgrading from 1.0.0 should open GitHub Releases directly to get 1.1.0.
+The 1.1.0 Windows setup is unsigned.
 
 ## Requirements
 
@@ -192,15 +190,15 @@ newer than that constant.
    the status line reports what the client is doing.
 
 5. Every session writes an encrypted log to
-   `%APPDATA%\MiniSecureSSHClient\logs\<profile>-<timestamp>.mslog`. Read one
+   `%APPDATA%\MiniSecureSSHClient\logs\<profile>-<timestamp>-<suffix>.mslog`. Read one
    with the bundled tool (the master password is typed at the prompt):
 
    ```
    build\logdump.exe %APPDATA%\MiniSecureSSHClient\vault.db <session>.mslog
    ```
 
-   The log contains `connect`/`disconnect` events plus the input lines and the
-   output the terminal showed. Passwords and private keys are never written.
+   The current log contains `connect`/`disconnect` and other audit events.
+   Older logs can also contain transcripts.
 
 The settings page (`Einstellungen`, profile tab) sets the terminal font, the
 connect timeout for new sessions, the `Tippmodus` for AI input and the known host
@@ -211,10 +209,10 @@ secrets and session logs; finish or disconnect live sessions first.
 
 The AI client starts `build\msssh-mcp.exe` and speaks newline-delimited JSON-RPC
 2.0 over stdio. The bridge holds no vault and forwards `tools/call` over the
-local named pipe `\\.\pipe\MiniSecureSSHClient.mcp`, hosted by the GUI with the
-default owner-only DACL - no TCP listener. The vault must be unlocked; every
-tool call executes on the UI thread in the visible tab and is logged. The optional
-`Tippmodus` (settings page) types `console.write` input character by character
+local named pipe `\\.\pipe\MiniSecureSSHClient.mcp.v2`, hosted by the GUI with
+an explicit Windows user-SID DACL with remote connections disabled. Enable the
+KI toolbar mode after unlocking and approve the bridge connection when prompted.
+The optional `Tippmodus` (settings page) types `console.write` input character by character
 with short, irregular pauses so the AI input can be watched; off, the text leaves
 in one write.
 
@@ -222,11 +220,9 @@ Fixed catalogue: `profiles.list`, `profile.get`, `session.list`, `session.open`,
 `session.close`, `console.read`, `console.write`, `keys.list`,
 `key.public.get`.
 
-Permission modes start as read-only on every launch and are chosen with the
-`KI:` toolbar button (`KI: Lesen` / `KI: Fragen` / `KI: Alles`): read-only tools
-automatic, every call confirmed, or everything allowed after a warning. The
-choice is session-scoped. See [docs/MCP.md](docs/MCP.md) for client configuration
-and the security boundary.
+The toolbar starts in `KI: Aus`. Once enabled and the connection is approved,
+`KI: Lesen` confirms state changes, `KI: Fragen` confirms every call and
+`KI: Alles` requires explicit opt-in.
 
 ## Tests
 
@@ -238,7 +234,7 @@ build\test_sudo.exe                                    # sudo policy
 build\test_scrollbar.exe                               # scrollbar geometry
 build\test_sessionlog.exe <temp>\sessionlog.db         # encrypted log format
 build\test_update.exe                                  # release parsing, versions, digest
-build\test_update.exe --live                           # download and check the release digest
+build\test_update.exe --live                           # check live release metadata
 build\test_vault.exe <temp>\vault_check.db             # KDF, verifier, tamper cases
 build\test_ssh.exe 127.0.0.1 <port> password tester testpass
 ```
@@ -254,10 +250,8 @@ powershell -ExecutionPolicy Bypass -File tools\verify-update-ui.ps1
 `verify-installer.ps1` compiles a lowest-privilege copy of the setup script with
 a throwaway AppId, installs it into `%LOCALAPPDATA%`, checks the file list and
 the uninstall entry, installs over the same directory and verifies that the old
-program files are gone, then uninstalls. `verify-update-ui.ps1` builds a
-throwaway binary that reports an older version, drives the two update dialogs,
-declines the install (that step would raise UAC) and compares the downloaded
-setup with the digest of the latest release.
+unmanaged files survive, then uninstalls. `verify-update-ui.ps1` builds a
+throwaway binary that reports an older version and checks the browser prompt.
 
 `tests\test_ssh.ml` also has `exec`, `key`, `login` and `fallback` modes; the
 interop peer is `tests\interop\paramiko_server.py`. Dated commands and outputs are

@@ -19,6 +19,7 @@ import std.crypto as crypto
 import std.ds.hashmap as hm
 import std.fs as fs
 import std.json as json
+import std.io.file as file
 import std.process as proc
 import std.string as str
 import std.time as time
@@ -36,6 +37,7 @@ import app.sudopolicy as sudo
 import app.update as update
 import app.version as version
 import log.sessionlog as sessionlog
+import log.passwordchange as passwordchange
 import mcp.pipe as mcpPipe
 import mcp.protocol as mcp
 import ui.terminal as terminal
@@ -101,8 +103,6 @@ const TPM_RETURNCMD = 0x100
 const WM_NULL = 0
 // Closing the shell window ends the pump loop and the cleanup path.
 // @internal
-const WM_CLOSE = 0x0010
-// @internal
 const CMD_DUPLICATE = 1001
 // @internal
 const CMD_DISCONNECT = 1002
@@ -123,18 +123,14 @@ struct Tab
   closed,
   // One-based position of the tab in the tab strip and session list.
   index,
-  // Handle of the encrypted session log; void when logging is off.
+  // Encrypted audit event log and write failure state.
   log,
-  // Full path of the .mslog file that backs the session log.
-  logPath,
-  // Typed input text still waiting to be written to the session log.
-  pendingIn,
-  // Decoded remote output still waiting to be written to the session log.
-  pendingOut,
-  // Earliest time in unix ms for the next automatic log flush.
-  pendingAt,
+  logFailed,
   // Database id of the profile this session was opened from.
   profileId,
+  // Profile revision eligible for delegation in this particular connection.
+  sudoProfile,
+  sudoPrivate,
   // Unix time in ms when the shell request succeeded; 0 before that.
   connectedAt,
   // "user@host:port" text shown in the status line while connected.
@@ -302,13 +298,14 @@ _statusKind = "idle"
 _clockTick = 0
 // AI permission mode: "ask-always", "allow-read" (default) or "allow-all".
 // The mode is deliberately session-scoped so a restart starts conservative.
-_aiMode = "allow-read"
+_aiMode = "disabled"
 // MCP pipe server, void while AI access is not started.
 _aiServer = void
+_aiConnection = 0
+_aiDeniedConnection = 0
 // True once the offer dialog for an available update was shown this run.
 _updatePrompted = false
 // True once the download finished and the install question was shown.
-_updateInstallPrompted = false
 
 // @internal
 function _error(code, message)
@@ -779,6 +776,7 @@ function _onProfileAction(ui, id)
       return ""
     end if
   end if
+  _revokeSudo(form.profileId)
   if len(secret) > 0 then
     stored = try(vault.setProfileSecret(_vault, form.profileId, "password", secret))
     if typeof(stored) == "error" then
@@ -917,6 +915,7 @@ function onDeleteProfile(ui, event)
     darkform.alert(_app, owner, "Löschen fehlgeschlagen", removed.message)
     return 0
   end if
+  _revokeSudo(profile.id)
   refreshProfiles()
   _setStatus("Profil gelöscht.")
   return 0
@@ -1090,69 +1089,25 @@ function _passwordStatus(form, text, kind)
   return 0
 end function
 
-// Rewrites every .mslog file under the logs directory into a .rekey neighbour.
-// Nothing is replaced yet; the caller swaps the files only after the database
-// transaction succeeded. A failed stage leaves the originals untouched.
-// @internal
-function _stageLogRekey(plan)
-  global _vault
-  directory = _logsDirectory()
-  if directory == "" then return [] end if
-  names = try(fs.listDir(directory))
-  if typeof(names) == "error" then return names end if
-  entries = []
-  for each name in names
-    if str.endsWith(name, ".mslog") then
-      path = directory + "\\" + name
-      sessionId = str.substr(name, 0, len(name) - 6)
-      tmp = path + ".rekey"
-      staged = try(sessionlog.rekey(_vault, sessionId, path, tmp, plan.newKey, plan.newSalt))
-      if typeof(staged) == "error" then
-        _cleanupLogRekey(entries)
-        return staged
-      end if
-      entries = entries + [[path, tmp]]
-    end if
-  end for
-  return entries
+function _waitWorker(worker, pumpTerminals)
+  global _app
+  while not worker.Join(10)
+    if _app is not void then MiniGui.Application.pump(_app, false) end if
+    if pumpTerminals then pumpSessions() end if
+  end while
+  result = try(worker.Result())
+  worker.Close()
+  return result
 end function
 
-// @internal
-function _swapLogs(entries)
-  for each entry in entries
-    path = entry[0]
-    backup = path + ".old"
-    moved = try(fs.moveFile(path, backup, true))
-    if typeof(moved) == "error" then return moved end if
-    placed = try(fs.moveFile(entry[1], path, true))
-    if typeof(placed) == "error" then return placed end if
-  end for
-  return true
+function _changePasswordWorker(request)
+  return passwordchange.change(request[0], request[1], request[2], request[3])
 end function
 
-// @internal
-function _restoreLogs(entries)
-  for each entry in entries
-    backup = entry[0] + ".old"
-    if fs.exists(backup) then try(fs.moveFile(backup, entry[0], true)) end if
-  end for
-  return 0
+function _recoverLogWorker(request)
+  return passwordchange.recover(request[0], request[1])
 end function
 
-// @internal
-function _cleanupLogRekey(entries)
-  for each entry in entries
-    if fs.exists(entry[1]) then try(fs.delete(entry[1])) end if
-    backup = entry[0] + ".old"
-    if fs.exists(backup) then try(fs.delete(backup)) end if
-  end for
-  return 0
-end function
-
-// Runs the whole password change: stage the logs, re-encrypt the database in one
-// transaction, swap the log files, commit. Any failure before the commit leaves
-// the old password and all old data in place.
-// @internal
 function _changeMasterPassword(form)
   global _vault
   global _sessions
@@ -1173,64 +1128,38 @@ function _changeMasterPassword(form)
   end if
   for each tab in _sessions
     if not tab.closed then
-      _passwordStatus(form, "Bitte zuerst alle Sitzungen trennen. Ein Passwortwechsel schreibt die laufenden Protokolle neu.", "error")
+      _passwordStatus(form, "Bitte zuerst alle Sitzungen trennen.", "error")
       return ""
     end if
   end for
-  plan = try(vault.planPasswordChange(_vault, current, fresh))
-  if typeof(plan) == "error" then
-    _passwordStatus(form, plan.message, "error")
+  directory = try(_logsDirectory())
+  if typeof(directory) == "error" then
+    _passwordStatus(form, directory.message, "error")
     return ""
   end if
-  entries = _stageLogRekey(plan)
-  if typeof(entries) == "error" then
-    _passwordStatus(form, "Protokolle konnten nicht neu verschlüsselt werden: " + entries.message, "error")
+  worker = Thread(_changePasswordWorker, "vault-password-change")
+  if not worker.Start([_vault, directory, current, fresh]) then
+    worker.Close()
+    _passwordStatus(form, "Passwortwechsel konnte nicht gestartet werden.", "error")
     return ""
   end if
-  started = try(vault.rekeyStart(_vault))
-  if typeof(started) == "error" then
-    _cleanupLogRekey(entries)
-    _passwordStatus(form, started.message, "error")
+  _passwordStatus(form, "Passwort wird geändert …", "busy")
+  changed = try(_waitWorker(worker, false))
+  if typeof(changed) == "error" then
+    _passwordStatus(form, changed.message, "error")
     return ""
   end if
-  secrets = try(vault.rekeyProfileSecrets(_vault, plan))
-  if typeof(secrets) == "error" then
-    vault.rekeyAbort(_vault)
-    _cleanupLogRekey(entries)
-    _passwordStatus(form, "Profil-Geheimnisse: " + secrets.message, "error")
+  worker = Thread(_recoverLogWorker, "vault-log-recovery")
+  recovered = false
+  if worker.Start([_vault, directory]) then
+    recovered = try(_waitWorker(worker, false))
+  else
+    worker.Close()
+  end if
+  if recovered != true then
+    _passwordStatus(form, "Passwort geändert. Protokoll-Wiederherstellung steht aus. Bitte die App neu starten.", "error")
     return ""
   end if
-  keys = try(keystore.rekey(_vault, plan))
-  if typeof(keys) == "error" then
-    vault.rekeyAbort(_vault)
-    _cleanupLogRekey(entries)
-    _passwordStatus(form, "SSH-Schlüssel: " + keys.message, "error")
-    return ""
-  end if
-  meta = try(vault.rekeyMeta(_vault, plan))
-  if typeof(meta) == "error" then
-    vault.rekeyAbort(_vault)
-    _cleanupLogRekey(entries)
-    _passwordStatus(form, "Tresor-Metadaten: " + meta.message, "error")
-    return ""
-  end if
-  swapped = _swapLogs(entries)
-  if typeof(swapped) == "error" then
-    _restoreLogs(entries)
-    vault.rekeyAbort(_vault)
-    _cleanupLogRekey(entries)
-    _passwordStatus(form, "Protokolle konnten nicht ersetzt werden: " + swapped.message, "error")
-    return ""
-  end if
-  committed = try(vault.rekeyCommit(_vault, plan))
-  if typeof(committed) == "error" then
-    _restoreLogs(entries)
-    vault.rekeyAbort(_vault)
-    _cleanupLogRekey(entries)
-    _passwordStatus(form, "Passwortwechsel konnte nicht abgeschlossen werden: " + committed.message, "error")
-    return ""
-  end if
-  _cleanupLogRekey(entries)
   return "ok"
 end function
 
@@ -1520,10 +1449,10 @@ function activateTab(tabIndex)
 end function
 
 // @internal
-function _newTab(title, sess, term, log, logPath, profileId)
+function _newTab(title, sess, term, profile)
   global _sessions
   index = len(_sessions) + 1
-  tab = Tab(title, sess, term, false, index, log, logPath, "", "", 0, profileId, 0, "", "", 0, "", "", -1, "", 0, 0, "", 0)
+  tab = Tab(title, sess, term, false, index, void, false, profile.id, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0)
   _sessions = _sessions + [tab]
   return tab
 end function
@@ -1571,6 +1500,7 @@ function _connectedLine(tab, now)
   if typeof(now) == "int" and tab.sudoAllowedUntil > now then
     line = line + " - sudo " + sudo.countdown(now, tab.sudoAllowedUntil)
   end if
+  if tab.logFailed then line = line + " - Protokollfehler" end if
   return line
 end function
 
@@ -1597,9 +1527,9 @@ end function
 
 function _logsDirectory()
   appData = proc.environment("APPDATA")
-  if typeof(appData) == "error" or len(appData) == 0 then return "" end if
+  if typeof(appData) != "string" or len(appData) == 0 then return _error(4810, "APPDATA ist nicht gesetzt.") end if
   directory = appData + "\\MiniSecureSSHClient\\logs"
-  CreateDirectoryW(directory, void)
+  file.createDirectory(directory)
   return directory
 end function
 
@@ -1609,64 +1539,28 @@ end function
 function _openLog(profileId)
   global _vault
   directory = _logsDirectory()
-  if directory == "" then return _error(4810, "APPDATA ist nicht gesetzt.") end if
-  sessionId = "" + profileId + "-" + time.datetime.nowUnixMillisUtc()
+  sessionId = "" + profileId + "-" + time.datetime.nowUnixMillisUtc() + "-" + b.toHex(crypto.secureRandom(8))
   path = directory + "\\" + sessionId + ".mslog"
   log = try(sessionlog.open(_vault, sessionId, path))
   if typeof(log) == "error" then return log end if
-  return [log, path]
+  return log
 end function
 
-// Decoded terminal output with control sequences stripped, so a log entry stays
-// readable text instead of raw escape codes.
-// @internal
-function _logText(data)
-  if typeof(data) != "bytes" or len(data) == 0 then return "" end if
-  filtered = bytes(len(data))
-  count = 0
-  for each byte in data
-    if byte != 13 then
-      if byte >= 32 or byte == 10 or byte == 9 then
-        filtered[count] = byte
-        count = count + 1
-      end if
-    end if
-  end for
-  if count == 0 then return "" end if
-  return b.decodeUtf8(slice(filtered, 0, count))
+// Store fixed event metadata. Terminal streams and tool arguments can contain
+// secrets in arbitrary positions, so they never enter new log entries.
+function _logEvent(tab, text)
+  if tab.log is void or tab.logFailed then return false end if
+  written = try(sessionlog.append(tab.log, "event", text))
+  if typeof(written) == "error" then
+    tab.logFailed = true
+    _setStatus("Sitzungsprotokoll konnte nicht geschrieben werden.", "error")
+    return false
+  end if
+  return true
 end function
 
-// Writes buffered input/output at most a few times per second so a fast shell
-// cannot turn every pump into a disk write. `force` flushes on disconnect.
-// @internal
-function _flushLog(tab, force = false)
-  if tab is void then return 0 end if
-  if tab.log is void then
-    tab.pendingIn = ""
-    tab.pendingOut = ""
-    return 0
-  end if
-  if len(tab.pendingIn) == 0 and len(tab.pendingOut) == 0 then return 0 end if
-  now = time.datetime.nowUnixMillisUtc()
-  if not force and now < tab.pendingAt then return 0 end if
-  // Typed input is only written when it is complete (Enter or disconnect), so
-  // the log reads like a transcript instead of one entry per keystroke.
-  if force and len(tab.pendingIn) > 0 then
-    try(sessionlog.append(tab.log, "input", tab.pendingIn))
-    tab.pendingIn = ""
-  end if
-  if len(tab.pendingOut) > 0 then
-    try(sessionlog.append(tab.log, "output", tab.pendingOut))
-    tab.pendingOut = ""
-  end if
-  tab.pendingAt = now + 400
-  return 0
-end function
-
-// @internal
 function _closeLog(tab)
   if tab is void then return 0 end if
-  _flushLog(tab, true)
   if typeof(tab.log) == "struct" then sessionlog.close(tab.log) end if
   tab.log = void
   return 0
@@ -1764,6 +1658,27 @@ end function
 // Opens a session for a stored profile. Used by "Verbinden" and by the tab
 // context menu ("Selbe Verbindung im neuen Tab"); both take the same path so a
 // duplicate tab cannot bypass host-key verification or the credential handling.
+function _connectionWorker(request)
+  phase = request[0]
+  if phase == "connect" then return transport.connect(request[1], request[2], request[3]) end if
+  if phase == "key" then return auth.login(request[1], request[2], request[3], request[4]) end if
+  if phase == "password" then return auth.password(request[1], request[2], request[3]) end if
+  if phase == "fallback" then return auth.passwordOn(request[1], request[2], request[3]) end if
+  channel = sshsess.open(request[1])
+  sshsess.requestPty(channel, "xterm-256color", 80, 24)
+  sshsess.requestShell(channel)
+  return channel
+end function
+
+function _connectionPhase(request)
+  worker = Thread(_connectionWorker, "ssh-setup")
+  if not worker.Start(request) then
+    worker.Close()
+    return _error(4815, "Verbindungs-Thread konnte nicht gestartet werden.")
+  end if
+  return _waitWorker(worker, true)
+end function
+
 // @internal
 function _connectProfile(profile)
   global _app
@@ -1786,21 +1701,21 @@ function _connectProfile(profile)
     publicKey = material[1]
   end if
 
-  secret = _storedPassword(profile)
+  secret = bytes(0)
+  plain = ""
+  if not useKey then secret = _storedPassword(profile) end if
   if not useKey and len(secret) == 0 then
     plain = _askSecret("Passwort für " + profile.name, "Passwort für " + profile.username + "@" + profile.host)
     if plain == "" then return 0 end if
     secret = bytes(plain)
-    stored = try(vault.setProfileSecret(_vault, profile.id, "password", plain))
-    if typeof(stored) == "error" then
-      _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error")
-    end if
   end if
 
   _setStatus("Verbinde mit " + profile.host + ":" + profile.port + " …", "busy")
-  handshake = try(transport.connect(profile.host, profile.port, _settingsTimeoutSeconds * 1000))
+  timeout = _settingsTimeoutSeconds * 1000
+  handshake = try(_connectionPhase(["connect", profile.host, profile.port, timeout]))
   if typeof(handshake) == "error" then
     _wipeKeyMaterial(privateKey)
+    crypto.secureZero(secret)
     _setStatus("Verbindung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Verbindung fehlgeschlagen", handshake.message)
     return 0
@@ -1809,6 +1724,7 @@ function _connectProfile(profile)
   trusted = _confirmHostKey(_app, handshake, profile.host, profile.port)
   if typeof(trusted) == "error" then
     _wipeKeyMaterial(privateKey)
+    crypto.secureZero(secret)
     transport.close(handshake)
     _setStatus("Verbindung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Hostschlüssel", trusted.message)
@@ -1816,25 +1732,28 @@ function _connectProfile(profile)
   end if
   if trusted != true then
     _wipeKeyMaterial(privateKey)
+    crypto.secureZero(secret)
     transport.close(handshake)
     _setStatus("Verbindung abgebrochen: Hostschlüssel nicht bestätigt.")
     return 0
   end if
 
+  transport.setDeadline(handshake, timeout)
   // auth.login is key-only and cannot send a password; the visible fallback
   // below is the only path to password authentication in key mode.
   usedMethod = "password"
   attempt = void
   if useKey then
-    attempt = try(auth.login(handshake, profile.username, privateKey, publicKey))
+    attempt = try(_connectionPhase(["key", handshake, profile.username, privateKey, publicKey]))
     if typeof(attempt) != "error" then
       if attempt.success then usedMethod = attempt.method end if
     end if
   else
-    attempt = try(auth.password(handshake, profile.username, secret))
+    attempt = try(_connectionPhase(["password", handshake, profile.username, secret]))
   end if
   _wipeKeyMaterial(privateKey)
   privateKey = void
+  crypto.secureZero(secret)
   if typeof(attempt) == "error" then
     transport.close(handshake)
     _setStatus("Anmeldung fehlgeschlagen.", "error")
@@ -1851,7 +1770,10 @@ function _connectProfile(profile)
       _setStatus("Anmeldung abgebrochen: Schlüssel abgelehnt.")
       return 0
     end if
-    fallback = try(auth.passwordOn(handshake, profile.username, bytes(plain)))
+    transport.setDeadline(handshake, timeout)
+    fallbackSecret = bytes(plain)
+    fallback = try(_connectionPhase(["fallback", handshake, profile.username, fallbackSecret]))
+    crypto.secureZero(fallbackSecret)
     if typeof(fallback) == "error" then
       transport.close(handshake)
       _setStatus("Anmeldung fehlgeschlagen.", "error")
@@ -1861,10 +1783,6 @@ function _connectProfile(profile)
     if fallback.success then
       usedMethod = "password"
       attempt = fallback
-      stored = try(vault.setProfileSecret(_vault, profile.id, "password", plain))
-      if typeof(stored) == "error" then
-        _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error")
-      end if
     else
       attempt = fallback
     end if
@@ -1874,6 +1792,13 @@ function _connectProfile(profile)
     _setStatus("Anmeldung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", "Die Anmeldung wurde abgelehnt. Angebotene Methoden: " + _methodList(attempt.methods))
     return 0
+  end if
+  if plain != "" then
+    _revokeSudo(profile.id)
+    stored = try(vault.setProfileSecret(_vault, profile.id, "password", plain))
+    if typeof(stored) == "error" then
+      _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error")
+    end if
   end if
   if usedMethod == "publickey" then
     _setStatus("Angemeldet mit SSH-Schlüssel.")
@@ -1891,30 +1816,18 @@ function _connectProfile(profile)
     osName = guess[1]
   end if
 
-  channel = try(sshsess.open(handshake))
+  channel = try(_connectionPhase(["shell", handshake]))
   if typeof(channel) == "error" then
     transport.close(handshake)
     _setStatus("Sitzung fehlgeschlagen.", "error")
     MiniGui.Dialog.showError(_app, "Sitzung", channel.message)
     return 0
   end if
-  pty = try(sshsess.requestPty(channel, "xterm-256color", 80, 24))
-  if typeof(pty) == "error" then
-    sshsess.close(channel)
-    transport.close(handshake)
-    _setStatus("Terminal fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Terminal", pty.message)
-    return 0
-  end if
-  shell = try(sshsess.requestShell(channel))
-  if typeof(shell) == "error" then
-    sshsess.close(channel)
-    transport.close(handshake)
-    _setStatus("Shell fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Shell", shell.message)
-    return 0
-  end if
 
+  if not IsWindow(_win.handle) then
+    transport.close(handshake)
+    return 0
+  end if
   sess = try(appsession.start(channel))
   if typeof(sess) == "error" then
     sshsess.close(channel)
@@ -1938,7 +1851,7 @@ function _connectProfile(profile)
     try(appsession.resize(sess, screen.cols, screen.rows))
   end if
 
-  tab = _newTab(profile.name, sess, term, void, "", profile.id)
+  tab = _newTab(profile.name, sess, term, profile)
   tab.summary = profile.username + "@" + profile.host + ":" + profile.port
   started = time.datetime.nowUnixMillisUtc()
   if typeof(started) == "int" then tab.connectedAt = started end if
@@ -1955,23 +1868,23 @@ function _connectProfile(profile)
   if typeof(logInfo) == "error" then
     _setStatus("Sitzungsprotokoll nicht verfügbar: " + logInfo.message, "error")
   else
-    tab.log = logInfo[0]
-    tab.logPath = logInfo[1]
-    try(sessionlog.append(tab.log, "event", "connect " + profile.username + "@" + profile.host + ":" + profile.port))
-    try(sessionlog.append(tab.log, "event", "auth " + usedMethod))
+    tab.log = logInfo
+    _logEvent(tab, "connect " + profile.username + "@" + profile.host + ":" + profile.port)
+    _logEvent(tab, "auth " + usedMethod)
     if profile.sudoMode == "assist" then
       windowText = "jedes Mal fragen"
       if profile.sudoWindowSeconds > 0 then windowText = "" + (profile.sudoWindowSeconds div 60) + " Minuten" end if
-      try(sessionlog.append(tab.log, "event", "sudo assist (" + windowText + ", Liste: " + profile.sudoAllowlist + ")"))
+      _logEvent(tab, "sudo assist (" + windowText + ")")
     else if profile.sudoMode == "nopasswd" then
-      try(sessionlog.append(tab.log, "event", "sudo nopasswd (Serverregel, kein Passwort)"))
+      _logEvent(tab, "sudo nopasswd (Serverregel, kein Passwort)")
     end if
-    tab.pendingAt = time.datetime.nowUnixMillisUtc() + 400
   end if
   layoutShell()
   activateTab(tab.index)
   line = _connectedLine(tab, started)
-  if tab.log is void then
+  if tab.logFailed then
+    _setStatus(line, "error")
+  else if tab.log is void then
     _setStatus(line + " (ohne Protokoll)", "ok")
   else
     _setStatus(line, "ok")
@@ -1992,8 +1905,7 @@ function onDisconnect(ui, event)
     tab.sess = void
     tab.closed = true
     tab.title = tab.title + " (getrennt)"
-    try(sessionlog.append(tab.log, "event", "disconnect"))
-    _flushLog(tab, true)
+    _logEvent(tab, "disconnect")
     _closeLog(tab)
     _syncChrome()
     _setStatus("Sitzung getrennt: " + tab.title)
@@ -2049,8 +1961,7 @@ function _reconnectTab(tab)
     appsession.dispose(tab.sess)
     tab.sess = void
     tab.closed = true
-    try(sessionlog.append(tab.log, "event", "disconnect"))
-    _flushLog(tab, true)
+    _logEvent(tab, "disconnect")
     _closeLog(tab)
   end if
   before = len(_sessions)
@@ -2077,8 +1988,7 @@ function _removeTab(index)
     appsession.dispose(tab.sess)
     tab.sess = void
     tab.closed = true
-    try(sessionlog.append(tab.log, "event", "disconnect"))
-    _flushLog(tab, true)
+    _logEvent(tab, "disconnect")
     _closeLog(tab)
   end if
   if typeof(tab.term) == "struct" then
@@ -2212,24 +2122,41 @@ end function
 // the password. The password is sent straight to the PTY, never logged, never
 // written into the terminal and masked out of AI console reads.
 
-// True while a sudo password prompt sits on the cursor row and a typed sudo
-// line armed the expectation. Typed input is then kept out of the session log,
-// so a manually typed sudo password never ends up in the transcript.
-// @internal
-function _passwordPromptPending(tab)
-  if typeof(tab.term) != "struct" then return false end if
-  return sudo.passwordPromptPending(tab.sudoExpectAt, terminal.promptLine(tab.term))
+function _revokeSudo(profileId)
+  global _sessions
+  for each tab in _sessions
+    if tab.profileId == profileId then
+      tab.sudoProfile = void
+      tab.pendingCommand = ""
+      tab.sudoExpectAt = 0
+      tab.sudoAllowedUntil = 0
+      tab.sudoSendAt = 0
+    end if
+  end for
+end function
+
+function _sudoProfile(tab)
+  global _vault
+  snapshot = tab.sudoProfile
+  if snapshot is void or snapshot.sudoMode != "assist" or tab.closed or typeof(tab.sess) != "struct" then return void end if
+  profile = _profileById(tab.profileId)
+  if profile is void or profile.updatedAt != snapshot.updatedAt then return void end if
+  if profile.host != snapshot.host or profile.port != snapshot.port or profile.username != snapshot.username then return void end if
+  pinned = try(hostkeys.lookup(_vault, snapshot.host, snapshot.port))
+  if typeof(pinned) != "struct" or pinned.fingerprint != tab.sess.channel.transport.hostKeyFingerprint then return void end if
+  return snapshot
 end function
 
 // @internal
 function _noteTypedInput(tab, data, origin)
-  if typeof(data) != "bytes" or len(data) == 0 then return 0 end if
+  if typeof(data) != "bytes" or len(data) == 0 or tab.sudoProfile is void or not tab.sudoPrivate then return 0 end if
   text = b.decodeUtf8(data)
   i = 0
   while i < len(text)
     ch = str.substr(text, i, 1)
     if ch == "\r" or ch == "\n" then
-      line = str.trim(tab.pendingCommand)
+      line = ""
+      if typeof(tab.pendingCommand) == "string" then line = str.trim(tab.pendingCommand) end if
       tab.pendingCommand = ""
       target = sudo.sudoTarget(line)
       if target != "" then
@@ -2242,8 +2169,13 @@ function _noteTypedInput(tab, data, origin)
         // A later non-sudo command must not inherit an old expectation.
         tab.sudoExpectAt = 0
       end if
-    else
-      tab.pendingCommand = tab.pendingCommand + ch
+    else if typeof(tab.pendingCommand) == "string" then
+      if len(tab.pendingCommand) >= 4096 then
+        tab.pendingCommand = void
+        tab.sudoExpectAt = 0
+      else
+        tab.pendingCommand = tab.pendingCommand + ch
+      end if
     end if
     i = i + 1
   end while
@@ -2254,10 +2186,8 @@ end function
 function _maybeSudoAssist(tab)
   global _app
   global _vault
-  profile = _profileById(tab.profileId)
+  profile = _sudoProfile(tab)
   if profile is void then return 0 end if
-  if profile.sudoMode != "assist" then return 0 end if
-  if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
   now = time.datetime.nowUnixMillisUtc()
   if typeof(now) != "int" then return 0 end if
   if tab.sudoExpectAt <= 0 or now > tab.sudoExpectAt then return 0 end if
@@ -2273,7 +2203,7 @@ function _maybeSudoAssist(tab)
   // The allowlist only constrains what the AI may run; the person at the
   // keyboard keeps control over their own sudo commands.
   if tab.sudoExpectOrigin == "ai" and not sudo.allowed(profile.sudoAllowlist, command) then
-    try(sessionlog.append(tab.log, "event", "sudo: KI-Befehl nicht freigegeben: " + command))
+    _logEvent(tab, "sudo: KI-Befehl nicht freigegeben")
     _setStatus("sudo: Befehl nicht in der Freigabeliste (" + command + ").", "error")
     tab.sudoExpectAt = 0
     return 0
@@ -2281,12 +2211,12 @@ function _maybeSudoAssist(tab)
 
   approved = tab.sudoAllowedUntil > now
   if not approved then
-    message = "Der Server „" + profile.name + "“ fordert das sudo-Passwort.\n\n"
+    message = "Der Server „" + tab.summary + "“ fordert das sudo-Passwort.\n\n"
     message = message + "Befehl: " + command + "\n\n"
     message = message + "Passwort jetzt einfügen?"
     answer = MiniGui.Dialog.showMessage(_app, "sudo-Delegation", message, "yesNo", "question")
     if answer != "yes" then
-      try(sessionlog.append(tab.log, "event", "sudo: Einfügen abgelehnt (" + command + ")"))
+      _logEvent(tab, "sudo: Einfügen abgelehnt")
       _setStatus("sudo: Passwort nicht eingefügt.", "idle")
       tab.sudoExpectAt = 0
       return 0
@@ -2298,7 +2228,7 @@ function _maybeSudoAssist(tab)
 
   stored = try(vault.hasProfileSecret(_vault, profile.id, "password"))
   if stored != true then
-    try(sessionlog.append(tab.log, "event", "sudo: kein gespeichertes Passwort"))
+    _logEvent(tab, "sudo: kein gespeichertes Passwort")
     _setStatus("sudo: kein gespeichertes Passwort für " + profile.name + ".", "error")
     tab.sudoExpectAt = 0
     return 0
@@ -2327,29 +2257,27 @@ function _flushSudoSend(tab)
   tab.sudoSendCommand = ""
   if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
   if not sudo.isPromptLine(terminal.promptLine(tab.term)) then
-    try(sessionlog.append(tab.log, "event", "sudo: Eingabe nicht mehr angefordert (" + command + ")"))
+    _logEvent(tab, "sudo: Eingabe nicht mehr angefordert")
     _setStatus("sudo: Passwort nicht eingefügt, keine Abfrage mehr.", "idle")
     return 0
   end if
-  profile = _profileById(tab.profileId)
+  profile = _sudoProfile(tab)
   if profile is void then return 0 end if
   secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
-  if typeof(secret) != "bytes" then
-    try(sessionlog.append(tab.log, "event", "sudo: kein gespeichertes Passwort"))
+  if typeof(secret) != "bytes" or len(secret) == 0 then
+    _logEvent(tab, "sudo: kein gespeichertes Passwort")
     _setStatus("sudo: kein gespeichertes Passwort für " + profile.name + ".", "error")
     return 0
   end if
-  plain = decode(secret)
-  if plain == "" then
-    _setStatus("sudo: kein gespeichertes Passwort für " + profile.name + ".", "error")
-    return 0
-  end if
-  sent = try(appsession.send(tab.sess, bytes(plain) + bytes(1, 13)))
+  payload = secret + bytes(1, 13)
+  crypto.secureZero(secret)
+  sent = try(appsession.send(tab.sess, payload))
+  crypto.secureZero(payload)
   if typeof(sent) == "error" then
     _setStatus("sudo: Passwort konnte nicht gesendet werden.", "error")
     return 0
   end if
-  try(sessionlog.append(tab.log, "event", "sudo: Passwort eingefügt (" + command + ")"))
+  _logEvent(tab, "sudo: Passwort eingefügt")
   tab.sudoSeenRow = -1
   tab.sudoSeenText = ""
   _setStatus("sudo: Passwort eingefügt (" + command + ").", "ok")
@@ -2365,10 +2293,10 @@ function pumpSessions()
   while i < len(_sessions)
     tab = _sessions[i]
     if not tab.closed and typeof(tab.sess) == "struct" then
-      data = try(appsession.feed(tab.sess))
+      data = appsession.feed(tab.sess, false)
       if len(data) > 0 then
         terminal.write(tab.term, data)
-        tab.pendingOut = tab.pendingOut + _logText(data)
+        appsession.consume(tab.sess, len(data))
         _maybeSudoAssist(tab)
         _maybeDetectOs(tab)
       end if
@@ -2381,7 +2309,11 @@ function pumpSessions()
       end if
       events = try(appsession.takeEvents(tab.sess))
       for each item in events
-        try(sessionlog.append(tab.log, "event", item))
+        if str.startsWith(item, "error:") then
+          _logEvent(tab, "session error")
+        else
+          _logEvent(tab, item)
+        end if
         if str.startsWith(item, "exit:") then
           _setStatus(tab.title + ": Exit " + str.substr(item, 5, len(item) - 5))
         else if item == "eof" then
@@ -2391,7 +2323,9 @@ function pumpSessions()
         end if
       end for
       open = try(appsession.isOpen(tab.sess))
-      if open != true and not tab.closed then
+      if open != true and not appsession.hasOutput(tab.sess) then
+        appsession.dispose(tab.sess)
+        tab.sess = void
         tab.closed = true
         tab.title = tab.title + " (getrennt)"
         _closeLog(tab)
@@ -2399,7 +2333,6 @@ function pumpSessions()
         _setStatus(tab.title + " - Sitzung beendet.")
       end if
     end if
-    _flushLog(tab)
     i = i + 1
   end while
   if _active >= 0 and _active < len(_sessions) then
@@ -2411,29 +2344,11 @@ function pumpSessions()
         // dead console.
         _setStatus("Diese Sitzung ist getrennt - Eingabe wird nicht gesendet.", "error")
       else if len(typed) > 0 then
-        hideInput = _passwordPromptPending(tab)
         sent = try(appsession.send(tab.sess, typed))
         if typeof(sent) == "error" then
           _setStatus(sent.message, "error")
         else
           _noteTypedInput(tab, typed, "user")
-          // A write can only stay queued when the server never granted a send
-          // window. Say so instead of looking dead.
-          waiting = appsession.pending(tab.sess)
-          if waiting > 0 then
-            _setStatus("Der Server nimmt keine Eingabe an: " + waiting + " Bytes warten auf sein Sendefenster.", "error")
-          end if
-          typedText = b.decodeUtf8(typed)
-          logText = typedText
-          if hideInput then logText = "[Eingabe verborgen]" end if
-          tab.pendingIn = tab.pendingIn + logText
-          // Input is logged per line so the log reads like a transcript; an
-          // interactive prompt without Enter is flushed by the timer instead.
-          if str.contains(typedText, "\r") or str.contains(typedText, "\n") or len(tab.pendingIn) >= 1024 then
-            _flushLog(tab, true)
-          else
-            _flushLog(tab)
-          end if
         end if
       end if
     end if
@@ -2460,6 +2375,7 @@ end function
 
 function _aiModeText()
   global _aiMode
+  if _aiMode == "disabled" then return "Ausgeschaltet" end if
   if _aiMode == "allow-all" then return "Alles erlauben" end if
   if _aiMode == "ask-always" then return "Jede Aktion fragen" end if
   return "Nur Lesen"
@@ -2468,6 +2384,7 @@ end function
 // @internal
 function _aiModeLabel()
   global _aiMode
+  if _aiMode == "disabled" then return "KI: Aus" end if
   if _aiMode == "allow-all" then return "KI: Alles" end if
   if _aiMode == "ask-always" then return "KI: Fragen" end if
   return "KI: Lesen"
@@ -2477,18 +2394,29 @@ end function
 function _cycleAiMode()
   global _app
   global _aiMode
-  global _bAi
-  next = "allow-read"
-  if _aiMode == "allow-read" then
+  global _aiServer
+  global _aiConnection
+  global _aiDeniedConnection
+  next = "disabled"
+  if _aiMode == "disabled" then
+    next = "allow-read"
+    server = try(mcpPipe.start(mcp.PIPE_NAME))
+    if typeof(server) == "error" then
+      _setStatus("KI-Bridge nicht verfügbar: " + server.message, "error")
+      return 0
+    end if
+    _aiServer = server
+  else if _aiMode == "allow-read" then
     next = "ask-always"
   else if _aiMode == "ask-always" then
     next = "allow-all"
-  end if
-  if next == "allow-all" then
-    message = "Der Modus „Alles erlauben“ führt KI-Werkzeuge ohne Rückfrage aus, auch Konsolenbefehle und das Öffnen oder Schließen von Sitzungen.\n\n"
-    message = message + "Nur für einen vertrauenswürdigen MCP-Client aktivieren. Fortfahren?"
-    answer = MiniGui.Dialog.showMessage(_app, "KI-Modus", message, "yesNo", "question")
-    if answer != "yes" then return 0 end if
+    message = "Der Modus „Alles erlauben“ erlaubt einem verbundenen KI-Client Konsoleneingaben und Sitzungswechsel. Fortfahren?"
+    if MiniGui.Dialog.showMessage(_app, "KI-Modus", message, "yesNo", "question") != "yes" then return 0 end if
+  else
+    mcpPipe.stop(_aiServer)
+    _aiServer = void
+    _aiConnection = 0
+    _aiDeniedConnection = 0
   end if
   _aiMode = next
   if typeof(_bAi) == "struct" then button.setText(_bAi, _aiModeLabel()) end if
@@ -2678,15 +2606,10 @@ function _aiConsoleRead(call)
   maxLines = mcp.argumentInt(call, "max_lines", 200)
   if maxLines <= 0 then maxLines = 200 end if
   if maxLines > 2000 then maxLines = 2000 end if
+  if tab.sudoPrivate then return mcp.textResult("Console reads are disabled for sessions with sudo password assistance.", true) end if
   text = terminal.visibleText(tab.term, maxLines)
-  profile = _profileById(tab.profileId)
-  if profile is not void and profile.sudoMode == "assist" then
-    // Defence in depth: sudo does not echo the password, but if a custom
-    // prompt or terminal setting ever did, the AI must still not see it.
-    secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
-    if typeof(secret) == "bytes" then text = sudo.mask(text, decode(secret)) end if
-  end if
-  try(sessionlog.append(tab.log, "event", "ai: console.read (" + maxLines + " lines)"))
+  if len(bytes(text)) > 65536 then return mcp.textResult("Console response is too large. Request fewer lines.", true) end if
+  _logEvent(tab, "ai: console.read (" + maxLines + " lines)")
   m = hm.HashMap.new()
   m.set("session_id", id)
   m.set("title", tab.title)
@@ -2767,13 +2690,15 @@ function _aiConsoleWrite(call)
   if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
   text = mcp.argumentText(call, "text")
   if len(text) == 0 then return mcp.textResult("console.write needs a non-empty text argument.", true) end if
+  if len(bytes(text)) > 4096 or (_typingMode and len(bytes(text)) > 1024) then
+    return mcp.textResult("console.write exceeds the input limit for this mode.", true)
+  end if
   if tab.closed or typeof(tab.sess) != "struct" then return mcp.textResult("Session " + id + " is not connected.", true) end if
   if _aiNeedsConfirmation("console.write") then
     detail = "In Sitzung „" + tab.title + "“ tippen:\n\n" + text
     if not _aiConfirm("console.write", detail) then return mcp.textResult("The user denied console.write.", true) end if
   end if
   data = _aiInputBytes(text)
-  hideInput = _passwordPromptPending(tab)
   sent = 0
   if _typingMode then
     _setStatus("KI tippt in " + tab.title + " …", "busy")
@@ -2783,9 +2708,7 @@ function _aiConsoleWrite(call)
   end if
   if typeof(sent) == "error" then return mcp.textResult("Sending failed: " + sent.message, true) end if
   _noteTypedInput(tab, data, "ai")
-  logText = "ai: " + text
-  if hideInput then logText = "ai: [Eingabe verborgen]" end if
-  try(sessionlog.append(tab.log, "input", logText))
+  _logEvent(tab, "ai: console.write (" + len(data) + " bytes)")
   if _typingMode then _setStatus("KI-Eingabe in " + tab.title + " abgeschlossen.", "ok") end if
   m = hm.HashMap.new()
   m.set("session_id", id)
@@ -2885,70 +2808,47 @@ end function
 // Called from the UI pump: drains at most one queued AI request per pass so
 // terminal input and repaints keep their share of the loop.
 function _mcpPoll()
+  global _app
   global _aiServer
+  global _aiConnection
+  global _aiDeniedConnection
   if _aiServer is void then return 0 end if
   request = mcpPipe.take(_aiServer)
   if typeof(request) != "struct" then return 0 end if
+  if request.generation != _aiConnection and request.generation != _aiDeniedConnection then
+    message = "Diesem lokalen KI-Client für die Dauer seiner Verbindung Zugriff erlauben?\n\n" + request.client
+    if MiniGui.Dialog.showMessage(_app, "KI-Verbindung freigeben", message, "yesNo", "question") == "yes" then
+      _aiConnection = request.generation
+    else
+      _aiDeniedConnection = request.generation
+    end if
+  end if
+  if request.generation != _aiConnection or time.ticks() >= request.deadline or not mcpPipe.active(_aiServer, request.generation) then
+    call = try(mcp.parse(request.line))
+    id = void
+    if typeof(call) == "struct" then id = call.id end if
+    mcpPipe.respond(request, mcp.ok(id, mcp.textResult("The local MCP connection is not approved.", true)))
+    return 0
+  end if
   answer = try(_mcpHandleLine(request.line))
   if typeof(answer) == "error" then answer = mcp.failure(void, mcp.INTERNAL_ERROR, answer.message) end if
   mcpPipe.respond(request, answer)
   return 0
 end function
 
-// Startup update check: one background request against GitHub Releases. This
-// poll only reads the worker's phase, so a slow or unreachable GitHub never
-// stalls the shell. The setup is downloaded and SHA-256 checked by the worker;
-// this code asks before the download and again before the installer starts.
-// @internal
+// Offer the official release page after the background metadata check.
 function _pollUpdate()
   global _app
-  global _win
   global _updatePrompted
-  global _updateInstallPrompted
-  stage = update.phase()
-  if stage == "available" and not _updatePrompted then
-    _updatePrompted = true
-    info = update.available()
-    if typeof(info) != "struct" then
-      update.dismiss()
-      return 0
-    end if
-    message = "Version " + info.version + " ist verfügbar. Installiert ist " + version.APP_VERSION + ".\n\n"
-    message = message + "Das Setup wird von GitHub geladen und vor dem Start gegen die dort veröffentlichte SHA-256-Prüfsumme geprüft.\n\n"
-    message = message + "Jetzt herunterladen?"
-    answer = MiniGui.Dialog.showMessage(_app, "Update verfügbar", message, "yesNo", "question")
-    if answer == "yes" then
-      update.startDownload()
-      _setStatus("Update " + info.version + " wird geladen …", "busy")
-    else
-      update.dismiss()
-    end if
-  else if stage == "ready" and not _updateInstallPrompted then
-    _updateInstallPrompted = true
-    path = update.setupPath()
-    if typeof(path) != "string" or len(path) == 0 then
-      update.dismiss()
-      return 0
-    end if
-    message = "Das Update ist geprüft und bereit.\n\n"
-    message = message + "Jetzt beenden und installieren? Der Installer übernimmt und startet die neue Version."
-    answer = MiniGui.Dialog.showMessage(_app, "Update installieren", message, "yesNo", "question")
-    if answer == "yes" then
-      launched = try(update.installSetup())
-      if typeof(launched) == "error" then
-        _setStatus("Update: " + launched.message, "error")
-        update.dismiss()
-      else if _win is void == false then
-        // The installer waits for this process through the Restart Manager, so
-        // the window has to go before the new files are written.
-        PostMessageW(_win.handle, WM_CLOSE, 0, 0)
-      end if
-    else
-      update.dismiss()
-    end if
-  else if stage == "failed" then
-    _setStatus("Update: " + update.failure(), "error")
-    update.dismiss()
+  if _updatePrompted then return 0 end if
+  info = update.available()
+  if typeof(info) != "struct" then return 0 end if
+  _updatePrompted = true
+  message = "Version " + info.version + " ist verfügbar. Installiert ist " + version.APP_VERSION + ".\n\n"
+  message = message + "Die offizielle GitHub-Release-Seite im Browser öffnen?"
+  if MiniGui.Dialog.showMessage(_app, "Update verfügbar", message, "yesNo", "question") == "yes" then
+    opened = try(update.openRelease(info))
+    if typeof(opened) == "error" then _setStatus(opened.message, "error") end if
   end if
   return 0
 end function
@@ -3026,6 +2926,22 @@ end function
 // Starts the GUI, opens the vault and runs the message loop until the window closes.
 // @param args Command-line arguments.
 function run(args)
+  path = _databasePath()
+  lock = file.openReadWrite(path + ".lock", true)
+  acquired = try(file.lock(lock, "exclusive", false))
+  if typeof(acquired) == "error" then
+    file.close(lock)
+    app = MiniGui.Application.create()
+    MiniGui.Dialog.showError(app, "Tresor", "Der Tresor ist bereits in einer anderen Instanz geöffnet.")
+    MiniGui.Application.dispose(app)
+    return 1
+  end if
+  result = try(_run(path))
+  file.close(lock)
+  return result
+end function
+
+function _run(path)
   global _app
   global _win
   global _chrome
@@ -3038,12 +2954,6 @@ function run(args)
   app = MiniGui.Application.create()
   _app = app
 
-  path = _databasePath()
-  if typeof(path) == "error" then
-    MiniGui.Dialog.showError(app, "Datenbankpfad", path.message)
-    MiniGui.Application.dispose(app)
-    return 1
-  end if
   _dbPath = path
 
   win = MiniGui.Window.create(app, "main", "MiniSecureSSHClient " + version.APP_VERSION, 1200, 780, true)
@@ -3083,6 +2993,16 @@ function run(args)
     return 1
   end if
 
+  directory = try(_logsDirectory())
+  recovered = directory
+  if typeof(directory) == "string" then recovered = try(passwordchange.recover(_vault, directory)) end if
+  if typeof(recovered) == "error" then
+    MiniGui.Dialog.showError(app, "Sitzungsprotokolle", "Wiederherstellung fehlgeschlagen: " + recovered.message)
+    vault.lock(_vault)
+    MiniGui.Application.dispose(app)
+    return 1
+  end if
+
   _loadSettings()
   refreshProfiles()
 
@@ -3090,17 +3010,7 @@ function run(args)
   // running while GitHub is contacted; `_pollUpdate` reacts to the result.
   update.startCheck()
 
-  // The AI bridge is only reachable while the vault is unlocked. It holds no
-  // secrets: every tool call runs here, on the UI thread, and is logged.
-  server = try(mcpPipe.start(mcp.PIPE_NAME))
-  if typeof(server) == "error" then
-    _setStatus("KI-Bridge nicht verfügbar: " + server.message, "error")
-  else
-    _aiServer = server
-  end if
-
-  bridgeText = "KI-Bridge bereit (" + _aiModeText() + ")"
-  if typeof(server) == "error" then bridgeText = "KI-Bridge nicht verfügbar" end if
+  bridgeText = "KI-Bridge ausgeschaltet"
   if len(_profiles) == 0 then
     _setStatus(bridgeText + ". Noch keine Profile. „Neues Profil“ anlegen.")
   else

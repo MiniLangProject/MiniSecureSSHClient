@@ -16,6 +16,8 @@ http://www.apache.org/licenses/LICENSE-2.0
 
 import log.sessionlog as sessionlog
 import std.console as console
+import std.io.file as file
+import storage.sqlite as sqlite
 import std.string as str
 import vault.vault as vault
 
@@ -51,16 +53,28 @@ function main(args)
     return 1
   end if
   sessionId = _baseName(args[1])
-  entries = try(sessionlog.read(v, sessionId, args[1]))
-  vault.lock(v)
-  if typeof(entries) == "error" then
-    print "read failed: " + entries.message
+  pending = try(sqlite.queryRow(v.db, "select session_id from log_replacements where session_id = ?", [sessionId]))
+  path = args[1]
+  if typeof(pending) == "array" and file.fileExists(path + ".rekey") then path = path + ".rekey" end if
+  reader = try(sessionlog.openReader(v, sessionId, path))
+  if typeof(reader) == "error" then
+    vault.lock(v)
+    print "read failed: " + reader.message
     return 1
   end if
-  for each entry in entries
-    text = entry.text
-    print "" + entry.atMillis + " " + entry.kind + " " + text
-  end for
-  print "entries: " + len(entries)
+  count = 0
+  entry = try(sessionlog.nextEntry(reader))
+  while typeof(entry) == "struct"
+    print "" + entry.atMillis + " " + entry.kind + " " + entry.text
+    count = count + 1
+    entry = try(sessionlog.nextEntry(reader))
+  end while
+  try(sessionlog.closeReader(reader))
+  vault.lock(v)
+  if typeof(entry) == "error" then
+    print "read failed: " + entry.message
+    return 1
+  end if
+  print "entries: " + count
   return 0
 end function

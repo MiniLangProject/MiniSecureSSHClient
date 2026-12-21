@@ -91,7 +91,9 @@ class Server(paramiko.ServerInterface):
         return True
 
 
-def serve_shell(channel):
+def serve_shell(channel, rekey=False):
+    if rekey:
+        channel.transport.renegotiate_keys()
     channel.send(b"welcome\r\n$ ")
     buffer = b""
     while True:
@@ -118,10 +120,10 @@ def serve_shell(channel):
                 channel.send_exit_status(0)
                 channel.close()
                 return
-            channel.send(("echo:%s\r\n$ " % command).encode())
+            channel.sendall(("echo:%s\r\n$ " % command).encode())
 
 
-def serve_client(conn, host_key, password, authorized_fingerprint, window_size):
+def serve_client(conn, host_key, password, authorized_fingerprint, window_size, rekey):
     # window_size=0 mimics OpenSSH: the channel is confirmed with no credit and
     # the real window arrives with the pty request.
     transport = paramiko.Transport(conn, default_window_size=window_size)
@@ -135,7 +137,10 @@ def serve_client(conn, host_key, password, authorized_fingerprint, window_size):
         # The accept() call returns before the shell/exec request arrives, so the
         # decision has to wait for the request itself.
         if server.shell_event.wait(10):
-            serve_shell(channel)
+            serve_shell(channel, rekey)
+            # Let the final channel packets and peer acknowledgments leave the
+            # transport before closing the underlying TCP connection.
+            time.sleep(0.2)
         else:
             # exec mode: the request handler writes the output in its own thread
             while channel.active:
@@ -161,6 +166,7 @@ def main():
     parser.add_argument("--host-key", default="")
     parser.add_argument("--host-key-type", default="ecdsa", choices=("ecdsa", "rsa", "ed25519"))
     parser.add_argument("--authorized-fingerprint", default="")
+    parser.add_argument("--rekey-on-shell", action="store_true", help="complete a server-initiated rekey before the shell prompt")
     parser.add_argument(
         "--window-size",
         type=int,
@@ -201,7 +207,7 @@ def main():
         conn, _ = listener.accept()
         threading.Thread(
             target=serve_client,
-            args=(conn, host_key, args.password, args.authorized_fingerprint, args.window_size),
+            args=(conn, host_key, args.password, args.authorized_fingerprint, args.window_size, args.rekey_on_shell),
             daemon=True,
         ).start()
 

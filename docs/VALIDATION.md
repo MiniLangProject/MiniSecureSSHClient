@@ -1785,6 +1785,182 @@ and the executables remains a follow-up.
 The same build re-ran `build\test_mcp.exe` (`mcp: all checks passed`) and
 `build\crypto.exe` (`crypto_modern: all checks passed`).
 
+## 2026-12-21 - audit build, interoperability and focused benchmarks
+
+The audited revision was `6570f30c15bdce9ad1b0a96c3c24754e494e2a2d`. It matched
+`origin/main`. Windows 11 Pro x64 build 26300, Ryzen 9 9900X, MiniLang
+1.3.37, Python 3.11.9 and Paramiko 5.0.0. The output directory and test databases
+were isolated under `%TEMP%\msssh-audit-8152e408`.
+
+### Fresh Windows builds and regression suites
+
+Run from the repository root in PowerShell with `$out` set to the temporary
+directory.
+
+```powershell
+$c = (Resolve-Path '../MiniLangCompilerOptimization/MiniLangCompilerML').Path
+$gui = (Resolve-Path '../MiniLangCompilerOptimization/MiniGui').Path
+$cc = Join-Path $c 'build/mlc_win64.exe'
+& $cc src/app/main.ml "$out/msssh.exe" -I src -I $gui -I $c --subsystem windows --pack
+& $cc src/mcp/main.ml "$out/msssh-mcp.exe" -I src -I $gui -I $c
+& $cc src/tools/logdump.ml "$out/logdump.exe" -I src -I $gui -I $c
+foreach ($test in @('test_keymap','test_mcp','test_probe','test_scrollbar',
+    'test_sudo','test_update','test_vt','test_sessionlog','test_sqlite',
+    'test_storage','test_vault','test_ssh','test_session_thread','smoke_terminal',
+    'probe_shell')) {
+    & $cc "tests/$test.ml" "$out/$test.exe" -I src -I $gui -I $c
+}
+foreach ($test in @('test_keymap','test_mcp','test_probe','test_scrollbar',
+    'test_sudo','test_update','test_vt')) { & "$out/$test.exe" }
+foreach ($test in @('test_sessionlog','test_sqlite','test_storage','test_vault')) {
+    & "$out/$test.exe" "$out/$test.db"
+}
+Copy-Item -LiteralPath 'build/minigui_desktop.dll','build/minigui_extra.dll' -Destination $out
+Push-Location -LiteralPath $out
+try { & .\smoke_terminal.exe } finally { Pop-Location }
+& "$out/test_update.exe" --live
+```
+
+All three product builds and the eleven offline suites passed. The native
+terminal smoke test passed its nine checks, including visible pixels, key input
+and resizing. The live updater test retrieved release v1.0.0 and verified the
+5,658,754-byte download against the GitHub asset digest. `Get-FileHash -Algorithm SHA256`
+on the local setup under `artifacts` matched that release digest.
+`Get-AuthenticodeSignature` on the same file returned `NotSigned`.
+
+### SSH interoperability
+
+The repository's test peer listened on loopback. `$port` represents the
+temporary port selected for each peer. The commands use fixture credentials.
+
+```powershell
+python tests/interop/paramiko_server.py --port $port --host-key-type ecdsa --window-size 0
+& "$out/test_ssh.exe" 127.0.0.1 $port password tester testpass
+& "$out/test_ssh.exe" 127.0.0.1 $port exec tester testpass audit-marker
+& "$out/test_ssh.exe" 127.0.0.1 $port key tester testpass
+& "$out/test_ssh.exe" 127.0.0.1 $port login tester testpass
+& "$out/test_ssh.exe" 127.0.0.1 $port shell tester testpass
+& "$out/test_session_thread.exe" 127.0.0.1 $port tester testpass
+# Separate peers on temporary ports
+python tests/interop/paramiko_server.py --port $port --host-key-type rsa --window-size 0
+& "$out/test_ssh.exe" 127.0.0.1 $port password tester testpass
+python tests/interop/paramiko_server.py --port $port --host-key-type ed25519 --window-size 0
+& "$out/test_ssh.exe" 127.0.0.1 $port password tester testpass
+python tests/interop/paramiko_server.py --port $port --authorized-fingerprint ('00' * 16)
+& "$out/test_ssh.exe" 127.0.0.1 $port fallback tester testpass
+```
+
+All nine runs passed. They covered password and ECDSA client-key authentication,
+exec stdout/stderr and status, a PTY shell, a threaded burst above one window,
+three host-key types, and the explicit password call after key rejection.
+
+### Focused performance and terminal correctness
+
+The temporary probes were built with
+`` & $cc "$out/$probe.ml" "$out/$probe.exe" -I src -I $c `` for
+`bench`, `log_bench` and `terminal_check`. Each performance case ran three
+times from `$out`. Elapsed times exclude process startup. Peak working set comes
+from `Process.PeakWorkingSet64` polled at approximately 5 ms while the child ran.
+
+| Command | Input and measurement | Result |
+| --- | --- | --- |
+| `.\bench.exe vt` | 80 by 24 grid, 78 ASCII bytes plus CRLF per line, batches of 500, 500, 1,000, 1,000 and 1,000 | The 1,000-line batch ending at 1,977 history rows took 71–83 ms. The final 1,000 lines at the full 2,000-row cap took 8.73–8.89 s. Peak working set was 102–103 MiB for one screen. |
+| `.\bench.exe http 128.chunked` | 8 MiB payload in 128 HTTP chunks of 64 KiB, timed inside the decoder | 36–37 ms, 122–130 MiB peak working set. |
+| `.\bench.exe http 512.chunked` | 32 MiB payload in 512 HTTP chunks of 64 KiB, timed inside the decoder | 540–546 ms, 358–359 MiB peak working set. |
+| `.\log_bench.exe logbench-256-1.db 256` | 256 frames of 16 KiB text, timing only the log rewrite | 65–74 ms, 93 MiB peak working set for the whole probe. |
+| `.\log_bench.exe logbench-1024-1.db 1024` | 1,024 frames of 16 KiB text, timing only the log rewrite | 550–556 ms, 154 MiB peak working set for the whole probe. |
+| `.\terminal_check.exe` | Three rows of distinct ASCII, enter alternate screen, resize from 6 by 3 to 3 by 3, leave alternate screen | The 3-by-3 grid retained 18 cells and restored the old cursor column 5. Displayed rows were `abc`, `def`, `ghi` instead of `abc`, `ghi`, `mno`. A wide glyph followed by one ASCII glyph advanced the cursor two columns. |
+
+The HTTP fixtures used `10000\r\n`, 65,536 ASCII bytes and `\r\n` per chunk,
+followed by `0\r\n\r\n`. Each log probe run used a fresh database. These are
+component measurements. Full-application memory, network throughput and the
+elevated end-to-end install were outside this run.
+
+## 2026-12-21 - 1.1.0 audit follow-up
+
+Windows 11 x64, MiniLang 1.3.37, MiniGui 0.4.0, Paramiko 5.0.0 and
+Inno Setup 6. The test programs used temporary databases and loopback peers.
+
+### Regression commands
+
+From the repository root in PowerShell, with `$out` set to a fresh directory:
+
+```powershell
+$c = (Resolve-Path '../MiniLangCompilerOptimization/MiniLangCompilerML').Path
+$gui = (Resolve-Path '../MiniLangCompilerOptimization/MiniGui').Path
+$cc = Join-Path $c 'build/mlc_win64.exe'
+$offline = 'test_keymap','test_mcp','test_mcp_pipe','test_probe','test_scrollbar',
+    'test_sudo','test_update','test_vt','test_sessionlog','test_sqlite','test_storage','test_vault'
+foreach ($test in $offline + @('test_ssh','test_session_thread','smoke_terminal')) {
+    & $cc "tests/$test.ml" "$out/$test.exe" -I src -I $gui -I $c
+}
+foreach ($test in $offline[0..7]) { & "$out/$test.exe" }
+foreach ($test in $offline[8..11]) { & "$out/$test.exe" "$out/$test.db" }
+Copy-Item -LiteralPath 'build/minigui_desktop.dll','build/minigui_extra.dll' -Destination $out
+Push-Location -LiteralPath $out
+try { & .\smoke_terminal.exe } finally { Pop-Location }
+& "$out/test_update.exe" --live
+```
+
+All twelve offline test programs and the native terminal smoke test passed.
+The MCP pipe test used two sequential local clients and checked exact framing
+across a buffer boundary and a fresh connection identity on reconnect. The
+storage test reopened the vault after a committed password change with one
+log still staged and a second already renamed. Recovery finished both entries
+and a repeated recovery had no additional effect.
+
+The ten loopback runs passed. They used the SSH commands and separate
+host-key fixtures from the audit build section, plus the following extra run:
+
+```powershell
+python tests/interop/paramiko_server.py --port $port --rekey-on-shell
+& "$out/test_session_thread.exe" 127.0.0.1 $port tester testpass
+```
+
+Both threaded runs delivered an echo larger than one SSH window and refused
+a write larger than the local send queue. In the rekey run the server completed
+its new exchange before printing the shell prompt. The package and update UI
+were checked with the following commands:
+
+```powershell
+.\tools\build-installer.ps1
+.\tools\verify-installer.ps1 -WorkDir "$out/installer-rehearsal"
+.\tools\verify-update-ui.ps1 -WorkDir "$out/update-rehearsal"
+.\tools\verify-update-ui.ps1 -SkipBuild -WorkDir "$out/update-rehearsal2"
+powershell.exe -NoProfile -File .\tools\verify-terminal-features.ps1 -Exe "$PWD/artifacts/publish/win-x64/msssh.exe" -Bridge "$PWD/artifacts/publish/win-x64/msssh-mcp.exe" -AppData "$out/desktop-connection2" -Port 2223 -ConnectionOnly
+```
+
+The installer rehearsal used a distinct, lowest-privilege Inno Setup identity.
+First install, in-place upgrade and uninstall passed. The old installation's
+unmanaged sentinel survived the upgrade, and the installed application started
+before and after replacement. The update UI rehearsal found the offer for the
+published release, displayed the official release-page action and remained
+running after the action was declined.
+
+The desktop connection rehearsal used the packed GUI and bridge from the
+release's publish directory and the local WSL OpenSSH fixture on port 2223.
+The first tool call failed with the bridge disabled. A new SSH tab opened
+after host-key confirmation, and the same bridge saw the active tab after
+the harness approved its local connection.
+
+### Performance comparison
+
+The VT probe repeated the earlier audit's 80-by-24 workload with the same
+lines and batches. Run `.\vt_bench.exe` and
+`` .\log_bench.exe release-log-1024-1.db 1024 `` from the temporary probe output
+directory. The log case used the same frame count, frame size and timing
+boundary as the audit.
+
+| Component | 1.0.0 | 1.1.0 |
+| --- | --- | --- |
+| 1,000 terminal lines at full scrollback | 8.73–8.89 s | 62–93 ms |
+| Terminal probe peak working set | 102–103 MiB | 25–26 MiB |
+| Rewrite approximately 16 MiB of session logs | 550–556 ms | 41–46 ms |
+| Log probe peak working set at 16 MiB | 154 MiB | 75 MiB |
+
+WinHTTP handles bounded update metadata in 1.1.0. Setup downloads are handled
+by the browser. The release executable's Authenticode status is `NotSigned`.
+
 ## Not yet verified
 
 | Item | Why it matters | When |
@@ -1792,7 +1968,7 @@ The same build re-ran `build\test_mcp.exe` (`mcp: all checks passed`) and
 | Setup started by the application through the UAC prompt | the harness can drive the two dialogs and the verified download but cannot accept the Windows consent prompt, so the `ShellExecuteW` hand-off and the Restart Manager close are not exercised end to end | once by hand on an installed copy, see the M8 section above |
 | Optical check of the font change and the master-password dialogs | the console session was locked during the automated M9 run; the settings dialog itself is now shown in `docs/images/settings.png`, and the behaviour is proven by window state, SQLite and log checks | repeat `settings_e2e.ps1` with a person at the console |
 | Ed25519 and RSA signing/key generation for client keys | not required for v1, ECDSA P-256 covers the requirement | not planned |
-| SSH rekeying and key re-exchange | long sessions | M2 |
+| Client-initiated SSH rekeying | long sessions when the peer does not initiate a new exchange | M2 |
 | Session log rotation and a log browser UI | long-lived installations | M5 |
 | Sudo or `su` on a channel without a PTY | prompt detection requires a visible terminal | not planned |
 | A sudo password that differs from the login password | `assist` reuses the vaulted login password | not planned |

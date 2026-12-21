@@ -108,6 +108,25 @@ function main(args)
   vt.resize(r, 5, 2)
   expect(vt.line(r, 0) == "abcde", "resize keeps the visible prefix")
 
+  alt = vt.new(6, 3)
+  feedText(alt, "abcdef\r\nghijkl\r\nmnopqr")
+  feedText(alt, "\x1b[?1049h")
+  vt.resize(alt, 3, 3)
+  feedText(alt, "\x1b[?1049l")
+  expect(vt.line(alt, 0) == "abc" and vt.line(alt, 1) == "ghi" and vt.line(alt, 2) == "mno", "resize also updates the saved primary screen")
+  expect(len(alt.cells) == 9 and alt.cursorCol == 2, "restored grid and cursor fit the resized screen")
+
+  wide = vt.new(5, 2)
+  vt.feed(wide, fromHex("e7958c58"))
+  expect(wide.cursorCol == 3 and vt.line(wide, 0) == "界X", "double-width glyph uses two columns and copies once")
+
+  ring = vt.new(4, 2)
+  for i = 1 to 2005
+    feedText(ring, "" + i + "\r\n")
+  end for
+  expect(vt.historyCount(ring) == 2000 and vt.historyLine(ring, 0) == "5", "ring keeps the newest 2000 rows in order")
+  expect(vt.historyLine(ring, 1999) == "2004", "ring preserves the newest scrolled row")
+
   print "vt: all checks passed"
   return 0
 end function

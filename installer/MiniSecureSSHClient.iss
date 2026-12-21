@@ -23,11 +23,8 @@
 #endif
 
 #define AppGuid "B4C8F1D2-6A3E-4E9B-9C57-2F8D1A6E0C43"
-; Inno Setup writes the uninstall key as <AppId>_is1. A doubled opening brace is
-; the escape for a literal brace in [Setup] values, so AppId becomes {GUID} and
-; the key is {GUID}_is1, exactly what AppUninstallKey names below.
+; A doubled opening brace is a literal brace in [Setup] values.
 #define AppGuarded "{{" + AppGuid + "}"
-#define AppUninstallKey "Software\Microsoft\Windows\CurrentVersion\Uninstall\{" + AppGuid + "}_is1"
 
 [Setup]
 AppId={#AppGuarded}
@@ -65,7 +62,12 @@ VersionInfoProductVersion={#AppVersion}
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "tmp\*"
+Source: "{#SourceDir}\msssh.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\msssh-mcp.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\minigui_desktop.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\minigui_extra.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\VERSION"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\installer\msssh.ico"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -77,65 +79,6 @@ Name: "{autodesktop}\MiniSecureSSHClient"; Filename: "{app}\msssh.exe"; WorkingD
 Filename: "{app}\msssh.exe"; Description: "{cm:LaunchProgram,MiniSecureSSHClient}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-var
-  PreviousInstallDir: string;
-
-function QueryPreviousInstallDir(RootKey: Integer; var InstallDir: string): Boolean;
-begin
-  Result := RegQueryStringValue(RootKey, '{#AppUninstallKey}', 'InstallLocation', InstallDir);
-end;
-
-function FindPreviousInstallDir(var InstallDir: string): Boolean;
-begin
-  Result := QueryPreviousInstallDir(HKLM, InstallDir);
-  if not Result then
-  begin
-    Result := QueryPreviousInstallDir(HKCU, InstallDir);
-  end;
-end;
-
-function InitializeSetup(): Boolean;
-var
-  InstallDir: string;
-  MessageText: string;
-begin
-  Result := True;
-  PreviousInstallDir := '';
-
-  if FindPreviousInstallDir(InstallDir) and DirExists(InstallDir) then
-  begin
-    // A silent run cannot answer a question, so it replaces the old program
-    // files without asking. The vault and the logs live outside the install
-    // directory either way.
-    if WizardSilent() then
-    begin
-      PreviousInstallDir := InstallDir;
-    end
-    else
-    begin
-      MessageText :=
-        'A previous MiniSecureSSHClient installation was found:' + #13#10 + #13#10 +
-        InstallDir + #13#10 + #13#10 +
-        'Do you want Setup to remove the old application files before installing this version?' + #13#10 + #13#10 +
-        'This update cleanup does not touch your encrypted vault or the session logs in %APPDATA%\MiniSecureSSHClient.';
-
-      if MsgBox(MessageText, mbConfirmation, MB_YESNO) = IDYES then
-      begin
-        PreviousInstallDir := InstallDir;
-      end;
-    end;
-  end;
-end;
-
-procedure CurStepChanged(CurStep: TSetupStep);
-begin
-  if (CurStep = ssInstall) and (PreviousInstallDir <> '') then
-  begin
-    // Setup recreates the directory when it copies the new files.
-    DelTree(PreviousInstallDir, True, True, True);
-  end;
-end;
-
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir: string;

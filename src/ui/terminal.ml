@@ -643,7 +643,7 @@ end function
 
 // @internal
 function _scrollbarHit(state, lParam)
-  if len(state.vt.scrollback) <= 0 then return false end if
+  if vt.historyCount(state.vt) <= 0 then return false end if
   rect = bytes(16, 0)
   GetClientRect(state.hwnd, rect)
   width = b.readU32LE(rect, 8)
@@ -662,7 +662,7 @@ end function
 
 // @internal
 function _paintScrollbar(state, hdc, width, height)
-  history = len(state.vt.scrollback)
+  history = vt.historyCount(state.vt)
   geometry = scrollbarGeometry(history, state.vt.rows, state.scrollOffset, height)
   if not geometry[0] then return 0 end if
   track = _colorRef(20, 23, 28)
@@ -697,7 +697,7 @@ function _paint(state)
   screen = state.vt
   back = state.scrollOffset  // lines scrolled up from the live view
   if back < 0 then back = 0 end if
-  if back > len(screen.scrollback) then back = len(screen.scrollback) end if
+  if back > vt.historyCount(screen) then back = vt.historyCount(screen) end if
 
   row = 0
   while row < screen.rows
@@ -761,7 +761,7 @@ end function
 // screen. Absolute line order is: scrollback lines, then the live screen.
 // @internal
 function _cellFor(screen, back, row, col)
-  history = len(screen.scrollback)
+  history = vt.historyCount(screen)
   line = history + row - back
   if line < 0 then return vt.blankCell() end if
   if line >= history then
@@ -776,12 +776,12 @@ end function
 // from the scrollback.
 // @internal
 function _lineAt(state, row)
-  return len(state.vt.scrollback) + row - state.scrollOffset
+  return vt.historyCount(state.vt) + row - state.scrollOffset
 end function
 
 // @internal
 function _absCell(screen, line, col)
-  history = len(screen.scrollback)
+  history = vt.historyCount(screen)
   if line < 0 then return vt.blankCell() end if
   if line < history then return vt.historyCell(screen, line, col) end if
   live = line - history
@@ -892,7 +892,7 @@ function _selectionText(state)
       cell = _absCell(state.vt, line, col)
       if cell.cp > 32 then
         text = text + bytes(vt.glyphText(cell.cp))
-      else
+      else if cell.cp != vt.WIDE_TAIL then
         text = text + bytes(1, 32)
       end if
       col = col + 1
@@ -1031,7 +1031,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
       rect = bytes(16, 0)
       GetClientRect(hwnd, rect)
       height = b.readU32LE(rect, 12)
-      history = len(state.vt.scrollback)
+      history = vt.historyCount(state.vt)
       geometry = scrollbarGeometry(history, state.vt.rows, state.scrollOffset, height)
       y = _mouseY(lParam)
       if geometry[0] then
@@ -1088,7 +1088,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
       rect = bytes(16, 0)
       GetClientRect(hwnd, rect)
       height = b.readU32LE(rect, 12)
-      history = len(state.vt.scrollback)
+      history = vt.historyCount(state.vt)
       geometry = scrollbarGeometry(history, state.vt.rows, state.scrollOffset, height)
       if geometry[0] then
         span = height - geometry[2]
@@ -1210,7 +1210,7 @@ function _wndProc(hwnd, msg, wParam, lParam)
     lines = (delta div 120) * 3
     state.scrollOffset = state.scrollOffset + lines
     if state.scrollOffset < 0 then state.scrollOffset = 0 end if
-    if state.scrollOffset > len(state.vt.scrollback) then state.scrollOffset = len(state.vt.scrollback) end if
+    if state.scrollOffset > vt.historyCount(state.vt) then state.scrollOffset = vt.historyCount(state.vt) end if
     InvalidateRect(hwnd, void, false)
     return 0
   end if
@@ -1329,7 +1329,7 @@ function visibleText(state, maxLines)
   if typeof(maxLines) != "int" or maxLines <= 0 then maxLines = 200 end if
   if maxLines > 2000 then maxLines = 2000 end if
   screen = state.vt
-  total = len(screen.scrollback) + screen.rows
+  total = vt.historyCount(screen) + screen.rows
   first = total - maxLines
   if first < 0 then first = 0 end if
   lines = []
@@ -1341,7 +1341,7 @@ function visibleText(state, maxLines)
       cell = _absCell(screen, line, col)
       if cell.cp > 32 then
         row = row + bytes(vt.glyphText(cell.cp))
-      else
+      else if cell.cp != vt.WIDE_TAIL then
         row = row + bytes(1, 32)
       end if
       col = col + 1
@@ -1383,8 +1383,27 @@ end function
 // @param data The byte payload.
 function write(state, data)
   if state is void then return 0 end if
+  before = vt.historyCount(state.vt)
+  scrolled = state.vt.rowsScrolled
+  wasAlt = state.vt.altActive
   vt.feed(state.vt, data)
-  state.scrollOffset = 0
+  history = vt.historyCount(state.vt)
+  moved = state.vt.rowsScrolled - scrolled
+  if wasAlt != state.vt.altActive then
+    state.scrollOffset = 0
+    state.selActive = false
+  else
+    if state.scrollOffset > 0 then
+      state.scrollOffset = state.scrollOffset + moved
+      if state.scrollOffset > history then state.scrollOffset = history end if
+    end if
+    dropped = before + moved - history
+    if state.selActive and dropped > 0 then
+      state.selAnchorLine = state.selAnchorLine - dropped
+      state.selLine = state.selLine - dropped
+      if state.selAnchorLine < 0 or state.selLine < 0 then state.selActive = false end if
+    end if
+  end if
   InvalidateRect(state.hwnd, void, false)
   return 0
 end function

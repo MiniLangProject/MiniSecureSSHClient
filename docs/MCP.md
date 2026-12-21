@@ -16,19 +16,19 @@ MCP client  --stdio JSON-RPC-->  msssh-mcp.exe  --local named pipe-->  msssh.exe
 - `build\msssh-mcp.exe` is a small console program. It holds no vault, no key
   and no session. With the GUI closed or the vault locked, a tool call returns
   an error instead of data.
-- The GUI hosts `\\.\pipe\MiniSecureSSHClient.mcp` with the default Windows
-  security descriptor (the current user and administrators). There is no TCP
-  listener.
+- The GUI hosts `\\.\pipe\MiniSecureSSHClient.mcp.v2` with a DACL for the current Windows user and SYSTEM. Remote clients are rejected.
 - The GUI executes every tool call on its UI thread. The action is visible in
-  the tab and written to the encrypted session log.
+  the tab. Session activity is recorded as encrypted audit events.
 - One MCP client is served at a time; the bridge keeps the connection open for
-  the lifetime of the client process.
+  the duration of a connection. An idle client can reconnect with fresh approval.
 
 ## Start
 
 1. Start `build\msssh.exe` and unlock the vault.
-2. Configure the MCP client (below) to run `build\msssh-mcp.exe`.
-3. Keep the application open while the AI works.
+2. Switch the toolbar from `KI: Aus` to a permission mode. Approve the
+   connection identified by its Windows process when the first tool runs.
+3. Configure the MCP client (below) to run `build\msssh-mcp.exe`.
+4. Keep the application open while the AI works.
 
 The bridge does not need the vault password; it cannot unlock anything.
 
@@ -93,7 +93,8 @@ The profile page has a `KI:` button. It cycles:
 | `ask-always` | `KI: Fragen` | every tool asks, including `profiles.list` and `console.read` |
 | `allow-all` | `KI: Alles` | no dialogs; enabling it requires an explicit warning confirmation |
 
-The mode starts as `allow-read` on every launch and is not persisted. The status
+The bridge starts disabled on every launch. The toolbar also revokes a
+previous connection when switched back to `KI: Aus`. The status
 line names the running tool (`KI: console.write …`) and the completed action.
 A denied dialog is a normal tool error; the session and the vault stay
 untouched.
@@ -122,31 +123,26 @@ process and every step stays visible in the tab. Each profile stores a sudo mode
    visible.
 3. An optional per-profile allowlist constrains AI-originated sudo commands
    only (comma separated command names, `*`/empty = everything, `shell` covers
-   `sudo -i`/`-s`). A command outside the list is not typed into the shell at
-   all and the tool result says it was refused. Commands a person types keep
-   working.
-4. `console.read` replaces the stored password with `[maskiert]` while `assist`
-   is active, and log entries for typed input record `[Eingabe verborgen]`
-   instead of the characters whenever a sudo prompt is pending.
+   `sudo -i`/`-s`). A command outside the list does not receive a delegated
+   password. Set command and argument authorization on the server in `sudoers`.
+4. Console reads are disabled for sessions with password assistance. Changing
+   the profile or its credentials revokes delegation in existing tabs.
 
 `assist` and `nopasswd` both give the AI root-equivalent power on that server.
 The profile dialog says so; use them only on hosts where that is intended.
 
 ## Logging
 
-`console.read` appends an `ai: console.read (N lines)` event and
-`console.write` an `ai: <text>` input entry to the session's encrypted log.
-Opening or closing a session through the bridge reuses the normal
-connect/disconnect audit path. A typed `sudo` line whose password prompt has
-been detected is logged as `input ai: [Eingabe verborgen]`; a successful
-injection adds the event `sudo: Passwort eingefügt (<target>)` without the
-secret.
+New encrypted logs contain audit events such as connect, disconnect,
+`console.read` and the byte count accepted for `console.write`.
+They omit command text and terminal streams. Logs created by earlier releases
+can still contain transcripts and are readable with `logdump`.
 
 ## Troubleshooting
 
 | Symptom | Cause |
 | --- | --- |
-| `MiniSecureSSHClient is not running or the vault is locked` | start the GUI and unlock it, then retry |
+| `MiniSecureSSHClient is not running or the vault is locked` | start the GUI, unlock it, enable KI, then approve the connection |
 | `The connection ... could not be opened` | server unreachable or host key changed; the status bar and dialog in the GUI show the reason |
 | `Session N is not connected` | the tab was closed or the connection ended |
 | `The user denied ...` | the confirmation dialog was answered with No, or dismissed |

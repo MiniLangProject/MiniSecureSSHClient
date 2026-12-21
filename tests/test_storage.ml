@@ -16,6 +16,8 @@ import storage.hostkeys as hostkeys
 import storage.keys as keys
 import ssh.clientkey as clientkey
 import log.sessionlog as sessionlog
+import log.passwordchange as passwordchange
+import std.io.file as file
 import std.crypto as crypto
 import std.fs as fs
 
@@ -128,7 +130,9 @@ function main(args)
   expect(keep > 0, "second profile created")
   vault.setProfileSecret(v, keep, "password", bytes("k3ep"))
   logId = "storage-test-log"
-  logPath = path + ".mslog"
+  logDir = path + ".logs"
+  file.createDirectory(logDir)
+  logPath = file.joinPath(logDir, logId + ".mslog")
   if fs.exists(logPath) then fs.delete(logPath) end if
   log = sessionlog.open(v, logId, logPath)
   expect(typeof(log) != "error", "session log opened")
@@ -138,15 +142,19 @@ function main(args)
 
   expect(typeof(try(vault.planPasswordChange(v, "wrong password", "rekeyed password 42"))) == "error", "wrong current password is rejected")
   expect(typeof(try(vault.planPasswordChange(v, "storage test password", "short"))) == "error", "short new password is rejected")
-  plan = vault.planPasswordChange(v, "storage test password", "rekeyed password 42")
-  expect(typeof(plan) != "error", "password change planned")
-  expect(sessionlog.rekey(v, logId, logPath, logPath + ".new", plan.newKey, plan.newSalt), "log rekey staged")
-  expect(vault.rekeyStart(v), "rekey transaction started")
-  expect(vault.rekeyProfileSecrets(v, plan), "profile secrets rekeyed")
-  expect(keys.rekey(v, plan), "ssh keys rekeyed")
-  expect(vault.rekeyMeta(v, plan), "verifier rewritten")
-  expect(vault.rekeyCommit(v, plan), "password change committed")
-  expect(fs.moveFile(logPath + ".new", logPath, true), "rekeyed log installed")
+  secondLogId = "storage-second-log"
+  secondLogPath = file.joinPath(logDir, secondLogId + ".mslog")
+  secondLog = sessionlog.open(v, secondLogId, secondLogPath)
+  sessionlog.append(secondLog, "event", "second log")
+  sessionlog.close(secondLog)
+  expect(passwordchange.change(v, logDir, "storage test password", "rekeyed password 42"), "password change committed")
+  expect(file.fileExists(logPath) and file.fileExists(logPath + ".rekey"), "both generations survive until recovery")
+  expect(file.atomicMove(secondLogPath + ".rekey", secondLogPath, true), "simulate interruption after one rename")
+  vault.lock(v)
+  v = vault.unlock(path, "rekeyed password 42")
+  expect(passwordchange.recover(v, logDir), "next unlock finishes the log replacement")
+  expect(passwordchange.recover(v, logDir), "finished recovery is idempotent")
+  expect(len(sessionlog.read(v, secondLogId, secondLogPath)) == 1, "already installed replacement is retained")
   expect(vault.getProfileSecret(v, keep, "password") == bytes("k3ep"), "profile secret readable after rekey")
   privateKey = keys.loadPrivate(v, keyId)
   expect(len(privateKey) == 32, "private key readable after rekey")
@@ -165,6 +173,7 @@ function main(args)
   expect(vault.getSetting(changed, "ui.terminal.font", "Consolas") == "Courier New", "settings survive the password change")
   expect(len(sessionlog.read(changed, logId, logPath)) == 2, "log survives the password change")
   fs.delete(logPath)
+  fs.delete(secondLogPath)
   vault.lock(changed)
 
   print "storage: all checks passed"

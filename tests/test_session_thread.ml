@@ -145,15 +145,16 @@ function main(args)
   if typeof(sess2) == "error" then return sess2 end if
   waitFor(sess2, "welcome", 5000)
 
+  expect(typeof(try(session.send(sess2, bytes(session.QUEUE_LIMIT + 1)))) == "error", "oversized input is refused by the bounded queue")
   burst = bytes(300000, 120) // 300000 'x' - above one server window
   sent = session.send(sess2, burst)
   expect(typeof(sent) != "error", "a burst above one window is accepted")
   if typeof(sent) != "error" then
     expect(sent == len(burst), "the burst is queued completely")
   end if
-  session.send(sess2, bytes("\r\n"))
-  flushed = waitFor(sess2, "echo:xxx", 20000)
-  expect(str.contains(flushed, "echo:xxx"), "the burst is flushed once credit arrives")
+  session.send(sess2, bytes("end-of-burst\r\n"))
+  flushed = waitFor(sess2, "end-of-burst", 20000)
+  expect(str.contains(flushed, "echo:xxx") and str.contains(flushed, "end-of-burst"), "the full burst crosses both windows as the consumer returns credit")
 
   session.dispose(sess2)
   expect(session.state(sess2) != "open", "burst session is closed after dispose")

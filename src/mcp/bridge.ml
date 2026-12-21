@@ -26,7 +26,7 @@ const STD_INPUT_HANDLE = -10
 // @internal
 const STD_OUTPUT_HANDLE = -11
 // @internal
-const HINT = " Start MiniSecureSSHClient, unlock the vault and retry."
+const HINT = " Start MiniSecureSSHClient, unlock the vault and enable the KI toolbar mode."
 
 // @internal
 extern function GetStdHandle(which as int) from "kernel32.dll" returns ptr
@@ -91,8 +91,9 @@ function serve()
   inputHandle = GetStdHandle(STD_INPUT_HANDLE)
   outputHandle = GetStdHandle(STD_OUTPUT_HANDLE)
   if inputHandle == 0 or outputHandle == 0 then return 1 end if
+  input = pipe.reader(inputHandle)
   while true
-    line = pipe.readLine(inputHandle)
+    line = pipe.readLine(input)
     if typeof(line) == "void" then break end if
     trimmed = str.trim(line)
     if len(trimmed) > 0 then

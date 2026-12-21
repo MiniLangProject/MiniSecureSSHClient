@@ -1,23 +1,11 @@
-# Drives the update prompts of a scratch build and checks the download against
-# the published release.
-#
-# The check is only reachable when the compiled APP_VERSION is older than the
-# latest GitHub release. The script therefore copies src\app\version.ml with a
-# lower number into a throwaway build (build\msssh-verify-update.exe) and
-# restores the file afterwards; the application sources are not changed.
-#
-# The harness never confirms the install: the last step would elevate through
-# UAC, which a scripted run cannot accept. It proves the offer, the download,
-# the SHA-256 check against the release digest and the install question, then
-# declines and verifies that the application keeps running.
-#
-# Requires network access to api.github.com and the published release asset.
+# Verify the release prompt with a scratch build and a fresh vault.
+# Decline the browser action after checking the version and release-page text.
 
 param(
     [string]$OfferVersion = "0.9.0",
     [string]$Compiler = "K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML\build\mlc_win64.exe",
     [string]$Password = "verify-only-1",
-    [string]$WorkDir = (Join-Path $env:TEMP "msssh-update-verify"),
+    [string]$WorkDir = (Join-Path $env:TEMP ("msssh-update-verify-" + [guid]::NewGuid().ToString("N"))),
     [switch]$SkipBuild
 )
 
@@ -50,6 +38,8 @@ public class U {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowTextW(IntPtr h, StringBuilder t, int n);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h, StringBuilder t, int n);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc p, IntPtr l);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr h, EnumProc p, IntPtr l);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -65,6 +55,7 @@ public class U {
     return result;
   }
   public static IntPtr[] Top() { return Collect(true, IntPtr.Zero); }
+  public static uint Pid(IntPtr h) { uint pid; GetWindowThreadProcessId(h, out pid); return pid; }
   public static IntPtr[] Kids(IntPtr h) { return Collect(false, h); }
   public static string Text(IntPtr h) { var sb = new StringBuilder(4096); GetWindowTextW(h, sb, 4096); return sb.ToString(); }
   public static string Cls(IntPtr h) { var sb = new StringBuilder(256); GetClassNameW(h, sb, 256); return sb.ToString(); }
@@ -80,7 +71,7 @@ public class U {
 "@
 
 function TopClass($cls) {
-    foreach ($h in [U]::Top()) { if ([U]::IsWindowVisible($h) -and [U]::Cls($h) -eq $cls) { return $h } }
+    foreach ($h in [U]::Top()) { if ([U]::Pid($h) -eq $proc.Id -and [U]::IsWindowVisible($h) -and [U]::Cls($h) -eq $cls) { return $h } }
     return [IntPtr]::Zero
 }
 
@@ -96,7 +87,7 @@ function WaitClass($cls, $timeoutMs = 15000) {
 
 function TopTitle($title) {
     foreach ($h in [U]::Top()) {
-        if ([U]::IsWindowVisible($h) -and [U]::Cls($h) -eq "#32770" -and [U]::Text($h) -eq $title) { return $h }
+        if ([U]::Pid($h) -eq $proc.Id -and [U]::IsWindowVisible($h) -and [U]::Cls($h) -eq "#32770" -and [U]::Text($h) -eq $title) { return $h }
     }
     return [IntPtr]::Zero
 }
@@ -164,15 +155,12 @@ $digest = ([string]$asset.digest) -replace '^sha256:', ''
 Write-Host ("latest release " + $tag + " asset " + $asset.name + " digest " + $digest)
 
 # --- drive the application --------------------------------------------------
-if (Test-Path -LiteralPath $WorkDir) { Remove-Item -LiteralPath $WorkDir -Recurse -Force }
+if (Test-Path -LiteralPath $WorkDir) { throw "Verify-update work directory must be new." }
 New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
 $appData = Join-Path $WorkDir "appdata"
 New-Item -ItemType Directory -Path $appData -Force | Out-Null
 $env:APPDATA = $appData
-$updates = Join-Path $env:TEMP "MiniSecureSSHClient\updates"
-if (Test-Path -LiteralPath $updates) { Remove-Item -LiteralPath $updates -Recurse -Force }
-
-$proc = Start-Process -FilePath $exe -PassThru
+$proc = Start-Process -FilePath $exe -WindowStyle Hidden -PassThru
 $dlg = WaitClass 'MiniSecureUnlock' 20000
 if ($dlg -eq [IntPtr]::Zero) { Stop-Process -Id $proc.Id -Force; throw "no unlock dialog" }
 
@@ -204,11 +192,16 @@ $main = [IntPtr]::Zero
 for ($i = 0; $i -lt 100 -and $main -eq [IntPtr]::Zero; $i++) {
     Start-Sleep -Milliseconds 200
     foreach ($h in [U]::Top()) {
-        if ([U]::IsWindowVisible($h) -and [U]::Text($h) -eq ("MiniSecureSSHClient " + $OfferVersion)) { $main = $h }
+        if ([U]::Pid($h) -eq $proc.Id -and [U]::Text($h) -eq ("MiniSecureSSHClient " + $OfferVersion)) { $main = $h }
     }
 }
 Check ("main window reports version " + $OfferVersion) ($main -ne [IntPtr]::Zero)
-if ($main -eq [IntPtr]::Zero) { Stop-Process -Id $proc.Id -Force; throw "main window missing" }
+if ($main -eq [IntPtr]::Zero) {
+    foreach ($h in [U]::Top()) { if ([U]::Pid($h) -eq $proc.Id) { Write-Host ("window: " + [U]::Text($h)) } }
+    Stop-Process -Id $proc.Id -Force
+    throw "main window missing"
+}
+[U]::ShowWindowAsync($main, 4) | Out-Null
 
 $offer = WaitTitle 'Update verfügbar' 90000
 Check "update offer appears" ($offer -ne [IntPtr]::Zero)
@@ -219,36 +212,12 @@ if ($offer -eq [IntPtr]::Zero) {
 $offerText = DialogText $offer
 Check ("offer names the published version " + $tag) ($offerText -like ("*" + $tag.TrimStart('v', 'V') + "*"))
 Check ("offer names the installed version " + $OfferVersion) ($offerText -like ("*" + $OfferVersion + "*"))
-# IDYES confirms the download; IDNO would end the update for this launch.
-[U]::SendMessage($offer, 0x0111, [IntPtr]6, [IntPtr]::Zero) | Out-Null
-
-$install = WaitTitle 'Update installieren' 240000
-Check "verified download reaches the install question" ($install -ne [IntPtr]::Zero)
-if ($install -eq [IntPtr]::Zero) {
-    Stop-Process -Id $proc.Id -Force
-    exit 1
-}
-# IDNO keeps the application running; the setup is never started silently.
-[U]::SendMessage($install, 0x0111, [IntPtr]7, [IntPtr]::Zero) | Out-Null
-Start-Sleep -Milliseconds 1500
-Check "application keeps running after declining the install" ($null -ne (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue))
-
-$downloaded = Join-Path $updates $asset.name
-Check ("downloaded setup exists (" + $asset.name + ")") (Test-Path -LiteralPath $downloaded)
-if (Test-Path -LiteralPath $downloaded) {
-    $hash = (Get-FileHash -LiteralPath $downloaded -Algorithm SHA256).Hash.ToLowerInvariant()
-    Check "downloaded bytes match the release digest" ($hash -eq $digest.ToLowerInvariant())
-    Write-Host ("      file " + $downloaded)
-    Write-Host ("      size " + (Get-Item -LiteralPath $downloaded).Length + " sha256 " + $hash)
-}
-
+Check "offer opens the official release page in the browser" ($offerText -like "*GitHub-Release-Seite*")
+[U]::SendMessage($offer, 0x0111, [IntPtr]7, [IntPtr]::Zero) | Out-Null
+Start-Sleep -Milliseconds 500
+Check "application keeps running after declining the offer" ($null -ne (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue))
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 $proc.WaitForExit(10000) | Out-Null
-if (Test-Path -LiteralPath $updates) { Remove-Item -LiteralPath $updates -Recurse -Force -ErrorAction SilentlyContinue }
-for ($i = 0; $i -lt 20 -and (Test-Path -LiteralPath $WorkDir); $i++) {
-    Start-Sleep -Milliseconds 250
-    Remove-Item -LiteralPath $WorkDir -Recurse -Force -ErrorAction SilentlyContinue
-}
 
 if ($failures -gt 0) {
     Write-Host ("update verification failed: " + $failures + " check(s)")

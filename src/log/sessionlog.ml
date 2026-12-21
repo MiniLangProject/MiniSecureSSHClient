@@ -28,6 +28,7 @@ import std.bytes as b
 import std.crypto as crypto
 import std.crypto.aes_gcm as gcm
 import std.fs as fs
+import std.io.file as file
 import std.string as str
 import std.time as clock
 import vault.vault as vault
@@ -40,6 +41,7 @@ const TAG_LENGTH = 16
 const LENGTH_FIELD = 4
 // @internal
 const MAX_ENTRY_BYTES = 1048576
+const MAX_LEGACY_ENTRY_BYTES = 4 * MAX_ENTRY_BYTES
 
 // Open session log: path, session id and the derived log key.
 struct SessionLog
@@ -93,172 +95,151 @@ function open(v, sessionId, path)
   return SessionLog(path, sessionId, key)
 end function
 
-// Appends one entry. The caller decides what goes in: the log never receives
-// secrets because the app only passes text it would show on screen.
+// Appends one entry. The application supplies event metadata for new logs.
 // @param log The open session log.
 // @param kind The control, status or event kind.
 // @param text The text to display or inspect.
 function append(log, kind, text)
   if log == void or log.key == void then return _error(4802, "log is closed") end if
   plaintext = "" + clock.datetime.nowUnixMillisUtc() + "|" + kind + "|" + text
-  if len(plaintext) > MAX_ENTRY_BYTES then
-    plaintext = str.substr(plaintext, 0, MAX_ENTRY_BYTES)
-  end if
+  data = bytes(plaintext)
+  if len(data) > MAX_ENTRY_BYTES then return _error(4804, "entry exceeds the frame size limit") end if
+  frame = _sealFrame(log.key, bytes(_aad(log.sessionId)), data)
+  fs.appendAllBytes(log.path, frame)
+  return true
+end function
+
+function _sealFrame(key, aad, plaintext)
   nonce = crypto.secureRandom(NONCE_LENGTH)
-  sealed = try(gcm.seal(log.key, nonce, bytes(plaintext), bytes(_aad(log.sessionId)), TAG_LENGTH))
-  if typeof(sealed) == "error" then return sealed end if
-  payloadLength = NONCE_LENGTH + len(sealed)
-  frame = bytes(LENGTH_FIELD + payloadLength)
-  b.writeU32LE(frame, 0, payloadLength)
-  i = 0
-  while i < NONCE_LENGTH
-    frame[4 + i] = nonce[i]
-    i = i + 1
-  end while
-  i = 0
-  while i < len(sealed)
-    frame[LENGTH_FIELD + NONCE_LENGTH + i] = sealed[i]
-    i = i + 1
-  end while
-  written = try(fs.appendAllBytes(log.path, frame))
-  if typeof(written) == "error" then return written end if
-  return true
+  sealed = gcm.seal(key, nonce, plaintext, aad, TAG_LENGTH)
+  header = bytes(LENGTH_FIELD)
+  b.writeU32LE(header, 0, NONCE_LENGTH + len(sealed))
+  return header + nonce + sealed
 end function
 
-// Re-encrypts one log file under new vault key material. The plaintext frames
-// are preserved exactly, so entry times and kinds survive a password change.
-// `outPath` receives the new file; the caller replaces the original atomically
-// after the database transaction committed.
-// @param v The unlocked vault.
-// @param sessionId The session identifier.
-// @param path Filesystem path.
-// @param outPath Path of the staged output file.
-// @param newMasterKey Master key derived from the new password.
-// @param newSalt Salt for the new password.
-function rekey(v, sessionId, path, outPath, newMasterKey, newSalt)
-  if typeof(sessionId) != "string" or len(sessionId) == 0 then
-    return _error(4800, "session id must not be empty")
-  end if
-  raw = try(fs.readAllBytes(path))
-  if typeof(raw) == "error" then return raw end if
-  oldKey = try(vault.subkey(v, _purpose(sessionId)))
-  newKey = vault.subkeyWith(newMasterKey, newSalt, _purpose(sessionId))
-  if typeof(oldKey) == "error" or typeof(newKey) == "error" then
-    return _error(4806, "cannot derive the log keys")
-  end if
-  freshData = bytes(0)
-  offset = 0
-  while offset < len(raw)
-    if offset + 4 > len(raw) then
-      crypto.secureZero(oldKey)
-      crypto.secureZero(newKey)
-      return _error(4803, "truncated frame header at " + offset)
-    end if
-    payloadLength = b.readU32LE(raw, offset)
-    if payloadLength < NONCE_LENGTH + TAG_LENGTH then
-      crypto.secureZero(oldKey)
-      crypto.secureZero(newKey)
-      return _error(4804, "invalid frame length at " + offset)
-    end if
-    if offset + 4 + payloadLength > len(raw) then
-      crypto.secureZero(oldKey)
-      crypto.secureZero(newKey)
-      return _error(4803, "truncated frame body at " + offset)
-    end if
-    nonce = slice(raw, offset + 4, NONCE_LENGTH)
-    sealed = slice(raw, offset + 4 + NONCE_LENGTH, payloadLength - NONCE_LENGTH)
-    plaintext = try(gcm.open(oldKey, nonce, sealed, bytes(_aad(sessionId)), TAG_LENGTH))
-    if typeof(plaintext) == "error" then
-      crypto.secureZero(oldKey)
-      crypto.secureZero(newKey)
-      return _error(4805, "log entry at " + offset + " is not authentic")
-    end if
-    freshNonce = crypto.secureRandom(NONCE_LENGTH)
-    freshSealed = try(gcm.seal(newKey, freshNonce, plaintext, bytes(_aad(sessionId)), TAG_LENGTH))
-    crypto.secureZero(plaintext)
-    if typeof(freshSealed) == "error" then
-      crypto.secureZero(oldKey)
-      crypto.secureZero(newKey)
-      return freshSealed
-    end if
-    newPayloadLength = NONCE_LENGTH + len(freshSealed)
-    frame = bytes(LENGTH_FIELD + newPayloadLength)
-    b.writeU32LE(frame, 0, newPayloadLength)
-    i = 0
-    while i < NONCE_LENGTH
-      frame[4 + i] = freshNonce[i]
-      i = i + 1
-    end while
-    i = 0
-    while i < len(freshSealed)
-      frame[LENGTH_FIELD + NONCE_LENGTH + i] = freshSealed[i]
-      i = i + 1
-    end while
-    freshData = freshData + frame
-    offset = offset + 4 + payloadLength
-  end while
-  crypto.secureZero(oldKey)
-  crypto.secureZero(newKey)
-  written = try(fs.writeAllBytes(outPath, freshData))
-  if typeof(written) == "error" then return written end if
-  return true
-end function
+struct Reader
+  input,
+  key,
+  aad,
+  offset
+end struct
 
-// Reads and verifies every entry. Any broken frame is an error, never a
-// silently skipped record.
-// @param v The unlocked vault.
-// @param sessionId The session identifier.
-// @param path Filesystem path.
-function read(v, sessionId, path)
-  if typeof(sessionId) != "string" or len(sessionId) == 0 then
-    return _error(4800, "session id must not be empty")
-  end if
-  raw = try(fs.readAllBytes(path))
-  if typeof(raw) == "error" then return raw end if
+function openReader(v, sessionId, path)
+  if typeof(sessionId) != "string" or len(sessionId) == 0 then return _error(4800, "session id must not be empty") end if
   key = try(vault.subkey(v, _purpose(sessionId)))
   if typeof(key) == "error" then return key end if
-  entries = []
+  input = try(file.openRead(path))
+  if typeof(input) == "error" then
+    crypto.secureZero(key)
+    return input
+  end if
+  return Reader(input, key, bytes(_aad(sessionId)), 0)
+end function
+
+function _readFrame(reader)
+  header = bytes(LENGTH_FIELD)
+  count = file.readAt(reader.input, reader.offset, header, 0, len(header))
+  if count == 0 then return void end if
+  if count != len(header) then return _error(4803, "truncated frame header at " + reader.offset) end if
+  n = b.readU32LE(header, 0)
+  if n < NONCE_LENGTH + TAG_LENGTH or n > MAX_LEGACY_ENTRY_BYTES + NONCE_LENGTH + TAG_LENGTH then
+    return _error(4804, "invalid frame length at " + reader.offset)
+  end if
+  payload = bytes(n)
+  read = try(file.readExactAt(reader.input, reader.offset + LENGTH_FIELD, payload, 0, n))
+  if typeof(read) == "error" then return _error(4803, "truncated frame body at " + reader.offset) end if
+  nonce = slice(payload, 0, NONCE_LENGTH)
+  sealed = slice(payload, NONCE_LENGTH, n - NONCE_LENGTH)
+  plaintext = try(gcm.open(reader.key, nonce, sealed, reader.aad, TAG_LENGTH))
+  if typeof(plaintext) == "error" then return _error(4805, "invalid log entry at " + reader.offset) end if
+  reader.offset = reader.offset + LENGTH_FIELD + n
+  return plaintext
+end function
+
+function nextEntry(reader)
+  plaintext = _readFrame(reader)
+  if plaintext is void then return void end if
+  text = decode(plaintext)
+  crypto.secureZero(plaintext)
+  return _parseEntry(text)
+end function
+
+function closeReader(reader)
+  crypto.secureZero(reader.key)
+  return file.close(reader.input)
+end function
+
+function _rewrite(reader, output, newKey)
   offset = 0
-  while offset < len(raw)
-    if offset + 4 > len(raw) then
-      crypto.secureZero(key)
-      return _error(4803, "truncated frame header at " + offset)
-    end if
-    payloadLength = b.readU32LE(raw, offset)
-    if payloadLength < NONCE_LENGTH + TAG_LENGTH then
-      crypto.secureZero(key)
-      return _error(4804, "invalid frame length at " + offset)
-    end if
-    if offset + 4 + payloadLength > len(raw) then
-      crypto.secureZero(key)
-      return _error(4803, "truncated frame body at " + offset)
-    end if
-    nonce = slice(raw, offset + 4, NONCE_LENGTH)
-    sealed = slice(raw, offset + 4 + NONCE_LENGTH, payloadLength - NONCE_LENGTH)
-    plaintext = try(gcm.open(key, nonce, sealed, bytes(_aad(sessionId)), TAG_LENGTH))
-    if typeof(plaintext) == "error" then
-      crypto.secureZero(key)
-      return _error(4805, "log entry at " + offset + " is not authentic")
-    end if
-    entries = _appendEntry(entries, decode(plaintext))
-    offset = offset + 4 + payloadLength
+  while true
+    plaintext = _readFrame(reader)
+    if plaintext is void then break end if
+    fresh = try(_sealFrame(newKey, reader.aad, plaintext))
+    crypto.secureZero(plaintext)
+    if typeof(fresh) == "error" then return fresh end if
+    file.writeAt(output, offset, fresh, 0, len(fresh))
+    offset = offset + len(fresh)
   end while
-  crypto.secureZero(key)
+  return file.flush(output)
+end function
+
+// Stage a replacement alongside the old log. Keep the existing frame format.
+function rekey(v, sessionId, path, outPath, newMasterKey, newSalt)
+  reader = try(openReader(v, sessionId, path))
+  if typeof(reader) == "error" then return reader end if
+  newKey = try(vault.subkeyWith(newMasterKey, newSalt, _purpose(sessionId)))
+  if typeof(newKey) == "error" then
+    closeReader(reader)
+    return newKey
+  end if
+  output = try(file.create(outPath))
+  if typeof(output) == "error" then
+    closeReader(reader)
+    crypto.secureZero(newKey)
+    return output
+  end if
+  result = try(_rewrite(reader, output, newKey))
+  try(closeReader(reader))
+  closed = try(file.close(output))
+  crypto.secureZero(newKey)
+  if typeof(result) == "error" or typeof(closed) == "error" then
+    try(file.deletePath(outPath))
+    if typeof(result) == "error" then return result end if
+    return closed
+  end if
+  return true
+end function
+
+// The logdump entry point uses nextEntry directly. This convenience API keeps
+// the in-memory collection for callers that need it.
+function read(v, sessionId, path)
+  reader = openReader(v, sessionId, path)
+  entries = []
+  while true
+    entry = try(nextEntry(reader))
+    if typeof(entry) == "error" then
+      try(closeReader(reader))
+      return entry
+    end if
+    if entry is void then break end if
+    entries = arr.append(entries, entry)
+  end while
+  closeReader(reader)
   return entries
 end function
 
 // @internal
-function _appendEntry(entries, line)
+function _parseEntry(line)
   first = str.indexOf(line, "|", 0)
-  if first < 0 then return entries end if
+  if first < 0 then return _error(4806, "invalid entry fields") end if
   rest = str.substr(line, first + 1, len(line) - first - 1)
   second = str.indexOf(rest, "|", 0)
-  if second < 0 then return entries end if
+  if second < 0 then return _error(4806, "invalid entry fields") end if
   atMillis = toNumber(str.substr(line, 0, first))
-  if typeof(atMillis) != "int" then return entries end if
+  if typeof(atMillis) != "int" then return _error(4806, "invalid entry fields") end if
   kind = str.substr(rest, 0, second)
   text = str.substr(rest, second + 1, len(rest) - second - 1)
-  return arr.append(entries, Entry(atMillis, kind, text))
+  return Entry(atMillis, kind, text)
 end function
 
 // Wipes the key. Safe to call twice.
