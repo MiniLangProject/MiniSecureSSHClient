@@ -1,4 +1,4 @@
-# MiniSecureSSHClient
+# <img src="docs/images/client-logo.png" alt="" width="48" height="48" align="middle"> MiniSecureSSHClient
 
 A deliberately small, security-focused SSH client for Windows, written in
 MiniLang with MiniGui - no OpenSSH, PuTTY or third-party SSH library in the
@@ -6,10 +6,11 @@ process.
 
 SQLite stores profile metadata in clear text. A master password protects the
 stored passwords, private keys and encrypted audit logs. A connection is a single click: the vault supplies either the
-password or the assigned ECDSA P-256 key, and a rejected key leads to a visible
-password prompt instead of a silent retry. An MCP tool layer lets an AI work on
-the same servers - listing profiles, opening sessions, typing and reading in the
-console - while being structurally unable to obtain a password or a private key.
+password, the assigned ECDSA P-256 key or an identity from a local SSH agent.
+A rejected key leads to a visible password prompt when the server offers
+password authentication. SFTP transfers use a second connection to the verified
+server. The MCP bridge gives an approved client access to the console of each tab
+the user grants, without exposing passwords or private keys.
 
 > **Status:** early and actively developed. Milestones M1-M7, M9 and M10 are
 > implemented and validated on Windows x64 against a local paramiko peer and WSL
@@ -63,14 +64,16 @@ terminal completeness:
 | SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth |
 | Terminal | Interactive PTY in tabs, xterm/VT subset, colours, alternate screen, resize, scrollback, clipboard with drag and double-click word selection, PuTTY-like keyboard handling |
 | Key manager | Generate ECDSA P-256 keys, show/copy the OpenSSH public line, assign one key per profile, deletion guard while a profile uses it; private key stays encrypted |
+| SSH agent | Ed25519 and ECDSA P-256 via one explicitly selected local agent fingerprint per profile |
+| SFTP | Browse remote directories, upload and download files with progress, cancel a transfer and confirm any replacement |
 | Session logs | Encrypted per-session audit events. `logdump` reads current and legacy logs with the master password |
 | Settings (M9) | Terminal font face/size (Consolas/Courier New, 11-22 px), connect timeout (10/15/20/30/45/60/120 s), `Tippmodus` for AI input, host-key removal, master-password change with full rekey |
-| AI over MCP | Fixed nine-tool catalogue over a Windows user-scoped pipe, opt-in and per-connection approval |
+| AI over MCP | Fixed nine-tool catalogue over a Windows user-scoped pipe, opt-in, per-connection approval and separate per-tab read or write grants |
 | sudo delegation | `manual` (default), `assist` with approval per invocation or per window and restricted console access, `nopasswd` for server-side rules; AI-only command allowlist |
 
-Not implemented (by design for v1): port/agent/X11 forwarding, SFTP, a full
-terminal emulator, `.ppk` keys, Ed25519/RSA client keys, log rotation or a log
-browser. SSH responds to peer-initiated rekeying.
+SSH responds to peer-initiated rekeying. Port, agent and X11 forwarding,
+a full terminal emulator, `.ppk` keys, RSA client authentication and a log browser
+remain outside the current feature set.
 
 ## Security model in one screen
 
@@ -115,8 +118,8 @@ release page in the browser. Download and run the Windows setup from that
 page. The installer uses Inno Setup's managed files for upgrades and preserves
 files outside that managed list.
 
-Users upgrading from 1.0.0 should open GitHub Releases directly to get 1.1.0.
-The 1.1.0 Windows setup is unsigned.
+Users upgrading from 1.0.0 should open GitHub Releases directly to get the
+current version. The Windows setup is unsigned.
 
 ## Requirements
 
@@ -205,11 +208,27 @@ connect timeout for new sessions, the `Tippmodus` for AI input and the known hos
 keys, and changes the master password. A password change rewrites all vault
 secrets and session logs; finish or disconnect live sessions first.
 
+## SSH agent and SFTP
+
+Load an Ed25519 or ECDSA P-256 key into your local SSH agent. In the profile
+editor, choose `SSH-Agent` and select the public fingerprint. Windows uses a
+local named pipe identified by `SSH_AUTH_SOCK` or the default OpenSSH pipe
+when that variable is unset. The SSH agent module also supports a Unix-domain
+socket via `SSH_AUTH_SOCK` on Linux. The desktop application currently builds
+for Windows.
+
+From a connected terminal tab, open `SFTP-Dateien`. Browse remote directories
+or select a file to download. Upload uses the current remote directory.
+Transfers use temporary files, display progress and can be canceled. Overwrites
+require confirmation. Remote replacement requires the server's
+`posix-rename@openssh.com` extension. SFTP uses an independent authenticated
+connection pinned to the same host key as the tab.
+
 ## AI over MCP
 
 The AI client starts `build\msssh-mcp.exe` and speaks newline-delimited JSON-RPC
 2.0 over stdio. The bridge holds no vault and forwards `tools/call` over the
-local named pipe `\\.\pipe\MiniSecureSSHClient.mcp.v2`, hosted by the GUI with
+local named pipe `\\.\pipe\MiniSecureSSHClient.mcp.v3`, hosted by the GUI with
 an explicit Windows user-SID DACL with remote connections disabled. Enable the
 KI toolbar mode after unlocking and approve the bridge connection when prompted.
 The optional `Tippmodus` (settings page) types `console.write` input character by character
@@ -222,7 +241,11 @@ Fixed catalogue: `profiles.list`, `profile.get`, `session.list`, `session.open`,
 
 The toolbar starts in `KI: Aus`. Once enabled and the connection is approved,
 `KI: Lesen` confirms state changes, `KI: Fragen` confirms every call and
-`KI: Alles` requires explicit opt-in.
+`KI: Alles` requires explicit opt-in. Open `KI-Zugriff` in the active terminal
+tab to grant read access, grant read and write access, or revoke access.
+Only granted tabs appear in `session.list`. A new tab and a newly approved
+MCP connection start without tab access. Opening a session through MCP
+always asks for confirmation.
 
 ## Tests
 

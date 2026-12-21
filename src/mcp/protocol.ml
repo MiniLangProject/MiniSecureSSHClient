@@ -29,8 +29,8 @@ const SERVER_NAME = "MiniSecureSSHClient"
 const SERVER_VERSION = "0.7.0"
 // Local named pipe the GUI hosts and the stdio bridge connects to. The default
 // Windows security descriptor keeps it owner-only; there is no TCP listener.
-// Keep the consent-capable bridge separate from already-running 1.0 clients.
-const PIPE_NAME = "MiniSecureSSHClient.mcp.v2"
+// Keep the per-tab permission protocol separate from older running clients.
+const PIPE_NAME = "MiniSecureSSHClient.mcp.v3"
 
 // JSON-RPC error code for a request body that is not valid JSON.
 const PARSE_ERROR = -32700
@@ -54,6 +54,13 @@ struct Call
   // Raw parsed params.arguments object, or void.
   arguments
 end struct
+
+// A grant belongs to one approved connection generation and one live tab.
+function tabAllows(mode, grantGeneration, activeGeneration, writing)
+  if typeof(activeGeneration) != "int" or activeGeneration <= 0 or grantGeneration != activeGeneration then return false end if
+  if mode == "write" then return true end if
+  return mode == "read" and not writing
+end function
 
 // @internal
 function _error(message)
@@ -167,25 +174,25 @@ function tools()
   profileProperties.set("id", _prop("integer", "Profile id from profiles.list."))
   profileGet = _tool("profile.get", "Read one profile summary by id. Never returns credentials or private keys.", profileProperties, ["id"])
 
-  sessionList = _tool("session.list", "List open console tabs: session id (tab index), profile id, title and whether the session is still connected.", noProperties, [])
+  sessionList = _tool("session.list", "List console tabs granted to this connection: session id, profile id, title, access and connection status.", noProperties, [])
 
   openProperties = hm.HashMap.new()
   openProperties.set("profile_id", _prop("integer", "Profile id from profiles.list."))
-  sessionOpen = _tool("session.open", "Open a connection to a stored profile using its vaulted credential. The session appears as a new tab and is visible in the UI. Needs user confirmation unless the AI mode allows all actions.", openProperties, ["profile_id"])
+  sessionOpen = _tool("session.open", "Open a connection to a stored profile using its vaulted credential. The session appears as a new tab and is visible in the UI. Always requires user confirmation. A new tab needs a separate access grant.", openProperties, ["profile_id"])
 
   closeProperties = hm.HashMap.new()
-  closeProperties.set("session_id", _prop("integer", "Session id from session.list."))
-  sessionClose = _tool("session.close", "Close an open session tab. Needs user confirmation unless the AI mode allows all actions.", closeProperties, ["session_id"])
+  closeProperties.set("session_id", _prop("integer", "Granted session id from session.list."))
+  sessionClose = _tool("session.close", "Close a session tab with a write grant. Needs user confirmation unless the AI mode allows all actions.", closeProperties, ["session_id"])
 
   readProperties = hm.HashMap.new()
-  readProperties.set("session_id", _prop("integer", "Session id from session.list."))
+  readProperties.set("session_id", _prop("integer", "Granted session id from session.list."))
   readProperties.set("max_lines", _prop("integer", "Maximum number of trailing lines to return (default 200, at most 2000)."))
   consoleRead = _tool("console.read", "Return the visible text of a session console, trailing lines first cut to max_lines. Logged to the session log. Never contains vault secrets.", readProperties, ["session_id"])
 
   writeProperties = hm.HashMap.new()
-  writeProperties.set("session_id", _prop("integer", "Session id from session.list."))
+  writeProperties.set("session_id", _prop("integer", "Granted session id from session.list."))
   writeProperties.set("text", _prop("string", "Bytes to send to the remote shell, as if typed. A trailing newline runs the command."))
-  consoleWrite = _tool("console.write", "Type text into a session console and send it to the server. The text is visible in the tab and written to the session log. Needs user confirmation unless the AI mode allows all actions.", writeProperties, ["session_id", "text"])
+  consoleWrite = _tool("console.write", "Type text into a session console and send it to the server. Requires a write grant. The text is visible in the tab and the accepted byte count is logged. Needs user confirmation unless the AI mode allows all actions.", writeProperties, ["session_id", "text"])
 
   keysList = _tool("keys.list", "List stored SSH keys: id, label, algorithm, fingerprint and the public key in OpenSSH format. Private keys never leave the vault.", noProperties, [])
 

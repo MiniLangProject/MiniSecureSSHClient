@@ -33,6 +33,14 @@ end function
 function main(args)
   if len(args) < 1 then return error(1, "usage: test_storage.exe <database path>") end if
   path = args[0]
+  if len(args) == 2 and args[1] == "--reopen-v11" then
+    migrated = vault.unlock(path, "rekeyed password 42")
+    existing = profiles.findByName(migrated, "web-2")
+    expect(existing.authMethod == "password" and existing.agentFingerprint == "", "v1.1 profile opens with an empty agent fingerprint")
+    expect(vault.getProfileSecret(migrated, existing.id, "password") == bytes("k3ep"), "v1.1 profile secret remains readable")
+    vault.lock(migrated)
+    return 0
+  end if
   v = vault.create(path, "storage test password")
 
   id = profiles.create(v, "web-1", "192.0.2.10", 22, "deploy", "password")
@@ -99,6 +107,11 @@ function main(args)
   cleared = profiles.get(v, id)
   expect(cleared.authMethod == "password", "password auth method roundtrips")
   expect(cleared.keyId == void, "key binding is cleared")
+  expect(profiles.setAuth(v, id, "agent", void, "SHA256:fixture-public-key"), "agent fingerprint is stored")
+  agentProfile = profiles.get(v, id)
+  expect(agentProfile.authMethod == "agent" and agentProfile.agentFingerprint == "SHA256:fixture-public-key", "agent mode has a persistent public identity")
+  expect(profiles.setAuth(v, id, "password", void), "password mode clears agent identity")
+  expect(profiles.get(v, id).agentFingerprint == "", "cleared fingerprint stays empty after reload")
   expect(not keys.inUse(v, keyId), "a released key is no longer in use")
 
   privateKey = keys.loadPrivate(v, keyId)

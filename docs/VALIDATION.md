@@ -1972,3 +1972,113 @@ by the browser. The release executable's Authenticode status is `NotSigned`.
 | Session log rotation and a log browser UI | long-lived installations | M5 |
 | Sudo or `su` on a channel without a PTY | prompt detection requires a visible terminal | not planned |
 | A sudo password that differs from the login password | `assist` reuses the vaulted login password | not planned |
+
+## 2026-12-21 — v1.2 agent, SFTP and per-tab MCP grants
+
+The Windows x64 build used MiniLangCompilerML 1.3.37 and MiniGui 0.4.0.
+Run from the repository root in PowerShell with a fresh `$out` directory.
+The OpenSSH fixture is the isolated WSL server on `127.0.0.1:2223` with the
+disposable `tester` account and `testpass` password.
+
+```powershell
+$c = (Resolve-Path ../MiniLangCompilerOptimization/MiniLangCompilerML).Path
+$g = (Resolve-Path ../MiniLangCompilerOptimization/MiniGui).Path
+$cc = Join-Path $c build/mlc_win64.exe
+& $cc src/app/main.ml "$out/msssh.exe" -I src -I $c -I $g --subsystem windows --pack
+& $cc src/mcp/main.ml "$out/msssh-mcp.exe" -I src -I $c
+foreach ($test in @('test_mcp', 'test_storage', 'test_ssh', 'test_agent', 'test_sftp')) {
+  & $cc "tests/$test.ml" "$out/$test.exe" -I src -I $c
+}
+& "$out/test_mcp.exe"
+& "$out/test_storage.exe" "$out/v12-storage-delivery.db"
+& "$v11/test_storage.exe" "$out/v11-migration.db"
+& "$out/test_storage.exe" "$out/v11-migration.db" --reopen-v11
+
+$fixture = (wsl.exe --user tester -- mktemp -d /tmp/msssh-sftp.XXXXXXXX).Trim()
+if ($fixture -notmatch '^/tmp/msssh-sftp\.[A-Za-z0-9]{8}$') { throw 'Fixture did not start' }
+try { & "$out/test_sftp.exe" 2223 $fixture "$out/delivery-sftp" }
+finally {
+  wsl.exe --user tester -- rm -f -- "$fixture/fixture.bin" "$fixture/canceled.bin"
+  wsl.exe --user tester -- rmdir -- $fixture
+}
+
+Copy-Item -LiteralPath 'build/minigui_desktop.dll','build/minigui_extra.dll' -Destination $out
+powershell.exe -NoProfile -File .\tools\verify-terminal-features.ps1 -Exe "$out\msssh.exe" -Bridge "$out\msssh-mcp.exe" -AppData "$out\desktop-v12-final" -Port 2223 -Password testpass -ConnectionOnly
+```
+
+`$v11` is the output path containing the storage test built from the v1.1.0
+tag. Its test vault reopened successfully. The migrated profile had an empty
+agent fingerprint and the original encrypted password remained readable.
+The new storage and MCP suites passed. SFTP round-tripped 180,001 binary bytes
+in multiple blocks and verified early cancellation, no extra remote files,
+refused overwrites and confirmed local and remote replacements. The packed
+desktop build loaded the OpenSSH home directory in the SFTP window. The
+desktop harness verified hidden, read-only, writable and revoked tab access.
+It also confirmed that a fresh MCP connection inherits no grants and that
+an MCP session-open request asks for approval even in allow-all mode.
+
+### SSH agent
+
+Use one Windows console for the fixture and one for the local Paramiko test
+peer. Set `$port` to a free loopback port and use the exact same `$pipe`
+name in the fixture and test consoles.
+
+```powershell
+$pipe = '\\.\pipe\msssh-agent-fixture-' + [guid]::NewGuid().ToString('N')
+python .\tests\interop\windows_agent.py $pipe
+
+python .\tests\interop\paramiko_server.py --port $port
+
+$env:SSH_AUTH_SOCK = $pipe
+& "$out/test_agent.exe"
+& "$out/test_ssh.exe" 127.0.0.1 $port login tester testpass
+& "$out/test_ssh.exe" 127.0.0.1 $port password tester testpass
+& "$out/test_ssh.exe" 127.0.0.1 $port agent tester $fingerprint
+```
+
+Set `$fingerprint` to the public fingerprint printed by the fixture. The
+Windows fixture used a disposable key from Python's `cryptography` library
+and verified both exact identity selection and Ed25519 SSH login. Existing
+vaulted P-256 and password login passed against the same peer. The Windows
+OpenSSH agent service was disabled on the test host. The pipe test used the
+fixture via `SSH_AUTH_SOCK`.
+
+```powershell
+& $cc tests/test_agent.ml "$out/test_agent_linux" -I src -I $c --target linux-x64
+$lin = '/mnt/' + $out.Substring(0, 1).ToLowerInvariant() + $out.Substring(2).Replace('\', '/')
+wsl.exe --exec bash "$lin/verify-agent.sh" "$lin/test_agent_linux"
+```
+
+The disposable `verify-agent.sh` contained the following commands.
+
+```bash
+set -eu
+umask 077
+fixture="$(mktemp -d /tmp/msssh-agent.XXXXXXXX)"
+trap 'rm -f -- "$fixture/identity" "$fixture/identity.pub" "$fixture/agent.sock"; rmdir -- "$fixture"' EXIT
+ssh-keygen -q -t ed25519 -N '' -f "$fixture/identity"
+ssh-agent -a "$fixture/agent.sock" bash -c 'ssh-add "$1/identity" && exec "$2"' -- "$fixture" "$1"
+```
+
+The Linux x64 executable passed six checks with WSL OpenSSH's `ssh-agent`,
+including signature verification and rejection of an unknown fingerprint.
+This covers the local agent transport on Linux.
+
+### Release package rehearsal
+
+The v1.2.0 setup was rebuilt from the staged sources in a fresh directory
+using MiniLangCompilerML 1.3.37 and Inno Setup 6.
+
+```powershell
+powershell.exe -NoProfile -File .	oolsuild-installer.ps1
+powershell.exe -NoProfile -File .	oolserify-installer.ps1 -WorkDir "$out\installer-check"
+$publish = (Resolve-Path 'artifacts/publish/win-x64').Path
+powershell.exe -NoProfile -File .	oolserify-terminal-features.ps1 -Exe "$publish\msssh.exe" -Bridge "$publish\msssh-mcp.exe" -AppData "$out\desktop-release" -Port 2223 -Password testpass -ConnectionOnly
+```
+
+The isolated installer rehearsal verified the installed files and registry
+entry, application startup, preservation of an unmanaged file during
+reinstallation, and removal of the install directory and registry entry.
+The packaged binaries passed the native SFTP browser and MCP tab-grant
+checks again. The release executable reports product version 1.2.0 and is
+unsigned.

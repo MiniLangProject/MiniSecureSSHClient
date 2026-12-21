@@ -16,7 +16,7 @@ MCP client  --stdio JSON-RPC-->  msssh-mcp.exe  --local named pipe-->  msssh.exe
 - `build\msssh-mcp.exe` is a small console program. It holds no vault, no key
   and no session. With the GUI closed or the vault locked, a tool call returns
   an error instead of data.
-- The GUI hosts `\\.\pipe\MiniSecureSSHClient.mcp.v2` with a DACL for the current Windows user and SYSTEM. Remote clients are rejected.
+- The GUI hosts `\\.\pipe\MiniSecureSSHClient.mcp.v3` with a DACL for the current Windows user and SYSTEM. Remote clients are rejected.
 - The GUI executes every tool call on its UI thread. The action is visible in
   the tab. Session activity is recorded as encrypted audit events.
 - One MCP client is served at a time; the bridge keeps the connection open for
@@ -28,7 +28,8 @@ MCP client  --stdio JSON-RPC-->  msssh-mcp.exe  --local named pipe-->  msssh.exe
 2. Switch the toolbar from `KI: Aus` to a permission mode. Approve the
    connection identified by its Windows process when the first tool runs.
 3. Configure the MCP client (below) to run `build\msssh-mcp.exe`.
-4. Keep the application open while the AI works.
+4. In a connected terminal tab, use `KI-Zugriff` to grant read or write
+   access to the currently approved MCP connection.
 
 The bridge does not need the vault password; it cannot unlock anything.
 
@@ -70,11 +71,11 @@ directory.
 | --- | --- |
 | `profiles.list` | all profiles with id, name, host, port, user, auth method, last connection, detected OS and verified host-key fingerprint |
 | `profile.get` | one profile summary by id |
-| `session.list` | open tabs with session id, profile id, title, connected and active flags |
-| `session.open` | connect a stored profile; uses the vaulted credential internally |
-| `session.close` | disconnect and remove a session tab |
-| `console.read` | visible console text, last `max_lines` (default 200, max 2000) |
-| `console.write` | type text into the console; a trailing newline runs the command |
+| `session.list` | granted tabs with session id, profile id, title, access level and connected and active flags |
+| `session.open` | ask for approval to connect a stored profile, then open a tab with access set to `none` |
+| `session.close` | disconnect and remove a tab with a write grant |
+| `console.read` | visible text from a tab with a read or write grant, last `max_lines` (default 200, max 2000) |
+| `console.write` | type text into a tab with a write grant; a trailing newline runs the command |
 | `keys.list` | public keys with id, label, algorithm and fingerprint |
 | `key.public.get` | one public key in OpenSSH format |
 
@@ -91,7 +92,17 @@ The profile page has a `KI:` button. It cycles:
 | --- | --- | --- |
 | `allow-read` | `KI: Lesen` | read tools run automatically; `session.open`, `session.close` and `console.write` ask with a yes/no dialog |
 | `ask-always` | `KI: Fragen` | every tool asks, including `profiles.list` and `console.read` |
-| `allow-all` | `KI: Alles` | no dialogs; enabling it requires an explicit warning confirmation |
+| `allow-all` | `KI: Alles` | granted operations run automatically. Enabling this mode and opening a session each require confirmation |
+
+The global mode controls confirmation prompts. Tab grants apply in every mode:
+
+- `Lesen erlauben` exposes the tab in `session.list` and allows `console.read`.
+- `Lesen und Schreiben` also allows `console.write` and `session.close`.
+- `Entziehen` revokes the grant immediately.
+
+The grant binds a live SSH tab to its approved MCP connection. A reopened
+session or a new MCP connection requires a new grant. File transfers are
+available through the operator's SFTP window.
 
 The bridge starts disabled on every launch. The toolbar also revokes a
 previous connection when switched back to `KI: Aus`. The status
@@ -144,7 +155,7 @@ can still contain transcripts and are readable with `logdump`.
 | --- | --- |
 | `MiniSecureSSHClient is not running or the vault is locked` | start the GUI, unlock it, enable KI, then approve the connection |
 | `The connection ... could not be opened` | server unreachable or host key changed; the status bar and dialog in the GUI show the reason |
-| `Session N is not connected` | the tab was closed or the connection ended |
+| `This tab has not granted the requested access` | the tab is closed or the grant is missing, insufficient or expired |
 | `The user denied ...` | the confirmation dialog was answered with No, or dismissed |
 
 ## Limits

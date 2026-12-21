@@ -127,7 +127,8 @@ function _ensureSchema(db)
       "last_connected_at integer, " +
       "os_id text, " +
       "os_name text, " +
-      "host_fingerprint text)",
+      "host_fingerprint text, " +
+      "agent_fingerprint text not null default '')",
     "create table if not exists profile_secrets (" +
       "profile_id integer not null references profiles(id) on delete cascade, " +
       "field text not null, " +
@@ -178,6 +179,7 @@ function _ensureSchema(db)
   try(sqlite.exec(db, "alter table profiles add column os_id text"))
   try(sqlite.exec(db, "alter table profiles add column os_name text"))
   try(sqlite.exec(db, "alter table profiles add column host_fingerprint text"))
+  try(sqlite.exec(db, "alter table profiles add column agent_fingerprint text not null default ''"))
   // Sudo delegation policy (M7), same idempotent migration pattern.
   try(sqlite.exec(db, "alter table profiles add column sudo_allowlist text not null default ''"))
   try(sqlite.exec(db, "alter table profiles add column sudo_window_seconds integer not null default 0"))

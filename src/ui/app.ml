@@ -29,6 +29,8 @@ import storage.hostkeys as hostkeys
 import storage.keys as keystore
 import ssh.transport as transport
 import ssh.auth as auth
+import ssh.agent as agent
+import ssh.sftp as sftp
 import ssh.session as sshsess
 import ssh.clientkey as clientkey
 import app.channel as appsession
@@ -41,6 +43,7 @@ import log.passwordchange as passwordchange
 import mcp.pipe as mcpPipe
 import mcp.protocol as mcp
 import ui.terminal as terminal
+import ui.sftp as files
 import ui.table as table
 import ui.chrome as chrome
 import ui.button as button
@@ -93,6 +96,7 @@ extern function PostMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as p
 
 // @internal
 const MF_STRING = 0
+const MF_CHECKED = 8
 // @internal
 const MF_SEPARATOR = 0x800
 // @internal
@@ -110,6 +114,10 @@ const CMD_DISCONNECT = 1002
 const CMD_CLOSE_TAB = 1003
 // @internal
 const CMD_RECONNECT = 1004
+const CMD_SFTP = 1005
+const CMD_MCP_NONE = 1006
+const CMD_MCP_READ = 1007
+const CMD_MCP_WRITE = 1008
 
 // One tab: title, session, terminal control, log handle and pending input.
 struct Tab
@@ -123,12 +131,18 @@ struct Tab
   closed,
   // One-based position of the tab in the tab strip and session list.
   index,
+  // Stable process-local tool ID, independent of the tab strip's positions.
+  sessionId,
+  mcpMode,
+  mcpGeneration,
   // Encrypted audit event log and write failure state.
   log,
   logFailed,
   // Database id of the profile this session was opened from.
   profileId,
-  // Profile revision eligible for delegation in this particular connection.
+  // Snapshot of the profile used for the authenticated connection.
+  connectionProfile,
+  // Revocable profile binding for sudo assistance.
   sudoProfile,
   sudoPrivate,
   // Unix time in ms when the shell request succeeded; 0 before that.
@@ -175,7 +189,7 @@ struct ProfileForm
   authBox,
   // Combo box listing "(kein Schlüssel)" and the stored keys.
   keyBox,
-  // Stored key ids, aligned with the entries of keyBox; 0 means none.
+  // Vault IDs or agent fingerprints, aligned with the key combo.
   keyIds,
   // Combo box choosing the sudo delegation mode.
   sudoModeBox,
@@ -274,6 +288,8 @@ _bKeys = void
 _bAi = void
 // Toolbar button that switches to the settings page.
 _bSettings = void
+_bFiles = void
+_bTabAi = void
 // Open profile editor dialog, void when closed.
 _profileForm = void
 // Open key manager dialog, void when closed.
@@ -301,6 +317,7 @@ _clockTick = 0
 _aiMode = "disabled"
 // MCP pipe server, void while AI access is not started.
 _aiServer = void
+_nextSessionId = 1
 _aiConnection = 0
 _aiDeniedConnection = 0
 // True once the offer dialog for an available update was shown this run.
@@ -553,6 +570,8 @@ function layoutShell()
   button.move(_bKeys, right - 164, top, 164, TOOLBAR_H)
   button.move(_bAi, right - 324, top, 152, TOOLBAR_H)
   button.move(_bSettings, right - 484, top, 152, TOOLBAR_H)
+  button.move(_bFiles, left, top, 120, TOOLBAR_H)
+  button.move(_bTabAi, left + 128, top, 140, TOOLBAR_H)
 
   listTop = top + TOOLBAR_H + 14
   listHeight = rect[3] - TOOLBAR_H - 14 - HINT_H - 8
@@ -560,9 +579,12 @@ function layoutShell()
   table.move(_profileList, left, listTop, width, listHeight)
   MiniGui.Control.setBounds(_hint, left, listTop + listHeight + 8, width, HINT_H)
 
+  terminalTop = top + TOOLBAR_H + 8
+  terminalHeight = rect[3] - TOOLBAR_H - 8
+  if terminalHeight < 80 then terminalHeight = 80 end if
   for each tab in _sessions
     if typeof(tab.term) == "struct" then
-      terminal.move(tab.term, left, top, width, rect[3])
+      terminal.move(tab.term, left, terminalTop, width, terminalHeight)
     end if
   end for
   return 0
@@ -696,6 +718,7 @@ function _readProfileForm(form)
   if authIndex < 0 then authIndex = 0 end if
   authMethod = "password"
   if authIndex == 1 then authMethod = "publickey" end if
+  if authIndex == 2 then authMethod = "agent" end if
   keyIndex = darkform.comboIndex(form.keyBox)
   if keyIndex < 0 then keyIndex = 0 end if
   keyId = void
@@ -704,8 +727,16 @@ function _readProfileForm(form)
   if host == "" then return _error(4802, "Bitte einen Host angeben.") end if
   if port < 0 then return _error(4803, "Der Port muss zwischen 1 und 65535 liegen.") end if
   if user == "" then return _error(4804, "Bitte einen Benutzernamen angeben.") end if
-  if authMethod == "publickey" and keyId is void then return _error(4805, "Bitte einen SSH-Schlüssel auswählen.") end if
-  return [name, host, port, user, secret, mode, windowSeconds, allowlist, authMethod, keyId]
+  agentFingerprint = ""
+  if authMethod == "publickey" and typeof(keyId) != "int" then
+    return _error(4805, "Bitte einen Tresor-Schlüssel auswählen.")
+  end if
+  if authMethod == "agent" then
+    if typeof(keyId) != "string" then return _error(4805, "Bitte einen Agent-Schlüssel auswählen.") end if
+    agentFingerprint = keyId
+  end if
+  if authMethod != "publickey" then keyId = void end if
+  return [name, host, port, user, secret, mode, windowSeconds, allowlist, authMethod, keyId, agentFingerprint]
 end function
 
 // @internal
@@ -738,18 +769,14 @@ function _onProfileAction(ui, id)
   allowlist = values[7]
   authMethod = values[8]
   keyId = values[9]
+  agentFingerprint = values[10]
   if form.profileId < 0 then
-    created = try(profiles.create(_vault, name, host, port, user, authMethod))
+    created = try(profiles.create(_vault, name, host, port, user, authMethod, keyId, agentFingerprint))
     if typeof(created) == "error" then
       _profileError(form, created.message)
       return ""
     end if
     form.profileId = created
-    bound = try(profiles.setAuth(_vault, created, authMethod, keyId))
-    if typeof(bound) == "error" then
-      _profileError(form, "Anmeldung konnte nicht gespeichert werden: " + bound.message)
-      return ""
-    end if
     policy = try(profiles.setSudoPolicy(_vault, created, mode, allowlist, windowSeconds))
     if typeof(policy) == "error" then
       _profileError(form, "sudo-Regel konnte nicht gespeichert werden: " + policy.message)
@@ -767,6 +794,7 @@ function _onProfileAction(ui, id)
     existing.username = user
     existing.authMethod = authMethod
     existing.keyId = keyId
+    existing.agentFingerprint = agentFingerprint
     existing.sudoMode = mode
     existing.sudoAllowlist = allowlist
     existing.sudoWindowSeconds = windowSeconds
@@ -785,6 +813,21 @@ function _onProfileAction(ui, id)
     end if
   end if
   return "ok"
+end function
+
+function _agentKeysWorker(_ignored)
+  return agent.identities()
+end function
+
+function _profileAgentKeys()
+  worker = Thread(_agentKeysWorker, "agent-identities")
+  if not worker.Start(void) then
+    worker.Close()
+    return []
+  end if
+  listed = try(_waitWorker(worker, true))
+  if typeof(listed) != "array" then return [] end if
+  return listed
 end function
 
 // Dark profile form in the shell's palette (ui.form). The native edit and
@@ -815,6 +858,7 @@ function _showProfileDialog(app, profile)
     sudoAllowlistText = profile.sudoAllowlist
     title = "Profil bearbeiten"
   end if
+  agentKeys = _profileAgentKeys()
   owner = _win.handle
   state = darkform.create(owner, title, "Zugangsdaten, Anmeldung und sudo-Regel für diesen Server", 600, 668)
   if typeof(state) == "error" then
@@ -835,6 +879,18 @@ function _showProfileDialog(app, profile)
   end for
   authIndex = 0
   if profile != void and profile.authMethod == "publickey" then authIndex = 1 end if
+  if profile != void and profile.authMethod == "agent" then authIndex = 2 end if
+  for each identity in agentKeys
+    label = "Agent " + identity.algorithm + " " + identity.fingerprint
+    keyLabels = keyLabels + [label]
+    keyIds = keyIds + [identity.fingerprint]
+    if authIndex == 2 and profile.agentFingerprint == identity.fingerprint then keyIndex = len(keyIds) - 1 end if
+  end for
+  if authIndex == 2 and keyIndex == 0 and profile.agentFingerprint != "" then
+    keyLabels = keyLabels + ["Agent (fehlend) " + profile.agentFingerprint]
+    keyIds = keyIds + [profile.agentFingerprint]
+    keyIndex = len(keyIds) - 1
+  end if
   darkform.label(state, "Name", 24, 80, 552, 20, "head")
   nameEdit = darkform.edit(state, 24, 102, 552, 32, profileName, "text")
   darkform.label(state, "Host", 24, 142, 340, 20, "head")
@@ -844,7 +900,7 @@ function _showProfileDialog(app, profile)
   darkform.label(state, "Benutzer", 24, 204, 552, 20, "head")
   userEdit = darkform.edit(state, 24, 226, 552, 32, profileUser, "text")
   darkform.label(state, "Anmeldung", 24, 266, 260, 20, "head")
-  authBox = darkform.combo(state, 24, 288, 260, ["Passwort", "SSH-Schlüssel"], authIndex)
+  authBox = darkform.combo(state, 24, 288, 260, ["Passwort", "Tresor-Schlüssel", "SSH-Agent"], authIndex)
   darkform.label(state, "SSH-Schlüssel für die Anmeldung", 316, 266, 260, 20, "head")
   keyBox = darkform.combo(state, 316, 288, 260, keyLabels, keyIndex)
   darkform.label(state, "Passwort (optional als Rückfall; leer = unverändert; verschlüsselt gespeichert)", 24, 328, 552, 20, "head")
@@ -858,7 +914,7 @@ function _showProfileDialog(app, profile)
   darkform.label(state, "Erlaubte Befehle für die KI (optional, Komma-getrennt)", 24, 452, 552, 20, "head")
   allowlistEdit = darkform.edit(state, 24, 474, 552, 32, sudoAllowlistText, "text")
   darkform.label(state, "assist fügt das gespeicherte Passwort nach Bestätigung ein; es wird nie angezeigt oder protokolliert. nopasswd erwartet eine sudoers-Regel auf dem Server.", 24, 514, 552, 34, "note")
-  darkform.label(state, "Der Schlüssel gilt bei 'SSH-Schlüssel'; das Passwort bleibt als Rückfall gespeichert.", 24, 552, 552, 20, "note")
+  darkform.label(state, "Agent-Schlüssel zuerst im lokalen SSH-Agent laden. Im Profil steht nur der Fingerabdruck.", 24, 552, 552, 20, "note")
   errorIndex = darkform.label(state, "", 24, 584, 552, 20, "error")
   darkform.addButton(state, 312, 616, 140, 34, "Speichern", "primary", "ok")
   darkform.addButton(state, 464, 616, 112, 34, "Abbrechen", "normal", "cancel")
@@ -1387,6 +1443,9 @@ function _syncChrome()
   chrome.setTabs(_chrome, _tabTitles(), _tabStates(), _active + 1)
   tab = _activeTab()
   chrome.setAction(_chrome, tab != void and not tab.closed)
+  visible = tab != void and not tab.closed
+  button.show(_bFiles, visible)
+  button.show(_bTabAi, visible)
   return 0
 end function
 
@@ -1451,8 +1510,10 @@ end function
 // @internal
 function _newTab(title, sess, term, profile)
   global _sessions
+  global _nextSessionId
   index = len(_sessions) + 1
-  tab = Tab(title, sess, term, false, index, void, false, profile.id, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0)
+  tab = Tab(title, sess, term, false, index, _nextSessionId, "none", 0, void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0)
+  _nextSessionId = _nextSessionId + 1
   _sessions = _sessions + [tab]
   return tab
 end function
@@ -1501,6 +1562,13 @@ function _connectedLine(tab, now)
     line = line + " - sudo " + sudo.countdown(now, tab.sudoAllowedUntil)
   end if
   if tab.logFailed then line = line + " - Protokollfehler" end if
+  if _mcpTabAccess(tab, false) then
+    if tab.mcpMode == "write" then
+      line = line + " - KI: Lesen und Schreiben"
+    else
+      line = line + " - KI: Lesen"
+    end if
+  end if
   return line
 end function
 
@@ -1662,6 +1730,8 @@ function _connectionWorker(request)
   phase = request[0]
   if phase == "connect" then return transport.connect(request[1], request[2], request[3]) end if
   if phase == "key" then return auth.login(request[1], request[2], request[3], request[4]) end if
+  if phase == "agent" then return auth.agentLogin(request[1], request[2], request[3]) end if
+  if phase == "sftp" then return sftp.open(request[1]) end if
   if phase == "password" then return auth.password(request[1], request[2], request[3]) end if
   if phase == "fallback" then return auth.passwordOn(request[1], request[2], request[3]) end if
   channel = sshsess.open(request[1])
@@ -1679,130 +1749,105 @@ function _connectionPhase(request)
   return _waitWorker(worker, true)
 end function
 
-// @internal
-function _connectProfile(profile)
-  global _app
+struct Authenticated
+  transport,
+  method
+end struct
+
+function _authenticate(t, profile, remember)
   global _vault
-  global _sessions
   global _settingsTimeoutSeconds
-  global _settingsFontFace
-  global _settingsFontSize
-  useKey = profile.authMethod == "publickey"
-  privateKey = void
-  publicKey = void
-  if useKey then
-    material = try(_keyMaterial(profile))
-    if typeof(material) == "error" then
-      _setStatus("Anmeldung mit Schlüssel nicht möglich.", "error")
-      MiniGui.Dialog.showError(_app, "Anmeldung mit Schlüssel", material.message)
-      return 0
-    end if
-    privateKey = material[0]
-    publicKey = material[1]
-  end if
-
-  secret = bytes(0)
-  plain = ""
-  if not useKey then secret = _storedPassword(profile) end if
-  if not useKey and len(secret) == 0 then
-    plain = _askSecret("Passwort für " + profile.name, "Passwort für " + profile.username + "@" + profile.host)
-    if plain == "" then return 0 end if
-    secret = bytes(plain)
-  end if
-
-  _setStatus("Verbinde mit " + profile.host + ":" + profile.port + " …", "busy")
   timeout = _settingsTimeoutSeconds * 1000
-  handshake = try(_connectionPhase(["connect", profile.host, profile.port, timeout]))
-  if typeof(handshake) == "error" then
-    _wipeKeyMaterial(privateKey)
-    crypto.secureZero(secret)
-    _setStatus("Verbindung fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Verbindung fehlgeschlagen", handshake.message)
-    return 0
-  end if
-
-  trusted = _confirmHostKey(_app, handshake, profile.host, profile.port)
-  if typeof(trusted) == "error" then
-    _wipeKeyMaterial(privateKey)
-    crypto.secureZero(secret)
-    transport.close(handshake)
-    _setStatus("Verbindung fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Hostschlüssel", trusted.message)
-    return 0
-  end if
-  if trusted != true then
-    _wipeKeyMaterial(privateKey)
-    crypto.secureZero(secret)
-    transport.close(handshake)
-    _setStatus("Verbindung abgebrochen: Hostschlüssel nicht bestätigt.")
-    return 0
-  end if
-
-  transport.setDeadline(handshake, timeout)
-  // auth.login is key-only and cannot send a password; the visible fallback
-  // below is the only path to password authentication in key mode.
   usedMethod = "password"
+  plain = ""
   attempt = void
-  if useKey then
-    attempt = try(_connectionPhase(["key", handshake, profile.username, privateKey, publicKey]))
-    if typeof(attempt) != "error" then
-      if attempt.success then usedMethod = attempt.method end if
-    end if
+  if profile.authMethod == "publickey" then
+    material = _keyMaterial(profile)
+    transport.setDeadline(t, timeout)
+    attempt = try(_connectionPhase(["key", t, profile.username, material[0], material[1]]))
+    _wipeKeyMaterial(material[0])
+    usedMethod = "publickey"
+  else if profile.authMethod == "agent" then
+    transport.setDeadline(t, timeout)
+    attempt = try(_connectionPhase(["agent", t, profile.username, profile.agentFingerprint]))
+    usedMethod = "agent"
   else
-    attempt = try(_connectionPhase(["password", handshake, profile.username, secret]))
+    secret = _storedPassword(profile)
+    if len(secret) == 0 then
+      plain = _askSecret("Passwort für " + profile.name, "Passwort für " + profile.username + "@" + profile.host)
+      if plain == "" then return void end if
+      secret = bytes(plain)
+    end if
+    transport.setDeadline(t, timeout)
+    attempt = try(_connectionPhase(["password", t, profile.username, secret]))
+    crypto.secureZero(secret)
   end if
-  _wipeKeyMaterial(privateKey)
-  privateKey = void
-  crypto.secureZero(secret)
-  if typeof(attempt) == "error" then
-    transport.close(handshake)
-    _setStatus("Anmeldung fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", attempt.message)
-    return 0
-  end if
-
-  if not attempt.success and useKey and auth.passwordOffered(attempt.methods) then
-    // The key was rejected. Ask for a password, and only because the server
-    // still advertises that method; nothing is sent silently.
-    plain = _askSecret("Passwort statt Schlüssel", "Schlüssel abgelehnt. Passwort für " + profile.username + ":")
-    if plain == "" then
-      transport.close(handshake)
-      _setStatus("Anmeldung abgebrochen: Schlüssel abgelehnt.")
-      return 0
-    end if
-    transport.setDeadline(handshake, timeout)
-    fallbackSecret = bytes(plain)
-    fallback = try(_connectionPhase(["fallback", handshake, profile.username, fallbackSecret]))
-    crypto.secureZero(fallbackSecret)
-    if typeof(fallback) == "error" then
-      transport.close(handshake)
-      _setStatus("Anmeldung fehlgeschlagen.", "error")
-      MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", fallback.message)
-      return 0
-    end if
-    if fallback.success then
-      usedMethod = "password"
-      attempt = fallback
-    else
-      attempt = fallback
-    end if
+  if typeof(attempt) == "error" then return attempt end if
+  if not attempt.success and usedMethod != "password" and auth.passwordOffered(attempt.methods) then
+    plain = _askSecret("Passwort statt Schlüssel", "Schlüssel abgelehnt. Passwort für " + profile.username + "@" + profile.host + ":")
+    if plain == "" then return void end if
+    transport.setDeadline(t, timeout)
+    secret = bytes(plain)
+    attempt = try(_connectionPhase(["fallback", t, profile.username, secret]))
+    crypto.secureZero(secret)
+    if typeof(attempt) == "error" then return attempt end if
+    usedMethod = "password"
   end if
   if not attempt.success then
-    transport.close(handshake)
-    _setStatus("Anmeldung fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Anmeldung fehlgeschlagen", "Die Anmeldung wurde abgelehnt. Angebotene Methoden: " + _methodList(attempt.methods))
-    return 0
+    return _error(4816, "Die Anmeldung wurde abgelehnt. Angebotene Methoden: " + _methodList(attempt.methods))
   end if
-  if plain != "" then
+  if remember and profile.authMethod != "agent" and plain != "" then
     _revokeSudo(profile.id)
     stored = try(vault.setProfileSecret(_vault, profile.id, "password", plain))
-    if typeof(stored) == "error" then
-      _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error")
-    end if
+    if typeof(stored) == "error" then _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error") end if
   end if
-  if usedMethod == "publickey" then
-    _setStatus("Angemeldet mit SSH-Schlüssel.")
+  return Authenticated(t, usedMethod)
+end function
+
+function _connectionHost(t, profile, expected)
+  global _app
+  global _vault
+  if expected == "" then return _confirmHostKey(_app, t, profile.host, profile.port) end if
+  known = hostkeys.lookup(_vault, profile.host, profile.port)
+  if known is void or known.fingerprint != expected or t.hostKeyFingerprint != expected then
+    return _error(4817, "Der Hostschlüssel stimmt nicht mit der offenen SSH-Sitzung überein.")
   end if
+  return true
+end function
+
+function _openAuthenticated(profile, expected = "")
+  global _settingsTimeoutSeconds
+  _setStatus("Verbinde mit " + profile.host + ":" + profile.port + " …", "busy")
+  t = _connectionPhase(["connect", profile.host, profile.port, _settingsTimeoutSeconds * 1000])
+  trusted = try(_connectionHost(t, profile, expected))
+  if trusted != true then
+    transport.close(t)
+    if typeof(trusted) == "error" then return trusted end if
+    return void
+  end if
+  result = try(_authenticate(t, profile, expected == ""))
+  if typeof(result) != "struct" then transport.close(t) end if
+  return result
+end function
+
+function _connectProfile(profile)
+  global _app
+  global _settingsFontFace
+  global _settingsFontSize
+  global _win
+  global _vault
+  opened = try(_openAuthenticated(profile))
+  if typeof(opened) == "error" then
+    _setStatus("Verbindung fehlgeschlagen.", "error")
+    MiniGui.Dialog.showError(_app, "Verbindung fehlgeschlagen", opened.message)
+    return 0
+  end if
+  if opened is void then
+    _setStatus("Verbindung abgebrochen.")
+    return 0
+  end if
+  handshake = opened.transport
+  usedMethod = opened.method
 
   // Identify the server from free information: keep a known OS, otherwise use
   // the SSH banner as a hint. The exact release is read from the MOTD once the
@@ -2046,8 +2091,113 @@ function _closeTab(index)
   return _removeTab(index)
 end function
 
+function _showSftpForTab(tab)
+  global _app
+  global _win
+  if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
+  expected = tab.sess.channel.transport.hostKeyFingerprint
+  snapshot = tab.connectionProfile
+  profile = _profileById(tab.profileId)
+  if profile is void or profile.updatedAt != snapshot.updatedAt or profile.host != snapshot.host or profile.port != snapshot.port or profile.username != snapshot.username then
+    _setStatus("Das Profil hat sich geändert. Für SFTP zuerst neu verbinden.", "error")
+    return 0
+  end if
+  opened = try(_openAuthenticated(profile, expected))
+  if typeof(opened) == "error" then
+    darkform.alert(_app, _win.handle, "SFTP-Verbindung", opened.message)
+    return 0
+  end if
+  if opened is void then return 0 end if
+  if tab.closed or not IsWindow(_win.handle) then
+    transport.close(opened.transport)
+    return 0
+  end if
+  client = try(_connectionPhase(["sftp", opened.transport]))
+  if typeof(client) == "error" then
+    transport.close(opened.transport)
+    darkform.alert(_app, _win.handle, "SFTP-Verbindung", client.message)
+    return 0
+  end if
+  if tab.closed or not IsWindow(_win.handle) then
+    sftp.close(client)
+    return 0
+  end if
+  _logEvent(tab, "sftp opened")
+  result = try(files.show(_app, _win.handle, client, tab.summary))
+  _logEvent(tab, "sftp closed")
+  if typeof(result) == "error" then _setStatus(result.message, "error") end if
+  return 0
+end function
+
+function _mcpTabAccess(tab, writing)
+  global _aiConnection
+  global _aiServer
+  if tab is void or tab.closed then return false end if
+  if not mcp.tabAllows(tab.mcpMode, tab.mcpGeneration, _aiConnection, writing) then return false end if
+  return mcpPipe.active(_aiServer, _aiConnection)
+end function
+
+function _setTabMcp(tab, mode)
+  global _aiServer
+  global _aiConnection
+  if mode == "none" then
+    tab.mcpMode = "none"
+    tab.mcpGeneration = 0
+    _logEvent(tab, "mcp access revoked")
+    _setStatus("KI-Zugriff für diesen Tab entzogen.")
+    return 0
+  end if
+  if tab.closed or not mcpPipe.active(_aiServer, _aiConnection) then
+    _setStatus("Zuerst eine lokale KI-Verbindung freigeben.", "error")
+    return 0
+  end if
+  tab.mcpMode = mode
+  tab.mcpGeneration = _aiConnection
+  _logEvent(tab, "mcp access " + mode)
+  if mode == "write" then
+    _setStatus("KI darf diesen Tab lesen und bedienen.", "ok")
+  else
+    _setStatus("KI darf diesen Tab lesen.", "ok")
+  end if
+  return 0
+end function
+
+function _pickTabMcpAction(_ui, id)
+  return id
+end function
+
+function _showTabMcp(tab)
+  global _app
+  global _win
+  if tab is void or tab.closed then return 0 end if
+  current = "Kein Zugriff"
+  if _mcpTabAccess(tab, false) then
+    current = "Lesen"
+    if tab.mcpMode == "write" then current = "Lesen und Schreiben" end if
+  end if
+  state = darkform.create(_win.handle, "KI-Zugriff für diesen Tab", tab.title + " · " + current, 620, 233)
+  darkform.label(state, "Die Freigabe gilt für den aktuell bestätigten KI-Client und diesen Tab.", 24, 83, 570, 40, "message")
+  darkform.addButton(state, 24, 154, 96, 34, "Entziehen", "danger", "none")
+  darkform.addButton(state, 130, 154, 124, 34, "Lesen erlauben", "normal", "read")
+  darkform.addButton(state, 264, 154, 196, 34, "Lesen und Schreiben", "primary", "write")
+  darkform.addButton(state, 472, 154, 124, 34, "Schließen", "normal", "cancel")
+  result = darkform.ask(_app, _win.handle, state, _pickTabMcpAction)
+  if result == "none" or result == "read" or result == "write" then return _setTabMcp(tab, result) end if
+  return 0
+end function
+
+function _appendMcpMenu(menu, tab)
+  current = "none"
+  if _mcpTabAccess(tab, false) then current = tab.mcpMode end if
+  for each item in [[CMD_MCP_NONE, "none", "KI-Zugriff entziehen"], [CMD_MCP_READ, "read", "KI: Lesen erlauben"], [CMD_MCP_WRITE, "write", "KI: Lesen und Schreiben erlauben"]]
+    flag = MF_STRING
+    if current == item[1] then flag = flag | MF_CHECKED end if
+    AppendMenuW(menu, flag, item[0], item[2])
+  end for
+end function
+
 // @internal
-function _showTabMenu(tabIndex)
+function _showTabMenu(tabIndex, accessOnly = false)
   global _active
   global _win
   global _sessions
@@ -2056,13 +2206,18 @@ function _showTabMenu(tabIndex)
   tab = _sessions[tabIndex - 1]
   menu = CreatePopupMenu()
   if menu == 0 then return 0 end if
-  AppendMenuW(menu, MF_STRING, CMD_DUPLICATE, "Selbe Verbindung im neuen Tab")
-  AppendMenuW(menu, MF_STRING, CMD_RECONNECT, "Verbindung neu aufbauen")
-  if not tab.closed then
-    AppendMenuW(menu, MF_STRING, CMD_DISCONNECT, "Verbindung trennen")
+  if not accessOnly then
+    AppendMenuW(menu, MF_STRING, CMD_DUPLICATE, "Selbe Verbindung im neuen Tab")
+    AppendMenuW(menu, MF_STRING, CMD_RECONNECT, "Verbindung neu aufbauen")
+    if not tab.closed then
+      AppendMenuW(menu, MF_STRING, CMD_SFTP, "SFTP-Dateien …")
+      AppendMenuW(menu, MF_STRING, CMD_DISCONNECT, "Verbindung trennen")
+    end if
+    AppendMenuW(menu, MF_SEPARATOR, 0, "")
+    AppendMenuW(menu, MF_STRING, CMD_CLOSE_TAB, "Tab schließen")
+    AppendMenuW(menu, MF_SEPARATOR, 0, "")
   end if
-  AppendMenuW(menu, MF_SEPARATOR, 0, "")
-  AppendMenuW(menu, MF_STRING, CMD_CLOSE_TAB, "Tab schließen")
+  _appendMcpMenu(menu, tab)
   point = bytes(8, 0)
   GetCursorPos(point)
   x = b.readU32LE(point, 0)
@@ -2075,6 +2230,10 @@ function _showTabMenu(tabIndex)
   // A popup menu leaves the owner waiting for a message; without this the next
   // click on the tab strip would be ignored.
   PostMessageW(_win.handle, WM_NULL, 0, 0)
+  if choice == CMD_MCP_NONE then return _setTabMcp(tab, "none") end if
+  if choice == CMD_MCP_READ then return _setTabMcp(tab, "read") end if
+  if choice == CMD_MCP_WRITE then return _setTabMcp(tab, "write") end if
+  if choice == CMD_SFTP then return _showSftpForTab(tab) end if
   if choice == CMD_DUPLICATE then return _duplicateTab(tab) end if
   if choice == CMD_RECONNECT then return _reconnectTab(tab) end if
   if choice == CMD_DISCONNECT then
@@ -2397,6 +2556,7 @@ function _cycleAiMode()
   global _aiServer
   global _aiConnection
   global _aiDeniedConnection
+  global _sessions
   next = "disabled"
   if _aiMode == "disabled" then
     next = "allow-read"
@@ -2417,6 +2577,10 @@ function _cycleAiMode()
     _aiServer = void
     _aiConnection = 0
     _aiDeniedConnection = 0
+    for each tab in _sessions
+      tab.mcpMode = "none"
+      tab.mcpGeneration = 0
+    end for
   end if
   _aiMode = next
   if typeof(_bAi) == "struct" then button.setText(_bAi, _aiModeLabel()) end if
@@ -2481,7 +2645,7 @@ end function
 function _aiSessionById(id)
   global _sessions
   for each tab in _sessions
-    if tab.index == id then return tab end if
+    if tab.sessionId == id then return tab end if
   end for
   return void
 end function
@@ -2543,11 +2707,13 @@ function _aiSessionList()
   global _sessions
   items = []
   for each tab in _sessions
+    if not _mcpTabAccess(tab, false) then continue end if
     m = hm.HashMap.new()
-    m.set("session_id", tab.index)
+    m.set("session_id", tab.sessionId)
     m.set("profile_id", tab.profileId)
     m.set("title", tab.title)
     m.set("connected", not tab.closed)
+    m.set("access", tab.mcpMode)
     m.set("active", tab.index == _active + 1)
     items = items + [m]
   end for
@@ -2560,10 +2726,8 @@ function _aiSessionOpen(call)
   id = mcp.argumentInt(call, "profile_id", -1)
   profile = _profileById(id)
   if profile is void then return mcp.textResult("No profile with id " + id + ".", true) end if
-  if _aiNeedsConfirmation("session.open") then
-    detail = "Verbindung zu „" + profile.name + "“ (" + profile.username + "@" + profile.host + ":" + profile.port + ") öffnen?"
-    if not _aiConfirm("session.open", detail) then return mcp.textResult("The user denied session.open.", true) end if
-  end if
+  detail = "Verbindung zu „" + profile.name + "“ (" + profile.username + "@" + profile.host + ":" + profile.port + ") öffnen?"
+  if not _aiConfirm("session.open", detail) then return mcp.textResult("The user denied session.open.", true) end if
   before = len(_sessions)
   try(_connectProfile(profile))
   if len(_sessions) <= before then
@@ -2571,7 +2735,8 @@ function _aiSessionOpen(call)
   end if
   tab = _sessions[len(_sessions) - 1]
   m = hm.HashMap.new()
-  m.set("session_id", tab.index)
+  m.set("session_id", tab.sessionId)
+  m.set("access", "none")
   m.set("profile_id", profile.id)
   m.set("title", tab.title)
   m.set("connected", not tab.closed)
@@ -2582,11 +2747,12 @@ end function
 function _aiSessionClose(call)
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
-  if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
+  if not _mcpTabAccess(tab, true) then return mcp.textResult("This tab has not granted the requested access.", true) end if
   if _aiNeedsConfirmation("session.close") then
     detail = "Sitzung „" + tab.title + "“ trennen und den Tab schließen?"
     if not _aiConfirm("session.close", detail) then return mcp.textResult("The user denied session.close.", true) end if
   end if
+  if not _mcpTabAccess(tab, true) then return mcp.textResult("Tab access has ended.", true) end if
   title = tab.title
   _removeTab(tab.index - 1)
   m = hm.HashMap.new()
@@ -2601,7 +2767,7 @@ function _aiConsoleRead(call)
   global _vault
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
-  if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
+  if not _mcpTabAccess(tab, false) then return mcp.textResult("This tab has not granted the requested access.", true) end if
   if typeof(tab.term) != "struct" then return mcp.textResult("Session " + id + " has no console.", true) end if
   maxLines = mcp.argumentInt(call, "max_lines", 200)
   if maxLines <= 0 then maxLines = 200 end if
@@ -2648,9 +2814,13 @@ end function
 // @internal
 function _pumpWhileTyping(milliseconds)
   global _app
+  global _chrome
   deadline = time.datetime.nowUnixMillisUtc() + milliseconds
   while time.datetime.nowUnixMillisUtc() < deadline
     if _app is not void then MiniGui.Application.pump(_app, false) end if
+    menu = chrome.takeMenu(_chrome)
+    if menu > 0 then _showTabMenu(menu, true) end if
+    if button.takeClick(_bTabAi) then _showTabMcp(_activeTab()) end if
     pumpSessions()
     time.sleep(4)
   end while
@@ -2666,7 +2836,7 @@ function _typeIntoSession(tab, data)
   while offset < len(data)
     // The nested pump can process a disconnect or a tab close; typing must not
     // continue into a dead channel.
-    if tab.closed then return _error(4820, "Session closed while typing.") end if
+    if not _mcpTabAccess(tab, true) then return _error(4820, "Tab access ended while typing.") end if
     step = _utf8Step(data, offset)
     chunk = bytes(0)
     take = 0
@@ -2687,7 +2857,7 @@ function _aiConsoleWrite(call)
   global _typingMode
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
-  if tab is void then return mcp.textResult("No session with id " + id + ".", true) end if
+  if not _mcpTabAccess(tab, true) then return mcp.textResult("This tab has not granted the requested access.", true) end if
   text = mcp.argumentText(call, "text")
   if len(text) == 0 then return mcp.textResult("console.write needs a non-empty text argument.", true) end if
   if len(bytes(text)) > 4096 or (_typingMode and len(bytes(text)) > 1024) then
@@ -2698,6 +2868,7 @@ function _aiConsoleWrite(call)
     detail = "In Sitzung „" + tab.title + "“ tippen:\n\n" + text
     if not _aiConfirm("console.write", detail) then return mcp.textResult("The user denied console.write.", true) end if
   end if
+  if not _mcpTabAccess(tab, true) then return mcp.textResult("Tab access has ended.", true) end if
   data = _aiInputBytes(text)
   sent = 0
   if _typingMode then
@@ -2895,6 +3066,8 @@ function _buildProfilePage(app, win)
   global _bKeys
   global _bAi
   global _bSettings
+  global _bFiles
+  global _bTabAi
 
   list = table.create(win.handle, MARGIN, 140, 400, 400)
   if typeof(list) == "error" then return list end if
@@ -2920,6 +3093,8 @@ function _buildProfilePage(app, win)
   _bAi = ai
   settings = button.create(win.handle, 0, 0, 152, TOOLBAR_H, "Einstellungen", "normal")
   _bSettings = settings
+  _bFiles = button.create(win.handle, 0, 0, 120, TOOLBAR_H, "SFTP-Dateien", "normal")
+  _bTabAi = button.create(win.handle, 0, 0, 140, TOOLBAR_H, "KI-Zugriff", "normal")
   return 0
 end function
 
@@ -3031,6 +3206,11 @@ function _run(path)
     if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), "Schlüssel") end if
     if button.takeClick(_bAi) then _guard(try(_cycleAiMode()), "KI-Modus") end if
     if button.takeClick(_bSettings) then _guard(try(onSettings(void, void)), "Einstellungen") end if
+    if button.takeClick(_bTabAi) then _guard(try(_showTabMcp(_activeTab())), "KI-Zugriff") end if
+    if button.takeClick(_bFiles) then
+      tab = _activeTab()
+      if tab is not void then _guard(try(_showSftpForTab(tab)), "SFTP") end if
+    end if
     if table.takeActivated(_profileList) then _guard(try(onConnect(void, void)), "Verbinden") end if
     syncClientSize()
     _guard(try(_pumpShell()), "Sitzung")
@@ -3051,6 +3231,8 @@ function _run(path)
   button.destroy(_bDelete)
   button.destroy(_bKeys)
   button.destroy(_bSettings)
+  button.destroy(_bFiles)
+  button.destroy(_bTabAi)
   table.destroy(_profileList)
   button.destroy(_bAi)
   mcpPipe.stop(_aiServer)

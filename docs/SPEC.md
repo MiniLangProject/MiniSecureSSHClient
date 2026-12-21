@@ -42,7 +42,7 @@ German original of the user's requirement:
 - No SSH server, no jump-host/bastion manager, no terminal multiplexer.
 - No X11 forwarding, no agent forwarding, no port forwarding in v1 (agent
   forwarding would defeat the security model).
-- No SFTP/SCP file browser in v1 (possible later milestone).
+- SCP is outside the current file transfer scope.
 - No replacement for OpenSSH configuration files; profiles live in our database.
 - No cloud component, no remote account, no telemetry.
 - No "ignore host key" switch, no crypto downgrade switch, ever.
@@ -309,9 +309,12 @@ consume the login banner the user expects to see.
 
 ### 7.3 Key manager
 
-- Generate: ECDSA P-256 (`ecdsa-sha2-nistp256`), the only client-key algorithm
-  whose signing path is available and reviewed in the platform. Ed25519 and RSA
-  client keys remain planned (signing and constant-time behaviour unverified).
+- Generate: ECDSA P-256 (`ecdsa-sha2-nistp256`) using the platform signer.
+- Local SSH agent: select a single Ed25519 or ECDSA P-256 identity by public
+  fingerprint. The agent signs a public-key authentication request only after
+  the server accepts the exact algorithm and public key. The profile keeps the
+  fingerprint. Use the local Windows named pipe or the Linux Unix-domain socket
+  supplied by `SSH_AUTH_SOCK`. No agent forwarding is available.
 - Public key: always readable, copyable, showable as OpenSSH format.
 - Private key: stored encrypted in the vault; export is an explicit, confirmed
   user action with a warning and a user-chosen path.
@@ -411,12 +414,15 @@ in the session status. `logdump` streams entries for the original frame format.
 Transport (O4 decided): the MCP client starts `build\msssh-mcp.exe` and speaks
 newline-delimited JSON-RPC 2.0 over stdio. That bridge process holds no vault,
 key or password. It forwards `tools/call` over the local named pipe
-`\\.\pipe\MiniSecureSSHClient.mcp.v2`, which the running GUI hosts with the default
+`\\.\pipe\MiniSecureSSHClient.mcp.v3`, which the running GUI hosts with an
 explicit current-user Windows DACL with remote clients rejected.
 The GUI executes every tool call on its UI thread, so the action is visible in
 the tab. The operator enables the bridge after unlock and approves each new
 local connection by its reported process identity.
-One MCP client is served at a time.
+One MCP client is served at a time. A local grant binds each live tab to one
+approved connection. Read access permits listing and console reads. Write
+access also permits console writes and close. Closing the tab or ending the MCP
+connection invalidates its grant.
 
 Implemented tool catalogue (M6):
 
@@ -424,9 +430,9 @@ Implemented tool catalogue (M6):
 | --- | --- | --- |
 | `profiles.list` | id, name, host, port, username, auth method, last connection, OS, fingerprint | **no secrets** |
 | `profile.get` | same fields for one profile | redacted view only |
-| `session.list` | session id, profile id, title, connected, active | |
-| `session.open` | session id, title | uses the stored credential internally; confirmation according to the AI mode |
-| `session.close` | closed status | confirmation according to the AI mode |
+| `session.list` | session id, profile id, title, connected, active, access | granted tabs only |
+| `session.open` | session id, title, access | always requires explicit approval and starts without tab access |
+| `session.close` | closed status | write grant and confirmation according to the AI mode |
 | `console.read` | visible console text, `max_lines` 1-2000 | logged as an AI event |
 | `console.write` | bytes sent | text is visible in the tab; the accepted byte count is logged. With "Tippmodus" on, the GUI sends it character by character with short, irregular pauses so the input can be watched; off, the text leaves in one write |
 | `keys.list` | id, label, algorithm, fingerprint, public key | public data only |
@@ -443,6 +449,19 @@ name suggests a secret getter or if the catalogue grows accidentally.
 The toolbar starts in `KI: Aus`. Once enabled and the connection is approved,
 `allow-read` confirms state changes, `ask-always` confirms every call and
 `allow-all` requires explicit opt-in. Returning to `KI: Aus` revokes the connection.
+
+#### SFTP file browser
+
+The active terminal tab opens a dedicated SFTP v3 subsystem over a new SSH
+connection to the same saved profile and verified host key. The second
+connection independently authenticates using the selected profile method.
+Directory navigation, listing, single-file uploads and downloads run in a
+worker. Transfers use bounded chunks and stage output under a temporary name
+until completion. Existing regular destinations require explicit consent.
+Replacement on the server uses `posix-rename@openssh.com` when supported.
+Local replacement is atomic. Cancel is checked between requests and before
+renaming. Closing the browser interrupts its connection if a worker is still
+waiting. The MCP catalogue carries no SFTP operations.
 
 ### 7.9 Packaging and updates
 
@@ -574,8 +593,8 @@ runs the setup through the browser and Windows.
 - Signing keys are only accepted for client keys if the primitive is
   constant-time. The portable Ed25519 *verify* fallback is fine because it only
   touches public data; a soft Ed25519 *sign* path would leak the private key to a
-  local observer and is therefore rejected. Client keys stay ECDSA P-256 (CNG)
-  until constant-time Ed25519 signing is proven.
+  local observer and is therefore rejected. The client uses ECDSA P-256 (CNG)
+  for vaulted keys and delegates Ed25519 signatures to the local SSH agent.
 - Negative security tests (must always fail):
   - no tool schema or tool result contains a secret field;
   - a tool call cannot be coerced into returning a password or private key;
@@ -617,8 +636,8 @@ runs the setup through the browser and Windows.
 | O1 | Storage engine | `winsqlite3.dll` (system) / shipped `sqlite3.dll` / MiniSQL | **decided**: `winsqlite3.dll` - SQLite 3.53.4, no extra DLL, verified 2026-12-18 |
 | O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | **decided**: PBKDF2 now, algorithm id stored so Argon2id can follow |
 | O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | **decided**: pure MiniLang; every primitive needed is verified in `docs/VALIDATION.md` |
-| O4 | MCP transport | stdio / local HTTP+SSE | stdio bridge to the GUI over the local owner-only named pipe `\\.\pipe\MiniSecureSSHClient.mcp.v2` (no network listener) |
-| O5 | Platform | Windows only / cross-platform | Windows only for v1 (MiniLang is Win64) |
+| O4 | MCP transport | stdio / local HTTP+SSE | stdio bridge to the GUI over the local owner-only named pipe `\\.\pipe\MiniSecureSSHClient.mcp.v3` (no network listener) |
+| O5 | Platform | Windows only / cross-platform | Windows desktop first. The Linux agent transport is independent of the desktop |
 | O6 | Key formats | OpenSSH only / + `.ppk` | OpenSSH first, `.ppk` later |
 | O7 | UI language | German / English / both | German UI, English code and docs |
 | O8 | Terminal scope | exec only / interactive PTY | interactive PTY (required by the goal) |

@@ -18,6 +18,7 @@
 #   tools\dev-peer.ps1 -Port 2223            # or any peer with tester/testpass
 #   tools\verify-terminal-features.ps1 -Port 2223
 #
+# -ConnectionOnly checks the SFTP browser and MCP tab grants against OpenSSH.
 # Exit code 0 means every check passed. Use -Discover to dump the window tree.
 
 param(
@@ -474,6 +475,7 @@ function Start-Bridge {
   $psi.UseShellExecute = $false
   $psi.RedirectStandardInput = $true
   $psi.RedirectStandardOutput = $true
+  $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
   $psi.RedirectStandardError = $true
   $psi.CreateNoWindow = $true
   return [System.Diagnostics.Process]::Start($psi)
@@ -508,6 +510,37 @@ function Session-Id($text) {
   return -1
 }
 
+function Set-TabAccess($main, $caption) {
+  $button = Kid $main 'KI-Zugriff'
+  if ($button -eq [IntPtr]::Zero) { return $false }
+  [T]::Press($button)
+  $dialog = WaitForm 'KI-Zugriff*' 10000
+  if ($dialog -eq [IntPtr]::Zero) { return $false }
+  $choice = Kid $dialog $caption
+  if ($choice -eq [IntPtr]::Zero) { return $false }
+  [T]::Press($choice)
+  Start-Sleep -Milliseconds 250
+  return $true
+}
+
+function Test-SftpBrowser($main) {
+  $button = Kid $main 'SFTP-Dateien'
+  if ($button -eq [IntPtr]::Zero) { return $false }
+  [T]::Press($button)
+  $dialog = WaitForm 'SFTP-Dateien' 15000
+  if ($dialog -eq [IntPtr]::Zero) { return $false }
+  $list = (Kids $dialog 'LISTBOX')[0]
+  $count = 0
+  for ($i = 0; $list -and $i -lt 50; $i++) {
+    $count = [T]::SendMessage($list, 0x018B, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32()
+    if ($count -gt 0) { break }
+    Start-Sleep -Milliseconds 200
+  }
+  $close = Kid $dialog 'Schlie*en'
+  if ($close -ne [IntPtr]::Zero) { [T]::Press($close) }
+  return ($count -gt 0 -and $close -ne [IntPtr]::Zero)
+}
+
 function Write-Request($id, $sessionId, $text) {
   return '{"jsonrpc":"2.0","id":' + $id + ',"method":"tools/call","params":{"name":"console.write","arguments":{"session_id":' + $sessionId + ',"text":"' + $text + '\r"}}}'
 }
@@ -525,10 +558,41 @@ if ($ConnectionOnly) {
       if (-not (Enable-AllowAll $app.Main)) { throw ("could not enable MCP: " + (ChromeText $app.Main)) }
       $term = Connect-Peer $app.Main $app.Proc
       if ($term -eq [IntPtr]::Zero) { exit 1 }
+      $hidden = Send-Tool $connectionBridge $listRequest
+      Check 'MCP connection alone cannot see an ungranted tab' ($hidden.Output -match '"isError":false' -and (Session-Id $hidden.Output) -lt 0) $hidden.Output
+      Check 'read access granted from the active tab' (Set-TabAccess $app.Main 'Lesen erlauben') ''
       $listed = Send-Tool $connectionBridge $listRequest
-      Check 'approved MCP client sees the session' ((Session-Id $listed.Output) -ge 0) $listed.Output
+      $id = Session-Id $listed.Output
+      Check 'tab with read access appears in the session list' ($id -ge 0) $listed.Output
+      if ($id -ge 0) {
+        $readRequest = '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"console.read","arguments":{"session_id":' + $id + '}}}'
+        $read = Send-Tool $connectionBridge $readRequest
+        Check 'read access permits console.read' ($read.Output -match '"isError":false') $read.Output
+        $write = Send-Tool $connectionBridge (Write-Request 3 $id 'echo fixture')
+        Check 'read access blocks console.write' ($write.Output -match 'has not granted the requested access') $write.Output
+        Check 'write access granted from the active tab' (Set-TabAccess $app.Main 'Lesen und Schreiben') ''
+        $write = Send-Tool $connectionBridge (Write-Request 4 $id 'echo fixture')
+        Check 'write access permits console.write' ($write.Output -match '"isError":false' -and $write.Output -match 'sent_bytes') $write.Output
+      }
+      Check 'SFTP opens and lists the remote home' (Test-SftpBrowser $app.Main) ''
+      Check 'read access revoked from the active tab' (Set-TabAccess $app.Main 'Entziehen') ''
+      $revoked = Send-Tool $connectionBridge $listRequest
+      Check 'revoked tab disappears from the session list' ($revoked.Output -match '"isError":false' -and (Session-Id $revoked.Output) -lt 0) $revoked.Output
+      Check 'tab can be granted again before the bridge reconnects' (Set-TabAccess $app.Main 'Lesen erlauben') ''
+      $connectionBridge.Kill()
+      $connectionBridge.WaitForExit()
+      $connectionBridge.Dispose()
+      $connectionBridge = Start-Bridge
+      $reconnected = Send-Tool $connectionBridge $listRequest
+      Check 'a new MCP connection does not inherit tab access' ($reconnected.Output -match '"isError":false' -and (Session-Id $reconnected.Output) -lt 0) $reconnected.Output
+      $openRequest = '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"session.open","arguments":{"profile_id":1}}}'
+      $opened = Send-Tool $connectionBridge $openRequest
+      Check 'MCP session.open asks in allow-all mode and starts without access' ($opened.Approvals -eq 1 -and (Session-Id $opened.Output) -gt $id -and $opened.Output -match '\\"access\\":\\"none') $opened.Output
     }
-    finally { $connectionBridge.Kill() }
+    finally {
+      if (-not $connectionBridge.HasExited) { $connectionBridge.Kill() }
+      $connectionBridge.Dispose()
+    }
   }
   finally { Stop-Process -Id $app.Proc.Id -Force -ErrorAction SilentlyContinue }
   exit $script:failures
@@ -611,6 +675,8 @@ TypeLine $term 'stty size'
 Start-Sleep -Seconds 1
 
 $bridgeA = Start-Bridge
+$null = Send-Tool $bridgeA $listRequest
+Check 'read and write access granted in run A' (Set-TabAccess $a.Main 'Lesen und Schreiben') ''
 $listed = Send-Tool $bridgeA $listRequest
 $sessionA = Session-Id $listed.Output
 Check 'AI sees the session' ($sessionA -ge 0) ("session_id " + $sessionA)
@@ -674,6 +740,8 @@ TypeLine $termB 'clear'
 Start-Sleep -Milliseconds 900
 
 $bridgeB = Start-Bridge
+$null = Send-Tool $bridgeB $listRequest
+Check 'read and write access granted in run B' (Set-TabAccess $b.Main 'Lesen und Schreiben') ''
 $listedB = Send-Tool $bridgeB $listRequest
 $sessionB = Session-Id $listedB.Output
 Check 'AI sees the session in run B' ($sessionB -ge 0) ("session_id " + $sessionB)

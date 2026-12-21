@@ -52,7 +52,9 @@ struct Profile
   // Human-readable detected server OS name, or void.
   osName,
   // SHA-256 fingerprint of the verified host key, or void.
-  hostFingerprint
+  hostFingerprint,
+  // Public fingerprint of the specific locally managed SSH agent identity.
+  agentFingerprint
 end struct
 
 // @internal
@@ -67,11 +69,11 @@ end function
 
 // @internal
 function _rowToProfile(row)
-  return Profile(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16])
+  return Profile(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16], row[17])
 end function
 
 // @internal
-const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at, last_connected_at, os_id, os_name, host_fingerprint"
+const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at, last_connected_at, os_id, os_name, host_fingerprint, agent_fingerprint"
 
 // Inserts a profile and returns its new id.
 // @param v The unlocked vault.
@@ -80,10 +82,10 @@ const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, not
 // @param port TCP port number.
 // @param username The login user name.
 // @param authMethod The authentication method.
-function create(v, name, host, port, username, authMethod)
+function create(v, name, host, port, username, authMethod, keyId = void, agentFingerprint = "")
   timestamp = _now()
-  written = try(sqlite.run(v.db, "insert into profiles(name, host, port, username, auth_method, key_id, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at) values(?, ?, ?, ?, ?, null, null, 'manual', '', 0, ?, ?)",
-    [name, host, port, username, authMethod, timestamp, timestamp]))
+  written = try(sqlite.run(v.db, "insert into profiles(name, host, port, username, auth_method, key_id, agent_fingerprint, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at) values(?, ?, ?, ?, ?, ?, ?, null, 'manual', '', 0, ?, ?)",
+    [name, host, port, username, authMethod, keyId, agentFingerprint, timestamp, timestamp]))
   if typeof(written) == "error" then return written end if
   return sqlite.lastInsertId(v.db)
 end function
@@ -120,7 +122,7 @@ function list(v)
     end if
     if rc == sqlite.SQLITE_DONE then break end if
     row = []
-    for index = 0 to 16
+    for index = 0 to 17
       kind = sqlite.columnType(stmt, index)
       if kind == sqlite.COLUMN_INTEGER then
         row = arr.append(row, sqlite.columnInt(stmt, index))
@@ -140,8 +142,8 @@ end function
 // @param v The unlocked vault.
 // @param profile The profile record.
 function update(v, profile)
-  written = try(sqlite.run(v.db, "update profiles set name = ?, host = ?, port = ?, username = ?, auth_method = ?, key_id = ?, notes = ?, sudo_mode = ?, sudo_allowlist = ?, sudo_window_seconds = ?, updated_at = ? where id = ?",
-    [profile.name, profile.host, profile.port, profile.username, profile.authMethod, profile.keyId, profile.notes, profile.sudoMode, profile.sudoAllowlist, profile.sudoWindowSeconds, _now(), profile.id]))
+  written = try(sqlite.run(v.db, "update profiles set name = ?, host = ?, port = ?, username = ?, auth_method = ?, key_id = ?, agent_fingerprint = ?, notes = ?, sudo_mode = ?, sudo_allowlist = ?, sudo_window_seconds = ?, updated_at = ? where id = ?",
+    [profile.name, profile.host, profile.port, profile.username, profile.authMethod, profile.keyId, profile.agentFingerprint, profile.notes, profile.sudoMode, profile.sudoAllowlist, profile.sudoWindowSeconds, _now(), profile.id]))
   if typeof(written) == "error" then return written end if
   return sqlite.changes(v.db) > 0
 end function
@@ -165,9 +167,9 @@ end function
 // @param id The record or request identifier.
 // @param authMethod The authentication method.
 // @param keyId The key identifier or void.
-function setAuth(v, id, authMethod, keyId)
-  written = try(sqlite.run(v.db, "update profiles set auth_method = ?, key_id = ?, updated_at = ? where id = ?",
-    [authMethod, keyId, _now(), id]))
+function setAuth(v, id, authMethod, keyId, agentFingerprint = "")
+  written = try(sqlite.run(v.db, "update profiles set auth_method = ?, key_id = ?, agent_fingerprint = ?, updated_at = ? where id = ?",
+    [authMethod, keyId, agentFingerprint, _now(), id]))
   if typeof(written) == "error" then return written end if
   return sqlite.changes(v.db) > 0
 end function

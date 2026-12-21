@@ -181,8 +181,9 @@ function open(t)
 end function
 
 // @internal
-function _request(ch, name)
+function _request(ch, name, extra = void)
   payload = wire.byte(98) + wire.u32(ch.remoteId) + wire.text(name) + wire.bool(true)
+  if typeof(extra) == "bytes" then payload = payload + extra end if
   sent = transport.send(ch.transport, payload)
   if typeof(sent) == "error" then return sent end if
   while true
@@ -228,6 +229,10 @@ end function
 // @param ch The session channel.
 function requestShell(ch)
   return _request(ch, "shell")
+end function
+
+function requestSubsystem(ch, name)
+  return _request(ch, "subsystem", wire.text(name))
 end function
 
 // @internal

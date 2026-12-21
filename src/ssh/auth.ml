@@ -9,7 +9,7 @@ http://www.apache.org/licenses/LICENSE-2.0
 */
 
 // SSH user authentication (RFC 4252): password, keyboard-interactive and
-// publickey with ECDSA P-256.
+// publickey with a vault P-256 key or a selected SSH agent identity.
 //
 // The password and private key stay in this module's local scope. They are never
 // copied into a packet that is returned to a caller, and buffers are wiped.
@@ -20,6 +20,7 @@ import std.crypto as crypto
 import std.crypto.ecdsa_p256 as ecdsa
 import std.string as strings
 import ssh.wire as wire
+import ssh.agent as agent
 import ssh.transport as transport
 
 // @internal
@@ -224,43 +225,56 @@ end function
 function _publicKeyStep(t, user, privateKey, publicKey)
   algorithm = "ecdsa-sha2-nistp256"
   keyBlob = _keyBlob(publicKey)
+  probe = _publicKeyProbe(t, user, algorithm, keyBlob)
+  if probe is not void then return probe end if
+  data = _signatureData(t, user, algorithm, keyBlob)
+  signature = ecdsa.sign(privateKey, publicKey, data)
+  inner = wire.mpint(_slice(signature, 0, 32)) + wire.mpint(_slice(signature, 32, 32))
+  return _sendSigned(t, user, algorithm, keyBlob, wire.text(algorithm) + wire.string(inner))
+end function
+
+// PK_OK echoes the exact algorithm and key. A refusal keeps the server's
+// offered methods so the UI can decide whether to offer a password.
+function _publicKeyProbe(t, user, algorithm, keyBlob)
   probe = _baseRequest(user, "publickey") + wire.bool(false) + wire.text(algorithm) + wire.string(keyBlob)
-  sent = transport.send(t, probe)
-  if typeof(sent) == "error" then return sent end if
-  accepted = false
+  transport.send(t, probe)
   while true
     reply = transport.receive(t)
-    if typeof(reply) == "error" then return reply end if
-    if len(reply) == 0 then return _error("empty publickey probe reply") end if
     kind = reply[0]
-    if kind == SSH_MSG_USERAUTH_SUCCESS then return Attempt(true, [], "") end if
-    if kind == SSH_MSG_USERAUTH_BANNER then continue end if
+    if kind == SSH_MSG_USERAUTH_BANNER or kind == 2 or kind == 4 then continue end if
+    if kind == SSH_MSG_USERAUTH_FAILURE then return _failure(reply) end if
     if kind == SSH_MSG_USERAUTH_INFO_REQUEST then
-      // RFC 4252: PK_OK uses the same message number as an info request.
-      accepted = true
-      break
-    end if
-    if kind == SSH_MSG_USERAUTH_FAILURE then
-      probeResult = _failure(reply)
-      if _offers(probeResult.methods, algorithm) then
-        accepted = true
-        break
+      reader = wire.reader(reply)
+      wire.readByte(reader)
+      reportedAlgorithm = wire.readText(reader)
+      reportedKey = wire.readString(reader)
+      if reportedAlgorithm != algorithm or reportedKey != keyBlob or wire.remaining(reader) != 0 then
+        return _error("public-key reply does not match the offered identity")
       end if
-      return probeResult
+      return void
     end if
     return _error("unexpected publickey probe reply " + kind)
   end while
-  if not accepted then return Attempt(false, [], "server did not accept the key") end if
+end function
 
-  signed = _signatureData(t, user, algorithm, keyBlob)
-  signature = ecdsa.sign(privateKey, publicKey, signed)
-  if typeof(signature) == "error" then return signature end if
-  inner = wire.mpint(_slice(signature, 0, 32)) + wire.mpint(_slice(signature, 32, 32))
-  signatureBlob = wire.text(algorithm) + wire.string(inner)
+function _sendSigned(t, user, algorithm, keyBlob, signatureBlob)
   request = _baseRequest(user, "publickey") + wire.bool(true) + wire.text(algorithm) + wire.string(keyBlob) + wire.string(signatureBlob)
-  sent = transport.send(t, request)
-  if typeof(sent) == "error" then return sent end if
+  transport.send(t, request)
   return _awaitResult(t)
+end function
+
+// Call only after the application's mandatory host-key decision. The local
+// agent is asked to sign only when the server accepts the selected identity.
+function agentLogin(t, user, fingerprint)
+  identity = agent.find(fingerprint)
+  _serviceRequest(t)
+  result = _publicKeyProbe(t, user, identity.algorithm, identity.blob)
+  if result is not void then return Login(false, "", result.methods, result.message) end if
+  data = _signatureData(t, user, identity.algorithm, identity.blob)
+  signature = agent.sign(identity, data)
+  result = _sendSigned(t, user, identity.algorithm, identity.blob, signature)
+  if result.success then return Login(true, "publickey", [], "") end if
+  return Login(false, "", result.methods, result.message)
 end function
 
 // @internal
@@ -268,7 +282,6 @@ function _offers(methods, wanted)
   if typeof(methods) != "array" then return false end if
   for each method in methods
     if method == wanted then return true end if
-    if method == "publickey" and wanted == "ecdsa-sha2-nistp256" then return true end if
   end for
   return false
 end function

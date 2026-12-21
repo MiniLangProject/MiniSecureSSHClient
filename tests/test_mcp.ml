@@ -108,6 +108,13 @@ function main(args)
   call.arguments = void
   expect(protocol.argumentInt(call, "id", -1) == -1, "void arguments fall back")
 
+  expect(not protocol.tabAllows("none", 7, 7, false), "tabs start with no MCP access")
+  expect(protocol.tabAllows("read", 7, 7, false), "read grant reveals only the assigned tab")
+  expect(not protocol.tabAllows("read", 7, 7, true), "read grant cannot write or close")
+  expect(protocol.tabAllows("write", 7, 7, true), "write grant permits writing in the selected tab")
+  expect(not protocol.tabAllows("write", 7, 8, true), "reconnected bridge needs a new tab grant")
+  expect(not protocol.tabAllows("write", 0, 0, true), "disabled bridge has no tab grant")
+
   print "mcp: all checks passed"
   return 0
 end function

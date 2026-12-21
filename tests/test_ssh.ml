@@ -53,6 +53,15 @@ function main(args)
   print "host key: " + t.hostKeyAlgorithm + " " + t.hostKeyFingerprint
   expect(t.hostKeyFingerprint != "", "host key fingerprint is available")
 
+  if mode == "agent" then
+    if len(args) < 5 then return error(1, "agent mode requires a public fingerprint") end if
+    attempt = auth.agentLogin(t, args[3], args[4])
+    expect(attempt.success and attempt.method == "publickey", "agent-backed publickey authentication")
+    transport.close(t)
+    print "ssh agent: all checks passed"
+    return 0
+  end if
+
   if mode == "password" then
     user = args[3]
     secret = args[4]

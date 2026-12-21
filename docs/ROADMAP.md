@@ -14,7 +14,7 @@ progress; the spec is authoritative for behaviour.
 | SSH | SSH-2 implemented in MiniLang on `std.crypto` + `std.net`; native binding only as fallback (O3) |
 | Host keys | mandatory verification, TOFU with explicit confirmation, no bypass |
 | AI access | MCP bridge process without secrets, fixed tool allowlist |
-| Platform | Windows x64 for v1 |
+| Platform | Windows x64 desktop, Linux agent transport validated separately |
 
 ## Open decisions
 
@@ -32,6 +32,20 @@ bridge plus a local owner-only named pipe to the GUI.
 - Keep network operations off the GUI thread, clean up failed and closed
   transports, validate protocol interoperability and cover the terminal's
   history and alternate screen in regression tests.
+
+## Agent, SFTP and per-tab MCP access (v1.2)
+
+- Use the SSH agent protocol for Ed25519 and P-256 authentication with one
+  selected public-key fingerprint per profile. Keep the Windows pipe and the
+  Linux `SSH_AUTH_SOCK` socket behind a platform-specific transport.
+- Add an SFTP v3 browser with bounded, cancellable transfers and explicit
+  overwrite consent. Authenticate a second connection to the same pinned
+  host and user so SFTP remains independent of the interactive channel.
+- Require a local user grant per SSH tab and per approved MCP connection.
+  Keep file transfers under direct user control.
+- The Windows application and Linux agent transport have separate validation
+  entries. A Linux desktop milestone covers the GUI, database binding, SSH
+  transport, MCP bridge and packaging.
 
 ## Toolchain dependency: MiniLang 1.3.34
 

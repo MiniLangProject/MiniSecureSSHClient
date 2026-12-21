@@ -1089,7 +1089,7 @@ end function
 // @param owner Handle of the owning window.
 // @param state The control state.
 // @param handler Form event handler.
-function ask(app, owner, state, handler)
+function ask(app, owner, state, handler, onIdle = void)
   if state is void then return "" end if
   state.handler = handler
   EnableWindow(owner, false)
@@ -1128,7 +1128,10 @@ function ask(app, owner, state, handler)
         if button.takeClick(item.btn) then _activate(state, item.id) end if
       end for
     end if
-    if not state.done then time.sleep(10) end if
+    if not state.done then
+      if typeof(onIdle) == "function" then onIdle(state) end if
+      time.sleep(10)
+    end if
   end while
   result = state.result
   EnableWindow(owner, true)
@@ -1220,7 +1223,7 @@ function create(owner, title, subtitle, width, height)
   return error(33001, "ui.form: only Windows is supported")
 end function
 
-function ask(app, owner, state, handler)
+function ask(app, owner, state, handler, onIdle = void)
   return ""
 end function
 
