@@ -17,6 +17,7 @@ package ui.table
 import std.bytes as b
 import std.memory as mem
 import std.string as str
+import i18n
 
 #if TARGET_OS == "windows"
 
@@ -311,11 +312,11 @@ end function
 function _fitColumns(state, hdc, width)
   headFont = state.fontHead
   rowFont = state.fontRow
-  name = _textWidth(hdc, headFont, "Name") + PAD_LEFT + 26
-  address = _textWidth(hdc, headFont, "Benutzer@Adresse") + PAD_COL
-  last = _textWidth(hdc, headFont, "Zuletzt verbunden") + PAD_COL
-  os = _textWidth(hdc, headFont, "System") + PAD_COL
-  fingerprint = _textWidth(hdc, headFont, "Fingerprint") + PAD_COL
+  name = _textWidth(hdc, headFont, i18n.t("profiles.column.name")) + PAD_LEFT + 26
+  address = _textWidth(hdc, headFont, i18n.t("profiles.column.address")) + PAD_COL
+  last = _textWidth(hdc, headFont, i18n.t("profiles.column.last")) + PAD_COL
+  os = _textWidth(hdc, headFont, i18n.t("profiles.column.system")) + PAD_COL
+  fingerprint = _textWidth(hdc, headFont, i18n.t("profiles.column.fingerprint")) + PAD_COL
   for each row in state.rows
     value = _textWidth(hdc, rowFont, row[0]) + PAD_LEFT + 26 + PAD_COL
     if value > name then name = value end if
@@ -563,11 +564,11 @@ function _paint(state)
   _fillRect(hdc, 0, HEADER_H - 1, width, 1, _rgb(38, 44, 54))
   old = 0
   if state.fontHead != 0 then old = SelectObject(hdc, state.fontHead) end if
-  _text(hdc, PAD_LEFT, 0, nameW - PAD_LEFT, HEADER_H, "Name", _rgb(141, 149, 163), DT_LEFT)
-  _text(hdc, nameW + PAD_COL, 0, middleW - PAD_COL, HEADER_H, "Benutzer@Adresse", _rgb(141, 149, 163), DT_LEFT)
-  _text(hdc, lastX + PAD_COL, 0, lastW - PAD_COL, HEADER_H, "Zuletzt verbunden", _rgb(141, 149, 163), DT_LEFT)
-  _text(hdc, osX + PAD_COL, 0, osW - PAD_COL, HEADER_H, "System", _rgb(141, 149, 163), DT_LEFT)
-  _text(hdc, fpX + PAD_COL, 0, fpW - PAD_COL, HEADER_H, "Fingerprint", _rgb(141, 149, 163), DT_LEFT)
+  _text(hdc, PAD_LEFT, 0, nameW - PAD_LEFT, HEADER_H, i18n.t("profiles.column.name"), _rgb(141, 149, 163), DT_LEFT)
+  _text(hdc, nameW + PAD_COL, 0, middleW - PAD_COL, HEADER_H, i18n.t("profiles.column.address"), _rgb(141, 149, 163), DT_LEFT)
+  _text(hdc, lastX + PAD_COL, 0, lastW - PAD_COL, HEADER_H, i18n.t("profiles.column.last"), _rgb(141, 149, 163), DT_LEFT)
+  _text(hdc, osX + PAD_COL, 0, osW - PAD_COL, HEADER_H, i18n.t("profiles.column.system"), _rgb(141, 149, 163), DT_LEFT)
+  _text(hdc, fpX + PAD_COL, 0, fpW - PAD_COL, HEADER_H, i18n.t("profiles.column.fingerprint"), _rgb(141, 149, 163), DT_LEFT)
   if old != 0 then SelectObject(hdc, old) end if
 
   _clampFirst(state, height)
@@ -575,7 +576,7 @@ function _paint(state)
   if len(state.rows) == 0 then
     old = 0
     if state.fontHead != 0 then old = SelectObject(hdc, state.fontHead) end if
-    _text(hdc, PAD_LEFT, HEADER_H, width - PAD_LEFT, (height - HEADER_H), "Noch keine Profile. „Neues Profil“ anlegen.", _rgb(120, 128, 142), DT_LEFT)
+    _text(hdc, PAD_LEFT, HEADER_H, width - PAD_LEFT, (height - HEADER_H), i18n.t("profiles.empty"), _rgb(120, 128, 142), DT_LEFT)
     if old != 0 then SelectObject(hdc, old) end if
   else
     old = 0

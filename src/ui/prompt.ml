@@ -20,6 +20,7 @@ import MiniGuiLib.minigui as MiniGui
 import std.bytes as b
 import std.time as time
 import ui.button as button
+import i18n
 
 // @internal
 const CLASS_NAME = "MiniSecurePrompt"
@@ -442,8 +443,8 @@ function create(owner, title, prompt, password)
     if password then SendMessageCharW(state.edit, EM_SETPASSWORDCHAR, 42, 0) end if
     state.oldEditProc = SetWindowLongPtrW(state.edit, GWLP_WNDPROC, _editProcPtr)
   end if
-  state.ok = button.create(hwnd, 176, 136, 108, 36, "OK", "primary")
-  state.cancel = button.create(hwnd, 296, 136, 120, 36, "Abbrechen", "normal")
+  state.ok = button.create(hwnd, 176, 136, 108, 36, i18n.t("common.ok"), "primary")
+  state.cancel = button.create(hwnd, 296, 136, 120, 36, i18n.t("common.cancel"), "normal")
   InvalidateRect(hwnd, void, true)
   _states = _states + [state]
   return state

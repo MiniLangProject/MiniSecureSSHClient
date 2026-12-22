@@ -463,11 +463,38 @@ waiting. The MCP catalogue carries no SFTP operations.
 Inno Setup installs a fixed list of application files and manages their
 replacement during upgrades. Vault and log files live under the user's
 application data directory. Uninstall asks before removing those data files.
+The setup ships the translation catalogues as `lang\*.json` next to the
+executable; any file present in the repository's `lang` directory is packaged,
+so a new language needs no change to the installer script.
 
 The desktop app fetches bounded metadata from the official GitHub Releases
 endpoint with WinHTTP. A newer stable release with the expected Windows asset
 offers a link to the canonical GitHub release page. The user downloads and
 runs the setup through the browser and Windows.
+
+### 7.10 Localization
+
+The interface language lives in JSON catalogues under `lang\` next to the
+executable (`german.json`, `english.json`). Every catalogue carries two metadata
+keys: `__code` is the stable code stored in the preferences (`de`, `en`) and
+`__name` is the label shown in the settings combo (`Deutsch`, `English`). Adding
+a language means adding a file - no source change and no rebuild. A catalogue
+without `__code`/`__name`, a duplicate code, a document that is not a JSON object
+or a missing directory is a hard error, so a broken packaging shows up at
+startup instead of as half-translated dialogs.
+
+Lookup order is selected language, then English, then the key itself; a missing
+translation therefore shows a stable identifier instead of an empty label. The
+selection is stored in `%APPDATA%\MiniSecureSSHClient\language.txt`, which is not
+a secret and is available before the vault is unlocked. `i18n.init()` selects the
+stored code, then `de`, then the first available catalogue; a missing `lang`
+directory does not abort the start, the window then shows the keys.
+
+Localized: every user-facing label, dialog caption, button, status line and error
+text of the shell and its dialogs. Deliberately not localized: the session audit
+log events, MCP tool names, arguments and results (that protocol stays
+language-neutral), SSH diagnostics, the OS names in the profile table and the
+terminal contents.
 
 ## 8. UI requirements (MiniGui)
 
@@ -488,12 +515,13 @@ runs the setup through the browser and Windows.
   fallback, sudo mode, notes. Choosing `SSH-Schlüssel` without a key is rejected
   before saving.
 - Settings dialog (`Einstellungen` in the toolbar, profile page): terminal font
-  face and size, connect timeout for new connections (10/15/20/30/45/60/120 s,
-  default 15 s; a running session keeps its timeout), the typing mode for AI
-  input (`Tippmodus`: Aus/An, default Aus), the known host keys with
-  "Ausgewählten entfernen" (removal forces a fresh confirmation on the next
-  connect) and "Master-Passwort ändern…". Saving applies the font to open tabs
-  immediately; the values persist in the vault.
+  face and size, interface language, connect timeout for new connections
+  (10/15/20/30/45/60/120 s, default 15 s; a running session keeps its timeout),
+  the typing mode for AI input (`Tippmodus`: Aus/An, default Aus), the known host
+  keys with "Ausgewählten entfernen" (removal forces a fresh confirmation on the
+  next connect) and "Master-Passwort ändern…". Saving applies the font and the
+  language to the open shell immediately; the values persist (the language code
+  outside the vault, see 7.10).
 - Master password dialog: current password, new password (at least 8
   characters), repetition. A wrong current password or a mismatch keeps the
   dialog open with an inline error. A successful change is reported inline and in
@@ -523,7 +551,8 @@ runs the setup through the browser and Windows.
 - Dialogs: host key confirmation (fingerprint, algorithm, first/last seen),
   sudo approval, export confirmation, delete confirmation.
 - Lock/quit: wipes key material (N7).
-- Language: German and English **[OPEN: O7]**.
+- Language: German and English, switchable at runtime in the settings dialog
+  (see 7.10).
 
 ## 9. Error handling and failure modes
 
@@ -582,6 +611,10 @@ runs the setup through the browser and Windows.
   fixed nine-tool catalogue; it fails if a tool name suggests a secret getter.
   `tests\test_mcp_http.py` exercises the loopback HTTP transport, including
   session-ID issuance, rejection and replacement (see `docs\VALIDATION.md`).
+- Localization: `tests\test_i18n.ml` loads the shipped catalogues, proves that
+  both languages carry the same keys and the same `{n}` placeholders, exercises
+  the fallback chain (selected language, English, key) against throw-away
+  catalogues and rejects malformed metadata.
 - Crypto test vectors before anything depends on them: PBKDF2 (RFC 8018), HKDF
   (RFC 5869), AES-GCM (NIST SP 800-38D), X25519 (RFC 7748), ECDSA P-256
   verification, plus the SSH key-exchange hash and packet-MAC vectors.
@@ -623,6 +656,9 @@ runs the setup through the browser and Windows.
 12. The master password can be changed only with the current password; afterwards
     the old password is rejected, the new one unlocks the vault and every stored
     secret and session log is still readable.
+13. The interface switches between German and English without a restart, the
+    choice survives a restart, and a further language is added by dropping a
+    catalogue into `lang`.
 
 ## 14. Open decisions
 
@@ -634,5 +670,5 @@ runs the setup through the browser and Windows.
 | O4 | MCP transport | stdio / local HTTP | **revised 2026-12-21**: GUI-hosted Streamable HTTP on `127.0.0.1:42871/mcp` |
 | O5 | Platform | Windows only / cross-platform | Windows desktop first. The Linux agent transport is independent of the desktop |
 | O6 | Key formats | OpenSSH only / + `.ppk` | OpenSSH first, `.ppk` later |
-| O7 | UI language | German / English / both | German UI, English code and docs |
+| O7 | UI language | German / English / both | **decided 2026-12-22**: both, switchable at runtime from JSON catalogues (`lang\*.json`, see 7.10) |
 | O8 | Terminal scope | exec only / interactive PTY | interactive PTY (required by the goal) |

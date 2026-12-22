@@ -16,6 +16,7 @@ package ui.chrome
 #if TARGET_OS == "windows"
 
 import std.bytes as b
+import i18n
 
 // @internal
 const ERR = 481
@@ -465,7 +466,7 @@ function _paint(state)
       else
         _pill(hdc, ax, TAB_Y, ACTION_W, TAB_H, _rgb(32, 38, 47), _rgb(51, 59, 73))
       end if
-      _text(hdc, ax, TAB_Y, ACTION_W, TAB_H, "Trennen", _rgb(255, 139, 129), DT_CENTER)
+      _text(hdc, ax, TAB_Y, ACTION_W, TAB_H, i18n.t("chrome.disconnect"), _rgb(255, 139, 129), DT_CENTER)
     end if
   end if
 
@@ -609,7 +610,7 @@ function create(parent, x, y, width, height)
   global _states
   if not _ensureClass() then return error(ERR, "ui.chrome: cannot register the window class") end if
   if width < 200 or height < 200 then return error(ERR, "ui.chrome: area is too small") end if
-  state = Chrome(0, width, height, ["Profile"], [TAB_MIN], ["none"], 0, false, -1, false, -1, -1, "idle", "Bereit.", 0, 0, 0, 0, 0, 0, 0)
+  state = Chrome(0, width, height, [i18n.t("tabs.profiles")], [TAB_MIN], ["none"], 0, false, -1, false, -1, -1, "idle", i18n.t("status.ready"), 0, 0, 0, 0, 0, 0, 0)
   raw = nativeRawValue(state)
   hwnd = CreateWindowExW(0, CLASS_NAME, "", STYLE, x, y, width, height, parent, void, void, raw)
   if hwnd == 0 then return error(ERR, "ui.chrome: CreateWindowExW failed") end if

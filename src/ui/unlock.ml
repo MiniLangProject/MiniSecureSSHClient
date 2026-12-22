@@ -21,6 +21,7 @@ import MiniGuiLib.minigui as MiniGui
 import std.bytes as b
 import std.time as time
 import ui.button as button
+import i18n
 
 // @internal
 const CLASS_NAME = "MiniSecureUnlock"
@@ -322,7 +323,7 @@ function _paint(state)
   end if
   if state.createMode and state.fontLabel != 0 then
     old = SelectObject(hdc, state.fontLabel)
-    _text(hdc, PAD, 126, width - 2 * PAD, 20, "Passwort wiederholen", _rgb(152, 161, 176), DT_LEFT)
+    _text(hdc, PAD, 126, width - 2 * PAD, 20, i18n.t("unlock.repeat"), _rgb(152, 161, 176), DT_LEFT)
     SelectObject(hdc, old)
   end if
   if len(state.errorText) > 0 and state.fontError != 0 then
@@ -515,7 +516,7 @@ function _create(owner, createMode, title, hint, errorText, okText)
   cancelWidth = 120
   okX = PANEL_W - PAD - cancelWidth - 12 - okWidth
   state.ok = button.create(hwnd, okX, 222, okWidth, 36, okText, "primary")
-  state.cancel = button.create(hwnd, PANEL_W - PAD - cancelWidth, 222, cancelWidth, 36, "Beenden", "normal")
+  state.cancel = button.create(hwnd, PANEL_W - PAD - cancelWidth, 222, cancelWidth, 36, i18n.t("common.quit"), "normal")
   InvalidateRect(hwnd, void, true)
   return state
 end function

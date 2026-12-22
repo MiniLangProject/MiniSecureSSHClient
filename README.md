@@ -68,12 +68,25 @@ terminal completeness:
 | SFTP | Browse remote directories, upload and download files with progress, cancel a transfer and confirm any replacement |
 | Session logs | Encrypted per-session audit events. `logdump` reads current and legacy logs with the master password |
 | Settings (M9) | Terminal font face/size (Consolas/Courier New, 11-22 px), connect timeout (10/15/20/30/45/60/120 s), `Tippmodus` for AI input, host-key removal, master-password change with full rekey |
+| Language (M11) | German and English, switchable at runtime; catalogues are plain JSON files in `lang`, so another language is one file and no rebuild |
 | AI over MCP | Fixed nine-tool catalogue over loopback HTTP, one local-client approval, global permissions inherited by every tab and optional per-tab overrides |
 | sudo delegation | `manual` (default), `assist` with approval per invocation or per window and restricted console access, `nopasswd` for server-side rules; AI-only command allowlist |
 
 SSH responds to peer-initiated rekeying. Port, agent and X11 forwarding,
 a full terminal emulator, `.ppk` keys, RSA client authentication and a log browser
 remain outside the current feature set.
+
+## Languages
+
+The interface ships in German and English. `Einstellungen` -> *Darstellung* ->
+*Sprache* switches immediately, and the choice is remembered in
+`%APPDATA%\MiniSecureSSHClient\language.txt` (not a secret, so it is known before
+the vault is unlocked). Every label comes from `lang\german.json` or
+`lang\english.json`; a further language is a new `lang\<name>.json` with
+`__code` and `__name` next to the translated keys, and the setup packages
+whatever `lang\*.json` contains. A missing translation falls back to English and
+then to the key itself. MCP tool names and results, session audit events and SSH
+diagnostics stay in English on purpose.
 
 ## Security model in one screen
 
@@ -255,6 +268,7 @@ build\test_scrollbar.exe                               # scrollbar geometry
 build\test_sessionlog.exe <temp>\sessionlog.db         # encrypted log format
 build\test_update.exe                                  # release parsing, versions, digest
 build\test_update.exe --live                           # check live release metadata
+build\test_i18n.exe                                    # catalogues, parity, fallback chain
 build\test_vault.exe <temp>\vault_check.db             # KDF, verifier, tamper cases
 build\test_ssh.exe 127.0.0.1 <port> password tester testpass
 ```
@@ -264,14 +278,19 @@ The package has its own checks:
 ```
 powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
 powershell -ExecutionPolicy Bypass -File tools\verify-installer.ps1
+powershell -ExecutionPolicy Bypass -File tools\verify-language-ui.ps1
 powershell -ExecutionPolicy Bypass -File tools\verify-update-ui.ps1
 ```
 
 `verify-installer.ps1` compiles a lowest-privilege copy of the setup script with
-a throwaway AppId, installs it into `%LOCALAPPDATA%`, checks the file list and
-the uninstall entry, installs over the same directory and verifies that the old
-unmanaged files survive, then uninstalls. `verify-update-ui.ps1` builds a
-throwaway binary that reports an older version and checks the browser prompt.
+a throwaway AppId, installs it into `%LOCALAPPDATA%`, checks the file list
+(including `lang\german.json` and `lang\english.json`), the uninstall entry,
+installs over the same directory and verifies that the old unmanaged files
+survive, then uninstalls. `verify-language-ui.ps1` drives the packaged build
+through a throwaway vault, switches the language in the settings dialog and
+proves that `language.txt`, the next dialog and the restart follow the new
+catalogue. `verify-update-ui.ps1` builds a throwaway binary that reports an older
+version and checks the browser prompt.
 
 `tests\test_ssh.ml` also has `exec`, `key`, `login` and `fallback` modes; the
 interop peer is `tests\interop\paramiko_server.py`. Dated commands and outputs are
@@ -286,6 +305,8 @@ in [docs/VALIDATION.md](docs/VALIDATION.md).
 | `src/ssh` | Wire format, transport/kex, host-key verify, auth, channels |
 | `src/terminal` | VT/xterm screen model |
 | `src/ui` | MiniGui shell, tables, chrome, terminal control, dark dialogs |
+| `src/i18n.ml` | Catalogue loader, language selection, formatting helpers |
+| `lang` | Translation catalogues `german.json`, `english.json` (plus one file per further language) |
 | `src/mcp` | loopback HTTP endpoint and tool catalogue |
 | `src/log` | Encrypted session log format |
 | `installer` | Inno Setup script and the application icon |

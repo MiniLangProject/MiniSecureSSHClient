@@ -26,10 +26,35 @@ progress; the spec is authoritative for behaviour.
   one client approval, opened a new server tab with the global write grant, and
   handled repeated console writes without disconnecting the SSH session.
 
+## Localization (requested 2026-12-22)
+
+- The UI language is data, not code: `lang\german.json` and `lang\english.json`
+  sit next to the executable. Each catalogue carries `__code` (the code stored in
+  the preferences, `de`/`en`) and `__name` (the label shown in the settings
+  combo, `Deutsch`/`English`). Adding a language is adding a file; no source
+  change and no rebuild, and the installer packages `lang\*.json` as it is.
+- The language is chosen in the settings dialog next to the font settings and
+  applied immediately to the shell chrome (window title, toolbar, hint, tab
+  strip, table headers, status line). Dialogs take the language when they open
+  next, so a running dialog never changes under the mouse.
+- The choice is persisted in `%APPDATA%\MiniSecureSSHClient\language.txt`: it must
+  be known before the vault is unlocked and it is not a secret. A missing file
+  falls back to `de`, then to the first catalogue found.
+- Lookup order is selected language, English, key. A missing language directory
+  does not stop the start; broken catalogue metadata (missing `__code`/`__name`,
+  duplicate code, document that is not a JSON object) is a hard error.
+- Untranslated by design: MCP tool names, arguments and results, session audit
+  log events, SSH diagnostics, the OS names in the profile table and terminal
+  contents. Session tab titles stay the profile names.
+- Covered by `tests\test_i18n.ml` (catalogue loading, key and placeholder parity,
+  fallback chain, metadata rejection) and a start-up smoke run; a click-through
+  of the switch itself stays manual.
+
 ## Open decisions
 
 See section 14 of `docs/SPEC.md` (O1-O8). O4 was revised on 2026-12-21 to a
-GUI-hosted loopback HTTP endpoint.
+GUI-hosted loopback HTTP endpoint; O7 was decided on 2026-12-22 (both languages,
+switchable at runtime).
 
 ## Audit follow-up (v1.1)
 
@@ -92,6 +117,7 @@ they decide M6.
 | M8 | Packaging and validation | done: window-subsystem build, packed image, Inno Setup installer, GitHub release and the SHA-256-verified in-application update check (see VALIDATION 2026-12-20); Authenticode signing stays a follow-up |
 | M9 | Settings and master-password change | done: font face/size, connect timeout, host-key removal, password change with full rekey (profile secrets, key store, verifier, staged session logs); storage test and GUI end-to-end run |
 | M10 | Terminal comfort: word selection and AI typing mode | done: double-click word selection with PuTTY character classes and `CS_DBLCLKS` on the terminal class, and an optional `Tippmodus` that sends `console.write` character by character; verified on a live session by `tools\verify-terminal-features.ps1` (see VALIDATION 2026-12-20) |
+| M11 | Localization | done: `lang\german.json` / `lang\english.json`, `src\i18n.ml`, runtime switch in the settings dialog, persisted code, fallback chain; catalogue test and unpacked smoke run (see VALIDATION 2026-12-22) |
 
 ## Shell layout and visual design (v1.1)
 

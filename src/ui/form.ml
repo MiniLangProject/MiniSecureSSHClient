@@ -23,6 +23,7 @@ import std.bytes as b
 import std.string as str
 import std.time as time
 import ui.button as button
+import i18n
 
 // @internal
 const ERR = 33001
@@ -1157,7 +1158,7 @@ function confirm(app, owner, title, message, okText, kind)
   if typeof(state) == "error" then return false end if
   label(state, message, 24, 78, 472, 64, "message")
   addButton(state, 520 - 24 - 100 - 12 - 128, 156, 128, 34, okText, kind, "ok")
-  addButton(state, 520 - 24 - 100, 156, 100, 34, "Abbrechen", "normal", "cancel")
+  addButton(state, 520 - 24 - 100, 156, 100, 34, i18n.t("common.cancel"), "normal", "cancel")
   result = ask(app, owner, state, _onDismiss)
   return result == "ok"
 end function
@@ -1178,7 +1179,7 @@ function confirmDetail(app, owner, title, message, detail, okText, kind)
   label(state, message, 24, 78, 512, 40, "message")
   edit(state, 24, 122, 512, 112, detail, "multiline")
   addButton(state, 560 - 24 - 100 - 12 - 128, 258, 128, 34, okText, kind, "ok")
-  addButton(state, 560 - 24 - 100, 258, 100, 34, "Abbrechen", "normal", "cancel")
+  addButton(state, 560 - 24 - 100, 258, 100, 34, i18n.t("common.cancel"), "normal", "cancel")
   result = ask(app, owner, state, _onDismiss)
   return result == "ok"
 end function
@@ -1192,7 +1193,7 @@ function alert(app, owner, title, message)
   state = create(owner, title, "", 540, 216)
   if typeof(state) == "error" then return 0 end if
   label(state, message, 24, 78, 492, 76, "message")
-  addButton(state, 540 - 24 - 110, 160, 110, 34, "OK", "primary", "ok")
+  addButton(state, 540 - 24 - 110, 160, 110, 34, i18n.t("common.ok"), "primary", "ok")
   ask(app, owner, state, _onDismiss)
   return 0
 end function
@@ -1207,7 +1208,7 @@ function showText(app, owner, title, subtitle, content)
   state = create(owner, title, subtitle, 660, 400)
   if typeof(state) == "error" then return 0 end if
   edit(state, 24, 84, 612, 240, content, "multiline")
-  addButton(state, 660 - 24 - 110, 344, 110, 34, "Schließen", "normal", "cancel")
+  addButton(state, 660 - 24 - 110, 344, 110, 34, i18n.t("common.close"), "normal", "cancel")
   ask(app, owner, state, _onDismiss)
   return 0
 end function

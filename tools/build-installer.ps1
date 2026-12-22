@@ -131,6 +131,16 @@ if (-not $SkipBuild) {
     Copy-Item -LiteralPath (Join-Path $repoRoot "README.md") -Destination (Join-Path $resolvedPublish "README.md") -Force
     Copy-Item -LiteralPath (Join-Path $repoRoot "VERSION") -Destination (Join-Path $resolvedPublish "VERSION") -Force
 
+    # The UI reads its catalogues from `lang\*.json` next to the executable. A new
+    # language is a new file there, so the whole directory is shipped as it is.
+    $langSource = Join-Path $repoRoot "lang"
+    if (-not (Test-Path -LiteralPath $langSource)) {
+        throw "language directory not found: $langSource"
+    }
+    $langTarget = Join-Path $resolvedPublish "lang"
+    New-Item -ItemType Directory -Path $langTarget -Force | Out-Null
+    Copy-Item -Path (Join-Path $langSource "*.json") -Destination $langTarget -Force
+
     # MiniGui loads these two native libraries from the application directory at
     # startup; without them the window subsystem image exits with 0xC0000135.
     $nativeDir = Join-Path $MiniGuiRoot "build\native\windows-x64"
@@ -147,6 +157,13 @@ foreach ($required in @("msssh.exe", "LICENSE.txt", "minigui_desktop.dll", "mini
     $path = Join-Path $resolvedPublish $required
     if (-not (Test-Path -LiteralPath $path)) {
         throw "publish directory is incomplete, missing $required"
+    }
+}
+
+foreach ($catalogue in @("german.json", "english.json")) {
+    $path = Join-Path $resolvedPublish ("lang\" + $catalogue)
+    if (-not (Test-Path -LiteralPath $path)) {
+        throw "publish directory is incomplete, missing lang\$catalogue"
     }
 }
 

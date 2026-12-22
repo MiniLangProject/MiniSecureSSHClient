@@ -67,6 +67,7 @@ Source: "{#SourceDir}\minigui_desktop.dll"; DestDir: "{app}"; Flags: ignoreversi
 Source: "{#SourceDir}\minigui_extra.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\VERSION"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\lang\*.json"; DestDir: "{app}\lang"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\installer\msssh.ico"; DestDir: "{app}"; Flags: ignoreversion
 

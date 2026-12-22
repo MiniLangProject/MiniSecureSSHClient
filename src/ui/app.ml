@@ -38,6 +38,7 @@ import app.probe as probe
 import app.sudopolicy as sudo
 import app.update as update
 import app.version as version
+import i18n
 import log.sessionlog as sessionlog
 import log.passwordchange as passwordchange
 import mcp.http as mcpHttp
@@ -233,6 +234,8 @@ struct SettingsForm
   hostList,
   // Host-key records shown in hostList, in the same index order.
   hostKeys,
+  // Combo box choosing the interface language.
+  languageBox,
   // Label index used for the settings error text.
   errorIndex
 end struct
@@ -431,7 +434,7 @@ function _sizeLabels()
   sizes = _fontSizes()
   labels = []
   for each size in sizes
-    labels = labels + ["" + size + " px"]
+    labels = labels + [i18n.f1("settings.pixels", size)]
   end for
   return labels
 end function
@@ -441,14 +444,30 @@ function _timeoutLabels()
   values = _timeoutValues()
   labels = []
   for each value in values
-    labels = labels + ["" + value + " Sekunden"]
+    labels = labels + [i18n.f1("settings.seconds", value)]
   end for
   return labels
 end function
 
 // @internal
 function _typingLabels()
-  return ["Aus", "An"]
+  return [i18n.t("settings.typing.off"), i18n.t("settings.typing.on")]
+end function
+
+// Display names of the loaded catalogues, in the order `_languageIndex` maps to.
+// @internal
+function _languageLabels()
+  labels = []
+  for each code in i18n.languages()
+    labels = labels + [i18n.languageName(code)]
+  end for
+  return labels
+end function
+
+// Index of the selected catalogue inside `i18n.languages()`.
+// @internal
+function _languageIndex()
+  return _indexOfText(i18n.languages(), i18n.language())
 end function
 
 // @internal
@@ -627,14 +646,14 @@ function _showUnlock(app)
   owner = 0
   if _win is not void then owner = _win.handle end if
   mode = "unlock"
-  title = "MiniSecureSSHClient entsperren"
-  hint = "Hauptpasswort eingeben"
-  okText = "Entsperren"
+  title = i18n.t("unlock.title")
+  hint = i18n.t("unlock.hint")
+  okText = i18n.t("unlock.button")
   errorText = ""
   while true
     answer = try(unlock.ask(app, owner, mode == "create", title, hint, errorText, okText))
     if typeof(answer) == "error" then
-      _setStatus("Entsperren fehlgeschlagen: " + answer.message, "error")
+      _setStatus(i18n.f1("unlock.failed", answer.message), "error")
       return false
     end if
     if not answer[0] then return false end if
@@ -642,11 +661,11 @@ function _showUnlock(app)
     second = answer[2]
     if mode == "create" then
       if len(first) < 8 then
-        errorText = "Das Hauptpasswort braucht mindestens 8 Zeichen."
+        errorText = i18n.t("unlock.error_min_length")
         continue
       end if
       if first != second then
-        errorText = "Die beiden Passwörter stimmen nicht überein."
+        errorText = i18n.t("unlock.error_mismatch")
         continue
       end if
       created = try(vault.create(_dbPath, first))
@@ -661,13 +680,13 @@ function _showUnlock(app)
     if typeof(opened) == "error" then
       if opened.code == 4202 then
         mode = "create"
-        title = "Neuen Tresor anlegen"
-        hint = "Hauptpasswort festlegen (mindestens 8 Zeichen)"
-        okText = "Anlegen"
+        title = i18n.t("unlock.create_title")
+        hint = i18n.t("unlock.create_hint")
+        okText = i18n.t("unlock.create_button")
         errorText = ""
         continue
       end if
-      errorText = "Entsperren fehlgeschlagen: " + opened.message
+      errorText = i18n.f1("unlock.failed", opened.message)
       continue
     end if
     _vault = opened
@@ -689,7 +708,7 @@ function refreshProfiles()
   if typeof(listed) == "error" then
     // A side-effect refresh must not raise into the window loop: report the
     // problem in the status bar and keep the shell alive.
-    _setStatus("Profile konnten nicht geladen werden: " + listed.message, "error")
+    _setStatus(i18n.f1("profiles.load_failed", listed.message), "error")
     return 0
   end if
   _profiles = listed
@@ -725,16 +744,16 @@ function _readProfileForm(form)
   if keyIndex < 0 then keyIndex = 0 end if
   keyId = void
   if keyIndex > 0 and keyIndex < len(form.keyIds) then keyId = form.keyIds[keyIndex] end if
-  if name == "" then return _error(4801, "Bitte einen Namen angeben.") end if
-  if host == "" then return _error(4802, "Bitte einen Host angeben.") end if
-  if port < 0 then return _error(4803, "Der Port muss zwischen 1 und 65535 liegen.") end if
-  if user == "" then return _error(4804, "Bitte einen Benutzernamen angeben.") end if
+  if name == "" then return _error(4801, i18n.t("profile.error.name")) end if
+  if host == "" then return _error(4802, i18n.t("profile.error.host")) end if
+  if port < 0 then return _error(4803, i18n.t("profile.error.port")) end if
+  if user == "" then return _error(4804, i18n.t("profile.error.user")) end if
   agentFingerprint = ""
   if authMethod == "publickey" and typeof(keyId) != "int" then
-    return _error(4805, "Bitte einen Tresor-Schlüssel auswählen.")
+    return _error(4805, i18n.t("profile.error.key"))
   end if
   if authMethod == "agent" then
-    if typeof(keyId) != "string" then return _error(4805, "Bitte einen Agent-Schlüssel auswählen.") end if
+    if typeof(keyId) != "string" then return _error(4805, i18n.t("profile.error.agent")) end if
     agentFingerprint = keyId
   end if
   if authMethod != "publickey" then keyId = void end if
@@ -781,13 +800,13 @@ function _onProfileAction(ui, id)
     form.profileId = created
     policy = try(profiles.setSudoPolicy(_vault, created, mode, allowlist, windowSeconds))
     if typeof(policy) == "error" then
-      _profileError(form, "sudo-Regel konnte nicht gespeichert werden: " + policy.message)
+      _profileError(form, i18n.f1("profile.error.sudo", policy.message))
       return ""
     end if
   else
     existing = try(profiles.get(_vault, form.profileId))
     if existing is void then
-      _profileError(form, "Das Profil existiert nicht mehr.")
+      _profileError(form, i18n.t("profile.error.missing"))
       return ""
     end if
     existing.name = name
@@ -810,7 +829,7 @@ function _onProfileAction(ui, id)
   if len(secret) > 0 then
     stored = try(vault.setProfileSecret(_vault, form.profileId, "password", secret))
     if typeof(stored) == "error" then
-      _profileError(form, "Passwort konnte nicht gespeichert werden: " + stored.message)
+      _profileError(form, i18n.f1("profile.error.secret", stored.message))
       return ""
     end if
   end if
@@ -848,7 +867,7 @@ function _showProfileDialog(app, profile)
   sudoWindowIndex = 0
   sudoAllowlistText = ""
   profileId = -1
-  title = "Neues Profil"
+  title = i18n.t("profile.title.new")
   if profile != void then
     profileId = profile.id
     profileName = profile.name
@@ -858,18 +877,18 @@ function _showProfileDialog(app, profile)
     sudoModeIndex = sudo.modeIndex(profile.sudoMode)
     sudoWindowIndex = sudo.windowIndex(profile.sudoWindowSeconds)
     sudoAllowlistText = profile.sudoAllowlist
-    title = "Profil bearbeiten"
+    title = i18n.t("profile.title.edit")
   end if
   agentKeys = _profileAgentKeys()
   owner = _win.handle
-  state = darkform.create(owner, title, "Zugangsdaten, Anmeldung und sudo-Regel für diesen Server", 600, 668)
+  state = darkform.create(owner, title, i18n.t("profile.subtitle"), 600, 668)
   if typeof(state) == "error" then
-    darkform.alert(app, owner, "Profil", state.message)
+    darkform.alert(app, owner, i18n.t("profile.alert"), state.message)
     return "cancel"
   end if
   keyRecords = try(keystore.list(_vault))
   if typeof(keyRecords) == "error" then keyRecords = [] end if
-  keyLabels = ["(kein Schlüssel)"]
+  keyLabels = [i18n.t("profile.key.none")]
   keyIds = [0]
   keyIndex = 0
   for each record in keyRecords
@@ -883,43 +902,43 @@ function _showProfileDialog(app, profile)
   if profile != void and profile.authMethod == "publickey" then authIndex = 1 end if
   if profile != void and profile.authMethod == "agent" then authIndex = 2 end if
   for each identity in agentKeys
-    label = "Agent " + identity.algorithm + " " + identity.fingerprint
+    label = i18n.f2("profile.key.agent_label", identity.algorithm, identity.fingerprint)
     keyLabels = keyLabels + [label]
     keyIds = keyIds + [identity.fingerprint]
     if authIndex == 2 and profile.agentFingerprint == identity.fingerprint then keyIndex = len(keyIds) - 1 end if
   end for
   if authIndex == 2 and keyIndex == 0 and profile.agentFingerprint != "" then
-    keyLabels = keyLabels + ["Agent (fehlend) " + profile.agentFingerprint]
+    keyLabels = keyLabels + [i18n.f1("profile.key.missing_agent", profile.agentFingerprint)]
     keyIds = keyIds + [profile.agentFingerprint]
     keyIndex = len(keyIds) - 1
   end if
-  darkform.label(state, "Name", 24, 80, 552, 20, "head")
+  darkform.label(state, i18n.t("profile.field.name"), 24, 80, 552, 20, "head")
   nameEdit = darkform.edit(state, 24, 102, 552, 32, profileName, "text")
-  darkform.label(state, "Host", 24, 142, 340, 20, "head")
+  darkform.label(state, i18n.t("profile.field.host"), 24, 142, 340, 20, "head")
   hostEdit = darkform.edit(state, 24, 164, 340, 32, profileHost, "text")
-  darkform.label(state, "Port", 376, 142, 200, 20, "head")
+  darkform.label(state, i18n.t("profile.field.port"), 376, 142, 200, 20, "head")
   portEdit = darkform.edit(state, 376, 164, 200, 32, profilePort, "text")
-  darkform.label(state, "Benutzer", 24, 204, 552, 20, "head")
+  darkform.label(state, i18n.t("profile.field.user"), 24, 204, 552, 20, "head")
   userEdit = darkform.edit(state, 24, 226, 552, 32, profileUser, "text")
-  darkform.label(state, "Anmeldung", 24, 266, 260, 20, "head")
-  authBox = darkform.combo(state, 24, 288, 260, ["Passwort", "Tresor-Schlüssel", "SSH-Agent"], authIndex)
-  darkform.label(state, "SSH-Schlüssel für die Anmeldung", 316, 266, 260, 20, "head")
+  darkform.label(state, i18n.t("profile.field.auth"), 24, 266, 260, 20, "head")
+  authBox = darkform.combo(state, 24, 288, 260, [i18n.t("profile.auth.password"), i18n.t("profile.auth.key"), i18n.t("profile.auth.agent")], authIndex)
+  darkform.label(state, i18n.t("profile.field.key"), 316, 266, 260, 20, "head")
   keyBox = darkform.combo(state, 316, 288, 260, keyLabels, keyIndex)
-  darkform.label(state, "Passwort (optional als Rückfall; leer = unverändert; verschlüsselt gespeichert)", 24, 328, 552, 20, "head")
+  darkform.label(state, i18n.t("profile.field.password"), 24, 328, 552, 20, "head")
   secretEdit = darkform.edit(state, 24, 350, 552, 32, "", "password")
-  darkform.label(state, "sudo-Delegation", 24, 390, 280, 20, "head")
-  sudoModes = ["Keine (manuell)", "Passwort einfügen (assist)", "NOPASSWD (Serverregel)"]
+  darkform.label(state, i18n.t("profile.field.sudo"), 24, 390, 280, 20, "head")
+  sudoModes = [i18n.t("profile.sudo.none"), i18n.t("profile.sudo.assist"), i18n.t("profile.sudo.nopasswd")]
   sudoModeBox = darkform.combo(state, 24, 412, 280, sudoModes, sudoModeIndex)
-  darkform.label(state, "Bestätigung", 316, 390, 260, 20, "head")
-  sudoWindows = ["Jedes Mal fragen", "5 Minuten erlauben", "15 Minuten erlauben", "60 Minuten erlauben"]
+  darkform.label(state, i18n.t("profile.field.window"), 316, 390, 260, 20, "head")
+  sudoWindows = [i18n.t("profile.sudo.window.ask"), i18n.t("profile.sudo.window.5"), i18n.t("profile.sudo.window.15"), i18n.t("profile.sudo.window.60")]
   sudoWindowBox = darkform.combo(state, 316, 412, 260, sudoWindows, sudoWindowIndex)
-  darkform.label(state, "Erlaubte Befehle für die KI (optional, Komma-getrennt)", 24, 452, 552, 20, "head")
+  darkform.label(state, i18n.t("profile.field.allowlist"), 24, 452, 552, 20, "head")
   allowlistEdit = darkform.edit(state, 24, 474, 552, 32, sudoAllowlistText, "text")
-  darkform.label(state, "assist fügt das gespeicherte Passwort nach Bestätigung ein; es wird nie angezeigt oder protokolliert. nopasswd erwartet eine sudoers-Regel auf dem Server.", 24, 514, 552, 34, "note")
-  darkform.label(state, "Agent-Schlüssel zuerst im lokalen SSH-Agent laden. Im Profil steht nur der Fingerabdruck.", 24, 552, 552, 20, "note")
+  darkform.label(state, i18n.t("profile.note.assist"), 24, 514, 552, 34, "note")
+  darkform.label(state, i18n.t("profile.note.agent"), 24, 552, 552, 20, "note")
   errorIndex = darkform.label(state, "", 24, 584, 552, 20, "error")
-  darkform.addButton(state, 312, 616, 140, 34, "Speichern", "primary", "ok")
-  darkform.addButton(state, 464, 616, 112, 34, "Abbrechen", "normal", "cancel")
+  darkform.addButton(state, 312, 616, 140, 34, i18n.t("common.save"), "primary", "ok")
+  darkform.addButton(state, 464, 616, 112, 34, i18n.t("common.cancel"), "normal", "cancel")
   form = ProfileForm(state, nameEdit, hostEdit, portEdit, userEdit, secretEdit, authBox, keyBox, keyIds, sudoModeBox, sudoWindowBox, allowlistEdit, errorIndex, profileId)
   _profileForm = form
   result = darkform.ask(app, owner, state, _onProfileAction)
@@ -931,7 +950,7 @@ end function
 function _profileResult(result)
   if result == "ok" then
     refreshProfiles()
-    _setStatus("Profil gespeichert.")
+    _setStatus(i18n.t("profile.saved"))
   end if
   return 0
 end function
@@ -948,7 +967,7 @@ function onEditProfile(ui, event)
   global _app
   profile = _selectedProfile()
   if profile is void then
-    _setStatus("Bitte zuerst ein Profil auswählen.")
+    _setStatus(i18n.t("profiles.select_first"))
     return 0
   end if
   _profileResult(_showProfileDialog(_app, profile))
@@ -962,20 +981,20 @@ function onDeleteProfile(ui, event)
   global _win
   profile = _selectedProfile()
   if profile is void then
-    _setStatus("Bitte zuerst ein Profil auswählen.")
+    _setStatus(i18n.t("profiles.select_first"))
     return 0
   end if
   owner = _win.handle
-  confirmed = darkform.confirm(_app, owner, "Profil löschen", "Profil „" + profile.name + "“ wirklich löschen?", "Löschen", "danger")
+  confirmed = darkform.confirm(_app, owner, i18n.t("profile.delete.title"), i18n.f1("profile.delete.confirm", profile.name), i18n.t("common.delete"), "danger")
   if not confirmed then return 0 end if
   removed = try(profiles.remove(_vault, profile.id))
   if typeof(removed) == "error" then
-    darkform.alert(_app, owner, "Löschen fehlgeschlagen", removed.message)
+    darkform.alert(_app, owner, i18n.t("profile.delete.failed"), removed.message)
     return 0
   end if
   _revokeSudo(profile.id)
   refreshProfiles()
-  _setStatus("Profil gelöscht.")
+  _setStatus(i18n.t("profile.deleted"))
   return 0
 end function
 
@@ -1019,7 +1038,7 @@ function _onKeyAction(ui, id)
   if id == "cancel" then return "cancel" end if
   owner = darkform.window(form.form)
   if id == "generate" then
-    label = prompt.ask(_app, owner, "Neuer Schlüssel", "Bezeichnung für den Schlüssel", false)
+    label = prompt.ask(_app, owner, i18n.t("keys.name.title"), i18n.t("keys.name.prompt"), false)
     if label == "" then return "" end if
     pair = try(clientkey.generate(str.trim(label), ""))
     if typeof(pair) == "error" then
@@ -1033,13 +1052,13 @@ function _onKeyAction(ui, id)
       return ""
     end if
     refreshKeys()
-    _keyStatus(form, "Schlüssel erzeugt. Öffentlicher Teil über „Öffentlicher Schlüssel“ ansehen.", "note")
+    _keyStatus(form, i18n.t("keys.generated"), "note")
     return ""
   end if
   if id == "public" then
     index = darkform.listIndex(form.list)
     if index < 0 or index >= len(form.items) then
-      _keyStatus(form, "Bitte zuerst einen Schlüssel auswählen.", "error")
+      _keyStatus(form, i18n.t("keys.select_first"), "error")
       return ""
     end if
     record = form.items[index]
@@ -1048,17 +1067,17 @@ function _onKeyAction(ui, id)
       _keyStatus(form, line.message, "error")
       return ""
     end if
-    darkform.showText(_app, owner, "Öffentlicher Schlüssel " + record.label, "Der Text ist auswählbar; Strg+C kopiert ihn.", line)
+    darkform.showText(_app, owner, i18n.f1("keys.public.title", record.label), i18n.t("keys.public.hint"), line)
     return ""
   end if
   if id == "remove" then
     index = darkform.listIndex(form.list)
     if index < 0 or index >= len(form.items) then
-      _keyStatus(form, "Bitte zuerst einen Schlüssel auswählen.", "error")
+      _keyStatus(form, i18n.t("keys.select_first"), "error")
       return ""
     end if
     record = form.items[index]
-    confirmed = darkform.confirm(_app, owner, "Schlüssel löschen", "Schlüssel „" + record.label + "“ wirklich löschen?", "Löschen", "danger")
+    confirmed = darkform.confirm(_app, owner, i18n.t("keys.delete.title"), i18n.f1("keys.delete.confirm", record.label), i18n.t("common.delete"), "danger")
     if not confirmed then return "" end if
     used = try(keystore.inUse(_vault, record.id))
     if typeof(used) == "error" then
@@ -1066,7 +1085,7 @@ function _onKeyAction(ui, id)
       return ""
     end if
     if used then
-      _keyStatus(form, "Der Schlüssel ist einem Profil zugeordnet. Bitte dort zuerst die Anmeldung umstellen.", "error")
+      _keyStatus(form, i18n.t("keys.in_use"), "error")
       return ""
     end if
     removed = try(keystore.remove(_vault, record.id))
@@ -1075,7 +1094,7 @@ function _onKeyAction(ui, id)
       return ""
     end if
     refreshKeys()
-    _keyStatus(form, "Schlüssel gelöscht.", "note")
+    _keyStatus(form, i18n.t("keys.deleted"), "note")
     return ""
   end if
   return ""
@@ -1087,17 +1106,17 @@ function onKeys(ui, event)
   global _keyForm
   global _win
   owner = _win.handle
-  state = darkform.create(owner, "SSH-Schlüssel", "Private Schlüssel bleiben verschlüsselt; lesbar ist nur der öffentliche Teil.", 640, 462)
+  state = darkform.create(owner, i18n.t("keys.title"), i18n.t("keys.subtitle"), 640, 462)
   if typeof(state) == "error" then
-    darkform.alert(_app, owner, "SSH-Schlüssel", state.message)
+    darkform.alert(_app, owner, i18n.t("keys.title"), state.message)
     return 0
   end if
   list = darkform.listbox(state, 24, 80, 592, 280, [], -1)
   statusIndex = darkform.label(state, "", 24, 368, 592, 20, "note")
-  darkform.addButton(state, 24, 400, 154, 34, "Neuer Schlüssel", "normal", "generate")
-  darkform.addButton(state, 190, 400, 182, 34, "Öffentlicher Schlüssel", "normal", "public")
-  darkform.addButton(state, 384, 400, 110, 34, "Löschen", "danger", "remove")
-  darkform.addButton(state, 506, 400, 110, 34, "Schließen", "normal", "close")
+  darkform.addButton(state, 24, 400, 154, 34, i18n.t("keys.new"), "normal", "generate")
+  darkform.addButton(state, 190, 400, 182, 34, i18n.t("keys.public"), "normal", "public")
+  darkform.addButton(state, 384, 400, 110, 34, i18n.t("common.delete"), "danger", "remove")
+  darkform.addButton(state, 506, 400, 110, 34, i18n.t("common.close"), "normal", "close")
   form = KeyForm(state, list, [], statusIndex)
   _keyForm = form
   refreshKeys()
@@ -1173,20 +1192,20 @@ function _changeMasterPassword(form)
   fresh = darkform.text(form.newEdit)
   repeated = darkform.text(form.repeatEdit)
   if current == "" then
-    _passwordStatus(form, "Bitte das bisherige Passwort eingeben.", "error")
+    _passwordStatus(form, i18n.t("password.error.current"), "error")
     return ""
   end if
   if len(fresh) < 8 then
-    _passwordStatus(form, "Das neue Passwort braucht mindestens 8 Zeichen.", "error")
+    _passwordStatus(form, i18n.t("password.error.length"), "error")
     return ""
   end if
   if fresh != repeated then
-    _passwordStatus(form, "Die neuen Passwörter stimmen nicht überein.", "error")
+    _passwordStatus(form, i18n.t("password.error.mismatch"), "error")
     return ""
   end if
   for each tab in _sessions
     if not tab.closed then
-      _passwordStatus(form, "Bitte zuerst alle Sitzungen trennen.", "error")
+      _passwordStatus(form, i18n.t("password.error.sessions"), "error")
       return ""
     end if
   end for
@@ -1198,10 +1217,10 @@ function _changeMasterPassword(form)
   worker = Thread(_changePasswordWorker, "vault-password-change")
   if not worker.Start([_vault, directory, current, fresh]) then
     worker.Close()
-    _passwordStatus(form, "Passwortwechsel konnte nicht gestartet werden.", "error")
+    _passwordStatus(form, i18n.t("password.error.start"), "error")
     return ""
   end if
-  _passwordStatus(form, "Passwort wird geändert …", "busy")
+  _passwordStatus(form, i18n.t("password.busy"), "busy")
   changed = try(_waitWorker(worker, false))
   if typeof(changed) == "error" then
     _passwordStatus(form, changed.message, "error")
@@ -1215,7 +1234,7 @@ function _changeMasterPassword(form)
     worker.Close()
   end if
   if recovered != true then
-    _passwordStatus(form, "Passwort geändert. Protokoll-Wiederherstellung steht aus. Bitte die App neu starten.", "error")
+    _passwordStatus(form, i18n.t("password.pending"), "error")
     return ""
   end if
   return "ok"
@@ -1235,21 +1254,21 @@ end function
 function _showPasswordDialog(owner)
   global _app
   global _passwordForm
-  state = darkform.create(owner, "Master-Passwort ändern", "Zur Bestätigung das bisherige Passwort eingeben.", 560, 420)
+  state = darkform.create(owner, i18n.t("password.title"), i18n.t("password.subtitle"), 560, 420)
   if typeof(state) == "error" then
-    darkform.alert(_app, owner, "Master-Passwort", state.message)
+    darkform.alert(_app, owner, i18n.t("settings.password"), state.message)
     return ""
   end if
-  darkform.label(state, "Bisheriges Passwort", 24, 80, 512, 20, "head")
+  darkform.label(state, i18n.t("password.current"), 24, 80, 512, 20, "head")
   currentEdit = darkform.edit(state, 24, 102, 512, 32, "", "password")
-  darkform.label(state, "Neues Passwort (mindestens 8 Zeichen)", 24, 150, 512, 20, "head")
+  darkform.label(state, i18n.t("password.new"), 24, 150, 512, 20, "head")
   newEdit = darkform.edit(state, 24, 172, 512, 32, "", "password")
-  darkform.label(state, "Neues Passwort wiederholen", 24, 220, 512, 20, "head")
+  darkform.label(state, i18n.t("password.repeat"), 24, 220, 512, 20, "head")
   repeatEdit = darkform.edit(state, 24, 242, 512, 32, "", "password")
-  darkform.label(state, "Profil-Passwörter, private Schlüssel und Sitzungsprotokolle werden mit dem neuen Passwort neu verschlüsselt.", 24, 292, 512, 40, "note")
+  darkform.label(state, i18n.t("password.note"), 24, 292, 512, 40, "note")
   errorIndex = darkform.label(state, "", 24, 344, 512, 20, "error")
-  darkform.addButton(state, 254, 378, 170, 34, "Passwort ändern", "primary", "ok")
-  darkform.addButton(state, 436, 378, 100, 34, "Abbrechen", "normal", "cancel")
+  darkform.addButton(state, 254, 378, 170, 34, i18n.t("password.button"), "primary", "ok")
+  darkform.addButton(state, 436, 378, 100, 34, i18n.t("common.cancel"), "normal", "cancel")
   form = PasswordForm(state, currentEdit, newEdit, repeatEdit, errorIndex)
   _passwordForm = form
   result = darkform.ask(_app, owner, state, _onPasswordAction)
@@ -1273,23 +1292,23 @@ function _onSettingsAction(ui, id)
   if id == "password" then
     result = _showPasswordDialog(owner)
     if result == "ok" then
-      _settingsStatus(form, "Master-Passwort geändert. Beim nächsten Start gilt das neue Passwort.", "note")
-      _setStatus("Master-Passwort geändert.")
+      _settingsStatus(form, i18n.t("password.changed_note"), "note")
+      _setStatus(i18n.t("password.changed"))
     end if
     return ""
   end if
   if id == "hostremove" then
     index = darkform.listIndex(form.hostList)
     if index < 0 or index >= len(form.hostKeys) then
-      _settingsStatus(form, "Bitte zuerst einen Hostschlüssel auswählen.", "error")
+      _settingsStatus(form, i18n.t("settings.hosts.select"), "error")
       return ""
     end if
     record = form.hostKeys[index]
-    confirmed = darkform.confirm(_app, owner, "Hostschlüssel entfernen", "Den gespeicherten Schlüssel für " + record.hostKey + " wirklich entfernen?", "Entfernen", "danger")
+    confirmed = darkform.confirm(_app, owner, i18n.t("settings.hosts.remove_title"), i18n.f1("settings.hosts.remove_confirm", record.hostKey), i18n.t("common.remove"), "danger")
     if not confirmed then return "" end if
     cut = str.lastIndexOf(record.hostKey, ":")
     if cut <= 0 then
-      _settingsStatus(form, "Hostname konnte nicht gelesen werden.", "error")
+      _settingsStatus(form, i18n.t("settings.hosts.bad_host"), "error")
       return ""
     end if
     host = str.substr(record.hostKey, 0, cut)
@@ -1300,7 +1319,7 @@ function _onSettingsAction(ui, id)
       return ""
     end if
     refreshSettingsHosts()
-    _settingsStatus(form, "Hostschlüssel entfernt. Die nächste Verbindung fragt erneut.", "note")
+    _settingsStatus(form, i18n.t("settings.hosts.removed"), "note")
     return ""
   end if
   if id == "ok" then
@@ -1318,6 +1337,9 @@ function _onSettingsAction(ui, id)
     face = faces[faceIndex]
     size = sizes[sizeIndex]
     seconds = timeouts[timeoutIndex]
+    langs = i18n.languages()
+    languageIndex = darkform.comboIndex(form.languageBox)
+    if languageIndex < 0 or languageIndex >= len(langs) then languageIndex = 0 end if
     typing = "off"
     if typingIndex == 1 then typing = "on" end if
     savedFace = try(vault.setSetting(_vault, "ui.terminal.font", face))
@@ -1345,6 +1367,17 @@ function _onSettingsAction(ui, id)
     _settingsTimeoutSeconds = seconds
     _typingMode = typingIndex == 1
     _applyTerminalFonts()
+    languageCode = ""
+    if len(langs) > 0 then languageCode = langs[languageIndex] end if
+    if languageCode != "" and languageCode != i18n.language() then
+      switched = try(i18n.setLanguage(languageCode))
+      if typeof(switched) == "error" then
+        _settingsStatus(form, switched.message, "error")
+        return ""
+      end if
+      try(i18n.saveCode(languageCode))
+      _retranslateShell()
+    end if
     return "ok"
   end if
   return ""
@@ -1365,39 +1398,42 @@ function onSettings(ui, event)
   timeouts = _timeoutValues()
   typingIndex = 0
   if _typingMode then typingIndex = 1 end if
-  state = darkform.create(owner, "Einstellungen", "Darstellung, Verbindung, KI-Eingabe, Hostschlüssel und Master-Passwort", 600, 752)
+  state = darkform.create(owner, i18n.t("settings.title"), i18n.t("settings.subtitle"), 600, 880)
   if typeof(state) == "error" then
-    darkform.alert(_app, owner, "Einstellungen", state.message)
+    darkform.alert(_app, owner, i18n.t("settings.title"), state.message)
     return 0
   end if
-  darkform.label(state, "Darstellung", 24, 78, 552, 20, "head")
-  darkform.label(state, "Schriftart", 24, 104, 260, 20, "head")
+  darkform.label(state, i18n.t("settings.section.appearance"), 24, 78, 552, 20, "head")
+  darkform.label(state, i18n.t("settings.font"), 24, 104, 260, 20, "head")
   faceBox = darkform.combo(state, 24, 126, 260, faces, _indexOfText(faces, _settingsFontFace))
-  darkform.label(state, "Schriftgröße", 316, 104, 260, 20, "head")
+  darkform.label(state, i18n.t("settings.size"), 316, 104, 260, 20, "head")
   sizeBox = darkform.combo(state, 316, 126, 260, _sizeLabels(), _indexOfInt(sizes, _settingsFontSize))
-  darkform.label(state, "Verbindung", 24, 174, 552, 20, "head")
-  darkform.label(state, "Verbindungs-Timeout", 24, 200, 260, 20, "head")
-  timeoutBox = darkform.combo(state, 24, 222, 260, _timeoutLabels(), _indexOfInt(timeouts, _settingsTimeoutSeconds))
-  darkform.label(state, "Gilt für neue Verbindungen. Eine laufende Sitzung behält ihren Timeout.", 24, 258, 260, 48, "note")
-  darkform.label(state, "Tippmodus", 316, 200, 260, 20, "head")
-  typingBox = darkform.combo(state, 316, 222, 260, _typingLabels(), typingIndex)
-  darkform.label(state, "Zeigt KI-Eingaben Zeichen für Zeichen mit kurzen Pausen, damit man sie verfolgen kann.", 316, 258, 260, 48, "note")
-  darkform.label(state, "Bekannte Hostschlüssel", 24, 318, 552, 20, "head")
-  darkform.label(state, "Beim ersten Verbinden bestätigt. Entfernen erzwingt eine erneute Bestätigung.", 24, 342, 552, 20, "note")
-  hostList = darkform.listbox(state, 24, 366, 552, 120, [], -1)
-  darkform.addButton(state, 24, 494, 220, 32, "Ausgewählten entfernen", "normal", "hostremove")
-  darkform.label(state, "Master-Passwort", 24, 546, 552, 20, "head")
-  darkform.label(state, "Ändert das Passwort für den gesamten Tresor. Profil-Passwörter, private Schlüssel und Sitzungsprotokolle werden neu verschlüsselt.", 24, 570, 552, 40, "note")
-  darkform.addButton(state, 24, 612, 240, 34, "Master-Passwort ändern…", "normal", "password")
-  errorIndex = darkform.label(state, "", 24, 656, 552, 20, "error")
-  darkform.addButton(state, 312, 690, 140, 34, "Speichern", "primary", "ok")
-  darkform.addButton(state, 464, 690, 112, 34, "Abbrechen", "normal", "cancel")
-  form = SettingsForm(state, faceBox, sizeBox, timeoutBox, typingBox, hostList, [], errorIndex)
+  darkform.label(state, i18n.t("settings.language"), 24, 178, 260, 20, "head")
+  languageBox = darkform.combo(state, 24, 200, 260, _languageLabels(), _languageIndex())
+  darkform.label(state, i18n.t("settings.language.note"), 316, 172, 260, 60, "note")
+  darkform.label(state, i18n.t("settings.section.connection"), 24, 300, 552, 20, "head")
+  darkform.label(state, i18n.t("settings.timeout"), 24, 326, 260, 20, "head")
+  timeoutBox = darkform.combo(state, 24, 348, 260, _timeoutLabels(), _indexOfInt(timeouts, _settingsTimeoutSeconds))
+  darkform.label(state, i18n.t("settings.timeout.note"), 24, 384, 260, 48, "note")
+  darkform.label(state, i18n.t("settings.typing"), 316, 326, 260, 20, "head")
+  typingBox = darkform.combo(state, 316, 348, 260, _typingLabels(), typingIndex)
+  darkform.label(state, i18n.t("settings.typing.note"), 316, 384, 260, 48, "note")
+  darkform.label(state, i18n.t("settings.hosts"), 24, 446, 552, 20, "head")
+  darkform.label(state, i18n.t("settings.hosts.note"), 24, 470, 552, 20, "note")
+  hostList = darkform.listbox(state, 24, 494, 552, 120, [], -1)
+  darkform.addButton(state, 24, 622, 220, 32, i18n.t("settings.hosts.remove"), "normal", "hostremove")
+  darkform.label(state, i18n.t("settings.password"), 24, 674, 552, 20, "head")
+  darkform.label(state, i18n.t("settings.password.note"), 24, 698, 552, 40, "note")
+  darkform.addButton(state, 24, 740, 240, 34, i18n.t("settings.password.button"), "normal", "password")
+  errorIndex = darkform.label(state, "", 24, 784, 552, 20, "error")
+  darkform.addButton(state, 312, 818, 140, 34, i18n.t("common.save"), "primary", "ok")
+  darkform.addButton(state, 464, 818, 112, 34, i18n.t("common.cancel"), "normal", "cancel")
+  form = SettingsForm(state, faceBox, sizeBox, timeoutBox, typingBox, hostList, [], languageBox, errorIndex)
   _settingsForm = form
   refreshSettingsHosts()
   result = darkform.ask(_app, owner, state, _onSettingsAction)
   _settingsForm = void
-  if result == "ok" then _setStatus("Einstellungen gespeichert.") end if
+  if result == "ok" then _setStatus(i18n.t("settings.saved")) end if
   return 0
 end function
 
@@ -1407,7 +1443,7 @@ end function
 
 function _tabTitles()
   global _sessions
-  titles = ["Profile"]
+  titles = [i18n.t("tabs.profiles")]
   for each tab in _sessions
     titles = titles + [tab.title]
   end for
@@ -1448,6 +1484,46 @@ function _syncChrome()
   visible = tab != void and not tab.closed
   button.show(_bFiles, visible)
   button.show(_bTabAi, visible)
+  return 0
+end function
+
+// Rebuilds the captions of the main window in the selected language. Dialogs
+// that are already open keep the language they were built with; the next one
+// opens translated. Terminal contents and running session titles stay as they
+// are.
+// @internal
+function _retranslateShell()
+  global _hint
+  global _bConnect
+  global _bNew
+  global _bEdit
+  global _bDelete
+  global _bKeys
+  global _bAi
+  global _bSettings
+  global _bFiles
+  global _bTabAi
+  global _statusKind
+  global _win
+  if _win is not void then MiniGui.Window.setTitle(_win, i18n.f1("app.title", version.APP_VERSION)) end if
+  if _hint is not void then MiniGui.Control.setText(_hint, i18n.t("toolbar.hint")) end if
+  button.setText(_bConnect, i18n.t("toolbar.connect"))
+  button.setText(_bNew, i18n.t("toolbar.new_profile"))
+  button.setText(_bEdit, i18n.t("toolbar.edit"))
+  button.setText(_bDelete, i18n.t("toolbar.delete"))
+  button.setText(_bKeys, i18n.t("toolbar.keys"))
+  button.setText(_bAi, _aiModeLabel())
+  button.setText(_bSettings, i18n.t("toolbar.settings"))
+  button.setText(_bFiles, i18n.t("toolbar.sftp"))
+  button.setText(_bTabAi, i18n.t("toolbar.tab_ai"))
+  refreshProfiles()
+  _syncChrome()
+  tab = _activeTab()
+  if tab is void then
+    _setStatus(i18n.t("status.ready"))
+  else if not tab.closed and _statusKind == "ok" then
+    _setStatus(_connectedLine(tab, time.datetime.nowUnixMillisUtc()), "ok")
+  end if
   return 0
 end function
 
@@ -1494,7 +1570,7 @@ function activateTab(tabIndex)
   chrome.setActive(_chrome, tabIndex)
   if tabIndex == TAB_PROFILE then
     _syncChrome()
-    _setStatus("Bereit.")
+    _setStatus(i18n.t("status.ready"))
     return 0
   end if
   tab = _sessions[sessionIndex]
@@ -1504,7 +1580,7 @@ function activateTab(tabIndex)
     now = time.datetime.nowUnixMillisUtc()
     _setStatus(_connectedLine(tab, now), "ok")
   else
-    _setStatus(tab.title + " ist getrennt.")
+    _setStatus(i18n.f1("status.already_disconnected", tab.title))
   end if
   return 0
 end function
@@ -1540,7 +1616,7 @@ function _humanDuration(ms)
   hours = total div 3600
   minutes = (total div 60) % 60
   seconds = total % 60
-  return "" + hours + " h " + _pad2(minutes) + " min " + _pad2(seconds) + " sec"
+  return i18n.f3("status.duration", hours, _pad2(minutes), _pad2(seconds))
 end function
 
 // "Verbunden: user@host:port · seit HH.MM.SS (aa h bb min cc sec)".
@@ -1561,16 +1637,16 @@ function _connectedLine(tab, now)
     profile = _profileById(tab.profileId)
     if profile is not void then summary = profile.username + "@" + profile.host + ":" + profile.port end if
   end if
-  line = "Verbunden: " + summary + " - seit " + clockText + " (" + _humanDuration(elapsed) + ")"
+  line = i18n.f3("status.connected", summary, clockText, _humanDuration(elapsed))
   if typeof(now) == "int" and tab.sudoAllowedUntil > now then
-    line = line + " - sudo " + sudo.countdown(now, tab.sudoAllowedUntil)
+    line = line + i18n.f1("status.connected.sudo", sudo.countdown(now, tab.sudoAllowedUntil))
   end if
-  if tab.logFailed then line = line + " - Protokollfehler" end if
+  if tab.logFailed then line = line + i18n.t("status.connected.log_failed") end if
   if _mcpTabAccess(tab, false) then
     if tab.mcpMode == "write" then
-      line = line + " - KI: Lesen und Schreiben"
+      line = line + i18n.t("status.connected.ai_write")
     else
-      line = line + " - KI: Lesen"
+      line = line + i18n.t("status.connected.ai_read")
     end if
   end if
   return line
@@ -1599,7 +1675,7 @@ end function
 
 function _logsDirectory()
   appData = proc.environment("APPDATA")
-  if typeof(appData) != "string" or len(appData) == 0 then return _error(4810, "APPDATA ist nicht gesetzt.") end if
+  if typeof(appData) != "string" or len(appData) == 0 then return _error(4810, i18n.t("app.error.apdata")) end if
   directory = appData + "\\MiniSecureSSHClient\\logs"
   file.createDirectory(directory)
   return directory
@@ -1625,7 +1701,7 @@ function _logEvent(tab, text)
   written = try(sessionlog.append(tab.log, "event", text))
   if typeof(written) == "error" then
     tab.logFailed = true
-    _setStatus("Sitzungsprotokoll konnte nicht geschrieben werden.", "error")
+    _setStatus(i18n.t("status.log_write_failed"), "error")
     return false
   end if
   return true
@@ -1657,21 +1733,16 @@ function _confirmHostKey(app, transportHandle, host, port)
   known = try(hostkeys.lookup(_vault, host, port))
   fingerprint = transportHandle.hostKeyFingerprint
   if known is void then
-    message = "Der Hostschlüssel von " + host + ":" + port + " ist noch unbekannt.\n\n"
-    message = message + transportHandle.hostKeyAlgorithm + " " + fingerprint + "\n\n"
-    message = message + "Diesem Schlüssel vertrauen und dauerhaft speichern?"
-    answer = MiniGui.Dialog.showMessage(app, "Hostschlüssel bestätigen", message, "yesNo", "question")
+    message = i18n.f4("hostkey.unknown.body", host, port, transportHandle.hostKeyAlgorithm, fingerprint)
+    answer = MiniGui.Dialog.showMessage(app, i18n.t("hostkey.unknown.title"), message, "yesNo", "question")
     if answer != "yes" then return false end if
     remembered = try(hostkeys.remember(_vault, host, port, transportHandle.hostKeyAlgorithm, fingerprint))
     if typeof(remembered) == "error" then return remembered end if
     return true
   end if
   if known.fingerprint != fingerprint then
-    message = "Der Hostschlüssel von " + host + ":" + port + " hat sich geändert!\n\n"
-    message = message + "Gespeichert: " + known.fingerprint + "\n"
-    message = message + "Jetzt:      " + fingerprint + "\n\n"
-    message = message + "Die Verbindung wird aus Sicherheitsgründen nicht aufgebaut."
-    MiniGui.Dialog.showError(app, "Hostschlüssel geändert", message)
+    message = i18n.f4("hostkey.changed.body", host, port, known.fingerprint, fingerprint)
+    MiniGui.Dialog.showError(app, i18n.t("hostkey.changed.title"), message)
     return false
   end if
   return true
@@ -1681,7 +1752,7 @@ end function
 function onConnect(ui, event)
   profile = _selectedProfile()
   if profile is void then
-    _setStatus("Bitte zuerst ein Profil auswählen.")
+    _setStatus(i18n.t("profiles.select_first"))
     return 0
   end if
   return _connectProfile(profile)
@@ -1690,10 +1761,10 @@ end function
 // @internal
 function _keyMaterial(profile)
   global _vault
-  if typeof(profile.keyId) != "int" then return _error(4810, "Diesem Profil ist kein SSH-Schlüssel zugeordnet.") end if
+  if typeof(profile.keyId) != "int" then return _error(4810, i18n.t("profile.error.key")) end if
   record = try(keystore.get(_vault, profile.keyId))
   if typeof(record) == "error" then return record end if
-  if record is void then return _error(4811, "Der zugeordnete SSH-Schlüssel existiert nicht mehr.") end if
+  if record is void then return _error(4811, i18n.t("profile.error.key_missing")) end if
   point = try(clientkey.publicPoint(record.publicBlob))
   if typeof(point) == "error" then return point end if
   privateKey = try(keystore.loadPrivate(_vault, profile.keyId))
@@ -1748,7 +1819,7 @@ function _connectionPhase(request)
   worker = Thread(_connectionWorker, "ssh-setup")
   if not worker.Start(request) then
     worker.Close()
-    return _error(4815, "Verbindungs-Thread konnte nicht gestartet werden.")
+    return _error(4815, i18n.t("status.thread_failed"))
   end if
   return _waitWorker(worker, true)
 end function
@@ -1778,7 +1849,7 @@ function _authenticate(t, profile, remember)
   else
     secret = _storedPassword(profile)
     if len(secret) == 0 then
-      plain = _askSecret("Passwort für " + profile.name, "Passwort für " + profile.username + "@" + profile.host)
+      plain = _askSecret(i18n.f1("auth.password.title", profile.name), i18n.f2("auth.password.prompt", profile.username, profile.host))
       if plain == "" then return void end if
       secret = bytes(plain)
     end if
@@ -1788,7 +1859,7 @@ function _authenticate(t, profile, remember)
   end if
   if typeof(attempt) == "error" then return attempt end if
   if not attempt.success and usedMethod != "password" and auth.passwordOffered(attempt.methods) then
-    plain = _askSecret("Passwort statt Schlüssel", "Schlüssel abgelehnt. Passwort für " + profile.username + "@" + profile.host + ":")
+    plain = _askSecret(i18n.t("auth.fallback.title"), i18n.f2("auth.fallback.prompt", profile.username, profile.host))
     if plain == "" then return void end if
     transport.setDeadline(t, timeout)
     secret = bytes(plain)
@@ -1798,12 +1869,12 @@ function _authenticate(t, profile, remember)
     usedMethod = "password"
   end if
   if not attempt.success then
-    return _error(4816, "Die Anmeldung wurde abgelehnt. Angebotene Methoden: " + _methodList(attempt.methods))
+    return _error(4816, i18n.f1("status.login_rejected", _methodList(attempt.methods)))
   end if
   if remember and profile.authMethod != "agent" and plain != "" then
     _revokeSudo(profile.id)
     stored = try(vault.setProfileSecret(_vault, profile.id, "password", plain))
-    if typeof(stored) == "error" then _setStatus("Passwort konnte nicht gespeichert werden: " + stored.message, "error") end if
+    if typeof(stored) == "error" then _setStatus(i18n.f1("status.secret_save_failed", stored.message), "error") end if
   end if
   return Authenticated(t, usedMethod)
 end function
@@ -1814,14 +1885,14 @@ function _connectionHost(t, profile, expected)
   if expected == "" then return _confirmHostKey(_app, t, profile.host, profile.port) end if
   known = hostkeys.lookup(_vault, profile.host, profile.port)
   if known is void or known.fingerprint != expected or t.hostKeyFingerprint != expected then
-    return _error(4817, "Der Hostschlüssel stimmt nicht mit der offenen SSH-Sitzung überein.")
+    return _error(4817, i18n.t("status.hostkey_mismatch"))
   end if
   return true
 end function
 
 function _openAuthenticated(profile, expected = "")
   global _settingsTimeoutSeconds
-  _setStatus("Verbinde mit " + profile.host + ":" + profile.port + " …", "busy")
+  _setStatus(i18n.f2("status.connecting", profile.host, profile.port), "busy")
   t = _connectionPhase(["connect", profile.host, profile.port, _settingsTimeoutSeconds * 1000])
   trusted = try(_connectionHost(t, profile, expected))
   if trusted != true then
@@ -1842,12 +1913,12 @@ function _connectProfile(profile)
   global _vault
   opened = try(_openAuthenticated(profile))
   if typeof(opened) == "error" then
-    _setStatus("Verbindung fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Verbindung fehlgeschlagen", opened.message)
+    _setStatus(i18n.t("status.connect_failed"), "error")
+    MiniGui.Dialog.showError(_app, i18n.t("status.connect_failed.title"), opened.message)
     return 0
   end if
   if opened is void then
-    _setStatus("Verbindung abgebrochen.")
+    _setStatus(i18n.t("status.connect_cancelled"))
     return 0
   end if
   handshake = opened.transport
@@ -1868,8 +1939,8 @@ function _connectProfile(profile)
   channel = try(_connectionPhase(["shell", handshake]))
   if typeof(channel) == "error" then
     transport.close(handshake)
-    _setStatus("Sitzung fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Sitzung", channel.message)
+    _setStatus(i18n.t("status.session_failed"), "error")
+    MiniGui.Dialog.showError(_app, i18n.t("status.session.title"), channel.message)
     return 0
   end if
 
@@ -1881,8 +1952,8 @@ function _connectProfile(profile)
   if typeof(sess) == "error" then
     sshsess.close(channel)
     transport.close(handshake)
-    _setStatus("Sitzung fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Sitzung", sess.message)
+    _setStatus(i18n.t("status.session_failed"), "error")
+    MiniGui.Dialog.showError(_app, i18n.t("status.session.title"), sess.message)
     return 0
   end if
 
@@ -1890,8 +1961,8 @@ function _connectProfile(profile)
   term = try(terminal.create(_win.handle, rect[0], rect[1], rect[2], rect[3]))
   if typeof(term) == "error" then
     appsession.dispose(sess)
-    _setStatus("Terminal fehlgeschlagen.", "error")
-    MiniGui.Dialog.showError(_app, "Terminal", term.message)
+    _setStatus(i18n.t("status.terminal_failed"), "error")
+    MiniGui.Dialog.showError(_app, i18n.t("status.terminal.title"), term.message)
     return 0
   end if
   terminal.setFont(term, _settingsFontFace, _settingsFontSize)
@@ -1915,7 +1986,7 @@ function _connectProfile(profile)
   refreshProfiles()
   logInfo = _openLog(profile.id)
   if typeof(logInfo) == "error" then
-    _setStatus("Sitzungsprotokoll nicht verfügbar: " + logInfo.message, "error")
+    _setStatus(i18n.f1("status.log_unavailable", logInfo.message), "error")
   else
     tab.log = logInfo
     _logEvent(tab, "connect " + profile.username + "@" + profile.host + ":" + profile.port)
@@ -1934,7 +2005,7 @@ function _connectProfile(profile)
   if tab.logFailed then
     _setStatus(line, "error")
   else if tab.log is void then
-    _setStatus(line + " (ohne Protokoll)", "ok")
+    _setStatus(i18n.f1("status.no_log", line), "ok")
   else
     _setStatus(line, "ok")
   end if
@@ -1946,20 +2017,20 @@ function onDisconnect(ui, event)
   global _active
   tab = _activeTab()
   if tab is void then
-    _setStatus("Keine Sitzung aktiv.")
+    _setStatus(i18n.t("status.no_session"))
     return 0
   end if
   if not tab.closed then
     appsession.dispose(tab.sess)
     tab.sess = void
     tab.closed = true
-    tab.title = tab.title + " (getrennt)"
+    tab.title = tab.title + i18n.t("status.disconnected_suffix")
     _logEvent(tab, "disconnect")
     _closeLog(tab)
     _syncChrome()
-    _setStatus("Sitzung getrennt: " + tab.title)
+    _setStatus(i18n.f1("status.disconnected", tab.title))
   else
-    _setStatus(tab.title + " ist bereits getrennt.")
+    _setStatus(i18n.f1("status.already_disconnected", tab.title))
   end if
   return 0
 end function
@@ -1982,7 +2053,7 @@ function _duplicateTab(tab)
   if tab is void then return 0 end if
   profile = _profileById(tab.profileId)
   if profile is void then
-    _setStatus("Zu diesem Tab gibt es kein Profil mehr - bitte neu anlegen.", "error")
+    _setStatus(i18n.t("status.no_profile"), "error")
     return 0
   end if
   return _connectProfile(profile)
@@ -1997,7 +2068,7 @@ function _reconnectTab(tab)
   if tab is void then return 0 end if
   profile = _profileById(tab.profileId)
   if profile is void then
-    _setStatus("Zu diesem Tab gibt es kein Profil mehr - bitte neu anlegen.", "error")
+    _setStatus(i18n.t("status.no_profile"), "error")
     return 0
   end if
   oldIndex = -1
@@ -2074,7 +2145,7 @@ function _removeTab(index)
     activateTab(_active + 1)
   end if
   layoutShell()
-  _setStatus("Tab geschlossen: " + closedTitle)
+  _setStatus(i18n.f1("status.tab_closed", closedTitle))
   return 0
 end function
 
@@ -2087,9 +2158,9 @@ function _closeTab(index)
   if index < 0 or index >= len(_sessions) then return 0 end if
   tab = _sessions[index]
   if not tab.closed then
-    message = "Die Sitzung " + tab.title + " wird beendet und der Tab geschlossen.\n\n"
-    message = message + "Verbindung trennen und Tab schließen?"
-    answer = MiniGui.Dialog.showMessage(_app, "Tab schließen", message, "yesNo", "question")
+    message = i18n.f1("tab.close.body", tab.title)
+    message = message
+    answer = MiniGui.Dialog.showMessage(_app, i18n.t("tab.close.title"), message, "yesNo", "question")
     if answer != "yes" then return 0 end if
   end if
   return _removeTab(index)
@@ -2103,12 +2174,12 @@ function _showSftpForTab(tab)
   snapshot = tab.connectionProfile
   profile = _profileById(tab.profileId)
   if profile is void or profile.updatedAt != snapshot.updatedAt or profile.host != snapshot.host or profile.port != snapshot.port or profile.username != snapshot.username then
-    _setStatus("Das Profil hat sich geändert. Für SFTP zuerst neu verbinden.", "error")
+    _setStatus(i18n.t("status.profile_changed"), "error")
     return 0
   end if
   opened = try(_openAuthenticated(profile, expected))
   if typeof(opened) == "error" then
-    darkform.alert(_app, _win.handle, "SFTP-Verbindung", opened.message)
+    darkform.alert(_app, _win.handle, i18n.t("sftp.connection.title"), opened.message)
     return 0
   end if
   if opened is void then return 0 end if
@@ -2119,7 +2190,7 @@ function _showSftpForTab(tab)
   client = try(_connectionPhase(["sftp", opened.transport]))
   if typeof(client) == "error" then
     transport.close(opened.transport)
-    darkform.alert(_app, _win.handle, "SFTP-Verbindung", client.message)
+    darkform.alert(_app, _win.handle, i18n.t("sftp.connection.title"), client.message)
     return 0
   end if
   if tab.closed or not IsWindow(_win.handle) then
@@ -2168,20 +2239,20 @@ function _setTabMcp(tab, mode)
     tab.mcpMode = "none"
     tab.mcpGeneration = 0
     _logEvent(tab, "mcp access revoked")
-    _setStatus("KI-Zugriff für diesen Tab entzogen.")
+    _setStatus(i18n.t("ai.access.revoked"))
     return 0
   end if
   if tab.closed or not mcpHttp.active(_aiServer, _aiConnection) then
-    _setStatus("Zuerst eine lokale KI-Verbindung freigeben.", "error")
+    _setStatus(i18n.t("ai.access.need_connection"), "error")
     return 0
   end if
   tab.mcpMode = mode
   tab.mcpGeneration = _aiConnection
   _logEvent(tab, "mcp access " + mode)
   if mode == "write" then
-    _setStatus("KI darf diesen Tab lesen und bedienen.", "ok")
+    _setStatus(i18n.t("ai.access.write_status"), "ok")
   else
-    _setStatus("KI darf diesen Tab lesen.", "ok")
+    _setStatus(i18n.t("ai.access.read_status"), "ok")
   end if
   return 0
 end function
@@ -2194,17 +2265,17 @@ function _showTabMcp(tab)
   global _app
   global _win
   if tab is void or tab.closed then return 0 end if
-  current = "Kein Zugriff"
+  current = i18n.t("ai.access.none")
   if _mcpTabAccess(tab, false) then
-    current = "Lesen"
-    if tab.mcpMode == "write" then current = "Lesen und Schreiben" end if
+    current = i18n.t("ai.access.read")
+    if tab.mcpMode == "write" then current = i18n.t("ai.access.write") end if
   end if
-  state = darkform.create(_win.handle, "KI-Zugriff für diesen Tab", tab.title + " · " + current, 620, 233)
-  darkform.label(state, "Der globale KI-Modus gilt automatisch. Hier kannst du die Rechte dieses Tabs gezielt ändern.", 24, 83, 570, 40, "message")
-  darkform.addButton(state, 24, 154, 96, 34, "Entziehen", "danger", "none")
-  darkform.addButton(state, 130, 154, 124, 34, "Lesen erlauben", "normal", "read")
-  darkform.addButton(state, 264, 154, 196, 34, "Lesen und Schreiben", "primary", "write")
-  darkform.addButton(state, 472, 154, 124, 34, "Schließen", "normal", "cancel")
+  state = darkform.create(_win.handle, i18n.t("ai.access.title"), tab.title + " · " + current, 620, 233)
+  darkform.label(state, i18n.t("ai.access.note"), 24, 83, 570, 40, "message")
+  darkform.addButton(state, 24, 154, 96, 34, i18n.t("ai.access.revoke"), "danger", "none")
+  darkform.addButton(state, 130, 154, 124, 34, i18n.t("ai.access.read_button"), "normal", "read")
+  darkform.addButton(state, 264, 154, 196, 34, i18n.t("ai.access.write_button"), "primary", "write")
+  darkform.addButton(state, 472, 154, 124, 34, i18n.t("common.close"), "normal", "cancel")
   result = darkform.ask(_app, _win.handle, state, _pickTabMcpAction)
   if result == "none" or result == "read" or result == "write" then return _setTabMcp(tab, result) end if
   return 0
@@ -2213,7 +2284,7 @@ end function
 function _appendMcpMenu(menu, tab)
   current = "none"
   if _mcpTabAccess(tab, false) then current = tab.mcpMode end if
-  for each item in [[CMD_MCP_NONE, "none", "KI-Zugriff entziehen"], [CMD_MCP_READ, "read", "KI: Lesen erlauben"], [CMD_MCP_WRITE, "write", "KI: Lesen und Schreiben erlauben"]]
+  for each item in [[CMD_MCP_NONE, "none", i18n.t("tabmenu.mcp_none")], [CMD_MCP_READ, "read", i18n.t("tabmenu.mcp_read")], [CMD_MCP_WRITE, "write", i18n.t("tabmenu.mcp_write")]]
     flag = MF_STRING
     if current == item[1] then flag = flag | MF_CHECKED end if
     AppendMenuW(menu, flag, item[0], item[2])
@@ -2231,14 +2302,14 @@ function _showTabMenu(tabIndex, accessOnly = false)
   menu = CreatePopupMenu()
   if menu == 0 then return 0 end if
   if not accessOnly then
-    AppendMenuW(menu, MF_STRING, CMD_DUPLICATE, "Selbe Verbindung im neuen Tab")
-    AppendMenuW(menu, MF_STRING, CMD_RECONNECT, "Verbindung neu aufbauen")
+    AppendMenuW(menu, MF_STRING, CMD_DUPLICATE, i18n.t("tabmenu.duplicate"))
+    AppendMenuW(menu, MF_STRING, CMD_RECONNECT, i18n.t("tabmenu.reconnect"))
     if not tab.closed then
-      AppendMenuW(menu, MF_STRING, CMD_SFTP, "SFTP-Dateien …")
-      AppendMenuW(menu, MF_STRING, CMD_DISCONNECT, "Verbindung trennen")
+      AppendMenuW(menu, MF_STRING, CMD_SFTP, i18n.t("tabmenu.sftp"))
+      AppendMenuW(menu, MF_STRING, CMD_DISCONNECT, i18n.t("tabmenu.disconnect"))
     end if
     AppendMenuW(menu, MF_SEPARATOR, 0, "")
-    AppendMenuW(menu, MF_STRING, CMD_CLOSE_TAB, "Tab schließen")
+    AppendMenuW(menu, MF_STRING, CMD_CLOSE_TAB, i18n.t("tabmenu.close"))
     AppendMenuW(menu, MF_SEPARATOR, 0, "")
   end if
   _appendMcpMenu(menu, tab)
@@ -2387,20 +2458,18 @@ function _maybeSudoAssist(tab)
   // keyboard keeps control over their own sudo commands.
   if tab.sudoExpectOrigin == "ai" and not sudo.allowed(profile.sudoAllowlist, command) then
     _logEvent(tab, "sudo: KI-Befehl nicht freigegeben")
-    _setStatus("sudo: Befehl nicht in der Freigabeliste (" + command + ").", "error")
+    _setStatus(i18n.f1("sudo.status.allowlist", command), "error")
     tab.sudoExpectAt = 0
     return 0
   end if
 
   approved = tab.sudoAllowedUntil > now
   if not approved then
-    message = "Der Server „" + tab.summary + "“ fordert das sudo-Passwort.\n\n"
-    message = message + "Befehl: " + command + "\n\n"
-    message = message + "Passwort jetzt einfügen?"
-    answer = MiniGui.Dialog.showMessage(_app, "sudo-Delegation", message, "yesNo", "question")
+    message = i18n.f2("sudo.confirm.body", tab.summary, command)
+    answer = MiniGui.Dialog.showMessage(_app, i18n.t("sudo.confirm.title"), message, "yesNo", "question")
     if answer != "yes" then
       _logEvent(tab, "sudo: Einfügen abgelehnt")
-      _setStatus("sudo: Passwort nicht eingefügt.", "idle")
+      _setStatus(i18n.t("sudo.status.declined"), "idle")
       tab.sudoExpectAt = 0
       return 0
     end if
@@ -2412,7 +2481,7 @@ function _maybeSudoAssist(tab)
   stored = try(vault.hasProfileSecret(_vault, profile.id, "password"))
   if stored != true then
     _logEvent(tab, "sudo: kein gespeichertes Passwort")
-    _setStatus("sudo: kein gespeichertes Passwort für " + profile.name + ".", "error")
+    _setStatus(i18n.f1("sudo.status.no_secret", profile.name), "error")
     tab.sudoExpectAt = 0
     return 0
   end if
@@ -2422,7 +2491,7 @@ function _maybeSudoAssist(tab)
   tab.sudoExpectAt = 0
   tab.sudoSendAt = now + 300
   tab.sudoSendCommand = command
-  _setStatus("sudo: Passwort wird eingefügt (" + command + ") ...", "busy")
+  _setStatus(i18n.f1("sudo.status.inserting", command), "busy")
   return 0
 end function
 
@@ -2441,7 +2510,7 @@ function _flushSudoSend(tab)
   if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
   if not sudo.isPromptLine(terminal.promptLine(tab.term)) then
     _logEvent(tab, "sudo: Eingabe nicht mehr angefordert")
-    _setStatus("sudo: Passwort nicht eingefügt, keine Abfrage mehr.", "idle")
+    _setStatus(i18n.t("sudo.status.not_requested"), "idle")
     return 0
   end if
   profile = _sudoProfile(tab)
@@ -2449,7 +2518,7 @@ function _flushSudoSend(tab)
   secret = try(vault.getProfileSecret(_vault, profile.id, "password"))
   if typeof(secret) != "bytes" or len(secret) == 0 then
     _logEvent(tab, "sudo: kein gespeichertes Passwort")
-    _setStatus("sudo: kein gespeichertes Passwort für " + profile.name + ".", "error")
+    _setStatus(i18n.f1("sudo.status.no_secret", profile.name), "error")
     return 0
   end if
   payload = secret + bytes(1, 13)
@@ -2457,13 +2526,13 @@ function _flushSudoSend(tab)
   sent = try(appsession.send(tab.sess, payload))
   crypto.secureZero(payload)
   if typeof(sent) == "error" then
-    _setStatus("sudo: Passwort konnte nicht gesendet werden.", "error")
+    _setStatus(i18n.t("sudo.status.send_failed"), "error")
     return 0
   end if
   _logEvent(tab, "sudo: Passwort eingefügt")
   tab.sudoSeenRow = -1
   tab.sudoSeenText = ""
-  _setStatus("sudo: Passwort eingefügt (" + command + ").", "ok")
+  _setStatus(i18n.f1("sudo.status.inserted", command), "ok")
   return 0
 end function
 
@@ -2498,9 +2567,9 @@ function pumpSessions()
           _logEvent(tab, item)
         end if
         if str.startsWith(item, "exit:") then
-          _setStatus(tab.title + ": Exit " + str.substr(item, 5, len(item) - 5))
+          _setStatus(i18n.f2("status.exit", tab.title, str.substr(item, 5, len(item) - 5)))
         else if item == "eof" then
-          _setStatus(tab.title + ": Verbindung beendet.")
+          _setStatus(i18n.f1("status.eof", tab.title))
         else if str.startsWith(item, "error:") then
           tab.diagnostic = str.substr(item, 6, len(item) - 6)
           _setStatus(item, "error")
@@ -2515,10 +2584,10 @@ function pumpSessions()
         appsession.dispose(tab.sess)
         tab.sess = void
         tab.closed = true
-        tab.title = tab.title + " (getrennt)"
+        tab.title = tab.title + i18n.t("status.disconnected_suffix")
         _closeLog(tab)
         _syncChrome()
-        _setStatus(tab.title + " - Sitzung beendet.")
+        _setStatus(i18n.f1("status.session_ended", tab.title))
       end if
     end if
     i = i + 1
@@ -2530,7 +2599,7 @@ function pumpSessions()
       if len(typed) > 0 and tab.closed then
         // Never swallow keystrokes silently: a closed tab would look like a
         // dead console.
-        _setStatus("Diese Sitzung ist getrennt - Eingabe wird nicht gesendet.", "error")
+        _setStatus(i18n.t("status.input_closed"), "error")
       else if len(typed) > 0 then
         sent = try(appsession.send(tab.sess, typed))
         if typeof(sent) == "error" then
@@ -2563,19 +2632,19 @@ end function
 
 function _aiModeText()
   global _aiMode
-  if _aiMode == "disabled" then return "Ausgeschaltet" end if
-  if _aiMode == "allow-all" then return "Alles erlauben" end if
-  if _aiMode == "ask-always" then return "Jede Aktion fragen" end if
-  return "Lesen für alle Tabs"
+  if _aiMode == "disabled" then return i18n.t("ai.mode.disabled") end if
+  if _aiMode == "allow-all" then return i18n.t("ai.mode.allow_all") end if
+  if _aiMode == "ask-always" then return i18n.t("ai.mode.ask") end if
+  return i18n.t("ai.mode.read_all")
 end function
 
 // @internal
 function _aiModeLabel()
   global _aiMode
-  if _aiMode == "disabled" then return "KI: Aus" end if
-  if _aiMode == "allow-all" then return "KI: Alles" end if
-  if _aiMode == "ask-always" then return "KI: Fragen" end if
-  return "KI: Lesen"
+  if _aiMode == "disabled" then return i18n.t("ai.mode.label.disabled") end if
+  if _aiMode == "allow-all" then return i18n.t("ai.mode.label.all") end if
+  if _aiMode == "ask-always" then return i18n.t("ai.mode.label.ask") end if
+  return i18n.t("ai.mode.label.read")
 end function
 
 // @internal
@@ -2591,7 +2660,7 @@ function _cycleAiMode()
     next = "allow-read"
     server = try(mcpHttp.start())
     if typeof(server) == "error" then
-      _setStatus("Lokaler MCP-Endpunkt nicht verfügbar: " + server.message, "error")
+      _setStatus(i18n.f1("ai.server_unavailable", server.message), "error")
       return 0
     end if
     _aiServer = server
@@ -2608,7 +2677,7 @@ function _cycleAiMode()
   _aiMode = next
   _applyGlobalTabAccess()
   if typeof(_bAi) == "struct" then button.setText(_bAi, _aiModeLabel()) end if
-  _setStatus("KI-Modus: " + _aiModeText() + ".", "ok")
+  _setStatus(i18n.f1("ai.mode.status", _aiModeText()), "ok")
   return 0
 end function
 
@@ -2641,10 +2710,10 @@ end function
 function _aiConfirm(name, detail)
   global _app
   global _win
-  message = "Der KI-Client möchte „" + name + "“ ausführen."
+  message = i18n.f1("ai.confirm.message", name)
   owner = 0
   if _win is not void then owner = _win.handle end if
-  return darkform.confirmDetail(_app, owner, "KI-Aktion", message, detail, "Erlauben", "primary")
+  return darkform.confirmDetail(_app, owner, i18n.t("ai.confirm.title"), message, detail, i18n.t("common.allow"), "primary")
 end function
 
 // @internal
@@ -2755,7 +2824,7 @@ function _aiSessionOpen(call)
   id = mcp.argumentInt(call, "profile_id", -1)
   profile = _profileById(id)
   if profile is void then return mcp.textResult("No profile with id " + id + ".", true) end if
-  detail = "Verbindung zu „" + profile.name + "“ (" + profile.username + "@" + profile.host + ":" + profile.port + ") öffnen?"
+  detail = i18n.f4("ai.confirm.detail.open", profile.name, profile.username, profile.host, profile.port)
   if _aiNeedsConfirmation("session.open") and not _aiConfirm("session.open", detail) then return mcp.textResult("The user denied session.open.", true) end if
   before = len(_sessions)
   try(_connectProfile(profile))
@@ -2778,7 +2847,7 @@ function _aiSessionClose(call)
   tab = _aiSessionById(id)
   if not _mcpTabAccess(tab, true) then return mcp.textResult("This tab has not granted the requested access.", true) end if
   if _aiNeedsConfirmation("session.close") then
-    detail = "Sitzung „" + tab.title + "“ trennen und den Tab schließen?"
+    detail = i18n.f1("ai.confirm.detail.close", tab.title)
     if not _aiConfirm("session.close", detail) then return mcp.textResult("The user denied session.close.", true) end if
   end if
   if not _mcpTabAccess(tab, true) then return mcp.textResult("Tab access has ended.", true) end if
@@ -2894,14 +2963,14 @@ function _aiConsoleWrite(call)
   end if
   if tab.closed or typeof(tab.sess) != "struct" then return mcp.textResult("Session " + id + " is not connected.", true) end if
   if _aiNeedsConfirmation("console.write") then
-    detail = "In Sitzung „" + tab.title + "“ tippen:\n\n" + text
+    detail = i18n.f2("ai.confirm.detail.write", tab.title, text)
     if not _aiConfirm("console.write", detail) then return mcp.textResult("The user denied console.write.", true) end if
   end if
   if not _mcpTabAccess(tab, true) then return mcp.textResult("Tab access has ended.", true) end if
   data = _aiInputBytes(text)
   sent = 0
   if _typingMode then
-    _setStatus("KI tippt in " + tab.title + " …", "busy")
+    _setStatus(i18n.f1("ai.typing", tab.title), "busy")
     sent = try(_typeIntoSession(tab, data))
   else
     sent = try(appsession.send(tab.sess, data))
@@ -2909,7 +2978,7 @@ function _aiConsoleWrite(call)
   if typeof(sent) == "error" then return mcp.textResult("Sending failed: " + sent.message, true) end if
   _noteTypedInput(tab, data, "ai")
   _logEvent(tab, "ai: console.write (" + len(data) + " bytes)")
-  if _typingMode then _setStatus("KI-Eingabe in " + tab.title + " abgeschlossen.", "ok") end if
+  if _typingMode then _setStatus(i18n.f1("ai.typed", tab.title), "ok") end if
   m = hm.HashMap.new()
   m.set("session_id", id)
   m.set("sent_bytes", len(data))
@@ -2957,13 +3026,13 @@ end function
 
 // @internal
 function _aiReadDetail(name)
-  if name == "profiles.list" then return "Liste der gespeicherten Server abrufen (ohne Passwörter)." end if
-  if name == "profile.get" then return "Ein Serverprofil lesen (ohne Passwort)." end if
-  if name == "session.list" then return "Offene Sitzungen auflisten." end if
-  if name == "console.read" then return "Konsolentext einer Sitzung lesen." end if
-  if name == "keys.list" then return "Öffentliche SSH-Schlüssel auflisten." end if
-  if name == "key.public.get" then return "Einen öffentlichen SSH-Schlüssel lesen." end if
-  return "Werkzeug ausführen."
+  if name == "profiles.list" then return i18n.t("ai.read_detail.profiles") end if
+  if name == "profile.get" then return i18n.t("ai.read_detail.profile") end if
+  if name == "session.list" then return i18n.t("ai.read_detail.sessions") end if
+  if name == "console.read" then return i18n.t("ai.read_detail.console") end if
+  if name == "keys.list" then return i18n.t("ai.read_detail.keys") end if
+  if name == "key.public.get" then return i18n.t("ai.read_detail.key") end if
+  return i18n.t("ai.read_detail.default")
 end function
 
 // @internal
@@ -2974,17 +3043,17 @@ function _aiCall(call)
   // because only there is the detail (profile name, exact console text) known.
   if _aiMode == "ask-always" and _aiIsReadTool(name) then
     if not _aiConfirm(name, _aiReadDetail(name)) then
-      _setStatus("KI: " + name + " abgelehnt.", "idle")
+      _setStatus(i18n.f1("ai.denied", name), "idle")
       return mcp.textResult("The user denied " + name + ".", true)
     end if
   end if
-  _setStatus("KI: " + name + " …", "busy")
+  _setStatus(i18n.f1("ai.running", name), "busy")
   result = try(_aiDispatch(call))
   if typeof(result) == "error" then
-    _setStatus("KI: " + name + " fehlgeschlagen.", "error")
+    _setStatus(i18n.f1("ai.failed", name), "error")
     return mcp.textResult(result.message, true)
   end if
-  _setStatus("KI: " + name + " ausgeführt.", "ok")
+  _setStatus(i18n.f1("ai.done", name), "ok")
   return result
 end function
 
@@ -3016,14 +3085,14 @@ function _mcpPoll()
   request = mcpHttp.take(_aiServer)
   if typeof(request) != "struct" then return 0 end if
   if request.generation != _aiConnection and request.generation != _aiDeniedConnection then
-    message = "Diesem lokalen KI-Client für diese MCP-Sitzung Zugriff erlauben?\n\n" + request.client
-    if MiniGui.Dialog.showMessage(_app, "KI-Verbindung freigeben", message, "yesNo", "question") == "yes" then
+    message = i18n.f1("ai.connection.body", request.client)
+    if MiniGui.Dialog.showMessage(_app, i18n.t("ai.connection.title"), message, "yesNo", "question") == "yes" then
       if mcpHttp.authorize(_aiServer, request.generation) then
         _aiConnection = request.generation
         _applyGlobalTabAccess()
       else
         _aiDeniedConnection = request.generation
-        _setStatus("KI-Verbindung konnte nicht sicher freigegeben werden.", "error")
+        _setStatus(i18n.t("ai.connection.failed"), "error")
       end if
     else
       _aiDeniedConnection = request.generation
@@ -3050,9 +3119,8 @@ function _pollUpdate()
   info = update.available()
   if typeof(info) != "struct" then return 0 end if
   _updatePrompted = true
-  message = "Version " + info.version + " ist verfügbar. Installiert ist " + version.APP_VERSION + ".\n\n"
-  message = message + "Die offizielle GitHub-Release-Seite im Browser öffnen?"
-  if MiniGui.Dialog.showMessage(_app, "Update verfügbar", message, "yesNo", "question") == "yes" then
+  message = i18n.f2("update.body", info.version, version.APP_VERSION)
+  if MiniGui.Dialog.showMessage(_app, i18n.t("update.title"), message, "yesNo", "question") == "yes" then
     opened = try(update.openRelease(info))
     if typeof(opened) == "error" then _setStatus(opened.message, "error") end if
   end if
@@ -3070,9 +3138,9 @@ function _pumpShell()
     activateTab(click)
   end if
   menu = chrome.takeMenu(_chrome)
-  if menu > 0 then _guard(try(_showTabMenu(menu)), "Tab-Menü") end if
+  if menu > 0 then _guard(try(_showTabMenu(menu)), i18n.t("action.tab_menu")) end if
   pumpSessions()
-  _guard(try(_mcpPoll()), "KI-MCP")
+  _guard(try(_mcpPoll()), i18n.t("action.ai_mcp"))
   return 0
 end function
 
@@ -3083,7 +3151,7 @@ end function
 function _databasePath()
   appData = proc.environment("APPDATA")
   if typeof(appData) == "error" or len(appData) == 0 then
-    return _error(4805, "APPDATA ist nicht gesetzt.")
+    return _error(4805, i18n.t("error.appdata_missing"))
   end if
   directory = appData + "\\MiniSecureSSHClient"
   CreateDirectoryW(directory, void)
@@ -3108,41 +3176,45 @@ function _buildProfilePage(app, win)
   if typeof(list) == "error" then return list end if
   _profileList = list
 
-  hint = MiniGui.Label.create(app, win, "hint", "Name doppelklicken oder „Verbinden“ drücken. Passwörter bleiben verschlüsselt im Tresor.", MARGIN, 560, 600, HINT_H)
+  hint = MiniGui.Label.create(app, win, "hint", i18n.t("toolbar.hint"), MARGIN, 560, 600, HINT_H)
   MiniGui.Control.setBackground(hint, "#14171c")
   MiniGui.Control.setForeground(hint, "#8d95a3")
   MiniGui.Control.setFont(hint, "Segoe UI", 13, 400)
   _hint = hint
 
-  connect = button.create(win.handle, 0, 0, 132, TOOLBAR_H, "Verbinden", "primary")
+  connect = button.create(win.handle, 0, 0, 132, TOOLBAR_H, i18n.t("toolbar.connect"), "primary")
   _bConnect = connect
-  create = button.create(win.handle, 0, 0, 142, TOOLBAR_H, "Neues Profil", "normal")
+  create = button.create(win.handle, 0, 0, 142, TOOLBAR_H, i18n.t("toolbar.new_profile"), "normal")
   _bNew = create
-  edit = button.create(win.handle, 0, 0, 128, TOOLBAR_H, "Bearbeiten", "normal")
+  edit = button.create(win.handle, 0, 0, 128, TOOLBAR_H, i18n.t("toolbar.edit"), "normal")
   _bEdit = edit
-  remove = button.create(win.handle, 0, 0, 116, TOOLBAR_H, "Löschen", "danger")
+  remove = button.create(win.handle, 0, 0, 116, TOOLBAR_H, i18n.t("toolbar.delete"), "danger")
   _bDelete = remove
-  keys = button.create(win.handle, 0, 0, 164, TOOLBAR_H, "SSH-Schlüssel", "normal")
+  keys = button.create(win.handle, 0, 0, 164, TOOLBAR_H, i18n.t("toolbar.keys"), "normal")
   _bKeys = keys
   ai = button.create(win.handle, 0, 0, 152, TOOLBAR_H, _aiModeLabel(), "normal")
   _bAi = ai
-  settings = button.create(win.handle, 0, 0, 152, TOOLBAR_H, "Einstellungen", "normal")
+  settings = button.create(win.handle, 0, 0, 152, TOOLBAR_H, i18n.t("toolbar.settings"), "normal")
   _bSettings = settings
-  _bFiles = button.create(win.handle, 0, 0, 120, TOOLBAR_H, "SFTP-Dateien", "normal")
-  _bTabAi = button.create(win.handle, 0, 0, 140, TOOLBAR_H, "KI-Zugriff", "normal")
+  _bFiles = button.create(win.handle, 0, 0, 120, TOOLBAR_H, i18n.t("toolbar.sftp"), "normal")
+  _bTabAi = button.create(win.handle, 0, 0, 140, TOOLBAR_H, i18n.t("toolbar.tab_ai"), "normal")
   return 0
 end function
 
 // Starts the GUI, opens the vault and runs the message loop until the window closes.
 // @param args Command-line arguments.
 function run(args)
+  // Load the catalogues before any window exists so the unlock dialog and
+  // the shell already use the stored language. A missing `lang` directory is
+  // not fatal: every lookup then falls back to the key itself.
+  try(i18n.init())
   path = _databasePath()
   lock = file.openReadWrite(path + ".lock", true)
   acquired = try(file.lock(lock, "exclusive", false))
   if typeof(acquired) == "error" then
     file.close(lock)
     app = MiniGui.Application.create()
-    MiniGui.Dialog.showError(app, "Tresor", "Der Tresor ist bereits in einer anderen Instanz geöffnet.")
+    MiniGui.Dialog.showError(app, i18n.t("app.error.vault"), i18n.t("app.error.vault_locked"))
     MiniGui.Application.dispose(app)
     return 1
   end if
@@ -3166,7 +3238,7 @@ function _run(path)
 
   _dbPath = path
 
-  win = MiniGui.Window.create(app, "main", "MiniSecureSSHClient " + version.APP_VERSION, 1200, 780, true)
+  win = MiniGui.Window.create(app, "main", i18n.f1("app.title", version.APP_VERSION), 1200, 780, true)
   _win = win
   MiniGui.Window.show(win)
 
@@ -3175,7 +3247,7 @@ function _run(path)
   // an empty frame.
   shell = try(chrome.create(win.handle, 0, 0, _clientWidth(), _clientHeight()))
   if typeof(shell) == "error" then
-    MiniGui.Dialog.showError(app, "Oberfläche", shell.message)
+    MiniGui.Dialog.showError(app, i18n.t("app.error.interface"), shell.message)
     MiniGui.Application.dispose(app)
     return 1
   end if
@@ -3183,14 +3255,14 @@ function _run(path)
 
   built = try(_buildProfilePage(app, win))
   if typeof(built) == "error" then
-    MiniGui.Dialog.showError(app, "Profilübersicht", built.message)
+    MiniGui.Dialog.showError(app, i18n.t("app.error.profile_page"), built.message)
     MiniGui.Application.dispose(app)
     return 1
   end if
   MiniGui.Events.bindResized(app, win, onWindowResized, void)
   layoutShell()
   activateTab(TAB_PROFILE)
-  _setStatus("Hauptpasswort eingeben …", "busy")
+  _setStatus(i18n.t("app.status.enter_password"), "busy")
   i = 0
   while i < 40
     MiniGui.Application.pump(app, false)
@@ -3207,7 +3279,7 @@ function _run(path)
   recovered = directory
   if typeof(directory) == "string" then recovered = try(passwordchange.recover(_vault, directory)) end if
   if typeof(recovered) == "error" then
-    MiniGui.Dialog.showError(app, "Sitzungsprotokolle", "Wiederherstellung fehlgeschlagen: " + recovered.message)
+    MiniGui.Dialog.showError(app, i18n.t("app.error.logs"), i18n.f1("app.error.log_recovery", recovered.message))
     vault.lock(_vault)
     MiniGui.Application.dispose(app)
     return 1
@@ -3220,11 +3292,11 @@ function _run(path)
   // running while GitHub is contacted; `_pollUpdate` reacts to the result.
   update.startCheck()
 
-  bridgeText = "Lokaler MCP-Endpunkt ausgeschaltet"
+  bridgeText = i18n.t("ai.server_off")
   if len(_profiles) == 0 then
-    _setStatus(bridgeText + ". Noch keine Profile. „Neues Profil“ anlegen.")
+    _setStatus(i18n.f1("ai.no_profiles", bridgeText))
   else
-    _setStatus("Tresor entsperrt. " + bridgeText + ".")
+    _setStatus(i18n.f1("ai.vault_unlocked", bridgeText))
   end if
 
   while IsWindow(win.handle)
@@ -3234,21 +3306,21 @@ function _run(path)
     end while
     // A defect in one action must not tear down the whole shell: report it in
     // the status bar and keep the other sessions usable.
-    if button.takeClick(_bConnect) then _guard(try(onConnect(void, void)), "Verbinden") end if
-    if button.takeClick(_bNew) then _guard(try(onNewProfile(void, void)), "Neues Profil") end if
-    if button.takeClick(_bEdit) then _guard(try(onEditProfile(void, void)), "Bearbeiten") end if
-    if button.takeClick(_bDelete) then _guard(try(onDeleteProfile(void, void)), "Löschen") end if
-    if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), "Schlüssel") end if
-    if button.takeClick(_bAi) then _guard(try(_cycleAiMode()), "KI-Modus") end if
-    if button.takeClick(_bSettings) then _guard(try(onSettings(void, void)), "Einstellungen") end if
-    if button.takeClick(_bTabAi) then _guard(try(_showTabMcp(_activeTab())), "KI-Zugriff") end if
+    if button.takeClick(_bConnect) then _guard(try(onConnect(void, void)), i18n.t("action.connect")) end if
+    if button.takeClick(_bNew) then _guard(try(onNewProfile(void, void)), i18n.t("action.new_profile")) end if
+    if button.takeClick(_bEdit) then _guard(try(onEditProfile(void, void)), i18n.t("action.edit")) end if
+    if button.takeClick(_bDelete) then _guard(try(onDeleteProfile(void, void)), i18n.t("action.delete")) end if
+    if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), i18n.t("action.keys")) end if
+    if button.takeClick(_bAi) then _guard(try(_cycleAiMode()), i18n.t("action.ai_mode")) end if
+    if button.takeClick(_bSettings) then _guard(try(onSettings(void, void)), i18n.t("action.settings")) end if
+    if button.takeClick(_bTabAi) then _guard(try(_showTabMcp(_activeTab())), i18n.t("action.tab_ai")) end if
     if button.takeClick(_bFiles) then
       tab = _activeTab()
-      if tab is not void then _guard(try(_showSftpForTab(tab)), "SFTP") end if
+      if tab is not void then _guard(try(_showSftpForTab(tab)), i18n.t("action.sftp")) end if
     end if
-    if table.takeActivated(_profileList) then _guard(try(onConnect(void, void)), "Verbinden") end if
+    if table.takeActivated(_profileList) then _guard(try(onConnect(void, void)), i18n.t("action.connect")) end if
     syncClientSize()
-    _guard(try(_pumpShell()), "Sitzung")
+    _guard(try(_pumpShell()), i18n.t("action.session"))
     time.sleep(15)
   end while
 

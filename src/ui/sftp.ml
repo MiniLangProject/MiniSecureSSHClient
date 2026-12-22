@@ -9,8 +9,14 @@ import std.string as str
 import ssh.sftp as sftp
 import ssh.transport as transport
 import ui.form as form
+import i18n
 
-const FILTER = "Alle Dateien|*.*"
+// Filter shown by the native file dialogs of the SFTP browser. Kept as a
+// function so the caption follows the selected language.
+// @internal
+function _filter()
+  return i18n.t("sftp.filter")
+end function
 
 struct Operation
   kind,
@@ -61,11 +67,11 @@ function _start(browser, kind, remote, local = "", replace = false)
   job = Operation(kind, local, remote, replace, sftp.newTransfer(), worker, browser.client)
   if not worker.Start(job) then
     worker.Close()
-    _status(browser, "SFTP-Vorgang konnte nicht gestartet werden.")
+    _status(browser, i18n.t("sftp.status.start_failed"))
     return false
   end if
   browser.active = job
-  _status(browser, "Warte auf den SFTP-Server …")
+  _status(browser, i18n.t("sftp.status.waiting"))
   return true
 end function
 
@@ -80,30 +86,30 @@ function _showList(browser, result)
   labels = []
   for each entry in browser.entries
     suffix = ""
-    if entry.kind == "directory" then suffix = "  [Ordner]" end if
-    if entry.kind == "link" then suffix = "  [Link]" end if
-    if entry.kind == "file" and typeof(entry.size) == "int" then suffix = "  (" + entry.size + " Bytes)" end if
+    if entry.kind == "directory" then suffix = i18n.t("sftp.suffix.folder") end if
+    if entry.kind == "link" then suffix = i18n.t("sftp.suffix.link") end if
+    if entry.kind == "file" and typeof(entry.size) == "int" then suffix = i18n.f1("sftp.entry_size", entry.size) end if
     labels = arr.append(labels, _displayName(entry.name) + suffix)
   end for
   form.setList(browser.state, browser.list, labels, -1)
-  _status(browser, "" + len(browser.entries) + " Einträge")
+  _status(browser, i18n.f1("sftp.entries", len(browser.entries)))
 end function
 
 function _confirmUpload(browser, job, info)
   replace = false
   if info is not void then
     if info.kind != "file" then
-      _status(browser, "Am Ziel liegt keine ersetzbare reguläre Datei.")
+      _status(browser, i18n.t("sftp.error.not_regular"))
       return 0
     end if
     if not browser.client.posixRename then
-      _status(browser, "Der Server unterstützt kein atomares Überschreiben.")
+      _status(browser, i18n.t("sftp.error.no_atomic"))
       return 0
     end if
-    replace = form.confirm(browser.app, form.window(browser.state), "Datei ersetzen",
-      "Die Serverdatei „" + _displayName(job.remotePath) + "“ ersetzen?", "Ersetzen", "danger")
+    replace = form.confirm(browser.app, form.window(browser.state), i18n.t("sftp.replace.title"),
+      i18n.f1("sftp.replace.remote", _displayName(job.remotePath)), i18n.t("common.replace"), "danger")
     if not replace then
-      _status(browser, "Upload abgebrochen.")
+      _status(browser, i18n.t("sftp.status.upload_cancelled"))
       return 0
     end if
   end if
@@ -119,8 +125,8 @@ function _idle(_ui)
   if not job.thread.Join(0) then
     if job.kind == "upload" or job.kind == "download" then
       amount = sftp.progress(job.progress)
-      text = "" + amount[0] + " Bytes übertragen"
-      if typeof(amount[1]) == "int" then text = text + " von " + amount[1] + " Bytes" end if
+      text = i18n.f1("sftp.status.transferred_unknown", amount[0])
+      if typeof(amount[1]) == "int" then text = i18n.f2("sftp.status.transferred", amount[0], amount[1]) end if
       _status(browser, text)
     end if
     return 0
@@ -138,7 +144,7 @@ function _idle(_ui)
     _start(browser, "list", browser.directory)
   else
     amount = sftp.progress(job.progress)
-    _status(browser, "Download abgeschlossen (" + amount[0] + " Bytes).")
+    _status(browser, i18n.f1("sftp.status.download_done", amount[0]))
   end if
   return 0
 end function
@@ -151,7 +157,7 @@ function _baseName(path)
 end function
 
 function _upload(browser)
-  local = MiniGui.Dialog.pickOpenFile(browser.app, "Datei zum Hochladen auswählen", FILTER)
+  local = MiniGui.Dialog.pickOpenFile(browser.app, i18n.t("sftp.pick_upload"), _filter())
   if local == "" then return 0 end if
   target = sftp.childPath(browser.directory, _baseName(local))
   _start(browser, "stat", target, local)
@@ -160,15 +166,15 @@ end function
 
 function _download(browser, entry, remote)
   if entry.kind != "file" and entry.kind != "unknown" then
-    _status(browser, "Bitte eine reguläre Datei auswählen.")
+    _status(browser, i18n.t("sftp.error.select_file"))
     return 0
   end if
-  local = MiniGui.Dialog.pickSaveFile(browser.app, "Speicherort für " + _displayName(entry.name), FILTER)
+  local = MiniGui.Dialog.pickSaveFile(browser.app, i18n.f1("sftp.pick_save", _displayName(entry.name)), _filter())
   if local == "" then return 0 end if
   replace = file.fileExists(local)
   if replace then
-    allowed = form.confirm(browser.app, form.window(browser.state), "Datei ersetzen",
-      "Die lokale Datei „" + local + "“ ersetzen?", "Ersetzen", "danger")
+    allowed = form.confirm(browser.app, form.window(browser.state), i18n.t("sftp.replace.title"),
+      i18n.f1("sftp.replace.local", local), i18n.t("common.replace"), "danger")
     if not allowed then return 0 end if
   end if
   _start(browser, "download", remote, local, replace)
@@ -181,7 +187,7 @@ function _onAction(_ui, id)
   if id == "abort" then
     if browser.active is not void then
       sftp.cancel(browser.active.progress)
-      _status(browser, "Vorgang wird abgebrochen …")
+      _status(browser, i18n.t("sftp.status.cancelling"))
     end if
     return ""
   end if
@@ -219,7 +225,7 @@ end function
 
 function show(app, owner, client, label)
   global _browser
-  state = try(form.create(owner, "SFTP-Dateien", label, 744, 570))
+  state = try(form.create(owner, i18n.t("sftp.title"), label, 744, 570))
   if typeof(state) == "error" then
     sftp.close(client)
     return state
@@ -227,13 +233,13 @@ function show(app, owner, client, label)
   path = form.label(state, "", 24, 80, 696, 25, "head")
   list = form.listbox(state, 24, 116, 696, 322, [], -1)
   status = form.label(state, "", 24, 451, 696, 27, "note")
-  form.addButton(state, 24, 496, 64, 34, "Hoch", "normal", "up")
-  form.addButton(state, 96, 496, 108, 34, "Ordner öffnen", "normal", "ok")
-  form.addButton(state, 212, 496, 100, 34, "Aktualisieren", "normal", "refresh")
-  form.addButton(state, 320, 496, 100, 34, "Hochladen", "primary", "upload")
-  form.addButton(state, 428, 496, 108, 34, "Herunterladen", "primary", "download")
-  form.addButton(state, 544, 496, 84, 34, "Abbrechen", "normal", "abort")
-  form.addButton(state, 636, 496, 84, 34, "Schließen", "normal", "cancel")
+  form.addButton(state, 24, 496, 64, 34, i18n.t("sftp.up"), "normal", "up")
+  form.addButton(state, 96, 496, 108, 34, i18n.t("sftp.open_folder"), "normal", "ok")
+  form.addButton(state, 212, 496, 100, 34, i18n.t("sftp.refresh"), "normal", "refresh")
+  form.addButton(state, 320, 496, 100, 34, i18n.t("sftp.upload"), "primary", "upload")
+  form.addButton(state, 428, 496, 108, 34, i18n.t("sftp.download"), "primary", "download")
+  form.addButton(state, 544, 496, 84, 34, i18n.t("common.cancel"), "normal", "abort")
+  form.addButton(state, 636, 496, 84, 34, i18n.t("common.close"), "normal", "cancel")
   browser = Browser(app, state, client, ".", list, path, status, "", [], void)
   _browser = browser
   _start(browser, "list", ".")

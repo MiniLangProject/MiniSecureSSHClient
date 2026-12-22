@@ -2225,3 +2225,63 @@ created another tab with inherited `write` access and no tab-specific dialog;
 removed only the test tab. `session.list` still showed the original tab as
 connected. The public `https://minicode.kopaldev.de/` again resolved to the
 login page with HTTP 200 after following its redirect and TLS verification 0.
+
+## 2026-12-22 - Switchable German/English UI (M11)
+
+`VERSION`, `src/app/version.ml` (`APP_VERSION`) and `src/mcp/protocol.ml`
+(`SERVER_VERSION`, reported as `serverInfo.version`) all declare 1.4.0; no
+release was published for this change. The official MiniLang Compiler 1.3.37
+at
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML`
+and MiniGui 0.4.0 at
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui`
+were used. From the repository root these commands exited 0:
+
+```powershell
+$c = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML'
+$g = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+& "$c\build\mlc_win64.exe" tests\test_i18n.ml build\test_i18n.exe -I src -I $c
+& build\test_i18n.exe
+& "$c\build\mlc_win64.exe" tests\test_mcp.ml build\test_mcp.exe -I src -I $c
+& build\test_mcp.exe
+& "$c\build\mlc_win64.exe" tests\test_mcp_http.ml build\test_mcp_http.exe -I src -I $c
+python tests\test_mcp_http.py build\test_mcp_http.exe
+& "$c\build\mlc_win64.exe" "$c\tests\crypto_modern.ml" build\crypto.exe -I $c
+& build\crypto.exe
+& "$c\build\mlc_win64.exe" src\app\main.ml build\msssh-debug.exe -I src -I $g -I $c --subsystem windows
+& .\tools\build-installer.ps1
+& .\tools\verify-installer.ps1
+& .\tools\verify-language-ui.ps1 -Exe .\artifacts\publish\win-x64\msssh.exe
+```
+
+`test_i18n.exe` ran 36 checks: both catalogues load, both are listed with their
+`__name`, the stored code wins over `DEFAULT_LANGUAGE`, every key exists in both
+languages, every `{n}` placeholder appears in both languages, the fallback chain
+(selected language, English, key) works, `f1`-`f4` fill 0-4 values and reject
+nothing, and a catalogue without `__name` is rejected. Each shipped catalogue
+holds 299 keys, of which 297 are UI strings and two are the `__code`/`__name`
+metadata. `test_mcp.exe`, `test_mcp_http.py`, `crypto_modern` and the installer
+rehearsal all passed.
+
+The installer rehearsal now also asserts that `lang\german.json` and
+`lang\english.json` are installed; installation, upgrade, application start and
+removal passed. The resulting 1.4.0 setup is 5,563,573 bytes with SHA-256
+`9dfa88c2b3606c62118b35ceb20ed5ebbd895852b0d61861e449f9f83e0d47a3`.
+`tools\build-installer.ps1` copies every `lang\*.json` into the publish
+directory and fails when either shipped catalogue is missing.
+
+`tools\verify-language-ui.ps1` drove the packaged executable through a throwaway
+vault and passed 11 checks: the unlock dialog starts in German, the settings
+dialog opens as `Einstellungen`, switching the language combo and saving writes
+`language.txt` with `en`, the next settings dialog is titled `Settings` with
+`Save`/`Cancel` buttons, and a restart shows the unlock dialog with the English
+`Quit`/`Unlock` buttons. The screenshots of that run (German and English settings
+dialog, English main window, English unlock dialog) were inspected by hand: no
+clipped label, the new language row and its note fit the dialog, and the whole
+chrome - tab title, toolbar, table headers, hint and status line - is
+retranslated.
+
+Known limit of the automated check: the owner-drawn button captions keep their
+original window text, so the script verifies the painted result through
+screenshots and the captions of the dialogs that are created afterwards, not by
+reading the button text of the main window.
