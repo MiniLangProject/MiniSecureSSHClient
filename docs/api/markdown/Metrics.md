@@ -10,17 +10,17 @@ Static metrics are calculated from target-specific preprocessed MiniLang files i
 | --- | ---: |
 | Blank lines | 1588 |
 | Clone groups | 211 |
-| Cognitive complexity | 4939 (maximum per function: 112) |
-| Comment lines | 3608 |
-| Cyclomatic complexity | 4720 (average: 4.99, maximum: 59) |
+| Cognitive complexity | 4940 (maximum per function: 112) |
+| Comment lines | 3609 |
+| Cyclomatic complexity | 4721 (average: 4.99, maximum: 59) |
 | Documentation coverage | 61.88% (1297 of 2096 documentation items) |
 | Duplicated lines | 1316 (8.85%) |
 | Files | 45 |
 | Functions | 946 |
 | Maintainability index | 4.48 / 100 |
-| Physical lines | 20061 |
-| Source lines | 14872 |
-| Statements | 11899 |
+| Physical lines | 20063 |
+| Source lines | 14873 |
+| Statements | 11901 |
 
 ## Documentation coverage
 
@@ -40,7 +40,7 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 
 | Distinct operators | Distinct operands | Total operators | Total operands | Vocabulary | Length | Volume | Difficulty | Effort | Estimated defects |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 51 | 4662 | 68955 | 51616 | 4713 | 120571 | 1471259.18 | 282.33 | 415376041.89 | 490.42 |
+| 51 | 4662 | 68971 | 51628 | 4713 | 120599 | 1471600.85 | 282.39 | 415569095.53 | 490.53 |
 
 ## Files
 
@@ -81,7 +81,7 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`src/storage/sqlite.ml`](File-src-storage-sqlite-ml-92013215.md) | 195 | 23 | 49 / 2.13 / 6 | 33 / 8 | 0 (0%) | 11666.55 | 14.98 |
 | [`src/terminal/vt.ml`](File-src-terminal-vt-ml-1987677264.md) | 818 | 42 | 329 / 7.83 / 56 | 435 / 93 | 18 (2.2%) | 50439.09 | 0 |
 | [`src/tools/logdump.ml`](File-src-tools-logdump-ml-1680894957.md) | 59 | 2 | 14 / 7 / 11 | 12 / 10 | 0 (0%) | 2712.96 | 35.45 |
-| [`src/ui/app.ml`](File-src-ui-app-ml-813605403.md) | 3100 | 158 | 877 / 5.55 / 41 | 930 / 65 | 101 (3.26%) | 257862.66 | 0 |
+| [`src/ui/app.ml`](File-src-ui-app-ml-813605403.md) | 3101 | 158 | 878 / 5.56 / 41 | 931 / 65 | 101 (3.26%) | 258159.43 | 0 |
 | [`src/ui/button.ml`](File-src-ui-button-ml-376236744.md) | 327 | 20 | 74 / 3.7 / 17 | 61 / 21 | 92 (28.13%) | 20412.79 | 5.02 |
 | [`src/ui/chrome.ml`](File-src-ui-chrome-ml-243430954.md) | 549 | 32 | 140 / 4.38 / 30 | 133 / 41 | 137 (24.95%) | 40016.12 | 0 |
 | [`src/ui/form.ml`](File-src-ui-form-ml-1023373182.md) | 825 | 48 | 203 / 4.23 / 19 | 195 / 32 | 141 (17.09%) | 63631.82 | 0 |
@@ -400,44 +400,44 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`terminal.vt.new`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-new-function-new-cols-80-rows-24-src-terminal-vt-ml-936376469) | `src/terminal/vt.ml:142` | 6 | 3 | 1 | 0 | 0 | 529.52 | 63.82 |
 | [`terminal.vt.resize`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-resize-function-resize-s-cols-rows-src-terminal-vt-ml-295950320) | `src/terminal/vt.ml:926` | 20 | 23 | 10 | 11 | 2 | 1023.35 | 49.2 |
 | [`ui.app._agentKeysWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-agentkeysworker-function-agentkeysworker-ignored-src-ui-app-ml-2141995896) | `src/ui/app.ml:880` | 3 | 1 | 1 | 0 | 0 | 43.19 | 78.01 |
-| [`ui.app._aiModeText`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aimodetext-function-aimodetext-src-ui-app-ml-1032908149) | `src/ui/app.ml:3068` | 7 | 8 | 4 | 3 | 1 | 250.36 | 64.23 |
-| [`ui.app._appendMcpMenu`](File-src-ui-app-ml-813605403.md#function-function-ui-app-appendmcpmenu-function-appendmcpmenu-menu-tab-src-ui-app-ml-1138995141) | `src/ui/app.ml:2719` | 9 | 8 | 4 | 4 | 2 | 576.98 | 59.31 |
-| [`ui.app._applyGlobalTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-applyglobaltabaccess-function-applyglobaltabaccess-src-ui-app-ml-137229437) | `src/ui/app.ml:2659` | 10 | 7 | 2 | 1 | 1 | 146.95 | 62.74 |
-| [`ui.app._authenticate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-authenticate-function-authenticate-t-profile-remember-src-ui-app-ml-1501354341) | `src/ui/app.ml:2262` | 54 | 49 | 18 | 25 | 3 | 3157.04 | 35.29 |
-| [`ui.app._changeMasterPassword`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changemasterpassword-function-changemasterpassword-form-src-ui-app-ml-544041245) | `src/ui/app.ml:1607` | 54 | 41 | 11 | 11 | 2 | 2009.7 | 37.6 |
-| [`ui.app._changePasswordWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changepasswordworker-function-changepasswordworker-request-src-ui-app-ml-893975544) | `src/ui/app.ml:1599` | 3 | 1 | 1 | 0 | 0 | 130.8 | 74.64 |
+| [`ui.app._aiModeText`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aimodetext-function-aimodetext-src-ui-app-ml-1032908149) | `src/ui/app.ml:3070` | 7 | 8 | 4 | 3 | 1 | 250.36 | 64.23 |
+| [`ui.app._appendMcpMenu`](File-src-ui-app-ml-813605403.md#function-function-ui-app-appendmcpmenu-function-appendmcpmenu-menu-tab-src-ui-app-ml-1138995141) | `src/ui/app.ml:2721` | 9 | 8 | 4 | 4 | 2 | 576.98 | 59.31 |
+| [`ui.app._applyGlobalTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-applyglobaltabaccess-function-applyglobaltabaccess-src-ui-app-ml-137229437) | `src/ui/app.ml:2661` | 10 | 7 | 2 | 1 | 1 | 146.95 | 62.74 |
+| [`ui.app._authenticate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-authenticate-function-authenticate-t-profile-remember-src-ui-app-ml-1501354341) | `src/ui/app.ml:2264` | 54 | 49 | 18 | 25 | 3 | 3157.04 | 35.29 |
+| [`ui.app._changeMasterPassword`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changemasterpassword-function-changemasterpassword-form-src-ui-app-ml-544041245) | `src/ui/app.ml:1609` | 54 | 41 | 11 | 11 | 2 | 2009.7 | 37.6 |
+| [`ui.app._changePasswordWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changepasswordworker-function-changepasswordworker-request-src-ui-app-ml-893975544) | `src/ui/app.ml:1601` | 3 | 1 | 1 | 0 | 0 | 130.8 | 74.64 |
 | [`ui.app._clientWidth`](File-src-ui-app-ml-813605403.md#function-function-ui-app-clientwidth-function-clientwidth-src-ui-app-ml-498236211) | `src/ui/app.ml:582` | 4 | 2 | 1 | 0 | 0 | 60.94 | 74.23 |
-| [`ui.app._closeLog`](File-src-ui-app-ml-813605403.md#function-function-ui-app-closelog-function-closelog-tab-src-ui-app-ml-50728152) | `src/ui/app.ml:2129` | 6 | 6 | 3 | 2 | 1 | 185.84 | 66.73 |
-| [`ui.app._connectionHost`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionhost-function-connectionhost-t-profile-expected-src-ui-app-ml-2033975186) | `src/ui/app.ml:2317` | 10 | 8 | 5 | 4 | 1 | 444.61 | 58.97 |
-| [`ui.app._connectionPhase`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionphase-function-connectionphase-request-src-ui-app-ml-327114312) | `src/ui/app.ml:2248` | 8 | 5 | 2 | 1 | 1 | 235.02 | 63.43 |
-| [`ui.app._connectionWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionworker-function-connectionworker-request-src-ui-app-ml-1174978710) | `src/ui/app.ml:2233` | 14 | 19 | 8 | 7 | 1 | 1252.14 | 52.23 |
-| [`ui.app._connectProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectprofile-function-connectprofile-profile-src-ui-app-ml-1132021752) | `src/ui/app.ml:2343` | 93 | 80 | 19 | 22 | 3 | 5072.75 | 28.56 |
+| [`ui.app._closeLog`](File-src-ui-app-ml-813605403.md#function-function-ui-app-closelog-function-closelog-tab-src-ui-app-ml-50728152) | `src/ui/app.ml:2131` | 6 | 6 | 3 | 2 | 1 | 185.84 | 66.73 |
+| [`ui.app._connectionHost`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionhost-function-connectionhost-t-profile-expected-src-ui-app-ml-2033975186) | `src/ui/app.ml:2319` | 10 | 8 | 5 | 4 | 1 | 444.61 | 58.97 |
+| [`ui.app._connectionPhase`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionphase-function-connectionphase-request-src-ui-app-ml-327114312) | `src/ui/app.ml:2250` | 8 | 5 | 2 | 1 | 1 | 235.02 | 63.43 |
+| [`ui.app._connectionWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionworker-function-connectionworker-request-src-ui-app-ml-1174978710) | `src/ui/app.ml:2235` | 14 | 19 | 8 | 7 | 1 | 1252.14 | 52.23 |
+| [`ui.app._connectProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectprofile-function-connectprofile-profile-src-ui-app-ml-1132021752) | `src/ui/app.ml:2345` | 93 | 80 | 19 | 22 | 3 | 5072.75 | 28.56 |
 | [`ui.app._contentRect`](File-src-ui-app-ml-813605403.md#function-function-ui-app-contentrect-function-contentrect-src-ui-app-ml-1060915091) | `src/ui/app.ml:594` | 10 | 10 | 3 | 2 | 1 | 383.37 | 59.69 |
-| [`ui.app._databasePath`](File-src-ui-app-ml-813605403.md#function-function-ui-app-databasepath-function-databasepath-src-ui-app-ml-228419185) | `src/ui/app.ml:3586` | 9 | 6 | 3 | 2 | 1 | 290 | 61.54 |
-| [`ui.app._globalTabMode`](File-src-ui-app-ml-813605403.md#function-function-ui-app-globaltabmode-function-globaltabmode-src-ui-app-ml-1712738867) | `src/ui/app.ml:2652` | 6 | 6 | 3 | 2 | 1 | 112 | 68.27 |
+| [`ui.app._databasePath`](File-src-ui-app-ml-813605403.md#function-function-ui-app-databasepath-function-databasepath-src-ui-app-ml-228419185) | `src/ui/app.ml:3588` | 9 | 6 | 3 | 2 | 1 | 290 | 61.54 |
+| [`ui.app._globalTabMode`](File-src-ui-app-ml-813605403.md#function-function-ui-app-globaltabmode-function-globaltabmode-src-ui-app-ml-1712738867) | `src/ui/app.ml:2654` | 6 | 6 | 3 | 2 | 1 | 112 | 68.27 |
 | [`ui.app._loadSettings`](File-src-ui-app-ml-813605403.md#function-function-ui-app-loadsettings-function-loadsettings-src-ui-app-ml-1661056355) | `src/ui/app.ml:411` | 13 | 12 | 3 | 2 | 1 | 387.74 | 57.17 |
-| [`ui.app._logEvent`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logevent-function-logevent-tab-text-src-ui-app-ml-581167897) | `src/ui/app.ml:2118` | 10 | 8 | 4 | 3 | 1 | 355 | 59.79 |
-| [`ui.app._logsDirectory`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logsdirectory-function-logsdirectory-src-ui-app-ml-1741607927) | `src/ui/app.ml:2095` | 7 | 6 | 3 | 2 | 1 | 280 | 64.03 |
-| [`ui.app._mcpPoll`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcppoll-function-mcppoll-src-ui-app-ml-1663387171) | `src/ui/app.ml:3514` | 34 | 30 | 12 | 15 | 3 | 1679.84 | 42.39 |
-| [`ui.app._mcpTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcptabaccess-function-mcptabaccess-tab-writing-src-ui-app-ml-706456412) | `src/ui/app.ml:2642` | 7 | 7 | 4 | 3 | 1 | 275.78 | 63.94 |
-| [`ui.app._openAuthenticated`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openauthenticated-function-openauthenticated-profile-expected-src-ui-app-ml-480457577) | `src/ui/app.ml:2328` | 14 | 13 | 4 | 4 | 2 | 682.43 | 54.62 |
-| [`ui.app._pickTabMcpAction`](File-src-ui-app-ml-813605403.md#function-function-ui-app-picktabmcpaction-function-picktabmcpaction-ui-id-src-ui-app-ml-1985477023) | `src/ui/app.ml:2695` | 3 | 1 | 1 | 0 | 0 | 34.87 | 78.66 |
-| [`ui.app._pollUpdate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pollupdate-function-pollupdate-src-ui-app-ml-2024407417) | `src/ui/app.ml:3550` | 14 | 14 | 5 | 5 | 2 | 609.33 | 54.83 |
+| [`ui.app._logEvent`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logevent-function-logevent-tab-text-src-ui-app-ml-581167897) | `src/ui/app.ml:2120` | 10 | 8 | 4 | 3 | 1 | 355 | 59.79 |
+| [`ui.app._logsDirectory`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logsdirectory-function-logsdirectory-src-ui-app-ml-1741607927) | `src/ui/app.ml:2097` | 7 | 6 | 3 | 2 | 1 | 280 | 64.03 |
+| [`ui.app._mcpPoll`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcppoll-function-mcppoll-src-ui-app-ml-1663387171) | `src/ui/app.ml:3516` | 34 | 30 | 12 | 15 | 3 | 1679.84 | 42.39 |
+| [`ui.app._mcpTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcptabaccess-function-mcptabaccess-tab-writing-src-ui-app-ml-706456412) | `src/ui/app.ml:2644` | 7 | 7 | 4 | 3 | 1 | 275.78 | 63.94 |
+| [`ui.app._openAuthenticated`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openauthenticated-function-openauthenticated-profile-expected-src-ui-app-ml-480457577) | `src/ui/app.ml:2330` | 14 | 13 | 4 | 4 | 2 | 682.43 | 54.62 |
+| [`ui.app._pickTabMcpAction`](File-src-ui-app-ml-813605403.md#function-function-ui-app-picktabmcpaction-function-picktabmcpaction-ui-id-src-ui-app-ml-1985477023) | `src/ui/app.ml:2697` | 3 | 1 | 1 | 0 | 0 | 34.87 | 78.66 |
+| [`ui.app._pollUpdate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pollupdate-function-pollupdate-src-ui-app-ml-2024407417) | `src/ui/app.ml:3552` | 14 | 14 | 5 | 5 | 2 | 609.33 | 54.83 |
 | [`ui.app._profileAgentKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-profileagentkeys-function-profileagentkeys-src-ui-app-ml-582809821) | `src/ui/app.ml:884` | 10 | 8 | 3 | 2 | 1 | 283.63 | 60.61 |
-| [`ui.app._recoverLogWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogworker-function-recoverlogworker-request-src-ui-app-ml-2012788286) | `src/ui/app.ml:1603` | 3 | 1 | 1 | 0 | 0 | 85.95 | 75.91 |
-| [`ui.app._refreshConnectedClock`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshconnectedclock-function-refreshconnectedclock-src-ui-app-ml-1389167799) | `src/ui/app.ml:2077` | 13 | 15 | 6 | 5 | 1 | 432.43 | 56.44 |
-| [`ui.app._revokeSudo`](File-src-ui-app-ml-813605403.md#function-function-ui-app-revokesudo-function-revokesudo-profileid-src-ui-app-ml-1471384931) | `src/ui/app.ml:2814` | 12 | 8 | 3 | 3 | 2 | 232.19 | 59.49 |
-| [`ui.app._run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-path-src-ui-app-ml-2024260914) | `src/ui/app.ml:3661` | 109 | 110 | 27 | 42 | 3 | 7032.01 | 24.99 |
-| [`ui.app._setTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-settabmcp-function-settabmcp-tab-mode-src-ui-app-ml-217289307) | `src/ui/app.ml:2670` | 24 | 18 | 5 | 4 | 1 | 680.41 | 49.38 |
-| [`ui.app._showSftpForTab`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showsftpfortab-function-showsftpfortab-tab-src-ui-app-ml-1030739776) | `src/ui/app.ml:2604` | 37 | 33 | 16 | 15 | 1 | 1910.82 | 40.66 |
-| [`ui.app._showTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmcp-function-showtabmcp-tab-src-ui-app-ml-1313191144) | `src/ui/app.ml:2699` | 19 | 19 | 8 | 8 | 2 | 1592.78 | 48.61 |
-| [`ui.app._sudoProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-sudoprofile-function-sudoprofile-tab-src-ui-app-ml-2084898470) | `src/ui/app.ml:2827` | 11 | 13 | 12 | 11 | 1 | 766.13 | 55.47 |
-| [`ui.app._tabStates`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabstates-function-tabstates-src-ui-app-ml-230932851) | `src/ui/app.ml:1874` | 12 | 7 | 3 | 3 | 2 | 204.33 | 59.88 |
-| [`ui.app._tabTitles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabtitles-function-tabtitles-src-ui-app-ml-154516499) | `src/ui/app.ml:1863` | 8 | 5 | 2 | 1 | 1 | 160.54 | 64.59 |
-| [`ui.app._waitWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-waitworker-function-waitworker-worker-pumpterminals-src-ui-app-ml-10937524) | `src/ui/app.ml:1588` | 10 | 9 | 4 | 5 | 2 | 314.04 | 60.16 |
+| [`ui.app._recoverLogWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogworker-function-recoverlogworker-request-src-ui-app-ml-2012788286) | `src/ui/app.ml:1605` | 3 | 1 | 1 | 0 | 0 | 85.95 | 75.91 |
+| [`ui.app._refreshConnectedClock`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshconnectedclock-function-refreshconnectedclock-src-ui-app-ml-1389167799) | `src/ui/app.ml:2079` | 13 | 15 | 6 | 5 | 1 | 432.43 | 56.44 |
+| [`ui.app._revokeSudo`](File-src-ui-app-ml-813605403.md#function-function-ui-app-revokesudo-function-revokesudo-profileid-src-ui-app-ml-1471384931) | `src/ui/app.ml:2816` | 12 | 8 | 3 | 3 | 2 | 232.19 | 59.49 |
+| [`ui.app._run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-path-src-ui-app-ml-2024260914) | `src/ui/app.ml:3663` | 109 | 110 | 27 | 42 | 3 | 7032.01 | 24.99 |
+| [`ui.app._setTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-settabmcp-function-settabmcp-tab-mode-src-ui-app-ml-217289307) | `src/ui/app.ml:2672` | 24 | 18 | 5 | 4 | 1 | 680.41 | 49.38 |
+| [`ui.app._showSftpForTab`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showsftpfortab-function-showsftpfortab-tab-src-ui-app-ml-1030739776) | `src/ui/app.ml:2606` | 37 | 33 | 16 | 15 | 1 | 1910.82 | 40.66 |
+| [`ui.app._showTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmcp-function-showtabmcp-tab-src-ui-app-ml-1313191144) | `src/ui/app.ml:2701` | 19 | 19 | 8 | 8 | 2 | 1592.78 | 48.61 |
+| [`ui.app._sudoProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-sudoprofile-function-sudoprofile-tab-src-ui-app-ml-2084898470) | `src/ui/app.ml:2829` | 11 | 13 | 12 | 11 | 1 | 766.13 | 55.47 |
+| [`ui.app._tabStates`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabstates-function-tabstates-src-ui-app-ml-230932851) | `src/ui/app.ml:1876` | 12 | 7 | 3 | 3 | 2 | 204.33 | 59.88 |
+| [`ui.app._tabTitles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabtitles-function-tabtitles-src-ui-app-ml-154516499) | `src/ui/app.ml:1865` | 8 | 5 | 2 | 1 | 1 | 160.54 | 64.59 |
+| [`ui.app._waitWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-waitworker-function-waitworker-worker-pumpterminals-src-ui-app-ml-10937524) | `src/ui/app.ml:1590` | 10 | 9 | 4 | 5 | 2 | 314.04 | 60.16 |
 | [`ui.app.refreshKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshkeys-function-refreshkeys-src-ui-app-ml-1256941537) | `src/ui/app.ml:1046` | 15 | 14 | 4 | 3 | 1 | 566.19 | 54.53 |
 | [`ui.app.refreshProfiles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshprofiles-function-refreshprofiles-src-ui-app-ml-1390761205) | `src/ui/app.ml:743` | 14 | 13 | 4 | 3 | 1 | 408.6 | 56.18 |
-| [`ui.app.run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-args-src-ui-app-ml-1136260670) | `src/ui/app.ml:3641` | 16 | 13 | 2 | 1 | 1 | 656.58 | 53.74 |
+| [`ui.app.run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-args-src-ui-app-ml-1136260670) | `src/ui/app.ml:3643` | 16 | 13 | 2 | 1 | 1 | 656.58 | 53.74 |
 | [`ui.app.syncClientSize`](File-src-ui-app-ml-813605403.md#function-function-ui-app-syncclientsize-function-syncclientsize-src-ui-app-ml-824742931) | `src/ui/app.ml:664` | 11 | 10 | 3 | 2 | 1 | 190.16 | 60.92 |
 | [`ui.button.create`](File-src-ui-button-ml-376236744.md#function-function-ui-button-create-function-create-parent-x-y-width-height-text-kind-src-ui-button-ml-546106880) | `src/ui/button.ml:375` | 14 | 14 | 3 | 2 | 1 | 978.33 | 53.66 |
 | [`ui.button.destroy`](File-src-ui-button-ml-376236744.md#function-function-ui-button-destroy-function-destroy-state-src-ui-button-ml-187187794) | `src/ui/button.ml:463` | 12 | 9 | 4 | 3 | 1 | 246.38 | 59.17 |
@@ -997,7 +997,7 @@ Found 211 clone group(s). At most 200 groups are shown.
     end function
 
 - [`src/terminal/vt.ml:542`](File-src-terminal-vt-ml-1987677264.md)
-- [`src/ui/app.ml:2867`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2869`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
@@ -1011,9 +1011,9 @@ Found 211 clone group(s). At most 200 groups are shown.
     end if
     record = form . items [ index ]
 
-- [`src/ui/app.ml:1410`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1468`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1490`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1412`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1470`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1492`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
@@ -1027,9 +1027,9 @@ Found 211 clone group(s). At most 200 groups are shown.
     global _bDelete
     global _bKeys
 
-- [`src/ui/app.ml:1915`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1952`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3599`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1917`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1954`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3601`](File-src-ui-app-ml-813605403.md)
 - [`src/ui/app.ml:609`](File-src-ui-app-ml-813605403.md)
 
 </details>
@@ -1044,9 +1044,9 @@ Found 211 clone group(s). At most 200 groups are shown.
     global _bKeys
     global _bAi
 
-- [`src/ui/app.ml:1916`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1953`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3600`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1918`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1955`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3602`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
@@ -1060,9 +1060,9 @@ Found 211 clone group(s). At most 200 groups are shown.
     global _bAi
     global _bSettings
 
-- [`src/ui/app.ml:1917`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1954`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3601`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1919`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1956`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3603`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
@@ -1076,8 +1076,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     global _bSettings
     global _bFiles
 
-- [`src/ui/app.ml:1918`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3602`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1920`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3604`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
@@ -1091,8 +1091,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     global _bFiles
     global _bTabAi
 
-- [`src/ui/app.ml:1919`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3603`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1921`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3605`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
@@ -1106,8 +1106,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     global _bEdit
     global _bDelete
 
-- [`src/ui/app.ml:1951`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3598`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1953`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3600`](File-src-ui-app-ml-813605403.md)
 - [`src/ui/app.ml:608`](File-src-ui-app-ml-813605403.md)
 
 </details>
@@ -1122,8 +1122,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     return 0
     end if
 
-- [`src/ui/app.ml:2488`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2503`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2490`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2505`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
@@ -1137,8 +1137,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     _logEvent ( tab , "disconnect" )
     _closeLog ( tab )
 
-- [`src/ui/app.ml:2515`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2542`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2517`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2544`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
@@ -1152,8 +1152,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     _closeLog ( tab )
     end if
 
-- [`src/ui/app.ml:2516`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2543`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2518`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2545`](File-src-ui-app-ml-813605403.md)
 
 </details>
 

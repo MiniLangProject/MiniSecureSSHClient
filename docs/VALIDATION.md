@@ -2486,3 +2486,22 @@ identical to the local `build\msssh.exe`. The setup
 `artifacts\installer\MiniSecureSSHClient-1.5.1-win-x64-setup.exe` is 5,923,871
 bytes with SHA-256
 `4a31bec37a201b5c43308c46e20cc0893e21e15696f1ab5c6fe71c1ba0b6a489`.
+
+The release was published right after the commit:
+
+```powershell
+git push origin main
+gh release create v1.5.1 --target main --title "MiniSecureSSHClient 1.5.1" --notes-file <release notes> "artifacts\installer\MiniSecureSSHClient-1.5.1-win-x64-setup.exe"
+& "$c\build\mlc_win64.exe" tests\test_update.ml build\test_update.exe -I src -I $c
+& build\test_update.exe --live
+```
+
+`https://github.com/MiniLangProject/MiniSecureSSHClient/releases/tag/v1.5.1`
+is public, not a draft and not a pre-release, and its tag points at commit
+`96a1aad`. The only asset is
+`MiniSecureSSHClient-1.5.1-win-x64-setup.exe` (5,923,871 bytes); GitHub reports
+`sha256:4a31bec37a201b5c43308c46e20cc0893e21e15696f1ab5c6fe71c1ba0b6a489`,
+identical to the local file. The live metadata of `releases/latest` lagged
+behind the new release for a few seconds and then reported 1.5.1; the
+in-application update check ended with
+`live release 1.5.1 asset=MiniSecureSSHClient-1.5.1-win-x64-setup.exe digest=64 chars`.
