@@ -12,7 +12,7 @@ struct Attempt
 Outcome of one authentication step: success flag, remaining methods and message.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L41)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L43)
 
 ## Members
 
@@ -26,7 +26,7 @@ message
 Server-supplied diagnostic text, empty when there is none.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L47)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L49)
 
 <a id="field-field-ssh-auth-attempt-methods-methods-src-ssh-auth-ml-1549845105"></a>
 ### methods
@@ -38,7 +38,7 @@ methods
 Methods the server still offers, filled in on failure.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L45)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L47)
 
 <a id="field-field-ssh-auth-attempt-success-success-src-ssh-auth-ml-1691142725"></a>
 ### success
@@ -50,4 +50,4 @@ success
 True when the server accepted this authentication step.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L43)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L45)

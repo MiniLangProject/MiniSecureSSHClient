@@ -8,6 +8,7 @@ Reachable from entry: **yes**
 
 ## Imports
 
+- `i18n.ml` → [src/i18n.ml](File-src-i18n-ml-1091605221.md)
 - `MiniGuiLib/minigui.ml` as `MiniGui` → `../MiniLangCompilerOptimization/MiniGui/MiniGuiLib/minigui.ml` — external dependency
 - `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
 - `std/time.ml` as `time` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/time.ml` — external dependency
@@ -25,7 +26,7 @@ _classNameBytes
 UTF-16 buffer that holds the prompt class name.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L245)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L246)
 
 <a id="global-global-ui-prompt-classregistered-classregistered-src-ui-prompt-ml-950064917"></a>
 ### _classRegistered
@@ -37,7 +38,7 @@ _classRegistered
 True once the prompt window class is registered.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L243)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L244)
 
 <a id="global-global-ui-prompt-editprocptr-editprocptr-src-ui-prompt-ml-817450461"></a>
 ### _editProcPtr
@@ -49,7 +50,7 @@ _editProcPtr
 Address of the prompt edit-field window procedure.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L249)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L250)
 
 <a id="global-global-ui-prompt-procptr-procptr-src-ui-prompt-ml-125672565"></a>
 ### _procPtr
@@ -61,7 +62,7 @@ _procPtr
 Address of the prompt window procedure.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L247)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L248)
 
 <a id="global-global-ui-prompt-states-states-src-ui-prompt-ml-1263902539"></a>
 ### _states
@@ -73,7 +74,7 @@ _states
 State of the open prompt dialogs, in creation order.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L241)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L242)
 
 <a id="function-function-ui-prompt-ask-function-ask-app-owner-title-prompt-password-true-src-ui-prompt-ml-1078118027"></a>
 ### ask
@@ -93,6 +94,6 @@ Shows the modal prompt and returns the entered text ("" when cancelled). Enter c
 | `password` | `dynamic` | `true` | The password value. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L490)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L491)
 
 - [ui.prompt.Prompt](Type-ui-prompt-prompt-625579583.md) — struct

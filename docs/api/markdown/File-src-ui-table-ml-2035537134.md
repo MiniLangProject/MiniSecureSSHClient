@@ -8,6 +8,7 @@ Reachable from entry: **yes**
 
 ## Imports
 
+- `i18n.ml` → [src/i18n.ml](File-src-i18n-ml-1091605221.md)
 - `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
 - `std/memory.ml` as `mem` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/memory.ml` — external dependency
 - `std/string.ml` as `str` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/string.ml` — external dependency
@@ -24,7 +25,7 @@ _classNameBytes
 UTF-16 buffer that holds the table class name.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L211)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L212)
 
 <a id="global-global-ui-table-classregistered-classregistered-src-ui-table-ml-1478322409"></a>
 ### _classRegistered
@@ -36,7 +37,7 @@ _classRegistered
 True once the table window class is registered.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L209)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L210)
 
 <a id="global-global-ui-table-procptr-procptr-src-ui-table-ml-2119714545"></a>
 ### _procPtr
@@ -48,7 +49,7 @@ _procPtr
 Address of the table window procedure.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L213)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L214)
 
 <a id="global-global-ui-table-states-states-src-ui-table-ml-696278847"></a>
 ### _states
@@ -60,7 +61,7 @@ _states
 State of every live table, in creation order.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L207)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L208)
 
 <a id="function-function-ui-table-create-function-create-parent-x-y-width-height-src-ui-table-ml-806072379"></a>
 ### create
@@ -80,7 +81,7 @@ Creates the custom-painted profile table.
 | `height` | `dynamic` | — | Height in pixels. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L859)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L860)
 
 <a id="function-function-ui-table-destroy-function-destroy-state-src-ui-table-ml-481008750"></a>
 ### destroy
@@ -96,7 +97,7 @@ Destroys the table window and its GDI resources.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L955)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L956)
 
 <a id="function-function-ui-table-move-function-move-state-x-y-width-height-src-ui-table-ml-1322315492"></a>
 ### move
@@ -116,7 +117,7 @@ Moves and resizes the table.
 | `height` | `dynamic` | — | Height in pixels. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L923)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L924)
 
 <a id="function-function-ui-table-selected-function-selected-state-src-ui-table-ml-1127366934"></a>
 ### selected
@@ -132,7 +133,7 @@ Returns the selected row index or -1.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L897)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L898)
 
 <a id="function-function-ui-table-setrows-function-setrows-state-rows-src-ui-table-ml-711763831"></a>
 ### setRows
@@ -149,7 +150,7 @@ Replaces all rows. `rows` is an array of [name, user@host, lastConnected].
 | `rows` | `dynamic` | — | Number of rows. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L880)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L881)
 
 <a id="function-function-ui-table-show-function-show-state-visible-src-ui-table-ml-1677832692"></a>
 ### show
@@ -166,7 +167,7 @@ Shows or hides the table.
 | `visible` | `dynamic` | — | True to show, false to hide. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L936)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L937)
 
 - [ui.table.Table](Type-ui-table-table-2131154359.md) — struct
 <a id="function-function-ui-table-takeactivated-function-takeactivated-state-src-ui-table-ml-252822342"></a>
@@ -183,4 +184,4 @@ Reports and clears a pending double-click or Enter activation.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L910)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L911)

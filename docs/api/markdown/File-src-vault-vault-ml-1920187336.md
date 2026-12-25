@@ -8,10 +8,10 @@ Reachable from entry: **yes**
 
 ## Imports
 
+- `crypto/gcm.ml` as `gcm` → [src/crypto/gcm.ml](File-src-crypto-gcm-ml-1817441504.md)
 - `std/array.ml` as `arr` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/array.ml` — external dependency
 - `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
 - `std/crypto.ml` as `crypto` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto.ml` — external dependency
-- `std/crypto/aes_gcm.ml` as `gcm` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/aes_gcm.ml` — external dependency
 - `std/time.ml` as `clock` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/time.ml` — external dependency
 - `storage/sqlite.ml` as `sqlite` → [src/storage/sqlite.ml](File-src-storage-sqlite-ml-92013215.md)
 
@@ -32,7 +32,7 @@ Create a new vault. Fails if the file already holds a vault.
 | `password` | `dynamic` | — | The password value. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L189)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L192)
 
 <a id="function-function-vault-vault-getprofilesecret-function-getprofilesecret-vault-profileid-field-src-vault-vault-ml-602463601"></a>
 ### getProfileSecret
@@ -50,7 +50,7 @@ Decrypts one profile secret.
 | `field` | `dynamic` | — | The secret field name. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L485)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L488)
 
 <a id="function-function-vault-vault-getsetting-function-getsetting-vault-key-fallback-src-vault-vault-ml-1456904206"></a>
 ### getSetting
@@ -68,7 +68,7 @@ Plain application preferences. They contain no secrets, so they stay readable wi
 | `fallback` | `dynamic` | — | Value used when the argument is absent. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L520)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L523)
 
 <a id="function-function-vault-vault-hasprofilesecret-function-hasprofilesecret-vault-profileid-field-src-vault-vault-ml-867455025"></a>
 ### hasProfileSecret
@@ -86,7 +86,7 @@ Reports whether a profile secret exists.
 | `field` | `dynamic` | — | The secret field name. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L500)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L503)
 
 <a id="function-function-vault-vault-lock-function-lock-vault-src-vault-vault-ml-1356143581"></a>
 ### lock
@@ -102,7 +102,7 @@ Drop all key material and close the database.
 | `vault` | `dynamic` | — | The unlocked vault. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L277)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L280)
 
 <a id="function-function-vault-vault-openwithkey-function-openwithkey-key-nonce-sealed-aad-src-vault-vault-ml-1999980015"></a>
 ### openWithKey
@@ -121,7 +121,7 @@ Decrypts an AES-256-GCM payload and verifies its tag.
 | `aad` | `dynamic` | — | Additional authenticated data. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L328)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L331)
 
 - [vault.vault.PasswordPlan](Type-vault-vault-passwordplan-2122280655.md) — struct
 <a id="function-function-vault-vault-planpasswordchange-function-planpasswordchange-vault-currentpassword-newpassword-src-vault-vault-ml-86900870"></a>
@@ -140,7 +140,7 @@ Prepares a password change. The current password is verified and a fresh salt pl
 | `newPassword` | `dynamic` | — | The new master password. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L355)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L358)
 
 <a id="function-function-vault-vault-rekeyabort-function-rekeyabort-vault-src-vault-vault-ml-423456021"></a>
 ### rekeyAbort
@@ -156,7 +156,7 @@ Rolls back an interrupted password change.
 | `vault` | `dynamic` | — | The unlocked vault. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L448)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L451)
 
 <a id="function-function-vault-vault-rekeycommit-function-rekeycommit-vault-plan-src-vault-vault-ml-1277612960"></a>
 ### rekeyCommit
@@ -173,7 +173,7 @@ Commits the re-encryption and swaps the in-memory master key. After this the old
 | `plan` | `dynamic` | — | The prepared password-change plan. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L435)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L438)
 
 <a id="function-function-vault-vault-rekeymeta-function-rekeymeta-vault-plan-src-vault-vault-ml-93871452"></a>
 ### rekeyMeta
@@ -190,7 +190,7 @@ Writes the verifier and KDF parameters for the new password. Must run inside the
 | `plan` | `dynamic` | — | The prepared password-change plan. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L422)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L425)
 
 <a id="function-function-vault-vault-rekeyprofilesecrets-function-rekeyprofilesecrets-vault-plan-src-vault-vault-ml-198723126"></a>
 ### rekeyProfileSecrets
@@ -207,7 +207,7 @@ Re-encrypts profile_secrets inside the open transaction. The caller must also re
 | `plan` | `dynamic` | — | The prepared password-change plan. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L383)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L386)
 
 <a id="function-function-vault-vault-rekeystart-function-rekeystart-vault-src-vault-vault-ml-852908585"></a>
 ### rekeyStart
@@ -223,7 +223,7 @@ Opens the transaction that re-encrypts every row under the new key.
 | `vault` | `dynamic` | — | The unlocked vault. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L371)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L374)
 
 - [vault.vault.Sealed](Type-vault-vault-sealed-1967817389.md) — struct
 <a id="function-function-vault-vault-sealwithkey-function-sealwithkey-key-plaintext-aad-src-vault-vault-ml-1387470741"></a>
@@ -242,7 +242,7 @@ Encrypts bytes with AES-256-GCM and a fresh nonce.
 | `aad` | `dynamic` | — | Additional authenticated data. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L317)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L320)
 
 <a id="function-function-vault-vault-setprofilesecret-function-setprofilesecret-vault-profileid-field-value-src-vault-vault-ml-1640676258"></a>
 ### setProfileSecret
@@ -261,7 +261,7 @@ Store (or replace) one encrypted profile secret. Only the vault can read it.
 | `value` | `dynamic` | — | The value to store or encode. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L468)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L471)
 
 <a id="function-function-vault-vault-setsetting-function-setsetting-vault-key-value-src-vault-vault-ml-886656057"></a>
 ### setSetting
@@ -279,7 +279,7 @@ Stores or replaces a plain preference value.
 | `value` | `dynamic` | — | The value to store or encode. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L533)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L536)
 
 <a id="function-function-vault-vault-subkey-function-subkey-vault-purpose-src-vault-vault-ml-1751639813"></a>
 ### subkey
@@ -296,7 +296,7 @@ Purpose-separated subkey, so one leaked subkey cannot decrypt another purpose.
 | `purpose` | `dynamic` | — | HKDF purpose label. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L298)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L301)
 
 <a id="function-function-vault-vault-subkeywith-function-subkeywith-masterkey-salt-purpose-src-vault-vault-ml-519918106"></a>
 ### subkeyWith
@@ -314,7 +314,7 @@ Purpose subkey for explicit key material. The password change uses it to derive 
 | `purpose` | `dynamic` | — | HKDF purpose label. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L309)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L312)
 
 <a id="function-function-vault-vault-unlock-function-unlock-path-password-src-vault-vault-ml-2009542561"></a>
 ### unlock
@@ -331,6 +331,6 @@ Open and unlock an existing vault. A wrong password fails before any data is rea
 | `password` | `dynamic` | — | The password value. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L227)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/vault/vault.ml#L230)
 
 - [vault.vault.Vault](Type-vault-vault-vault-1784756579.md) — struct

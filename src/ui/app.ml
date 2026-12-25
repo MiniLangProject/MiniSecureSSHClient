@@ -33,6 +33,9 @@ import ssh.agent as agent
 import ssh.sftp as sftp
 import ssh.session as sshsess
 import ssh.clientkey as clientkey
+import ssh.keyfile as keyfile
+import ssh.keyimport as keyimport
+import ssh.keyexport as keyexport
 import app.channel as appsession
 import app.probe as probe
 import app.sudopolicy as sudo
@@ -218,6 +221,28 @@ struct KeyForm
   statusIndex
 end struct
 
+// Controls of the export format dialog.
+struct ExportForm
+  // Handle of the export dialog that owns the controls.
+  form,
+  // Combo box choosing the output format.
+  combo
+end struct
+
+// Controls of the passphrase dialog used for encrypted export formats.
+struct ExportPassForm
+  // Handle of the dialog that owns the controls.
+  form,
+  // Password edit for the first passphrase entry.
+  firstEdit,
+  // Password edit for the repeated entry.
+  repeatEdit,
+  // Label index used for validation errors.
+  statusIndex,
+  // Passphrase to hand to the exporter, empty while it is not valid.
+  passphrase
+end struct
+
 // Controls of the settings dialog, including the host-key list.
 struct SettingsForm
   // Handle of the settings dialog that owns the controls.
@@ -299,6 +324,10 @@ _bTabAi = void
 _profileForm = void
 // Open key manager dialog, void when closed.
 _keyForm = void
+// Open export format dialog, void when closed.
+_exportForm = void
+// Open export passphrase dialog, void when closed.
+_exportPassForm = void
 // Open settings dialog, void when closed.
 _settingsForm = void
 // Open master-password dialog, void when closed.
@@ -1025,6 +1054,282 @@ function _keyStatus(form, text, kind)
   return 0
 end function
 
+// ---------------------------------------------------------------------------
+// Key import and export
+// ---------------------------------------------------------------------------
+
+// Strips directories and the extension from a dialog path.
+// @internal
+function _fileStem(path)
+  name = path
+  start = 0
+  for i = 0 to len(name) - 1
+    if name[i] == "\\" or name[i] == "/" then start = i + 1 end if
+  end for
+  name = str.substr(name, start, len(name) - start)
+  stop = len(name)
+  if len(name) > 1 then
+    for i = 1 to len(name) - 1
+      if name[i] == "." then stop = i end if
+    end for
+  end if
+  return str.substr(name, 0, stop)
+end function
+
+// Reduces a label to a safe file name stem. Non-ASCII characters become
+// separators so the suggested name is portable.
+// @internal
+function _fileSafeStem(label)
+  text = str.trim(label)
+  output = ""
+  for i = 0 to len(text) - 1
+    ch = text[i]
+    raw = bytes(ch)
+    code = 0
+    if len(raw) > 0 then code = raw[0] end if
+    keep = (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code == 45 or code == 95 or code == 46
+    if keep then
+      output = output + ch
+    else
+      output = output + "-"
+    end if
+    if len(output) >= 48 then break end if
+  end for
+  while len(output) > 0 and str.startsWith(output, "-")
+    output = str.substr(output, 1, len(output) - 1)
+  end while
+  while len(output) > 0 and str.endsWith(output, "-")
+    output = str.substr(output, 0, len(output) - 1)
+  end while
+  if output == "" then output = "ssh-key" end if
+  return output
+end function
+
+// Maps an import or export error to localized text. Technical module text stays
+// English, but the common user-facing failures have their own sentence.
+// @internal
+function _keyMessage(result)
+  if typeof(result) != "error" then return "" end if
+  if result.code == keyfile.ERR_PASSPHRASE_REQUIRED then return i18n.t("keys.import.error.passphrase") end if
+  if result.code == keyfile.ERR_PASSPHRASE_WRONG then return i18n.t("keys.import.error.passphrase") end if
+  if result.code == keyfile.ERR_FORMAT then return i18n.t("keys.import.error.format") end if
+  if result.code == keyfile.ERR_MALFORMED then return i18n.t("keys.import.error.malformed") end if
+  if result.code == keyfile.ERR_ENCRYPTION then return i18n.t("keys.import.error.encryption") end if
+  if result.code == keyfile.ERR_NOT_EXPORTABLE then return i18n.t("keys.import.error.not_exportable") end if
+  if result.code == keyfile.ERR_KEY_TYPE then return i18n.t("keys.import.error.key_type") end if
+  if result.code == keyfile.ERR_TOO_LARGE then return i18n.t("keys.import.error.too_large") end if
+  return result.message
+end function
+
+// Parses a key file, asking for the passphrase when the format needs one.
+// Returns void when the user cancels the prompt.
+// @internal
+function _parseKeyFile(data, owner)
+  global _app
+  result = try(keyimport.parse(data, ""))
+  if typeof(result) != "error" then return result end if
+  if result.code != keyfile.ERR_PASSPHRASE_REQUIRED and result.code != keyfile.ERR_PASSPHRASE_WRONG then return result end if
+  for attempt = 1 to 3
+    passphrase = prompt.ask(_app, owner, i18n.t("keys.import.passphrase.title"), i18n.t("keys.import.passphrase.prompt"), true)
+    if passphrase == "" then return void end if
+    result = try(keyimport.parse(data, passphrase))
+    if typeof(result) != "error" then return result end if
+    if result.code != keyfile.ERR_PASSPHRASE_WRONG then return result end if
+  end for
+  return result
+end function
+
+// @internal
+function _importLabel(key, path)
+  label = keyfile.cleanLabel(key.label)
+  if label == "" then label = keyfile.cleanLabel(_fileStem(path)) end if
+  if label == "" then label = "ssh-key" end if
+  return label
+end function
+
+// Stores an imported key, asking for a different label when it is taken.
+// Returns true, an error, or void when the user cancels the rename prompt.
+// @internal
+function _storeImportedKey(key, label, owner)
+  global _app
+  global _vault
+  current = label
+  for attempt = 1 to 5
+    key.label = current
+    created = try(keystore.create(_vault, key))
+    if typeof(created) != "error" then return true end if
+    if created.code != 4501 then return created end if
+    entered = prompt.ask(_app, owner, i18n.t("keys.import.name.title"), i18n.f1("keys.import.name_taken", current), false)
+    if entered == "" then return void end if
+    current = keyfile.cleanLabel(entered)
+    if current == "" then current = label end if
+  end for
+  return _error(4813, i18n.t("keys.import.name_failed"))
+end function
+
+// Loads the private material of a stored key into a KeyData for the exporters.
+// ECDSA needs the public point in addition to the scalar.
+// @internal
+function _exportKeyData(record)
+  global _vault
+  privateKey = try(keystore.loadPrivate(_vault, record.id))
+  if typeof(privateKey) == "error" then return privateKey end if
+  point = void
+  if record.keyType == "ecdsa-sha2-nistp256" then
+    point = try(clientkey.publicPoint(record.publicBlob))
+    if typeof(point) == "error" then
+      crypto.secureZero(privateKey)
+      return point
+    end if
+  end if
+  return keyfile.KeyData(record.label, record.keyType, privateKey, point, record.publicBlob, record.label, "export")
+end function
+
+// @internal
+function _exportFormatId(index)
+  if index == 0 then return "openssh" end if
+  if index == 1 then return "ppk" end if
+  if index == 2 then return "ppk-enc" end if
+  if index == 3 then return "pkcs8" end if
+  if index == 4 then return "pkcs8-enc" end if
+  if index == 5 then return "pkcs1" end if
+  return ""
+end function
+
+// @internal
+function _onExportFormat(state, id)
+  global _exportForm
+  if id != "export" and id != "ok" then return "" end if
+  if _exportForm is void then return "" end if
+  return _exportFormatId(darkform.comboIndex(_exportForm.combo))
+end function
+
+// Asks for the output format. Returns the format id, "cancel" or an error.
+// @internal
+function _askExportFormat(owner, record)
+  global _app
+  global _exportForm
+  labels = [i18n.t("keys.format.openssh"), i18n.t("keys.format.ppk"), i18n.t("keys.format.ppk_enc"), i18n.t("keys.format.pkcs8"), i18n.t("keys.format.pkcs8_enc")]
+  if record.keyType == "ssh-rsa" then labels = labels + [i18n.t("keys.format.pkcs1")] end if
+  state = darkform.create(owner, i18n.t("keys.export.title"), i18n.f1("keys.export.subtitle", record.label + " (" + record.keyType + ")"), 640, 268)
+  if typeof(state) == "error" then return state end if
+  darkform.label(state, i18n.t("keys.export.format"), 24, 78, 592, 20, "note")
+  combo = darkform.combo(state, 24, 100, 592, labels, 0)
+  darkform.label(state, i18n.t("keys.export.warning"), 24, 142, 592, 44, "error")
+  darkform.addButton(state, 24, 210, 170, 34, i18n.t("keys.export.action"), "normal", "export")
+  darkform.addButton(state, 446, 210, 170, 34, i18n.t("common.cancel"), "normal", "cancel")
+  _exportForm = ExportForm(state, combo)
+  choice = darkform.ask(_app, owner, state, _onExportFormat)
+  _exportForm = void
+  return choice
+end function
+
+// @internal
+function _onExportPassphrase(state, id)
+  global _exportPassForm
+  if id != "export" and id != "ok" then return "" end if
+  form = _exportPassForm
+  if form is void then return "" end if
+  first = darkform.text(form.firstEdit)
+  repeated = darkform.text(form.repeatEdit)
+  if len(first) < 8 then
+    darkform.setLabel(form.form, form.statusIndex, i18n.t("keys.export.passphrase.length"))
+    darkform.setLabelKind(form.form, form.statusIndex, "error")
+    return ""
+  end if
+  if first != repeated then
+    darkform.setLabel(form.form, form.statusIndex, i18n.t("keys.export.passphrase.mismatch"))
+    darkform.setLabelKind(form.form, form.statusIndex, "error")
+    return ""
+  end if
+  form.passphrase = first
+  return "export"
+end function
+
+// Asks for a passphrase twice. Returns "" when the user cancels.
+// @internal
+function _askExportPassphrase(owner)
+  global _app
+  global _exportPassForm
+  state = darkform.create(owner, i18n.t("keys.export.passphrase.title"), i18n.t("keys.export.passphrase.subtitle"), 560, 326)
+  if typeof(state) == "error" then return "" end if
+  darkform.label(state, i18n.t("keys.export.passphrase.first"), 24, 78, 512, 20, "note")
+  firstEdit = darkform.edit(state, 24, 100, 512, 30, "", "password")
+  darkform.label(state, i18n.t("keys.export.passphrase.repeat"), 24, 142, 512, 20, "note")
+  repeatEdit = darkform.edit(state, 24, 164, 512, 30, "", "password")
+  statusIndex = darkform.label(state, "", 24, 202, 512, 40, "note")
+  darkform.addButton(state, 24, 262, 160, 34, i18n.t("keys.export.action"), "normal", "export")
+  darkform.addButton(state, 376, 262, 160, 34, i18n.t("common.cancel"), "normal", "cancel")
+  form = ExportPassForm(state, firstEdit, repeatEdit, statusIndex, "")
+  _exportPassForm = form
+  outcome = darkform.ask(_app, owner, state, _onExportPassphrase)
+  _exportPassForm = void
+  if outcome != "export" then return "" end if
+  return form.passphrase
+end function
+
+// Confirms, then writes one stored key to a user-chosen file. The private
+// material is wiped after it has been rendered; the dialog path never contains
+// a secret.
+// @internal
+function _exportKey(form, record)
+  global _app
+  owner = darkform.window(form.form)
+  confirmed = darkform.confirm(_app, owner, i18n.t("keys.export.title"), i18n.t("keys.export.confirm"), i18n.t("keys.export.action"), "danger")
+  if not confirmed then return "" end if
+  format = _askExportFormat(owner, record)
+  if typeof(format) == "error" then
+    _keyStatus(form, format.message, "error")
+    return ""
+  end if
+  if format == "" or format == "cancel" then return "" end if
+  passphrase = ""
+  if format == "ppk-enc" or format == "pkcs8-enc" then
+    passphrase = _askExportPassphrase(owner)
+    if passphrase == "" then return "" end if
+  end if
+  filter = i18n.t("keys.filter.all")
+  extension = "pem"
+  if format == "openssh" then
+    filter = i18n.t("keys.filter.openssh")
+    extension = "key"
+  end if
+  if format == "ppk" or format == "ppk-enc" then
+    filter = i18n.t("keys.filter.ppk")
+    extension = "ppk"
+  end if
+  path = MiniGui.Dialog.fileWithPath(_app, i18n.t("keys.export.save"), filter, true, _fileSafeStem(record.label), extension)
+  if typeof(path) == "error" then
+    _keyStatus(form, path.message, "error")
+    return ""
+  end if
+  if path == "" then return "" end if
+  data = _exportKeyData(record)
+  if typeof(data) == "error" then
+    _keyStatus(form, _keyMessage(data), "error")
+    return ""
+  end if
+  text = ""
+  if format == "openssh" then text = keyexport.openssh(data, record.label) end if
+  if format == "ppk" then text = keyexport.ppk(data, record.label, "") end if
+  if format == "ppk-enc" then text = keyexport.ppk(data, record.label, passphrase) end if
+  if format == "pkcs8" then text = keyexport.pkcs8Pem(data, "") end if
+  if format == "pkcs8-enc" then text = keyexport.pkcs8Pem(data, passphrase) end if
+  if format == "pkcs1" then text = keyexport.pkcs1Pem(data) end if
+  crypto.secureZero(data.privateKey)
+  if typeof(text) == "error" then
+    _keyStatus(form, _keyMessage(text), "error")
+    return ""
+  end if
+  written = try(fs.writeAllText(path, text))
+  if typeof(written) == "error" then
+    _keyStatus(form, written.message, "error")
+    return ""
+  end if
+  _keyStatus(form, i18n.f1("keys.export.done", _fileStem(path)), "note")
+  return ""
+end function
+
 // Runs for every key-manager button. Only "Schließen" closes the window; the
 // other actions refresh the list and keep the form open.
 // @internal
@@ -1070,6 +1375,44 @@ function _onKeyAction(ui, id)
     darkform.showText(_app, owner, i18n.f1("keys.public.title", record.label), i18n.t("keys.public.hint"), line)
     return ""
   end if
+  if id == "import" then
+    path = MiniGui.Dialog.fileWithPath(_app, i18n.t("keys.import.title"), i18n.t("keys.import.filter"), false, "", "")
+    if typeof(path) == "error" then
+      _keyStatus(form, path.message, "error")
+      return ""
+    end if
+    if path == "" then return "" end if
+    raw = try(fs.readAllBytes(path))
+    if typeof(raw) == "error" then
+      _keyStatus(form, raw.message, "error")
+      return ""
+    end if
+    key = _parseKeyFile(raw, owner)
+    if typeof(key) == "error" then
+      _keyStatus(form, _keyMessage(key), "error")
+      return ""
+    end if
+    if key is void then return "" end if
+    stored = _storeImportedKey(key, _importLabel(key, path), owner)
+    label = key.label
+    keyfile.close(key)
+    if typeof(stored) == "error" then
+      _keyStatus(form, stored.message, "error")
+      return ""
+    end if
+    if stored is void then return "" end if
+    refreshKeys()
+    _keyStatus(form, i18n.f1("keys.import.done", label), "note")
+    return ""
+  end if
+  if id == "export" then
+    index = darkform.listIndex(form.list)
+    if index < 0 or index >= len(form.items) then
+      _keyStatus(form, i18n.t("keys.select_first"), "error")
+      return ""
+    end if
+    return _exportKey(form, form.items[index])
+  end if
   if id == "remove" then
     index = darkform.listIndex(form.list)
     if index < 0 or index >= len(form.items) then
@@ -1106,17 +1449,19 @@ function onKeys(ui, event)
   global _keyForm
   global _win
   owner = _win.handle
-  state = darkform.create(owner, i18n.t("keys.title"), i18n.t("keys.subtitle"), 640, 462)
+  state = darkform.create(owner, i18n.t("keys.title"), i18n.t("keys.subtitle"), 720, 470)
   if typeof(state) == "error" then
     darkform.alert(_app, owner, i18n.t("keys.title"), state.message)
     return 0
   end if
-  list = darkform.listbox(state, 24, 80, 592, 280, [], -1)
-  statusIndex = darkform.label(state, "", 24, 368, 592, 20, "note")
-  darkform.addButton(state, 24, 400, 154, 34, i18n.t("keys.new"), "normal", "generate")
-  darkform.addButton(state, 190, 400, 182, 34, i18n.t("keys.public"), "normal", "public")
-  darkform.addButton(state, 384, 400, 110, 34, i18n.t("common.delete"), "danger", "remove")
-  darkform.addButton(state, 506, 400, 110, 34, i18n.t("common.close"), "normal", "close")
+  list = darkform.listbox(state, 24, 80, 672, 240, [], -1)
+  statusIndex = darkform.label(state, "", 24, 330, 672, 20, "note")
+  darkform.addButton(state, 24, 362, 154, 34, i18n.t("keys.new"), "normal", "generate")
+  darkform.addButton(state, 190, 362, 182, 34, i18n.t("keys.public"), "normal", "public")
+  darkform.addButton(state, 384, 362, 150, 34, i18n.t("keys.import"), "normal", "import")
+  darkform.addButton(state, 546, 362, 150, 34, i18n.t("keys.export"), "normal", "export")
+  darkform.addButton(state, 24, 404, 110, 34, i18n.t("common.delete"), "danger", "remove")
+  darkform.addButton(state, 586, 404, 110, 34, i18n.t("common.close"), "normal", "close")
   form = KeyForm(state, list, [], statusIndex)
   _keyForm = form
   refreshKeys()
@@ -1765,11 +2110,21 @@ function _keyMaterial(profile)
   record = try(keystore.get(_vault, profile.keyId))
   if typeof(record) == "error" then return record end if
   if record is void then return _error(4811, i18n.t("profile.error.key_missing")) end if
-  point = try(clientkey.publicPoint(record.publicBlob))
-  if typeof(point) == "error" then return point end if
   privateKey = try(keystore.loadPrivate(_vault, profile.keyId))
   if typeof(privateKey) == "error" then return privateKey end if
-  return [privateKey, point]
+  // Imported RSA keys are stored as PKCS#1 DER; generated keys are P-256
+  // scalars whose point has to be extracted from the public blob.
+  if record.keyType == "ssh-rsa" then return [privateKey, void, "ssh-rsa"] end if
+  if record.keyType != "ecdsa-sha2-nistp256" then
+    _wipeKeyMaterial(privateKey)
+    return _error(4812, i18n.f1("profile.error.key_type", record.keyType))
+  end if
+  point = try(clientkey.publicPoint(record.publicBlob))
+  if typeof(point) == "error" then
+    _wipeKeyMaterial(privateKey)
+    return point
+  end if
+  return [privateKey, point, "ecdsa-sha2-nistp256"]
 end function
 
 // @internal
@@ -1805,6 +2160,7 @@ function _connectionWorker(request)
   phase = request[0]
   if phase == "connect" then return transport.connect(request[1], request[2], request[3]) end if
   if phase == "key" then return auth.login(request[1], request[2], request[3], request[4]) end if
+  if phase == "rsakey" then return auth.loginRsa(request[1], request[2], request[3]) end if
   if phase == "agent" then return auth.agentLogin(request[1], request[2], request[3]) end if
   if phase == "sftp" then return sftp.open(request[1]) end if
   if phase == "password" then return auth.password(request[1], request[2], request[3]) end if
@@ -1838,8 +2194,13 @@ function _authenticate(t, profile, remember)
   attempt = void
   if profile.authMethod == "publickey" then
     material = _keyMaterial(profile)
+    if typeof(material) == "error" then return material end if
     transport.setDeadline(t, timeout)
-    attempt = try(_connectionPhase(["key", t, profile.username, material[0], material[1]]))
+    if material[2] == "ssh-rsa" then
+      attempt = try(_connectionPhase(["rsakey", t, profile.username, material[0]]))
+    else
+      attempt = try(_connectionPhase(["key", t, profile.username, material[0], material[1]]))
+    end if
     _wipeKeyMaterial(material[0])
     usedMethod = "publickey"
   else if profile.authMethod == "agent" then

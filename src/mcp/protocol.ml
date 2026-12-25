@@ -25,7 +25,7 @@ const PROTOCOL_VERSION = "2025-11-25"
 // @internal
 const SERVER_NAME = "MiniSecureSSHClient"
 // @internal
-const SERVER_VERSION = "1.4.0"
+const SERVER_VERSION = "1.5.0"
 
 // JSON-RPC error code for a request body that is not valid JSON.
 const PARSE_ERROR = -32700

@@ -12,7 +12,7 @@ struct Chrome
 Chrome state: tabs, widths, active tab, action button, status line and GDI resources.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L164)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L165)
 
 ## Members
 
@@ -26,7 +26,7 @@ actionHover
 Flag that the pointer rests on the disconnect action.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L184)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L185)
 
 <a id="field-field-ui-chrome-chrome-actionvisible-actionvisible-src-ui-chrome-ml-1291284590"></a>
 ### actionVisible
@@ -38,7 +38,7 @@ actionVisible
 Flag that shows the disconnect action in the tab row.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L180)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L181)
 
 <a id="field-field-ui-chrome-chrome-active-active-src-ui-chrome-ml-1361821386"></a>
 ### active
@@ -50,7 +50,7 @@ active
 Index of the active tab, 0 for the profile page.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L178)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L179)
 
 <a id="field-field-ui-chrome-chrome-fontstatus-fontstatus-src-ui-chrome-ml-607196220"></a>
 ### fontStatus
@@ -62,7 +62,7 @@ fontStatus
 GDI font of the status bar line.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L198)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L199)
 
 <a id="field-field-ui-chrome-chrome-fonttab-fonttab-src-ui-chrome-ml-962747070"></a>
 ### fontTab
@@ -74,7 +74,7 @@ fontTab
 GDI font of the tab captions and their measurement.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L196)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L197)
 
 <a id="field-field-ui-chrome-chrome-fonttitle-fonttitle-src-ui-chrome-ml-219127366"></a>
 ### fontTitle
@@ -86,7 +86,7 @@ fontTitle
 GDI font of the application title.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L194)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L195)
 
 <a id="field-field-ui-chrome-chrome-height-height-src-ui-chrome-ml-586799120"></a>
 ### height
@@ -98,7 +98,7 @@ height
 Chrome client height in pixels, refreshed on WM_SIZE.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L170)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L171)
 
 <a id="field-field-ui-chrome-chrome-hover-hover-src-ui-chrome-ml-44677622"></a>
 ### hover
@@ -110,7 +110,7 @@ hover
 Tab index under the pointer, -1 when none.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L182)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L183)
 
 <a id="field-field-ui-chrome-chrome-hwnd-hwnd-src-ui-chrome-ml-2122135092"></a>
 ### hwnd
@@ -122,7 +122,7 @@ hwnd
 Handle of the chrome child window that paints the shell.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L166)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L167)
 
 <a id="field-field-ui-chrome-chrome-membmp-membmp-src-ui-chrome-ml-1200846118"></a>
 ### memBmp
@@ -134,7 +134,7 @@ memBmp
 Memory bitmap selected into memDC.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L202)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L203)
 
 <a id="field-field-ui-chrome-chrome-memdc-memdc-src-ui-chrome-ml-1113494706"></a>
 ### memDC
@@ -146,7 +146,7 @@ memDC
 Memory device context of the double buffer.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L200)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L201)
 
 <a id="field-field-ui-chrome-chrome-memh-memh-src-ui-chrome-ml-1991198976"></a>
 ### memH
@@ -158,7 +158,7 @@ memH
 Height in pixels the buffer was created for.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L206)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L207)
 
 <a id="field-field-ui-chrome-chrome-memw-memw-src-ui-chrome-ml-1465076030"></a>
 ### memW
@@ -170,7 +170,7 @@ memW
 Width in pixels the buffer was created for.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L204)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L205)
 
 <a id="field-field-ui-chrome-chrome-menupending-menupending-src-ui-chrome-ml-1679747718"></a>
 ### menuPending
@@ -182,7 +182,7 @@ menuPending
 Consumed right-click tab index, -1 when none.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L188)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L189)
 
 <a id="field-field-ui-chrome-chrome-pending-pending-src-ui-chrome-ml-295656974"></a>
 ### pending
@@ -194,7 +194,7 @@ pending
 Consumed tab click index, -2 for the disconnect action.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L186)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L187)
 
 <a id="field-field-ui-chrome-chrome-states-states-src-ui-chrome-ml-976666402"></a>
 ### states
@@ -206,7 +206,7 @@ states
 Per-tab lamp state: none, connected or closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L176)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L177)
 
 <a id="field-field-ui-chrome-chrome-statuskind-statuskind-src-ui-chrome-ml-1263231190"></a>
 ### statusKind
@@ -218,7 +218,7 @@ statusKind
 Status severity: idle, busy, ok or error.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L190)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L191)
 
 <a id="field-field-ui-chrome-chrome-statustext-statustext-src-ui-chrome-ml-226696188"></a>
 ### statusText
@@ -230,7 +230,7 @@ statusText
 Text painted in the status bar and mirrored as window title.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L192)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L193)
 
 <a id="field-field-ui-chrome-chrome-tabs-tabs-src-ui-chrome-ml-358988502"></a>
 ### tabs
@@ -242,7 +242,7 @@ tabs
 Tab titles; index 0 is the fixed profile tab.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L172)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L173)
 
 <a id="field-field-ui-chrome-chrome-width-width-src-ui-chrome-ml-851676634"></a>
 ### width
@@ -254,7 +254,7 @@ width
 Chrome client width in pixels, refreshed on WM_SIZE.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L168)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L169)
 
 <a id="field-field-ui-chrome-chrome-widths-widths-src-ui-chrome-ml-1037452748"></a>
 ### widths
@@ -266,4 +266,4 @@ widths
 Measured pixel width of every tab, same order as tabs.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L174)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L175)

@@ -12,7 +12,7 @@ struct Table
 Profile table state: rows, selection, scroll offset and GDI resources.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L171)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L172)
 
 ## Members
 
@@ -26,7 +26,7 @@ activated
 Flag that a double-click or Enter opened a row.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L183)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L184)
 
 <a id="field-field-ui-table-table-dragging-dragging-src-ui-table-ml-2143218120"></a>
 ### dragging
@@ -38,7 +38,7 @@ dragging
 Flag that the scrollbar thumb is being dragged.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L187)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L188)
 
 <a id="field-field-ui-table-table-first-first-src-ui-table-ml-1318887958"></a>
 ### first
@@ -50,7 +50,7 @@ first
 Index of the top-most visible row, the scroll offset.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L179)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L180)
 
 <a id="field-field-ui-table-table-focused-focused-src-ui-table-ml-1698173818"></a>
 ### focused
@@ -62,7 +62,7 @@ focused
 Flag that the table holds keyboard focus and draws the ring.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L185)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L186)
 
 <a id="field-field-ui-table-table-fontbadge-fontbadge-src-ui-table-ml-588569194"></a>
 ### fontBadge
@@ -74,7 +74,7 @@ fontBadge
 GDI font of the two-letter OS badge letters.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L203)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L204)
 
 <a id="field-field-ui-table-table-fonthead-fonthead-src-ui-table-ml-240862820"></a>
 ### fontHead
@@ -86,7 +86,7 @@ fontHead
 GDI font of the 12 px bold column headers.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L201)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L202)
 
 <a id="field-field-ui-table-table-fontrow-fontrow-src-ui-table-ml-1387645706"></a>
 ### fontRow
@@ -98,7 +98,7 @@ fontRow
 GDI font of the 15 px data rows.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L199)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L200)
 
 <a id="field-field-ui-table-table-grab-grab-src-ui-table-ml-328214990"></a>
 ### grab
@@ -110,7 +110,7 @@ grab
 Pointer offset inside the thumb during a drag, in pixels.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L189)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L190)
 
 <a id="field-field-ui-table-table-hover-hover-src-ui-table-ml-1627418622"></a>
 ### hover
@@ -122,7 +122,7 @@ hover
 Row index under the pointer, -1 when none.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L181)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L182)
 
 <a id="field-field-ui-table-table-hwnd-hwnd-src-ui-table-ml-1407420304"></a>
 ### hwnd
@@ -134,7 +134,7 @@ hwnd
 Handle of the owner-painted table window.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L173)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L174)
 
 <a id="field-field-ui-table-table-membmp-membmp-src-ui-table-ml-463811406"></a>
 ### memBmp
@@ -146,7 +146,7 @@ memBmp
 Bitmap selected into the table's memory device context.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L193)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L194)
 
 <a id="field-field-ui-table-table-memdc-memdc-src-ui-table-ml-65609426"></a>
 ### memDC
@@ -158,7 +158,7 @@ memDC
 Memory device context used to double-buffer the paint.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L191)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L192)
 
 <a id="field-field-ui-table-table-memh-memh-src-ui-table-ml-1282224900"></a>
 ### memH
@@ -170,7 +170,7 @@ memH
 Pixel height the current buffer bitmap was sized for.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L197)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L198)
 
 <a id="field-field-ui-table-table-memw-memw-src-ui-table-ml-484846054"></a>
 ### memW
@@ -182,7 +182,7 @@ memW
 Pixel width the current buffer bitmap was sized for.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L195)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L196)
 
 <a id="field-field-ui-table-table-rows-rows-src-ui-table-ml-1432933708"></a>
 ### rows
@@ -194,7 +194,7 @@ rows
 Rows as [name, user@host:port, lastConnected, osId, osName, fingerprint].
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L175)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L176)
 
 <a id="field-field-ui-table-table-selected-selected-src-ui-table-ml-756104676"></a>
 ### selected
@@ -206,4 +206,4 @@ selected
 Index of the selected row, -1 when empty.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L177)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/table.ml#L178)

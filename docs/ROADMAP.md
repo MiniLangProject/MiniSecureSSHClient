@@ -50,11 +50,43 @@ progress; the spec is authoritative for behaviour.
   fallback chain, metadata rejection) and a start-up smoke run; a click-through
   of the switch itself stays manual.
 
+## SSH key import and export (requested 2026-12-25)
+
+- Import and export exist for the key types the login path can actually use.
+  ECDSA P-256 stays on the platform signer; RSA is added for the SSH userauth
+  algorithms `rsa-sha2-512` and `rsa-sha2-256` and signs through the Windows CNG
+  provider (never through the portable bigint implementation). Ed25519 private
+  keys are still refused: its portable signer is not constant-time, and the
+  agent remains the only Ed25519 path.
+- Import formats: OpenSSH `openssh-key-v1` (unencrypted), PuTTY PPK v2
+  (unencrypted and `aes256-cbc`), PKCS#1 `RSA PRIVATE KEY` (unencrypted), SEC1
+  `EC PRIVATE KEY` (unencrypted, P-256 only), PKCS#8 `PRIVATE KEY` /
+  `ENCRYPTED PRIVATE KEY` (PBES2 with PBKDF2 and AES-CBC), the DER form of
+  PKCS#8, and PKCS#12/PFX with a single RSA key (Windows `PFXImportCertStore`).
+- Export formats: OpenSSH (unencrypted), PPK v2 (unencrypted and
+  `aes256-cbc`), PKCS#8 PEM (unencrypted and PBES2/AES-256-CBC with
+  PBKDF2-HMAC-SHA256); PKCS#1 PEM is an extra choice for RSA keys.
+- Deliberately refused with a specific message: encrypted OpenSSH keys
+  (bcrypt_pbkdf/Blowfish), PPK v3 (`argon2id`), legacy encrypted PEM
+  (`Proc-Type: 4,ENCRYPTED`, MD5-based key derivation), non-exportable PFX
+  keys and Ed25519 private keys. Those formats need a primitive the toolchain
+  does not provide; silently downgrading or reimplementing it would widen the
+  attack surface more than the compatibility is worth.
+- A passphrase is asked per file, used in memory only, and wiped. Imported keys
+  are immediately re-encrypted under the vault subkey; the file passphrase is
+  never stored. Export is a confirmed action with a warning, a user-chosen path
+  and no secret in the status line, the session log or the MCP layer.
+- File-format helpers live in `src\crypto\` (DER, PEM, AES-CBC, SHA-1/HMAC-SHA1
+  for PPK v2, RSA CNG signing, PFX) and `src\ssh\` (key parsers, writers and
+  the RSA key type). `tests\test_keyfile.ml` covers round-trips, both
+  encryption states and malformed input.
+
 ## Open decisions
 
 See section 14 of `docs/SPEC.md` (O1-O8). O4 was revised on 2026-12-21 to a
-GUI-hosted loopback HTTP endpoint; O7 was decided on 2026-12-22 (both languages,
-switchable at runtime).
+GUI-hosted loopback HTTP endpoint; O6 was decided on 2026-12-25 (OpenSSH, PPK v2,
+PKCS#8 and PFX import, see the section above); O7 was decided on 2026-12-22
+(both languages, switchable at runtime).
 
 ## Audit follow-up (v1.1)
 
@@ -118,6 +150,7 @@ they decide M6.
 | M9 | Settings and master-password change | done: font face/size, connect timeout, host-key removal, password change with full rekey (profile secrets, key store, verifier, staged session logs); storage test and GUI end-to-end run |
 | M10 | Terminal comfort: word selection and AI typing mode | done: double-click word selection with PuTTY character classes and `CS_DBLCLKS` on the terminal class, and an optional `Tippmodus` that sends `console.write` character by character; verified on a live session by `tools\verify-terminal-features.ps1` (see VALIDATION 2026-12-20) |
 | M11 | Localization | done: `lang\german.json` / `lang\english.json`, `src\i18n.ml`, runtime switch in the settings dialog, persisted code, fallback chain; catalogue test and unpacked smoke run (see VALIDATION 2026-12-22) |
+| M12 | SSH key import and export | done: format matrix above (2026-12-25), RSA `rsa-sha2-512/256` login through CNG, import/export dialogs in the key manager; `tests\test_keyfile.ml`/`.py`, `tests\test_cng.ml`, the live `test_ssh.exe rsakey` runs and `tools\verify-key-ui.ps1` (see VALIDATION 2026-12-25) |
 
 ## Shell layout and visual design (v1.1)
 

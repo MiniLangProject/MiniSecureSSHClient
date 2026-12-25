@@ -6,17 +6,17 @@ process.
 
 SQLite stores profile metadata in clear text. A master password protects the
 stored passwords, private keys and encrypted audit logs. A connection is a single click: the vault supplies either the
-password, the assigned ECDSA P-256 key or an identity from a local SSH agent.
+password, the assigned ECDSA P-256 or RSA key, or an identity from a local SSH agent.
 A rejected key leads to a visible password prompt when the server offers
 password authentication. SFTP transfers use a second connection to the verified
 server. The local MCP endpoint gives an approved client access to tabs according
 to the global KI mode, without exposing passwords or private keys.
 
-> **Status:** early and actively developed. Milestones M1-M7, M9 and M10 are
-> implemented and validated on Windows x64 against a local paramiko peer and WSL
-> OpenSSH; packaging (M8) ships as an Inno Setup package published on GitHub
-> Releases with an in-application update check. See [docs/SPEC.md](docs/SPEC.md)
-> and [docs/VALIDATION.md](docs/VALIDATION.md) for the exact, dated evidence.
+> **Status:** early and actively developed. Milestones M1-M12 are implemented
+> and validated on Windows x64 against a local paramiko peer and WSL OpenSSH;
+> packaging (M8) ships as an Inno Setup package published on GitHub Releases
+> with an in-application update check. See [docs/SPEC.md](docs/SPEC.md) and
+> [docs/VALIDATION.md](docs/VALIDATION.md) for the exact, dated evidence.
 
 ## Screenshots
 
@@ -24,7 +24,8 @@ Every capture comes from `build\msssh.exe` on Windows 11, driving a throwaway
 vault and a local test server on 127.0.0.1 (a WSL OpenSSH on port 2223 for these
 shots; `tools\dev-peer.ps1` works the same way). The host names are the local
 peer and TEST-NET addresses, the user is `tester`, and no real credential appears
-in any image. The interface itself is German-only for now. Regenerate the images
+in any image. The interface is available in German and English and can be
+switched at runtime; these captures show the German UI. Regenerate the images
 with `tools\capture-screenshots.ps1`.
 
 <img src="docs/images/terminal.png" width="860" alt="Interactive session in a tab">
@@ -36,7 +37,7 @@ lamp shows the session as connected.*
 |  |  |
 |:---:|:---:|
 | <img src="docs/images/unlock.png" width="360" alt="Unlock dialog"><br>**Unlock** - one master password opens the vault | <img src="docs/images/profiles.png" width="520" alt="Profile list"><br>**Profiles** - user, host, port and last connection |
-| <img src="docs/images/profile.png" width="380" alt="Profile editor"><br>**Profile** - password or key, sudo rule, AI allowlist | <img src="docs/images/keys.png" width="380" alt="Key manager"><br>**Keys** - ECDSA P-256; only the public part is readable |
+| <img src="docs/images/profile.png" width="380" alt="Profile editor"><br>**Profile** - password or key, sudo rule, AI allowlist | <img src="docs/images/keys.png" width="380" alt="Key manager"><br>**Keys** - generate, import and export; only the public part is readable |
 | <img src="docs/images/settings.png" width="380" alt="Settings"><br>**Settings** - font, timeout, known host keys, rekey | <img src="docs/images/hostkey.png" width="330" alt="Host key confirmation"><br>**Host key** - mandatory confirmation with fingerprint before the first connection |
 
 ## Why another SSH client?
@@ -61,9 +62,9 @@ terminal completeness:
 | --- | --- |
 | Vault and profiles | Create/edit/delete profiles, encrypted password and private-key storage, PBKDF2 + AES-GCM, purpose-separated HKDF subkeys, `secureZero` on lock/exit |
 | Host keys | Mandatory verification, TOFU confirmation with fingerprint, changed key refuses the connection, known keys can be removed in the settings page (forces a new confirmation) |
-| SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth |
+| SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth (ECDSA P-256 and RSA with `rsa-sha2-512/256`) |
 | Terminal | Interactive PTY in tabs, xterm/VT subset, colours, alternate screen, resize, scrollback, clipboard with drag and double-click word selection, PuTTY-like keyboard handling |
-| Key manager | Generate ECDSA P-256 keys, show/copy the OpenSSH public line, assign one key per profile, deletion guard while a profile uses it; private key stays encrypted |
+| Key manager | Generate ECDSA P-256 keys, import OpenSSH / PPK v2 / PKCS#1 / SEC1 / PKCS#8 (PEM and DER) / PKCS#12-PFX keys, show/copy the OpenSSH public line, export OpenSSH / PPK v2 / PKCS#8 (each with the encrypted variants where the format has one), assign one key per profile, deletion guard while a profile uses it; the private key stays encrypted |
 | SSH agent | Ed25519 and ECDSA P-256 via one explicitly selected local agent fingerprint per profile |
 | SFTP | Browse remote directories, upload and download files with progress, cancel a transfer and confirm any replacement |
 | Session logs | Encrypted per-session audit events. `logdump` reads current and legacy logs with the master password |
@@ -73,8 +74,9 @@ terminal completeness:
 | sudo delegation | `manual` (default), `assist` with approval per invocation or per window and restricted console access, `nopasswd` for server-side rules; AI-only command allowlist |
 
 SSH responds to peer-initiated rekeying. Port, agent and X11 forwarding,
-a full terminal emulator, `.ppk` keys, RSA client authentication and a log browser
-remain outside the current feature set.
+a full terminal emulator and a log browser remain outside the current feature
+set, as do encrypted OpenSSH keys, PPK v3 and legacy encrypted PEM
+(`Proc-Type: 4,ENCRYPTED`), which are refused with a specific message.
 
 ## Languages
 
@@ -270,6 +272,8 @@ build\test_update.exe                                  # release parsing, versio
 build\test_update.exe --live                           # check live release metadata
 build\test_i18n.exe                                    # catalogues, parity, fallback chain
 build\test_vault.exe <temp>\vault_check.db             # KDF, verifier, tamper cases
+build\test_cng.exe                                     # HMAC-SHA-1, PBKDF2, AES-CBC vectors
+python tests\test_keyfile.py                           # key file fixtures, import/export, negative cases
 build\test_ssh.exe 127.0.0.1 <port> password tester testpass
 ```
 
@@ -279,6 +283,7 @@ The package has its own checks:
 powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
 powershell -ExecutionPolicy Bypass -File tools\verify-installer.ps1
 powershell -ExecutionPolicy Bypass -File tools\verify-language-ui.ps1
+powershell -ExecutionPolicy Bypass -File tools\verify-key-ui.ps1
 powershell -ExecutionPolicy Bypass -File tools\verify-update-ui.ps1
 ```
 
@@ -290,11 +295,15 @@ survive, then uninstalls. `verify-language-ui.ps1` drives the packaged build
 through a throwaway vault, switches the language in the settings dialog and
 proves that `language.txt`, the next dialog and the restart follow the new
 catalogue. `verify-update-ui.ps1` builds a throwaway binary that reports an older
-version and checks the browser prompt.
+version and checks the browser prompt. `verify-key-ui.ps1` imports a plain and an
+encrypted key file through the native file dialog, exports the stored key as
+OpenSSH and as an encrypted PPK v2, re-imports that PPK (passphrase prompt plus
+the duplicate-name prompt) and verifies both exported files with Python.
 
-`tests\test_ssh.ml` also has `exec`, `key`, `login` and `fallback` modes; the
-interop peer is `tests\interop\paramiko_server.py`. Dated commands and outputs are
-in [docs/VALIDATION.md](docs/VALIDATION.md).
+`tests\test_ssh.ml` also has `exec`, `key`, `rsakey`, `login` and `fallback`
+modes; the interop peer is `tests\interop\paramiko_server.py`. `rsakey` imports a
+key file (PKCS#1, PKCS#8, PPK v2, OpenSSH or PFX) and logs in with it. Dated
+commands and outputs are in [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Project layout
 
@@ -302,7 +311,8 @@ in [docs/VALIDATION.md](docs/VALIDATION.md).
 | --- | --- |
 | `src/vault` | Master key derivation, verifier, sealing, settings, password-change/rekey API |
 | `src/storage` | SQLite binding, profiles, host keys, key store |
-| `src/ssh` | Wire format, transport/kex, host-key verify, auth, channels |
+| `src/crypto` | DER, PEM, CNG helpers (AES-CBC, HMAC-SHA-1, RSA signing, PKCS#12/PFX import) |
+| `src/ssh` | Wire format, transport/kex, host-key verify, auth, channels, key file parsers and writers |
 | `src/terminal` | VT/xterm screen model |
 | `src/ui` | MiniGui shell, tables, chrome, terminal control, dark dialogs |
 | `src/i18n.ml` | Catalogue loader, language selection, formatting helpers |

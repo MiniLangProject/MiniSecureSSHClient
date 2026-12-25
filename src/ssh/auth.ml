@@ -21,6 +21,7 @@ import std.crypto.ecdsa_p256 as ecdsa
 import std.string as strings
 import ssh.wire as wire
 import ssh.agent as agent
+import ssh.rsakey as rsakey
 import ssh.transport as transport
 
 // @internal
@@ -167,6 +168,60 @@ function login(t, user, privateKey, publicKey)
   if typeof(attempt) == "error" then return attempt end if
   if attempt.success then return Login(true, "publickey", [], "") end if
   return Login(false, "", attempt.methods, attempt.message)
+end function
+
+// One ssh-userauth service for an imported RSA key. `privateKey` is the
+// canonical PKCS#1 DER kept in the vault. The public blob always says
+// "ssh-rsa"; the signature algorithm is rsa-sha2-512 and falls back to
+// rsa-sha2-256. SHA-1 "ssh-rsa" is never offered.
+// @param t The SSH transport.
+// @param user The SSH user name.
+// @param privateKey PKCS#1 RSAPrivateKey DER.
+function loginRsa(t, user, privateKey)
+  if typeof(privateKey) != "bytes" or len(privateKey) == 0 then return _error("invalid RSA private key") end if
+  key = rsakey.fromDer(privateKey)
+  if typeof(key) == "error" then return key end if
+  keyBlob = rsakey.publicBlob(key)
+  if typeof(keyBlob) == "error" then
+    rsakey.wipe(key)
+    return keyBlob
+  end if
+  ok = _serviceRequest(t)
+  if typeof(ok) == "error" then
+    rsakey.wipe(key)
+    return ok
+  end if
+  attempt = _rsaAttempt(t, user, key, keyBlob)
+  rsakey.wipe(key)
+  if typeof(attempt) == "error" then return attempt end if
+  if attempt.success then return Login(true, "publickey", [], "") end if
+  return Login(false, "", attempt.methods, attempt.message)
+end function
+
+// Tries rsa-sha2-512 first and rsa-sha2-256 only when the server still offers
+// publickey, so an old server gets one more chance without ever using SHA-1.
+// @internal
+function _rsaAttempt(t, user, key, keyBlob)
+  first = _rsaSignature(t, user, key, keyBlob, "rsa-sha2-512", "SHA512")
+  if typeof(first) == "error" then return first end if
+  if first.success then return first end if
+  if not _offers(first.methods, "publickey") then return first end if
+  return _rsaSignature(t, user, key, keyBlob, "rsa-sha2-256", "SHA256")
+end function
+
+// @internal
+function _rsaSignature(t, user, key, keyBlob, algorithm, hashName)
+  probe = _publicKeyProbe(t, user, algorithm, keyBlob)
+  if probe is not void then return probe end if
+  data = _signatureData(t, user, algorithm, keyBlob)
+  digest = crypto.sha256(data)
+  if hashName == "SHA512" then digest = crypto.sha512(data) end if
+  if typeof(digest) == "error" then return digest end if
+  signature = rsakey.sign(key, digest, hashName)
+  if typeof(signature) == "error" then return signature end if
+  blob = wire.text(algorithm) + wire.string(signature)
+  crypto.secureZero(signature)
+  return _sendSigned(t, user, algorithm, keyBlob, blob)
 end function
 
 // Password attempt on a connection whose ssh-userauth service is already

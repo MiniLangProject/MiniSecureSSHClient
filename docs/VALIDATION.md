@@ -2285,3 +2285,122 @@ Known limit of the automated check: the owner-drawn button captions keep their
 original window text, so the script verifies the painted result through
 screenshots and the captions of the dialogs that are created afterwards, not by
 reading the button text of the main window.
+
+## 2026-12-25 - SSH key import and export (M12)
+
+`VERSION`, `src/app/version.ml` (`APP_VERSION`) and `src/mcp/protocol.ml`
+(`SERVER_VERSION`) all declare 1.5.0. The official MiniLang Compiler 1.3.37 at
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML`
+and MiniGui 0.4.0 at
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui`
+were used. From the repository root these commands exited 0:
+
+```powershell
+$c = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML'
+$g = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+& "$c\build\mlc_win64.exe" tests\test_cng.ml build\test_cng.exe -I src -I $c
+& build\test_cng.exe
+& "$c\build\mlc_win64.exe" tests\test_keyfile.ml build\test_keyfile.exe -I src -I $c
+python tests\test_keyfile.py
+& "$c\build\mlc_win64.exe" tests\test_i18n.ml build\test_i18n.exe -I src -I $c
+& build\test_i18n.exe
+& "$c\build\mlc_win64.exe" tests\test_mcp.ml build\test_mcp.exe -I src -I $c
+& build\test_mcp.exe
+& "$c\build\mlc_win64.exe" tests\test_mcp_http.ml build\test_mcp_http.exe -I src -I $c
+python tests\test_mcp_http.py build\test_mcp_http.exe
+& "$c\build\mlc_win64.exe" "$c\tests\crypto_modern.ml" build\crypto.exe -I $c
+& build\crypto.exe
+& "$c\build\mlc_win64.exe" tests\test_ssh.ml build\test_ssh.exe -I src -I $c
+python -u tests\interop\paramiko_server.py --port 2261
+& build\test_ssh.exe 127.0.0.1 2261 password tester testpass
+& build\test_ssh.exe 127.0.0.1 2261 exec tester testpass "uname -a"
+& build\test_ssh.exe 127.0.0.1 2261 key tester
+& build\test_ssh.exe 127.0.0.1 2261 login tester testpass
+& build\test_ssh.exe 127.0.0.1 2261 shell tester testpass
+& build\test_ssh.exe 127.0.0.1 2261 rsakey tester build\keyfile-fixtures\rsa_pkcs1.pem
+& build\test_ssh.exe 127.0.0.1 2261 rsakey tester build\keyfile-fixtures\rsa_pkcs8.pem
+& build\test_ssh.exe 127.0.0.1 2261 rsakey tester build\keyfile-fixtures\rsa_ppk2.ppk
+& build\test_ssh.exe 127.0.0.1 2261 rsakey tester build\keyfile-fixtures\rsa_openssh.key
+& build\test_ssh.exe 127.0.0.1 2261 rsakey tester build\keyfile-fixtures\rsa_der.pk8
+& build\test_ssh.exe 127.0.0.1 2261 rsakey tester build\keyfile-fixtures\rsa_nopass.pfx
+python -u tests\interop\paramiko_server.py --port 2262 --authorized-fingerprint 00000000000000000000000000000000
+& build\test_ssh.exe 127.0.0.1 2262 fallback tester testpass
+& "$c\build\mlc_win64.exe" src\app\main.ml build\msssh-debug.exe -I src -I $g -I $c --subsystem windows
+& "$c\build\mlc_win64.exe" src\app\main.ml build\msssh.exe -I src -I $g -I $c --subsystem windows --pack
+& .\tools\build-installer.ps1
+& .\tools\verify-installer.ps1
+& .\tools\verify-language-ui.ps1 -Exe .\artifacts\publish\win-x64\msssh.exe
+& .\tools\verify-key-ui.ps1 -Exe .\artifacts\publish\win-x64\msssh.exe
+```
+
+`test_cng.exe` passed five known-answer checks (HMAC-SHA-1, PBKDF2-SHA-256,
+PBKDF2-SHA-1, AES-256-CBC encrypt and decrypt).
+
+`test_keyfile.py` generates all fixtures with the Python `cryptography` package
+into `build\keyfile-fixtures` (no private key is committed), runs the MiniLang
+driver and verifies the files it wrote back. `test_keyfile.exe` ran 42 checks:
+DER integer/OID/sequence round trips and a truncated DER rejection, PEM round
+trip, label cleaning, 13 positive imports (RSA OpenSSH, PKCS#1, PKCS#8 plain and
+encrypted, PKCS#8 DER, PPK v2 plain and encrypted, PFX with and without
+password; EC OpenSSH, SEC1, PKCS#8, PPK v2) each proving the public blob matches
+the fixture, two RSA signatures (SHA-256 and SHA-512) verified with the public
+key plus the public blob comparison, ten export round trips (RSA PKCS#8
+plain/encrypted, PKCS#1, OpenSSH, PPK v2 plain/encrypted; EC PKCS#8
+plain/encrypted, OpenSSH, PPK v2) and ten negative cases (short export
+passphrase, encrypted OpenSSH, PPK v3, legacy encrypted PEM, wrong and missing
+PKCS#8 passphrase, wrong PPK passphrase, Ed25519, unknown format, wrong PFX
+password). The Python side added 15 checks: the PKCS#8 (plain and encrypted),
+PKCS#1 and OpenSSH files load with
+`serialization.load_pem_private_key` / `load_ssh_private_key` and carry the
+fixture's private exponent; both PPK v2 files pass the hand-written PPK parser
+(MAC, public blob, private exponent); the EC exports carry the fixture scalar;
+the public line matches `ssh-rsa <base64> exported rsa`; and
+`paramiko.RSAKey.from_private_key` / `paramiko.ECDSAKey.from_private_key`
+recover the same public keys from the OpenSSH exports. All invented values are
+throwaway passphrases; no real host or key appears in any output.
+
+`test_i18n.exe` ran 37 checks; each catalogue now holds 339 entries, 337 UI
+strings plus the `__code`/`__name` metadata, and both languages are in parity.
+`test_mcp.exe`, `test_mcp_http.py` and `crypto_modern` still pass unchanged, so
+the new key material type did not alter the MCP catalogue or the crypto
+baseline.
+
+Live interop on port 2261 used `tests\interop\paramiko_server.py`. `password`,
+`exec`, `key`, `login` and `shell` passed as before; `rsakey` passed for six
+different source files (PKCS#1, PKCS#8, PPK v2, OpenSSH, PKCS#8 DER and a PFX
+without password), i.e. the CNG signer produced an `rsa-sha2-512` signature that
+paramiko accepted. Two runs need a different peer on purpose and are therefore
+listed separately: `fallback` needs a server whose authorized fingerprint does
+not match the generated key (port 2262), and the PFX fixture that carries a
+password (`rsa.pfx`) is not used in this mode because `test_ssh.exe` parses the
+key file without a passphrase; the passphrase-protected PFX import is covered by
+`test_keyfile.exe` and by the PPK passphrase prompt of `verify-key-ui.ps1`.
+
+`tools\verify-key-ui.ps1` drove the packaged executable through a throwaway
+vault and passed 24 checks: the key manager opens with `Importieren...` and
+`Exportieren...`, the list starts empty, a plain PEM and an encrypted PKCS#8 PEM
+are imported (the second one through the native passphrase prompt), the export
+warning appears, the format combo offers six formats for an RSA key, the
+unencrypted OpenSSH export writes a private key file, the encrypted PPK v2
+export asks for the passphrase twice and refuses a five-character one, the
+PKCS#1 export writes `-----BEGIN RSA PRIVATE KEY-----`, re-importing the
+exported PPK asks for its passphrase and then for another name because the label
+is taken, and the Python verifier confirms that the OpenSSH and PPK exports carry
+the same RSA modulus as the fixture. The screenshots (`key-manager-empty`,
+`key-manager-imported`, `export-warning`, `export-formats`, `export-passphrase`,
+`import-rename`, `key-manager-final`) were inspected by hand: the widened dialog
+fits both button rows, the warning is readable in red, and no label is clipped.
+`tools\verify-language-ui.ps1` still passes its 13 checks on the same build.
+
+The installer rehearsal passed (install, upgrade over the same directory,
+unmanaged file survives, uninstall) and the uninstall entry names 1.5.0. The
+resulting setup is 5,915,180 bytes with SHA-256
+`b222cb22585b5867b2c880eeaef3e2a872d3f5cc2a87e9d42d4cbd2f7a59e09c`; the
+published `artifacts\publish\win-x64\msssh.exe` used for the UI runs is
+5,944,880 bytes.
+
+Known limits of the automated checks: the file and folder dialogs are driven
+through `#32770` child windows, so the check depends on the English/German
+system dialog captions of the Windows build used; and the export passphrase
+dialog has no `EN_CHANGE` hook, so a validation message of the previous press
+stays visible until the next press (it disappears with the dialog on success).

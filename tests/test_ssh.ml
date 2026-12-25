@@ -13,13 +13,17 @@ http://www.apache.org/licenses/LICENSE-2.0
 // Usage: test_ssh.exe <host> <port> password <user> <password>
 //        test_ssh.exe <host> <port> exec <user> <password> <command>
 //        test_ssh.exe <host> <port> key <user>
+//        test_ssh.exe <host> <port> rsakey <user> <private key file>
 //        test_ssh.exe <host> <port> login <user> <password>
 //        test_ssh.exe <host> <port> fallback <user> <password>
 import ssh.transport as transport
 import ssh.auth as auth
 import ssh.session as session
 import ssh.clientkey as clientkey
+import ssh.keyfile as keyfile
+import ssh.keyimport as keyimport
 import std.bytes as b
+import std.fs as fs
 import std.string as str
 function expect(condition, label)
   if condition then
@@ -127,6 +131,27 @@ function main(args)
     clientkey.close(key)
     transport.close(t)
     print "ssh publickey: all checks passed"
+    return 0
+  end if
+
+  if mode == "rsakey" then
+    user = args[3]
+    path = args[4]
+    data = fs.readAllBytes(path)
+    expect(typeof(data) != "error", "RSA key file read")
+    if typeof(data) == "error" then return data end if
+    key = try(keyimport.parse(data, ""))
+    expect(typeof(key) != "error", "RSA key file imported")
+    if typeof(key) == "error" then return key end if
+    print "algorithm: " + key.algorithm
+    attempt = try(auth.loginRsa(t, user, key.privateKey))
+    expect(typeof(attempt) != "error", "RSA login did not error")
+    if typeof(attempt) == "error" then return attempt end if
+    expect(attempt.success, "RSA login succeeded")
+    expect(attempt.method == "publickey", "RSA login reports the publickey method")
+    keyfile.close(key)
+    transport.close(t)
+    print "ssh RSA login: all checks passed"
     return 0
   end if
 

@@ -12,7 +12,7 @@ struct FormField
 Child input control of a form.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L274)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L275)
 
 ## Members
 
@@ -26,7 +26,7 @@ handle
 Native client window handle of the input control.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L276)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L277)
 
 <a id="field-field-ui-form-formfield-height-height-src-ui-form-ml-2041577730"></a>
 ### height
@@ -38,7 +38,7 @@ height
 Height of the field frame in pixels.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L284)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L285)
 
 <a id="field-field-ui-form-formfield-kind-kind-src-ui-form-ml-115464284"></a>
 ### kind
@@ -50,7 +50,7 @@ kind
 Field type: text, password, multiline, combo or list.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L288)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L289)
 
 <a id="field-field-ui-form-formfield-proc-proc-src-ui-form-ml-1493914832"></a>
 ### proc
@@ -62,7 +62,7 @@ proc
 Previous window procedure replaced by the field hook.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L286)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L287)
 
 <a id="field-field-ui-form-formfield-width-width-src-ui-form-ml-2002950412"></a>
 ### width
@@ -74,7 +74,7 @@ width
 Width of the field frame in pixels.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L282)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L283)
 
 <a id="field-field-ui-form-formfield-x-x-src-ui-form-ml-246877344"></a>
 ### x
@@ -86,7 +86,7 @@ x
 Left edge of the field frame in form client pixels.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L278)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L279)
 
 <a id="field-field-ui-form-formfield-y-y-src-ui-form-ml-1836819300"></a>
 ### y
@@ -98,4 +98,4 @@ y
 Top edge of the field frame in form client pixels.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L280)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L281)

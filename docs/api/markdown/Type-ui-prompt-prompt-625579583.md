@@ -12,7 +12,7 @@ struct Prompt
 State of the single-value prompt dialog.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L165)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L166)
 
 ## Members
 
@@ -26,7 +26,7 @@ cancel
 Cancel button returned by button.create, void after dispose.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L177)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L178)
 
 <a id="field-field-ui-prompt-prompt-confirmed-confirmed-src-ui-prompt-ml-513059306"></a>
 ### confirmed
@@ -38,7 +38,7 @@ confirmed
 True when OK was pressed instead of cancel.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L181)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L182)
 
 <a id="field-field-ui-prompt-prompt-done-done-src-ui-prompt-ml-1544508242"></a>
 ### done
@@ -50,7 +50,7 @@ done
 Set once the prompt loop should stop.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L179)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L180)
 
 <a id="field-field-ui-prompt-prompt-edit-edit-src-ui-prompt-ml-1612978362"></a>
 ### edit
@@ -62,7 +62,7 @@ edit
 Handle of the single-line EDIT control.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L173)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L174)
 
 <a id="field-field-ui-prompt-prompt-editbrush-editbrush-src-ui-prompt-ml-1730569766"></a>
 ### editBrush
@@ -74,7 +74,7 @@ editBrush
 Brush that paints the dark EDIT background.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L185)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L186)
 
 <a id="field-field-ui-prompt-prompt-fontedit-fontedit-src-ui-prompt-ml-215527500"></a>
 ### fontEdit
@@ -86,7 +86,7 @@ fontEdit
 Font handle used inside the EDIT control.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L191)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L192)
 
 <a id="field-field-ui-prompt-prompt-fontlabel-fontlabel-src-ui-prompt-ml-309430662"></a>
 ### fontLabel
@@ -98,7 +98,7 @@ fontLabel
 Font handle for the prompt label.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L189)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L190)
 
 <a id="field-field-ui-prompt-prompt-fonttitle-fonttitle-src-ui-prompt-ml-928934306"></a>
 ### fontTitle
@@ -110,7 +110,7 @@ fontTitle
 Font handle for the heading text.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L187)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L188)
 
 <a id="field-field-ui-prompt-prompt-hwnd-hwnd-src-ui-prompt-ml-2880748"></a>
 ### hwnd
@@ -122,7 +122,7 @@ hwnd
 Native handle of the prompt window, cleared by dispose.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L167)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L168)
 
 <a id="field-field-ui-prompt-prompt-ok-ok-src-ui-prompt-ml-1984878934"></a>
 ### ok
@@ -134,7 +134,7 @@ ok
 Primary OK button state returned by button.create.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L175)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L176)
 
 <a id="field-field-ui-prompt-prompt-oldeditproc-oldeditproc-src-ui-prompt-ml-252468702"></a>
 ### oldEditProc
@@ -146,7 +146,7 @@ oldEditProc
 Original window procedure of the EDIT control.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L183)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L184)
 
 <a id="field-field-ui-prompt-prompt-prompt-prompt-src-ui-prompt-ml-1346396086"></a>
 ### prompt
@@ -158,7 +158,7 @@ prompt
 Label describing the requested value.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L171)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L172)
 
 <a id="field-field-ui-prompt-prompt-title-title-src-ui-prompt-ml-1885385914"></a>
 ### title
@@ -170,4 +170,4 @@ title
 Heading text of the prompt window.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L169)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L170)

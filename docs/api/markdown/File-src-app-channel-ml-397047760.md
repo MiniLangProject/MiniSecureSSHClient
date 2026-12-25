@@ -10,11 +10,143 @@ Reachable from entry: **yes**
 
 - `ssh/session.ml` as `sshsess` → [src/ssh/session.ml](File-src-ssh-session-ml-550306554.md)
 - `ssh/transport.ml` as `transport` → [src/ssh/transport.ml](File-src-ssh-transport-ml-815528325.md)
-- `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
+- `std/crypto.ml` as `crypto` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto.ml` — external dependency
 - `std/string.ml` as `str` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/string.ml` — external dependency
 - `std/threading.ml` as `threading` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/threading.ml` — external dependency
 
 ## Declarations
+
+<a id="extern_function-extern-function-app-channel-copy-extern-function-copy-dest-as-ptr-source-as-ptr-count-as-i64-from-kernel32-dll-symbol-rtlmovememory-returns-void-src-app-channel-ml-1649548048"></a>
+### _copy
+
+```ml
+extern function _copy(dest as ptr, source as ptr, count as i64) from "kernel32.dll" symbol "RtlMoveMemory" returns void
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `dest` | `ptr` | — |  |
+| `source` | `ptr` | — |  |
+| `count` | `i64` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L24)
+
+<a id="function-function-app-channel-error-function-error-message-src-app-channel-ml-652590710"></a>
+### _error
+
+```ml
+function _error(message)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `message` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L50)
+
+<a id="function-function-app-channel-readloop-function-readloop-sess-src-app-channel-ml-32427119"></a>
+### _readLoop
+
+```ml
+function _readLoop(sess)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sess` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L80)
+
+<a id="function-function-app-channel-ringtake-function-ringtake-ring-limit-src-app-channel-ml-1467662600"></a>
+### _ringTake
+
+```ml
+function _ringTake(ring, limit)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ring` | `dynamic` | — |  |
+| `limit` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L66)
+
+<a id="function-function-app-channel-ringwrite-function-ringwrite-ring-data-src-app-channel-ml-889420977"></a>
+### _ringWrite
+
+```ml
+function _ringWrite(ring, data)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ring` | `dynamic` | — |  |
+| `data` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L54)
+
+<a id="function-function-app-channel-writeloop-function-writeloop-sess-src-app-channel-ml-169483741"></a>
+### _writeLoop
+
+```ml
+function _writeLoop(sess)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sess` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L135)
+
+- [app.channel.ByteRing](Type-app-channel-bytering-520915209.md) — struct
+<a id="function-function-app-channel-close-function-close-sess-src-app-channel-ml-840725605"></a>
+### close
+
+```ml
+function close(sess)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sess` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L303)
+
+<a id="function-function-app-channel-consume-function-consume-sess-count-src-app-channel-ml-388821212"></a>
+### consume
+
+```ml
+function consume(sess, count)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sess` | `dynamic` | — |  |
+| `count` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L219)
+
+<a id="function-function-app-channel-dimensions-function-dimensions-sess-src-app-channel-ml-449728165"></a>
+### dimensions
+
+```ml
+function dimensions(sess)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sess` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L265)
 
 <a id="function-function-app-channel-dispose-function-dispose-sess-src-app-channel-ml-407136739"></a>
 ### dispose
@@ -23,14 +155,12 @@ Reachable from entry: **yes**
 function dispose(sess)
 ```
 
-Stops the reader thread and closes the session channel.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
+| `sess` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L228)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L315)
 
 <a id="function-function-app-channel-errormessage-function-errormessage-sess-src-app-channel-ml-1197064293"></a>
 ### errorMessage
@@ -39,30 +169,51 @@ Stops the reader thread and closes the session channel.
 function errorMessage(sess)
 ```
 
-Returns the session error text or an empty string.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
+| `sess` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L159)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L254)
 
-<a id="function-function-app-channel-feed-function-feed-sess-src-app-channel-ml-38866469"></a>
+<a id="function-function-app-channel-feed-function-feed-sess-autocredit-true-src-app-channel-ml-2052196376"></a>
 ### feed
 
 ```ml
-function feed(sess)
+function feed(sess, autoCredit = true)
 ```
-
-Concatenates and clears the received bytes. Safe on the GUI thread.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
+| `sess` | `dynamic` | — |  |
+| `autoCredit` | `dynamic` | `true` |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L125)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L209)
+
+<a id="constant-constant-app-channel-feed-bytes-const-feed-bytes-16384-src-app-channel-ml-1557834998"></a>
+### FEED_BYTES
+
+```ml
+const FEED_BYTES = 16384
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L21)
+
+<a id="function-function-app-channel-hasoutput-function-hasoutput-sess-src-app-channel-ml-1404274231"></a>
+### hasOutput
+
+```ml
+function hasOutput(sess)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sess` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L230)
 
 <a id="function-function-app-channel-isopen-function-isopen-sess-src-app-channel-ml-1772612605"></a>
 ### isOpen
@@ -71,14 +222,12 @@ Concatenates and clears the received bytes. Safe on the GUI thread.
 function isOpen(sess)
 ```
 
-Reports whether the session channel is still open.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
+| `sess` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L166)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L261)
 
 <a id="function-function-app-channel-pending-function-pending-sess-src-app-channel-ml-1455432243"></a>
 ### pending
@@ -87,14 +236,36 @@ Reports whether the session channel is still open.
 function pending(sess)
 ```
 
-Bytes written locally that the server has not accepted yet (its window is exhausted). Zero for normal interactive input.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sess` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L284)
+
+<a id="constant-constant-app-channel-queue-limit-const-queue-limit-1048576-src-app-channel-ml-429551507"></a>
+### QUEUE_LIMIT
+
+```ml
+const QUEUE_LIMIT = 1048576
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L22)
+
+<a id="function-function-app-channel-readerloop-function-readerloop-sess-src-app-channel-ml-1202974625"></a>
+### readerLoop
+
+```ml
+function readerLoop(sess)
+```
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
+| `sess` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L192)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L102)
 
 <a id="function-function-app-channel-resize-function-resize-sess-columns-rows-src-app-channel-ml-543815101"></a>
 ### resize
@@ -103,16 +274,14 @@ Bytes written locally that the server has not accepted yet (its window is exhaus
 function resize(sess, columns, rows)
 ```
 
-Sends a new window size to the server and records it.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
-| `columns` | `dynamic` | — | Terminal width in columns. |
-| `rows` | `dynamic` | — | Number of rows. |
+| `sess` | `dynamic` | — |  |
+| `columns` | `dynamic` | — |  |
+| `rows` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L201)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L291)
 
 <a id="function-function-app-channel-send-function-send-sess-data-src-app-channel-ml-321313545"></a>
 ### send
@@ -121,15 +290,13 @@ Sends a new window size to the server and records it.
 function send(sess, data)
 ```
 
-Writes bytes to the session channel.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
-| `data` | `dynamic` | — | The byte payload. |
+| `sess` | `dynamic` | — |  |
+| `data` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L181)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L272)
 
 - [app.channel.SshSession](Type-app-channel-sshsession-1973352267.md) — struct
 <a id="function-function-app-channel-start-function-start-channel-src-app-channel-ml-1242126602"></a>
@@ -139,14 +306,12 @@ Writes bytes to the session channel.
 function start(channel)
 ```
 
-Starts the reader loop that feeds one connected channel into the session buffers.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `channel` | `dynamic` | — | The connected SSH channel. |
+| `channel` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L104)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L177)
 
 <a id="function-function-app-channel-state-function-state-sess-src-app-channel-ml-126439999"></a>
 ### state
@@ -155,14 +320,12 @@ Starts the reader loop that feeds one connected channel into the session buffers
 function state(sess)
 ```
 
-Returns the name of the session state.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
+| `sess` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L152)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L247)
 
 <a id="function-function-app-channel-takeevents-function-takeevents-sess-src-app-channel-ml-1161770877"></a>
 ### takeEvents
@@ -171,11 +334,23 @@ Returns the name of the session state.
 function takeEvents(sess)
 ```
 
-Returns queued status events ("exit:0", "close:0", "error:...") and clears the queue.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sess` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L237)
+
+<a id="function-function-app-channel-writerloop-function-writerloop-sess-src-app-channel-ml-332825141"></a>
+### writerLoop
+
+```ml
+function writerLoop(sess)
+```
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — | The channel session. |
+| `sess` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L140)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L166)

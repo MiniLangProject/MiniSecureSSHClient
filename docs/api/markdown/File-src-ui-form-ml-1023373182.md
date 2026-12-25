@@ -8,6 +8,7 @@ Reachable from entry: **yes**
 
 ## Imports
 
+- `i18n.ml` → [src/i18n.ml](File-src-i18n-ml-1091605221.md)
 - `MiniGuiLib/minigui.ml` as `MiniGui` → `../MiniLangCompilerOptimization/MiniGui/MiniGuiLib/minigui.ml` — external dependency
 - `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
 - `std/string.ml` as `str` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/string.ml` — external dependency
@@ -26,7 +27,7 @@ _classNameBytes
 UTF-16 buffer that holds the form class name.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L346)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L347)
 
 <a id="global-global-ui-form-classregistered-classregistered-src-ui-form-ml-1571142485"></a>
 ### _classRegistered
@@ -38,7 +39,7 @@ _classRegistered
 True once the form window class is registered.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L344)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L345)
 
 <a id="global-global-ui-form-fieldprocptr-fieldprocptr-src-ui-form-ml-1091664863"></a>
 ### _fieldProcPtr
@@ -50,7 +51,7 @@ _fieldProcPtr
 Address of the shared field window procedure.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L350)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L351)
 
 <a id="global-global-ui-form-procptr-procptr-src-ui-form-ml-1614752245"></a>
 ### _procPtr
@@ -62,7 +63,7 @@ _procPtr
 Address of the form window procedure.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L348)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L349)
 
 <a id="function-function-ui-form-addbutton-function-addbutton-state-x-y-width-height-caption-kind-id-src-ui-form-ml-2105893467"></a>
 ### addButton
@@ -85,7 +86,7 @@ Adds a painted button with an action id and returns its state.
 | `id` | `dynamic` | — | The record or request identifier. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1019)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1020)
 
 <a id="function-function-ui-form-alert-function-alert-app-owner-title-message-src-ui-form-ml-169573906"></a>
 ### alert
@@ -104,13 +105,13 @@ Dark message box with a single OK button.
 | `message` | `dynamic` | — | The human-readable message. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1188)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1192)
 
-<a id="function-function-ui-form-ask-function-ask-app-owner-state-handler-src-ui-form-ml-1158262366"></a>
+<a id="function-function-ui-form-ask-function-ask-app-owner-state-handler-onidle-void-src-ui-form-ml-383021528"></a>
 ### ask
 
 ```ml
-function ask(app, owner, state, handler)
+function ask(app, owner, state, handler, onIdle = void)
 ```
 
 Shows the form modally. `handler(form, id)` runs when Enter is pressed or a button is clicked. It returns "" to keep the form open (for validation errors) or a result string that closes it. Cancel/Esc close with "cancel".
@@ -121,9 +122,10 @@ Shows the form modally. `handler(form, id)` runs when Enter is pressed or a butt
 | `owner` | `dynamic` | — | Handle of the owning window. |
 | `state` | `dynamic` | — | The control state. |
 | `handler` | `dynamic` | — | Form event handler. |
+| `onIdle` | `dynamic` | `void` |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1092)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1093)
 
 <a id="function-function-ui-form-combo-function-combo-state-x-y-width-items-selected-src-ui-form-ml-681634808"></a>
 ### combo
@@ -144,7 +146,7 @@ Adds an owner-drawn drop-down combo box.
 | `selected` | `dynamic` | — | The initially selected index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L927)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L928)
 
 <a id="function-function-ui-form-comboindex-function-comboindex-handle-src-ui-form-ml-899114251"></a>
 ### comboIndex
@@ -160,7 +162,7 @@ Returns the selected combo index or -1.
 | `handle` | `dynamic` | — | The native window or pipe handle. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L994)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L995)
 
 <a id="function-function-ui-form-confirm-function-confirm-app-owner-title-message-oktext-kind-src-ui-form-ml-1830800885"></a>
 ### confirm
@@ -181,7 +183,7 @@ Small dark confirmation: returns true for the primary button.
 | `kind` | `dynamic` | — | The control, status or event kind. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1152)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1156)
 
 <a id="function-function-ui-form-confirmdetail-function-confirmdetail-app-owner-title-message-detail-oktext-kind-src-ui-form-ml-1069475070"></a>
 ### confirmDetail
@@ -203,7 +205,7 @@ Dark confirmation with a read-only detail block. Used where the exact text matte
 | `kind` | `dynamic` | — | The control, status or event kind. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1172)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1176)
 
 <a id="function-function-ui-form-create-function-create-owner-title-subtitle-width-height-src-ui-form-ml-1168535733"></a>
 ### create
@@ -223,7 +225,7 @@ Creates a dark modal form window centred over its owner.
 | `height` | `dynamic` | — | Height in pixels. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L799)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L800)
 
 <a id="function-function-ui-form-edit-function-edit-state-x-y-width-height-value-kind-src-ui-form-ml-186407047"></a>
 ### edit
@@ -245,7 +247,7 @@ Field kind: "text", "password" or "multiline" (read-only text area).
 | `kind` | `dynamic` | — | The control, status or event kind. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L901)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L902)
 
 - [ui.form.Form](Type-ui-form-form-510741643.md) — struct
 - [ui.form.FormButton](Type-ui-form-formbutton-1832660563.md) — struct
@@ -271,7 +273,7 @@ Adds a painted label and returns its index.
 | `kind` | `dynamic` | — | The control, status or event kind. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L841)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L842)
 
 <a id="function-function-ui-form-listbox-function-listbox-state-x-y-width-height-items-selected-src-ui-form-ml-1543774023"></a>
 ### listbox
@@ -293,7 +295,7 @@ Adds a list box and registers it as a form field.
 | `selected` | `dynamic` | — | The initially selected index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L955)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L956)
 
 <a id="function-function-ui-form-listindex-function-listindex-handle-src-ui-form-ml-656711787"></a>
 ### listIndex
@@ -309,7 +311,7 @@ Returns the selected list index or -1.
 | `handle` | `dynamic` | — | The native window or pipe handle. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L987)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L988)
 
 <a id="function-function-ui-form-setlabel-function-setlabel-state-index-text-src-ui-form-ml-225592161"></a>
 ### setLabel
@@ -327,7 +329,7 @@ Replaces the text of one label.
 | `text` | `dynamic` | — | The text to display or inspect. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L852)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L853)
 
 <a id="function-function-ui-form-setlabelkind-function-setlabelkind-state-index-kind-src-ui-form-ml-567347912"></a>
 ### setLabelKind
@@ -345,7 +347,7 @@ Changes the visual kind of one label.
 | `kind` | `dynamic` | — | The control, status or event kind. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L866)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L867)
 
 <a id="function-function-ui-form-setlist-function-setlist-state-handle-items-selected-src-ui-form-ml-771553921"></a>
 ### setList
@@ -364,7 +366,7 @@ Replaces the items of a list box.
 | `selected` | `dynamic` | — | The initially selected index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L972)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L973)
 
 <a id="function-function-ui-form-showtext-function-showtext-app-owner-title-subtitle-content-src-ui-form-ml-62323536"></a>
 ### showText
@@ -384,7 +386,7 @@ Dark read-only text viewer (used for the public key).
 | `content` | `dynamic` | — | The text to show. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1203)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1207)
 
 <a id="function-function-ui-form-text-function-text-handle-src-ui-form-ml-1378906175"></a>
 ### text
@@ -400,7 +402,7 @@ Returns the current text of an edit control.
 | `handle` | `dynamic` | — | The native window or pipe handle. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1001)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L1002)
 
 <a id="function-function-ui-form-window-function-window-state-src-ui-form-ml-88745714"></a>
 ### window
@@ -416,4 +418,4 @@ Returns the form window handle.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L828)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L829)

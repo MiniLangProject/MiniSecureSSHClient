@@ -102,7 +102,7 @@ Crypto and protocol gaps, checked against compiler 1.3.33 on 2026-12-18 (see
 | Gap | Impact | Decision |
 | --- | --- | --- |
 | No Ed25519 signing or key generation (verify only) | Ed25519 client keys cannot be created or used | 1.3.34 adds `ed25519.keyPair`/`sign`; adopted only if signing is constant-time, otherwise client keys stay ECDSA P-256 |
-| No RSA signing or key generation (verify only) | RSA client keys cannot be created or used | 1.3.34 adds `rsa.generateKeyPair`/`signPkcs1`/`signPss`; optional for v1 |
+| No RSA signing or key generation (verify only) | RSA client keys cannot be created or used | **decided 2026-12-25**: RSA keys are imported, not generated; PKCS#1 v1.5 signing runs through the Windows CNG provider (`src\ssh\rsakey.ml`), `std.crypto.rsa` stays verify-only |
 | No JSON module | MCP is JSON-RPC 2.0 over stdio | `std.json` arrives in 1.3.34; M6 waits for it, no hand-written parser |
 | `std.process` cannot spawn a child with pipes | the app cannot start and supervise the bridge itself | `process.spawn` arrives in 1.3.34 |
 | No AES-CTR or ChaCha20-Poly1305 (only AES-GCM) | servers without `aes256-gcm@openssh.com` cannot be reached | 1.3.34 adds both; until then v1 uses GCM only |
@@ -311,9 +311,30 @@ consume the login banner the user expects to see.
   supplied by `SSH_AUTH_SOCK`. No agent forwarding is available.
 - Public key: always readable, copyable, showable as OpenSSH format.
 - Private key: stored encrypted in the vault; export is an explicit, confirmed
-  user action with a warning and a user-chosen path.
-- Import: OpenSSH private key, PuTTY `.ppk` **[OPEN: O6]**; passphrase-protected
-  keys require the passphrase at import time and store it encrypted.
+  user action with a warning and a user-chosen path, never silent or automatic.
+- Stored private material: ECDSA P-256 as the 32-byte scalar, RSA as the
+  canonical PKCS#1 `RSAPrivateKey` DER. Both are encrypted under the vault
+  subkey; the file passphrase of an imported key is never stored.
+- Import formats: OpenSSH `openssh-key-v1` (unencrypted), PuTTY PPK v2
+  (unencrypted and `aes256-cbc`), PKCS#1 `RSA PRIVATE KEY`, SEC1 `EC PRIVATE
+  KEY` (P-256), PKCS#8 in PEM and DER (`PRIVATE KEY` and `ENCRYPTED PRIVATE
+  KEY`, PBES2 with PBKDF2 and AES-CBC) and PKCS#12/PFX with a single RSA key.
+  A protected file asks for its passphrase at import time (up to three
+  attempts); it is used in memory only and wiped. The key is validated with a
+  self-test before it enters the store.
+- Imported labels are unique: if the derived label is taken, the user is asked
+  for another name instead of overwriting an existing key.
+- Export formats: OpenSSH (unencrypted), PPK v2 (unencrypted and `aes256-cbc`),
+  PKCS#8 PEM (unencrypted and PBES2/AES-256-CBC with PBKDF2-HMAC-SHA256).
+  PKCS#1 PEM is offered as an additional choice for RSA keys. The dialog warns
+  before the first write, asks the file passphrase twice (at least 8 characters)
+  for the encrypted variants, suggests a file name derived from the label and
+  reports only that file name afterwards.
+- Refused on purpose, with a specific message: encrypted OpenSSH keys
+  (`bcrypt_pbkdf` and Blowfish), PPK v3 (`argon2id`), legacy
+  `Proc-Type: 4,ENCRYPTED` PEM, non-exportable PFX keys and Ed25519 private
+  keys. Those need a primitive the toolchain does not provide, and the agent
+  stays the only Ed25519 path.
 - Key assignment to profiles (one key per profile, multiple profiles may share).
   A profile with `publickey` authentication uses its assigned key for login; a
   password can stay stored as an explicit fallback and is only sent after the
@@ -338,7 +359,7 @@ Target algorithm set (v1):
 | Host key | `ssh-ed25519`, `rsa-sha2-256/512`, `ecdsa-sha2-nistp256` - all three verified through `std.crypto` |
 | Cipher | `aes256-gcm@openssh.com` (packet length as AAD), fallback `aes256-ctr` + `hmac-sha2-256` |
 | Compression | none |
-| User auth | `password`, `keyboard-interactive`, `publickey` with ECDSA P-256 keys. A profile login uses one `ssh-userauth` service: the assigned key first; a password is only sent after a visible "Passwort statt Schlüssel" confirmation and only if the server still lists `password` |
+| User auth | `password`, `keyboard-interactive`, `publickey` with ECDSA P-256 and RSA keys. RSA signs with `rsa-sha2-512` and falls back to `rsa-sha2-256`; there is no SHA-1 `ssh-rsa` signature, although the key blob keeps the name `ssh-rsa`. A profile login uses one `ssh-userauth` service: the assigned key first; a password is only sent after a visible "Passwort statt Schlüssel" confirmation and only if the server still lists `password` |
 | Connection | one `session` channel per connection: PTY request, `env`, `shell`, `exec`, `window-change`, `exit-status`, stderr as extended data, keepalive |
 
 The client responds to a peer-initiated key re-exchange and requires the
@@ -356,7 +377,10 @@ open.
 A key login reports only the method (`publickey` or `password`) in the status
 line and the session log; the credential itself never appears there. The stored
 private scalar is decrypted only for the signing step and wiped with `secureZero`
-immediately afterwards.
+immediately afterwards. RSA keys take the same route only as a PKCS#1 DER that
+is handed to the Windows CNG provider; the signature is produced inside CNG and
+the DER copy is wiped right after the key object exists, so no modular
+exponentiation with private material ever runs in MiniLang (see section 12).
 
 Transport-level messages are session-transparent: `SSH_MSG_DISCONNECT` (1) ends
 the session, while `SSH_MSG_IGNORE` (2), `SSH_MSG_DEBUG` (3) and
@@ -567,6 +591,9 @@ terminal contents.
 | Host key unknown | Interactive confirmation with fingerprint; refused on cancel |
 | Host key changed | Connection refused, profile marked, user must confirm explicitly |
 | Auth failed | Clear message (wrong key/password/permissions), no retry loop |
+| Wrong key-file passphrase on import | Prompt stays open, up to three attempts, then a plain "passphrase is wrong" message; nothing is stored |
+| Unsupported key-file variant | Specific message naming the variant (encrypted OpenSSH, PPK v3, legacy PEM, non-exportable PFX, Ed25519) instead of a generic parse error |
+| Key export cancelled or path not writable | No file is written; the key stays in the vault and the dialog reports the reason |
 | Connection dropped | Session marked disconnected, log closed, no silent reconnect |
 | Vault file corrupt | Detected via SQLite integrity check and GCM tags; restore path documented |
 | AI call while locked | Refused with a clear audit entry |
@@ -597,6 +624,9 @@ terminal contents.
 | M7 | sudo delegation | `assist` and `nopasswd` modes, approval flow, masking |
 | M8 | Packaging | build script, Inno Setup installer, GitHub release with browser-based update discovery, documentation, validation report |
 | M9 | Settings and master-password change | font face/size, connect timeout, host-key removal, password change with full rekey |
+| M10 | Terminal comfort | double-click word selection, optional typing mode for AI input |
+| M11 | Localization | JSON catalogues, runtime language switch, persisted choice, fallback chain |
+| M12 | Key import and export | format matrix of 7.3, RSA `rsa-sha2-512/256` login through CNG, import/export dialogs in the key manager |
 
 ## 12. Validation strategy
 
@@ -623,6 +653,25 @@ terminal contents.
   touches public data; a soft Ed25519 *sign* path would leak the private key to a
   local observer and is therefore rejected. The client uses ECDSA P-256 (CNG)
   for vaulted keys and delegates Ed25519 signatures to the local SSH agent.
+- RSA private operations run through the Windows CNG provider only
+  (`NCryptImportKey`/`NCryptSignHash` over PKCS#1 v1.5). The stored PKCS#1 copy
+  exists for re-encoding and is wiped as soon as the CNG key object holds the
+  components; no bigint exponentiation with private material is implemented.
+  `tests\test_cng.ml` pins the CNG primitives (HMAC-SHA-1, PBKDF2, AES-CBC) to
+  known-answer vectors.
+- Key files: `tests\test_keyfile.py` writes one fixture per supported format and
+  encryption state (OpenSSH, PPK v2 plain/`aes256-cbc`, PKCS#1, SEC1, PKCS#8
+  PEM/DER encrypted and plain, PFX with and without password) with the Python
+  `cryptography` package, then `tests\test_keyfile.ml` imports them, proves the
+  derived public blob matches the fixture, writes every export format back and
+  the Python side verifies those files with an independent implementation
+  (`cryptography`, `paramiko`) including the RSA modulus. Negative cases cover a
+  wrong passphrase, truncated DER, garbage input, encrypted OpenSSH, PPK v3,
+  legacy encrypted PEM and an Ed25519 key. No private key is committed: the
+  fixtures are generated by the test run.
+- RSA key login is exercised live: `tests\test_ssh.ml rsakey` imports a key file
+  and authenticates against `tests\interop\paramiko_server.py`, which also
+  proves the `rsa-sha2-512` signature that paramiko accepts.
 - Negative security tests (must always fail):
   - no tool schema or tool result contains a secret field;
   - a tool call cannot be coerced into returning a password or private key;
@@ -659,6 +708,14 @@ terminal contents.
 13. The interface switches between German and English without a restart, the
     choice survives a restart, and a further language is added by dropping a
     catalogue into `lang`.
+14. An existing key file can be imported from every format listed in 7.3
+    (including a passphrase-protected PPK v2 and a PFX), is stored encrypted
+    under the vault and logs in to an SSH server. An unsupported variant is
+    refused with a specific message instead of a generic failure.
+15. A stored key can be exported to a user-chosen path after a warning, with the
+    encrypted variants asking for a file passphrase twice; the status line names
+    only the file, and no private material appears in the status line, the
+    session log or any MCP result.
 
 ## 14. Open decisions
 
@@ -669,6 +726,6 @@ terminal contents.
 | O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | **decided**: pure MiniLang; every primitive needed is verified in `docs/VALIDATION.md` |
 | O4 | MCP transport | stdio / local HTTP | **revised 2026-12-21**: GUI-hosted Streamable HTTP on `127.0.0.1:42871/mcp` |
 | O5 | Platform | Windows only / cross-platform | Windows desktop first. The Linux agent transport is independent of the desktop |
-| O6 | Key formats | OpenSSH only / + `.ppk` | OpenSSH first, `.ppk` later |
+| O6 | Key formats | OpenSSH only / + `.ppk` | **decided 2026-12-25**: OpenSSH, PuTTY PPK v2, PKCS#1, SEC1, PKCS#8 (PEM/DER) and PKCS#12/PFX for import; OpenSSH, PPK v2, PKCS#8 and (RSA only) PKCS#1 for export. Encrypted OpenSSH, PPK v3 and legacy encrypted PEM stay refused (see 7.3) |
 | O7 | UI language | German / English / both | **decided 2026-12-22**: both, switchable at runtime from JSON catalogues (`lang\*.json`, see 7.10) |
 | O8 | Terminal scope | exec only / interactive PTY | interactive PTY (required by the goal) |

@@ -15,11 +15,11 @@ Reachable from entry: **yes**
 
 ## Declarations
 
-<a id="function-function-storage-profiles-create-function-create-v-name-host-port-username-authmethod-src-storage-profiles-ml-334298852"></a>
+<a id="function-function-storage-profiles-create-function-create-v-name-host-port-username-authmethod-keyid-void-agentfingerprint-src-storage-profiles-ml-2058147839"></a>
 ### create
 
 ```ml
-function create(v, name, host, port, username, authMethod)
+function create(v, name, host, port, username, authMethod, keyId = void, agentFingerprint = "")
 ```
 
 Inserts a profile and returns its new id.
@@ -32,9 +32,11 @@ Inserts a profile and returns its new id.
 | `port` | `dynamic` | — | TCP port number. |
 | `username` | `dynamic` | — | The login user name. |
 | `authMethod` | `dynamic` | — | The authentication method. |
+| `keyId` | `dynamic` | `void` |  |
+| `agentFingerprint` | `dynamic` | `""` |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L83)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L85)
 
 <a id="function-function-storage-profiles-get-function-get-v-id-src-storage-profiles-ml-23159896"></a>
 ### get
@@ -51,7 +53,7 @@ Loads one profile by id.
 | `id` | `dynamic` | — | The record or request identifier. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L94)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L96)
 
 <a id="function-function-storage-profiles-list-function-list-v-src-storage-profiles-ml-1383120415"></a>
 ### list
@@ -67,7 +69,7 @@ Lists all profiles ordered by name.
 | `v` | `dynamic` | — | The unlocked vault. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L111)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L113)
 
 - [storage.profiles.Profile](Type-storage-profiles-profile-206288281.md) — struct
 <a id="function-function-storage-profiles-remove-function-remove-v-id-src-storage-profiles-ml-874326332"></a>
@@ -85,13 +87,13 @@ Deletes a profile and its stored secrets.
 | `id` | `dynamic` | — | The record or request identifier. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L193)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L195)
 
-<a id="function-function-storage-profiles-setauth-function-setauth-v-id-authmethod-keyid-src-storage-profiles-ml-1572350635"></a>
+<a id="function-function-storage-profiles-setauth-function-setauth-v-id-authmethod-keyid-agentfingerprint-src-storage-profiles-ml-25234283"></a>
 ### setAuth
 
 ```ml
-function setAuth(v, id, authMethod, keyId)
+function setAuth(v, id, authMethod, keyId, agentFingerprint = "")
 ```
 
 Binds the profile to an authentication method. `keyId` is void for password profiles and the ssh_keys id for publickey profiles.
@@ -102,9 +104,10 @@ Binds the profile to an authentication method. `keyId` is void for password prof
 | `id` | `dynamic` | — | The record or request identifier. |
 | `authMethod` | `dynamic` | — | The authentication method. |
 | `keyId` | `dynamic` | — | The key identifier or void. |
+| `agentFingerprint` | `dynamic` | `""` |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L168)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L170)
 
 <a id="function-function-storage-profiles-setconnectioninfo-function-setconnectioninfo-v-id-connectedat-osid-osname-fingerprint-src-storage-profiles-ml-2028476372"></a>
 ### setConnectionInfo
@@ -125,7 +128,7 @@ Records the metadata learned from a successful connection: when it happened, the
 | `fingerprint` | `dynamic` | — | The SHA-256 host key fingerprint. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L183)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L185)
 
 <a id="function-function-storage-profiles-setsudopolicy-function-setsudopolicy-v-id-mode-allowlist-windowseconds-src-storage-profiles-ml-1895504837"></a>
 ### setSudoPolicy
@@ -145,7 +148,7 @@ Stores the sudo-delegation policy that is edited on the profile page.
 | `windowSeconds` | `dynamic` | — | Approval window in seconds. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L155)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L157)
 
 <a id="function-function-storage-profiles-update-function-update-v-profile-src-storage-profiles-ml-1266600832"></a>
 ### update
@@ -162,4 +165,4 @@ Writes all editable profile fields back to the database.
 | `profile` | `dynamic` | — | The profile record. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L142)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L144)

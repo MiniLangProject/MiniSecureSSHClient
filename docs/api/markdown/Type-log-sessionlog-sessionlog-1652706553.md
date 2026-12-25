@@ -12,7 +12,7 @@ struct SessionLog
 Open session log: path, session id and the derived log key.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L45)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L47)
 
 ## Members
 
@@ -26,7 +26,7 @@ key
 32-byte HKDF subkey that seals the entries.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L51)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L53)
 
 <a id="field-field-log-sessionlog-sessionlog-path-path-src-log-sessionlog-ml-1525784278"></a>
 ### path
@@ -38,7 +38,7 @@ path
 Filesystem path of the append-only log file.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L47)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L49)
 
 <a id="field-field-log-sessionlog-sessionlog-sessionid-sessionid-src-log-sessionlog-ml-813428860"></a>
 ### sessionId
@@ -50,4 +50,4 @@ sessionId
 Session identifier, bound into every entry as AAD.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L49)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L51)

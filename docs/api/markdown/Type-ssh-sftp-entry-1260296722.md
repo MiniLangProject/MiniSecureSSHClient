@@ -1,0 +1,45 @@
+# `ssh.sftp.Entry`
+
+[Home](README.md) · [Source file](File-src-ssh-sftp-ml-228722083.md)
+
+<a id="struct-struct-ssh-sftp-entry-struct-entry-src-ssh-sftp-ml-1636841878"></a>
+## Entry
+
+```ml
+struct Entry
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L65)
+
+## Members
+
+<a id="field-field-ssh-sftp-entry-kind-kind-src-ssh-sftp-ml-1858318570"></a>
+### kind
+
+```ml
+kind
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L68)
+
+<a id="field-field-ssh-sftp-entry-name-name-src-ssh-sftp-ml-599058380"></a>
+### name
+
+```ml
+name
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L66)
+
+<a id="field-field-ssh-sftp-entry-size-size-src-ssh-sftp-ml-868654940"></a>
+### size
+
+```ml
+size
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L67)

@@ -108,7 +108,7 @@ Destroys the terminal window and releases its GDI resources.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1451)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1470)
 
 <a id="function-function-ui-terminal-focus-function-focus-state-src-ui-terminal-ml-895908398"></a>
 ### focus
@@ -124,7 +124,7 @@ Brings the owning window to the front and focuses the terminal.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1418)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1437)
 
 <a id="function-function-ui-terminal-move-function-move-state-x-y-width-height-src-ui-terminal-ml-836148684"></a>
 ### move
@@ -144,7 +144,7 @@ Moves and resizes the terminal.
 | `height` | `dynamic` | — | Height in pixels. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1436)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1455)
 
 <a id="function-function-ui-terminal-promptline-function-promptline-state-src-ui-terminal-ml-470787150"></a>
 ### promptLine
@@ -211,7 +211,7 @@ Shows or hides the terminal.
 | `visible` | `dynamic` | — | True to show, false to hide. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1475)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1494)
 
 <a id="function-function-ui-terminal-takeinput-function-takeinput-state-src-ui-terminal-ml-1663774536"></a>
 ### takeInput
@@ -227,7 +227,7 @@ Returns everything the user typed since the last call and clears the queue.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1394)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1413)
 
 <a id="function-function-ui-terminal-takesizedirty-function-takesizedirty-state-src-ui-terminal-ml-884722542"></a>
 ### takeSizeDirty
@@ -243,7 +243,7 @@ Reports and clears a pending size change.
 | `state` | `dynamic` | — | The control state. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1409)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L1428)
 
 - [ui.terminal.Term](Type-ui-terminal-term-544533581.md) — struct
 <a id="function-function-ui-terminal-visibletext-function-visibletext-state-maxlines-src-ui-terminal-ml-98390853"></a>

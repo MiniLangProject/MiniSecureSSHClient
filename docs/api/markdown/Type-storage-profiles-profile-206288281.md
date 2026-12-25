@@ -16,6 +16,18 @@ Connection profile with target, auth method, notes, sudo policy and last connect
 
 ## Members
 
+<a id="field-field-storage-profiles-profile-agentfingerprint-agentfingerprint-src-storage-profiles-ml-1665020065"></a>
+### agentFingerprint
+
+```ml
+agentFingerprint
+```
+
+Public fingerprint of the specific locally managed SSH agent identity.
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/profiles.ml#L57)
+
 <a id="field-field-storage-profiles-profile-authmethod-authmethod-src-storage-profiles-ml-757605413"></a>
 ### authMethod
 

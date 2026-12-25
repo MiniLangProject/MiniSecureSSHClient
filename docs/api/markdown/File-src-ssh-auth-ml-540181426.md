@@ -8,6 +8,8 @@ Reachable from entry: **yes**
 
 ## Imports
 
+- `ssh/agent.ml` as `agent` → [src/ssh/agent.ml](File-src-ssh-agent-ml-307366409.md)
+- `ssh/rsakey.ml` as `rsakey` → [src/ssh/rsakey.ml](File-src-ssh-rsakey-ml-1541376219.md)
 - `ssh/transport.ml` as `transport` → [src/ssh/transport.ml](File-src-ssh-transport-ml-815528325.md)
 - `ssh/wire.ml` as `wire` → [src/ssh/wire.ml](File-src-ssh-wire-ml-1784833683.md)
 - `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
@@ -16,6 +18,61 @@ Reachable from entry: **yes**
 - `std/string.ml` as `strings` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/string.ml` — external dependency
 
 ## Declarations
+
+<a id="function-function-ssh-auth-publickeyprobe-function-publickeyprobe-t-user-algorithm-keyblob-src-ssh-auth-ml-922973949"></a>
+### _publicKeyProbe
+
+```ml
+function _publicKeyProbe(t, user, algorithm, keyBlob)
+```
+
+PK_OK echoes the exact algorithm and key. A refusal keeps the server's offered methods so the UI can decide whether to offer a password.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `t` | `dynamic` | — |  |
+| `user` | `dynamic` | — |  |
+| `algorithm` | `dynamic` | — |  |
+| `keyBlob` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L293)
+
+<a id="function-function-ssh-auth-sendsigned-function-sendsigned-t-user-algorithm-keyblob-signatureblob-src-ssh-auth-ml-827749852"></a>
+### _sendSigned
+
+```ml
+function _sendSigned(t, user, algorithm, keyBlob, signatureBlob)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `t` | `dynamic` | — |  |
+| `user` | `dynamic` | — |  |
+| `algorithm` | `dynamic` | — |  |
+| `keyBlob` | `dynamic` | — |  |
+| `signatureBlob` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L315)
+
+<a id="function-function-ssh-auth-agentlogin-function-agentlogin-t-user-fingerprint-src-ssh-auth-ml-2115848038"></a>
+### agentLogin
+
+```ml
+function agentLogin(t, user, fingerprint)
+```
+
+Call only after the application's mandatory host-key decision. The local agent is asked to sign only when the server accepts the selected identity.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `t` | `dynamic` | — |  |
+| `user` | `dynamic` | — |  |
+| `fingerprint` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L323)
 
 - [ssh.auth.Attempt](Type-ssh-auth-attempt-356647416.md) — struct
 <a id="function-function-ssh-auth-login-function-login-t-user-privatekey-publickey-src-ssh-auth-ml-954946890"></a>
@@ -35,9 +92,27 @@ One ssh-userauth service for a key profile. This function is key-only: it has no
 | `publicKey` | `dynamic` | — | The 64-byte public key. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L160)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L162)
 
 - [ssh.auth.Login](Type-ssh-auth-login-1163213160.md) — struct
+<a id="function-function-ssh-auth-loginrsa-function-loginrsa-t-user-privatekey-src-ssh-auth-ml-396223192"></a>
+### loginRsa
+
+```ml
+function loginRsa(t, user, privateKey)
+```
+
+One ssh-userauth service for an imported RSA key. `privateKey` is the canonical PKCS#1 DER kept in the vault. The public blob always says "ssh-rsa"; the signature algorithm is rsa-sha2-512 and falls back to rsa-sha2-256. SHA-1 "ssh-rsa" is never offered.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `t` | `dynamic` | — | The SSH transport. |
+| `user` | `dynamic` | — | The SSH user name. |
+| `privateKey` | `dynamic` | — | PKCS#1 RSAPrivateKey DER. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L180)
+
 <a id="function-function-ssh-auth-password-function-password-t-user-secret-src-ssh-auth-ml-577334674"></a>
 ### password
 
@@ -54,7 +129,7 @@ Authenticates with the SSH password method.
 | `secret` | `dynamic` | — | The secret bytes or text. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L137)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L139)
 
 <a id="function-function-ssh-auth-passwordoffered-function-passwordoffered-methods-src-ssh-auth-ml-937355177"></a>
 ### passwordOffered
@@ -70,7 +145,7 @@ True when the server listed password authentication as still possible.
 | `methods` | `dynamic` | — | Server-offered authentication methods. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L183)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L239)
 
 <a id="function-function-ssh-auth-passwordon-function-passwordon-t-user-secret-src-ssh-auth-ml-387327958"></a>
 ### passwordOn
@@ -88,4 +163,4 @@ Password attempt on a connection whose ssh-userauth service is already active, e
 | `secret` | `dynamic` | — | The secret bytes or text. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L176)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L232)
