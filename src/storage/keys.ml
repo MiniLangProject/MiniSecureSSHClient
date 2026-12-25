@@ -72,6 +72,22 @@ function create(v, key)
   return id
 end function
 
+// Renames a stored key. The key material stays encrypted under the same
+// subkey, so only the label changes.
+// @param v The unlocked vault.
+// @param id The record identifier.
+// @param label The new label, already cleaned by the caller.
+function rename(v, id, label)
+  duplicate = try(sqlite.queryRow(v.db, "select count(*) from ssh_keys where label = ? and id <> ?", [label, id]))
+  if typeof(duplicate) == "error" then return duplicate end if
+  if typeof(duplicate) == "array" and duplicate[0] > 0 then
+    return _error(4501, "key label already exists")
+  end if
+  written = try(sqlite.run(v.db, "update ssh_keys set label = ? where id = ?", [label, id]))
+  if typeof(written) == "error" then return written end if
+  return sqlite.changes(v.db) > 0
+end function
+
 // Loads one key record by id.
 // @param v The unlocked vault.
 // @param id The record or request identifier.

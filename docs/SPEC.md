@@ -304,6 +304,11 @@ consume the login banner the user expects to see.
 ### 7.3 Key manager
 
 - Generate: ECDSA P-256 (`ecdsa-sha2-nistp256`) using the platform signer.
+- Every key carries a label that is used only inside the vault. New keys ask for
+  it up front; an import proposes the key comment or the file name and asks
+  before storing; a stored key can be renamed later. A label is unique — a taken
+  name is reported and the dialog stays open instead of overwriting the other
+  key.
 - Local SSH agent: select a single Ed25519 or ECDSA P-256 identity by public
   fingerprint. The agent signs a public-key authentication request only after
   the server accepts the exact algorithm and public key. The profile keeps the
@@ -322,8 +327,8 @@ consume the login banner the user expects to see.
   A protected file asks for its passphrase at import time (up to three
   attempts); it is used in memory only and wiped. The key is validated with a
   self-test before it enters the store.
-- Imported labels are unique: if the derived label is taken, the user is asked
-  for another name instead of overwriting an existing key.
+- Imported keys are named before they are stored: the dialog proposes the key
+  comment or the file name, and the user can replace it.
 - Export formats: OpenSSH (unencrypted), PPK v2 (unencrypted and `aes256-cbc`),
   PKCS#8 PEM (unencrypted and PBES2/AES-256-CBC with PBKDF2-HMAC-SHA256).
   PKCS#1 PEM is offered as an additional choice for RSA keys. The dialog warns

@@ -151,6 +151,7 @@ they decide M6.
 | M10 | Terminal comfort: word selection and AI typing mode | done: double-click word selection with PuTTY character classes and `CS_DBLCLKS` on the terminal class, and an optional `Tippmodus` that sends `console.write` character by character; verified on a live session by `tools\verify-terminal-features.ps1` (see VALIDATION 2026-12-20) |
 | M11 | Localization | done: `lang\german.json` / `lang\english.json`, `src\i18n.ml`, runtime switch in the settings dialog, persisted code, fallback chain; catalogue test and unpacked smoke run (see VALIDATION 2026-12-22) |
 | M12 | SSH key import and export | done: format matrix above (2026-12-25), RSA `rsa-sha2-512/256` login through CNG, import/export dialogs in the key manager; `tests\test_keyfile.ml`/`.py`, `tests\test_cng.ml`, the live `test_ssh.exe rsakey` runs and `tools\verify-key-ui.ps1` (see VALIDATION 2026-12-25) |
+| M12.1 | Key naming and rename (1.5.1) | done (2026-12-26): every new, imported and stored key goes through one name dialog, the import proposes the key comment or file name, `keystore.rename` keeps the ciphertext untouched, duplicates are rejected with 4501; `tests\test_storage.ml`, `test_i18n` and the extended `tools\verify-key-ui.ps1` |
 
 ## Shell layout and visual design (v1.1)
 

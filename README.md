@@ -64,7 +64,7 @@ terminal completeness:
 | Host keys | Mandatory verification, TOFU confirmation with fingerprint, changed key refuses the connection, known keys can be removed in the settings page (forces a new confirmation) |
 | SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth (ECDSA P-256 and RSA with `rsa-sha2-512/256`) |
 | Terminal | Interactive PTY in tabs, xterm/VT subset, colours, alternate screen, resize, scrollback, clipboard with drag and double-click word selection, PuTTY-like keyboard handling |
-| Key manager | Generate ECDSA P-256 keys, import OpenSSH / PPK v2 / PKCS#1 / SEC1 / PKCS#8 (PEM and DER) / PKCS#12-PFX keys, show/copy the OpenSSH public line, export OpenSSH / PPK v2 / PKCS#8 (each with the encrypted variants where the format has one), assign one key per profile, deletion guard while a profile uses it; the private key stays encrypted |
+| Key manager | Generate ECDSA P-256 keys, import OpenSSH / PPK v2 / PKCS#1 / SEC1 / PKCS#8 (PEM and DER) / PKCS#12-PFX keys, name or rename every stored key (an import proposes the key comment or the file name), show/copy the OpenSSH public line, export OpenSSH / PPK v2 / PKCS#8 (each with the encrypted variants where the format has one), assign one key per profile, deletion guard while a profile uses it; the private key stays encrypted |
 | SSH agent | Ed25519 and ECDSA P-256 via one explicitly selected local agent fingerprint per profile |
 | SFTP | Browse remote directories, upload and download files with progress, cancel a transfer and confirm any replacement |
 | Session logs | Encrypted per-session audit events. `logdump` reads current and legacy logs with the master password |
@@ -296,9 +296,10 @@ through a throwaway vault, switches the language in the settings dialog and
 proves that `language.txt`, the next dialog and the restart follow the new
 catalogue. `verify-update-ui.ps1` builds a throwaway binary that reports an older
 version and checks the browser prompt. `verify-key-ui.ps1` imports a plain and an
-encrypted key file through the native file dialog, exports the stored key as
-OpenSSH and as an encrypted PPK v2, re-imports that PPK (passphrase prompt plus
-the duplicate-name prompt) and verifies both exported files with Python.
+encrypted key file through the native file dialog, names and renames the stored
+key, exports it as OpenSSH and as an encrypted PPK v2, re-imports that PPK
+(passphrase prompt plus the taken-name prompt), creates a new key through the
+same name dialog and verifies both exported files with Python.
 
 `tests\test_ssh.ml` also has `exec`, `key`, `rsakey`, `login` and `fallback`
 modes; the interop peer is `tests\interop\paramiko_server.py`. `rsakey` imports a

@@ -2425,3 +2425,64 @@ through `#32770` child windows, so the check depends on the English/German
 system dialog captions of the Windows build used; and the export passphrase
 dialog has no `EN_CHANGE` hook, so a validation message of the previous press
 stays visible until the next press (it disappears with the dialog on success).
+
+## 2026-12-26 - Key naming and rename (1.5.1)
+
+The name of a stored key is now chosen in one dialog for new, imported and
+renamed keys. An import proposes the key comment or the file name, a stored key
+can be renamed without touching its ciphertext (`keystore.rename` issues only
+`update ssh_keys set label`), and a taken name is refused with error 4501 while
+the dialog stays open.
+
+MiniLang 1.3.46 at
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML`
+and MiniGui 0.4.0 at
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui`
+were used. From the repository root these commands exited 0:
+
+```powershell
+$c = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML'
+$g = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+& "$c\build\mlc_win64.exe" src\app\main.ml build\msssh.exe -I src -I $g -I $c --subsystem windows --pack
+& "$c\build\mlc_win64.exe" tests\test_storage.ml build\test_storage.exe -I src -I $c
+& build\test_storage.exe "$env:TEMP\msssh-test_storage-151.db"
+& "$c\build\mlc_win64.exe" tests\test_i18n.ml build\test_i18n.exe -I src -I $c
+& build\test_i18n.exe
+& "$c\build\mlc_win64.exe" tests\test_keyfile.ml build\test_keyfile.exe -I src -I $c
+& build\test_keyfile.exe build\keyfile-fixtures
+python tests\test_keyfile.py
+& "$c\build\mlc_win64.exe" tests\test_mcp.ml build\test_mcp.exe -I src -I $c
+& build\test_mcp.exe
+& "$c\build\mlc_win64.exe" tests\test_mcp_http.ml build\test_mcp_http.exe -I src -I $c
+python tests\test_mcp_http.py build\test_mcp_http.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build-installer.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\verify-key-ui.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\verify-language-ui.ps1 -Exe "$PWD/artifacts/publish/win-x64/msssh.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\verify-installer.ps1
+```
+
+Results:
+
+| Check | Result |
+| --- | --- |
+| `test_storage.exe` | 80 checks, `storage: all checks passed`; the new checks rename a key, read it back by the new label, restore the old label, reject `other-key` with 4501 and keep the label after the rejection |
+| `test_i18n.exe` | 37 checks; each catalogue holds 345 entries, 343 UI strings plus two metadata entries, with identical keys and placeholders |
+| `test_keyfile.exe` + Python | 42 checks and the Python `cryptography`/`paramiko` driver, `ALL PASS` |
+| `test_mcp.exe` | 41 checks, `mcp: all checks passed` |
+| `test_mcp_http.py` | exclusive loopback HTTP, host/origin/media validation, GET 405 and the session token pass |
+| `verify-key-ui.ps1` | 35 checks; the import name prompt is accepted with the proposed file name, an empty name keeps the rename dialog open, a rename shows the new label, a taken name keeps the name dialog open until a free name is entered, a new key uses the same dialog; the screenshots `import-name`, `key-rename` and `import-rename` show the prefilled fields, and `import-rename` shows the red message naming the taken key |
+| `verify-language-ui.ps1` | 13 checks on the same packaged build |
+| `verify-installer.ps1` | 22 checks; install, start, upgrade over the same directory, unmanaged file survives, uninstall, uninstall entry names 1.5.1 |
+
+The first installer rehearsal reported `FAIL installed application starts and
+stays up` because `verify-language-ui.ps1` was driving a second GUI instance at
+the same time; the rehearsal was repeated alone and passed all 22 checks. The
+key dialog's edit control answers `WM_SETTEXT` but not `WM_GETTEXT`, so the UI
+check verifies the proposed name by the resulting list row instead of reading
+the field.
+
+The packaged `artifacts\publish\win-x64\msssh.exe` is 5,961,776 bytes and
+identical to the local `build\msssh.exe`. The setup
+`artifacts\installer\MiniSecureSSHClient-1.5.1-win-x64-setup.exe` is 5,923,871
+bytes with SHA-256
+`4a31bec37a201b5c43308c46e20cc0893e21e15696f1ab5c6fe71c1ba0b6a489`.

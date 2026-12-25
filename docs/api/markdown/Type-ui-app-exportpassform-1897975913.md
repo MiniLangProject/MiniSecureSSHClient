@@ -12,7 +12,7 @@ struct ExportPassForm
 Controls of the passphrase dialog used for encrypted export formats.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L233)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L243)
 
 ## Members
 
@@ -26,7 +26,7 @@ firstEdit
 Password edit for the first passphrase entry.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L237)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L247)
 
 <a id="field-field-ui-app-exportpassform-form-form-src-ui-app-ml-1593855041"></a>
 ### form
@@ -38,7 +38,7 @@ form
 Handle of the dialog that owns the controls.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L235)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L245)
 
 <a id="field-field-ui-app-exportpassform-passphrase-passphrase-src-ui-app-ml-714153137"></a>
 ### passphrase
@@ -50,7 +50,7 @@ passphrase
 Passphrase to hand to the exporter, empty while it is not valid.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L243)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L253)
 
 <a id="field-field-ui-app-exportpassform-repeatedit-repeatedit-src-ui-app-ml-1748277983"></a>
 ### repeatEdit
@@ -62,7 +62,7 @@ repeatEdit
 Password edit for the repeated entry.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L239)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L249)
 
 <a id="field-field-ui-app-exportpassform-statusindex-statusindex-src-ui-app-ml-241683889"></a>
 ### statusIndex
@@ -74,4 +74,4 @@ statusIndex
 Label index used for validation errors.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L241)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L251)

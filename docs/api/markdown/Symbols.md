@@ -99,7 +99,7 @@
 | [app.update.WinHttpSendRequest](File-src-app-update-ml-1118156502.md#extern_function-extern-function-app-update-winhttpsendrequest-extern-function-winhttpsendrequest-request-as-ptr-headers-as-wstr-headerlength-as-u32-optional-as-ptr-optionallength-as-u32-totallength-as-u32-context-as-ptr-from-winhttp-dll-returns-bool-src-app-update-ml-1840494334) | `extern_function` | `extern function WinHttpSendRequest(request as ptr, headers as wstr, headerLength as u32, optional as ptr, optionalLength as u32, totalLength as u32, context as ptr) from "winhttp.dll" returns bool` |
 | [app.update.WinHttpSetOption](File-src-app-update-ml-1118156502.md#extern_function-extern-function-app-update-winhttpsetoption-extern-function-winhttpsetoption-handle-as-ptr-option-as-u32-buffer-as-bytes-length-as-u32-from-winhttp-dll-returns-bool-src-app-update-ml-1616542345) | `extern_function` | `extern function WinHttpSetOption(handle as ptr, option as u32, buffer as bytes, length as u32) from "winhttp.dll" returns bool` |
 | [app.update.WinHttpSetTimeouts](File-src-app-update-ml-1118156502.md#extern_function-extern-function-app-update-winhttpsettimeouts-extern-function-winhttpsettimeouts-handle-as-ptr-resolvems-as-i32-connectms-as-i32-sendms-as-i32-receivems-as-i32-from-winhttp-dll-returns-bool-src-app-update-ml-52904954) | `extern_function` | `extern function WinHttpSetTimeouts(handle as ptr, resolveMs as i32, connectMs as i32, sendMs as i32, receiveMs as i32) from "winhttp.dll" returns bool` |
-| [app.version.APP_VERSION](File-src-app-version-ml-1578317913.md#constant-constant-app-version-app-version-const-app-version-1-5-0-src-app-version-ml-722088020) | `constant` | `const APP_VERSION = "1.5.0"` |
+| [app.version.APP_VERSION](File-src-app-version-ml-1578317913.md#constant-constant-app-version-app-version-const-app-version-1-5-1-src-app-version-ml-900906507) | `constant` | `const APP_VERSION = "1.5.1"` |
 | [app.version.REPOSITORY](File-src-app-version-ml-1578317913.md#constant-constant-app-version-repository-const-repository-minilangproject-minisecuresshclient-src-app-version-ml-1619441850) | `constant` | `const REPOSITORY = "MiniLangProject/MiniSecureSSHClient"` |
 | [crypto.cngfile.aesCbc](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-aescbc-function-aescbc-encrypting-key-iv-input-src-crypto-cngfile-ml-1667159782) | `function` | `function aesCbc(encrypting, key, iv, input)` |
 | [crypto.cngfile.hmacSha1](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-hmacsha1-function-hmacsha1-key-data-src-crypto-cngfile-ml-1066354570) | `function` | `function hmacSha1(key, data)` |
@@ -571,6 +571,7 @@
 | [storage.keys.publicLine](File-src-storage-keys-ml-1654973639.md#function-function-storage-keys-publicline-function-publicline-record-src-storage-keys-ml-612029198) | `function` | `function publicLine(record)` |
 | [storage.keys.rekey](File-src-storage-keys-ml-1654973639.md#function-function-storage-keys-rekey-function-rekey-v-plan-src-storage-keys-ml-741815178) | `function` | `function rekey(v, plan)` |
 | [storage.keys.remove](File-src-storage-keys-ml-1654973639.md#function-function-storage-keys-remove-function-remove-v-id-src-storage-keys-ml-1331242152) | `function` | `function remove(v, id)` |
+| [storage.keys.rename](File-src-storage-keys-ml-1654973639.md#function-function-storage-keys-rename-function-rename-v-id-label-src-storage-keys-ml-35811692) | `function` | `function rename(v, id, label)` |
 | [storage.profiles.create](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-create-function-create-v-name-host-port-username-authmethod-keyid-void-agentfingerprint-src-storage-profiles-ml-2058147839) | `function` | `function create(v, name, host, port, username, authMethod, keyId = void, agentFingerprint = "")` |
 | [storage.profiles.get](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-get-function-get-v-id-src-storage-profiles-ml-23159896) | `function` | `function get(v, id)` |
 | [storage.profiles.list](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-list-function-list-v-src-storage-profiles-ml-1383120415) | `function` | `function list(v)` |
@@ -728,6 +729,7 @@
 | [ui.app._logsDirectory](File-src-ui-app-ml-813605403.md#function-function-ui-app-logsdirectory-function-logsdirectory-src-ui-app-ml-1741607927) | `function` | `function _logsDirectory()` |
 | [ui.app._mcpPoll](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcppoll-function-mcppoll-src-ui-app-ml-1663387171) | `function` | `function _mcpPoll()` |
 | [ui.app._mcpTabAccess](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcptabaccess-function-mcptabaccess-tab-writing-src-ui-app-ml-706456412) | `function` | `function _mcpTabAccess(tab, writing)` |
+| [ui.app._nameForm](File-src-ui-app-ml-813605403.md#global-global-ui-app-nameform-nameform-src-ui-app-ml-2137260285) | `global` | `_nameForm` |
 | [ui.app._nextSessionId](File-src-ui-app-ml-813605403.md#global-global-ui-app-nextsessionid-nextsessionid-src-ui-app-ml-976319139) | `global` | `_nextSessionId` |
 | [ui.app._openAuthenticated](File-src-ui-app-ml-813605403.md#function-function-ui-app-openauthenticated-function-openauthenticated-profile-expected-src-ui-app-ml-480457577) | `function` | `function _openAuthenticated(profile, expected = "")` |
 | [ui.app._passwordForm](File-src-ui-app-ml-813605403.md#global-global-ui-app-passwordform-passwordform-src-ui-app-ml-1589373921) | `global` | `_passwordForm` |
@@ -781,6 +783,10 @@
 | [ui.app.KeyForm.list](Type-ui-app-keyform-1464091737.md#field-field-ui-app-keyform-list-list-src-ui-app-ml-572593649) | `field` | `list` |
 | [ui.app.KeyForm.statusIndex](Type-ui-app-keyform-1464091737.md#field-field-ui-app-keyform-statusindex-statusindex-src-ui-app-ml-1221495425) | `field` | `statusIndex` |
 | [ui.app.MF_CHECKED](File-src-ui-app-ml-813605403.md#constant-constant-ui-app-mf-checked-const-mf-checked-8-src-ui-app-ml-1611884880) | `constant` | `const MF_CHECKED = 8` |
+| [ui.app.NameForm](Type-ui-app-nameform-1964657981.md) | `struct` | `struct NameForm` |
+| [ui.app.NameForm.edit](Type-ui-app-nameform-1964657981.md#field-field-ui-app-nameform-edit-edit-src-ui-app-ml-760726185) | `field` | `edit` |
+| [ui.app.NameForm.form](Type-ui-app-nameform-1964657981.md#field-field-ui-app-nameform-form-form-src-ui-app-ml-835766321) | `field` | `form` |
+| [ui.app.NameForm.statusIndex](Type-ui-app-nameform-1964657981.md#field-field-ui-app-nameform-statusindex-statusindex-src-ui-app-ml-1870178977) | `field` | `statusIndex` |
 | [ui.app.PasswordForm](Type-ui-app-passwordform-1392605423.md) | `struct` | `struct PasswordForm` |
 | [ui.app.PasswordForm.currentEdit](Type-ui-app-passwordform-1392605423.md#field-field-ui-app-passwordform-currentedit-currentedit-src-ui-app-ml-452402247) | `field` | `currentEdit` |
 | [ui.app.PasswordForm.errorIndex](Type-ui-app-passwordform-1392605423.md#field-field-ui-app-passwordform-errorindex-errorindex-src-ui-app-ml-1626398287) | `field` | `errorIndex` |

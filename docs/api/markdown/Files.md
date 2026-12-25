@@ -34,12 +34,12 @@
 | [src/ssh/transport.ml](File-src-ssh-transport-ml-815528325.md) | `ssh.transport` | yes | 63 |
 | [src/ssh/wire.ml](File-src-ssh-wire-ml-1784833683.md) | `ssh.wire` | yes | 26 |
 | [src/storage/hostkeys.ml](File-src-storage-hostkeys-ml-2088291033.md) | `storage.hostkeys` | yes | 9 |
-| [src/storage/keys.ml](File-src-storage-keys-ml-1654973639.md) | `storage.keys` | yes | 20 |
+| [src/storage/keys.ml](File-src-storage-keys-ml-1654973639.md) | `storage.keys` | yes | 21 |
 | [src/storage/profiles.ml](File-src-storage-profiles-ml-1275066173.md) | `storage.profiles` | yes | 33 |
 | [src/storage/sqlite.ml](File-src-storage-sqlite-ml-92013215.md) | `storage.sqlite` | yes | 58 |
 | [src/terminal/vt.ml](File-src-terminal-vt-ml-1987677264.md) | `terminal.vt` | yes | 101 |
 | [src/tools/logdump.ml](File-src-tools-logdump-ml-1680894957.md) | `(global)` | no | 2 |
-| [src/ui/app.ml](File-src-ui-app-ml-813605403.md) | `ui.app` | yes | 305 |
+| [src/ui/app.ml](File-src-ui-app-ml-813605403.md) | `ui.app` | yes | 312 |
 | [src/ui/button.ml](File-src-ui-button-ml-376236744.md) | `ui.button` | yes | 80 |
 | [src/ui/chrome.ml](File-src-ui-chrome-ml-243430954.md) | `ui.chrome` | yes | 128 |
 | [src/ui/form.ml](File-src-ui-form-ml-1023373182.md) | `ui.form` | yes | 199 |

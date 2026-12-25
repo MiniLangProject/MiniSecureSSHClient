@@ -337,50 +337,50 @@
 | warning | `MD2201` | `src/terminal/vt.ml:360:1` | public symbol has no documentation: terminal.vt._putChar |
 | warning | `MD2104` | `src/terminal/vt.ml:906:1` | missing @param documentation for: cells, oldCols, oldRows, cols, rows |
 | warning | `MD2201` | `src/terminal/vt.ml:906:1` | public symbol has no documentation: terminal.vt._resizeCells |
-| warning | `MD2104` | `src/ui/app.ml:1514:1` | missing @param documentation for: worker, pumpTerminals |
-| warning | `MD2201` | `src/ui/app.ml:1514:1` | public symbol has no documentation: ui.app._waitWorker |
-| warning | `MD2104` | `src/ui/app.ml:1525:1` | missing @param documentation for: request |
-| warning | `MD2201` | `src/ui/app.ml:1525:1` | public symbol has no documentation: ui.app._changePasswordWorker |
-| warning | `MD2104` | `src/ui/app.ml:1529:1` | missing @param documentation for: request |
-| warning | `MD2201` | `src/ui/app.ml:1529:1` | public symbol has no documentation: ui.app._recoverLogWorker |
-| warning | `MD2104` | `src/ui/app.ml:1533:1` | missing @param documentation for: form |
-| warning | `MD2201` | `src/ui/app.ml:1533:1` | public symbol has no documentation: ui.app._changeMasterPassword |
-| warning | `MD2104` | `src/ui/app.ml:2044:1` | missing @param documentation for: tab, text |
-| warning | `MD2104` | `src/ui/app.ml:2055:1` | missing @param documentation for: tab |
-| warning | `MD2201` | `src/ui/app.ml:2055:1` | public symbol has no documentation: ui.app._closeLog |
-| warning | `MD2104` | `src/ui/app.ml:2159:1` | missing @param documentation for: request |
-| warning | `MD2104` | `src/ui/app.ml:2174:1` | missing @param documentation for: request |
-| warning | `MD2201` | `src/ui/app.ml:2174:1` | public symbol has no documentation: ui.app._connectionPhase |
-| warning | `MD2201` | `src/ui/app.ml:2183:1` | public symbol has no documentation: ui.app.Authenticated |
-| warning | `MD2104` | `src/ui/app.ml:2188:1` | missing @param documentation for: t, profile, remember |
-| warning | `MD2201` | `src/ui/app.ml:2188:1` | public symbol has no documentation: ui.app._authenticate |
-| warning | `MD2104` | `src/ui/app.ml:2243:1` | missing @param documentation for: t, profile, expected |
-| warning | `MD2201` | `src/ui/app.ml:2243:1` | public symbol has no documentation: ui.app._connectionHost |
-| warning | `MD2104` | `src/ui/app.ml:2254:1` | missing @param documentation for: profile, expected |
-| warning | `MD2201` | `src/ui/app.ml:2254:1` | public symbol has no documentation: ui.app._openAuthenticated |
-| warning | `MD2104` | `src/ui/app.ml:2269:1` | missing @param documentation for: profile |
-| warning | `MD2201` | `src/ui/app.ml:2269:1` | public symbol has no documentation: ui.app._connectProfile |
-| warning | `MD2104` | `src/ui/app.ml:2530:1` | missing @param documentation for: tab |
-| warning | `MD2201` | `src/ui/app.ml:2530:1` | public symbol has no documentation: ui.app._showSftpForTab |
-| warning | `MD2104` | `src/ui/app.ml:2568:1` | missing @param documentation for: tab, writing |
-| warning | `MD2201` | `src/ui/app.ml:2568:1` | public symbol has no documentation: ui.app._mcpTabAccess |
-| warning | `MD2201` | `src/ui/app.ml:2585:1` | public symbol has no documentation: ui.app._applyGlobalTabAccess |
-| warning | `MD2104` | `src/ui/app.ml:2596:1` | missing @param documentation for: tab, mode |
-| warning | `MD2201` | `src/ui/app.ml:2596:1` | public symbol has no documentation: ui.app._setTabMcp |
-| warning | `MD2104` | `src/ui/app.ml:2621:1` | missing @param documentation for: _ui, id |
-| warning | `MD2201` | `src/ui/app.ml:2621:1` | public symbol has no documentation: ui.app._pickTabMcpAction |
-| warning | `MD2104` | `src/ui/app.ml:2625:1` | missing @param documentation for: tab |
-| warning | `MD2201` | `src/ui/app.ml:2625:1` | public symbol has no documentation: ui.app._showTabMcp |
-| warning | `MD2104` | `src/ui/app.ml:2645:1` | missing @param documentation for: menu, tab |
-| warning | `MD2201` | `src/ui/app.ml:2645:1` | public symbol has no documentation: ui.app._appendMcpMenu |
-| warning | `MD2104` | `src/ui/app.ml:2740:1` | missing @param documentation for: profileId |
-| warning | `MD2104` | `src/ui/app.ml:2753:1` | missing @param documentation for: tab |
-| warning | `MD2201` | `src/ui/app.ml:2753:1` | public symbol has no documentation: ui.app._sudoProfile |
-| warning | `MD2104` | `src/ui/app.ml:3587:1` | missing @param documentation for: path |
-| warning | `MD2201` | `src/ui/app.ml:3587:1` | public symbol has no documentation: ui.app._run |
-| warning | `MD2104` | `src/ui/app.ml:868:1` | missing @param documentation for: _ignored |
-| warning | `MD2201` | `src/ui/app.ml:868:1` | public symbol has no documentation: ui.app._agentKeysWorker |
-| warning | `MD2201` | `src/ui/app.ml:872:1` | public symbol has no documentation: ui.app._profileAgentKeys |
+| warning | `MD2104` | `src/ui/app.ml:1588:1` | missing @param documentation for: worker, pumpTerminals |
+| warning | `MD2201` | `src/ui/app.ml:1588:1` | public symbol has no documentation: ui.app._waitWorker |
+| warning | `MD2104` | `src/ui/app.ml:1599:1` | missing @param documentation for: request |
+| warning | `MD2201` | `src/ui/app.ml:1599:1` | public symbol has no documentation: ui.app._changePasswordWorker |
+| warning | `MD2104` | `src/ui/app.ml:1603:1` | missing @param documentation for: request |
+| warning | `MD2201` | `src/ui/app.ml:1603:1` | public symbol has no documentation: ui.app._recoverLogWorker |
+| warning | `MD2104` | `src/ui/app.ml:1607:1` | missing @param documentation for: form |
+| warning | `MD2201` | `src/ui/app.ml:1607:1` | public symbol has no documentation: ui.app._changeMasterPassword |
+| warning | `MD2104` | `src/ui/app.ml:2118:1` | missing @param documentation for: tab, text |
+| warning | `MD2104` | `src/ui/app.ml:2129:1` | missing @param documentation for: tab |
+| warning | `MD2201` | `src/ui/app.ml:2129:1` | public symbol has no documentation: ui.app._closeLog |
+| warning | `MD2104` | `src/ui/app.ml:2233:1` | missing @param documentation for: request |
+| warning | `MD2104` | `src/ui/app.ml:2248:1` | missing @param documentation for: request |
+| warning | `MD2201` | `src/ui/app.ml:2248:1` | public symbol has no documentation: ui.app._connectionPhase |
+| warning | `MD2201` | `src/ui/app.ml:2257:1` | public symbol has no documentation: ui.app.Authenticated |
+| warning | `MD2104` | `src/ui/app.ml:2262:1` | missing @param documentation for: t, profile, remember |
+| warning | `MD2201` | `src/ui/app.ml:2262:1` | public symbol has no documentation: ui.app._authenticate |
+| warning | `MD2104` | `src/ui/app.ml:2317:1` | missing @param documentation for: t, profile, expected |
+| warning | `MD2201` | `src/ui/app.ml:2317:1` | public symbol has no documentation: ui.app._connectionHost |
+| warning | `MD2104` | `src/ui/app.ml:2328:1` | missing @param documentation for: profile, expected |
+| warning | `MD2201` | `src/ui/app.ml:2328:1` | public symbol has no documentation: ui.app._openAuthenticated |
+| warning | `MD2104` | `src/ui/app.ml:2343:1` | missing @param documentation for: profile |
+| warning | `MD2201` | `src/ui/app.ml:2343:1` | public symbol has no documentation: ui.app._connectProfile |
+| warning | `MD2104` | `src/ui/app.ml:2604:1` | missing @param documentation for: tab |
+| warning | `MD2201` | `src/ui/app.ml:2604:1` | public symbol has no documentation: ui.app._showSftpForTab |
+| warning | `MD2104` | `src/ui/app.ml:2642:1` | missing @param documentation for: tab, writing |
+| warning | `MD2201` | `src/ui/app.ml:2642:1` | public symbol has no documentation: ui.app._mcpTabAccess |
+| warning | `MD2201` | `src/ui/app.ml:2659:1` | public symbol has no documentation: ui.app._applyGlobalTabAccess |
+| warning | `MD2104` | `src/ui/app.ml:2670:1` | missing @param documentation for: tab, mode |
+| warning | `MD2201` | `src/ui/app.ml:2670:1` | public symbol has no documentation: ui.app._setTabMcp |
+| warning | `MD2104` | `src/ui/app.ml:2695:1` | missing @param documentation for: _ui, id |
+| warning | `MD2201` | `src/ui/app.ml:2695:1` | public symbol has no documentation: ui.app._pickTabMcpAction |
+| warning | `MD2104` | `src/ui/app.ml:2699:1` | missing @param documentation for: tab |
+| warning | `MD2201` | `src/ui/app.ml:2699:1` | public symbol has no documentation: ui.app._showTabMcp |
+| warning | `MD2104` | `src/ui/app.ml:2719:1` | missing @param documentation for: menu, tab |
+| warning | `MD2201` | `src/ui/app.ml:2719:1` | public symbol has no documentation: ui.app._appendMcpMenu |
+| warning | `MD2104` | `src/ui/app.ml:2814:1` | missing @param documentation for: profileId |
+| warning | `MD2104` | `src/ui/app.ml:2827:1` | missing @param documentation for: tab |
+| warning | `MD2201` | `src/ui/app.ml:2827:1` | public symbol has no documentation: ui.app._sudoProfile |
+| warning | `MD2104` | `src/ui/app.ml:3661:1` | missing @param documentation for: path |
+| warning | `MD2201` | `src/ui/app.ml:3661:1` | public symbol has no documentation: ui.app._run |
+| warning | `MD2104` | `src/ui/app.ml:880:1` | missing @param documentation for: _ignored |
+| warning | `MD2201` | `src/ui/app.ml:880:1` | public symbol has no documentation: ui.app._agentKeysWorker |
+| warning | `MD2201` | `src/ui/app.ml:884:1` | public symbol has no documentation: ui.app._profileAgentKeys |
 | warning | `MD2104` | `src/ui/form.ml:1093:1` | missing @param documentation for: onIdle |
 | warning | `MD2104` | `src/ui/sftp.ml:120:1` | missing @param documentation for: _ui |
 | warning | `MD2201` | `src/ui/sftp.ml:120:1` | public symbol has no documentation: ui.sftp._idle |

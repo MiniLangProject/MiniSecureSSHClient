@@ -49,7 +49,7 @@ Returns the SHA-256 fingerprint of a stored key.
 | `record` | `dynamic` | — | The key record. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L177)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L193)
 
 <a id="function-function-storage-keys-get-function-get-v-id-src-storage-keys-ml-601322108"></a>
 ### get
@@ -66,7 +66,7 @@ Loads one key record by id.
 | `id` | `dynamic` | — | The record or request identifier. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L78)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L94)
 
 <a id="function-function-storage-keys-inuse-function-inuse-v-id-src-storage-keys-ml-1011253040"></a>
 ### inUse
@@ -83,7 +83,7 @@ True while a profile authenticates with this key. The key manager refuses to del
 | `id` | `dynamic` | — | The record or request identifier. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L194)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L210)
 
 - [storage.keys.KeyRecord](Type-storage-keys-keyrecord-689858660.md) — struct
 <a id="function-function-storage-keys-list-function-list-v-src-storage-keys-ml-1128185583"></a>
@@ -100,7 +100,7 @@ Lists all key records ordered by label.
 | `v` | `dynamic` | — | The unlocked vault. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L95)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L111)
 
 <a id="function-function-storage-keys-loadprivate-function-loadprivate-v-id-src-storage-keys-ml-526152146"></a>
 ### loadPrivate
@@ -117,7 +117,7 @@ Decrypts the private scalar for the SSH engine. Only the engine calls this, and 
 | `id` | `dynamic` | — | The record or request identifier. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L116)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L132)
 
 <a id="function-function-storage-keys-publicline-function-publicline-record-src-storage-keys-ml-612029198"></a>
 ### publicLine
@@ -133,7 +133,7 @@ Renders a key record as an OpenSSH public key line.
 | `record` | `dynamic` | — | The key record. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L168)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L184)
 
 <a id="function-function-storage-keys-rekey-function-rekey-v-plan-src-storage-keys-ml-741815178"></a>
 ### rekey
@@ -150,7 +150,7 @@ Re-encrypts every private key under new vault key material. Runs inside the pass
 | `plan` | `dynamic` | — | The prepared password-change plan. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L130)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L146)
 
 <a id="function-function-storage-keys-remove-function-remove-v-id-src-storage-keys-ml-1331242152"></a>
 ### remove
@@ -167,4 +167,22 @@ Deletes a key record.
 | `id` | `dynamic` | — | The record or request identifier. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L184)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L200)
+
+<a id="function-function-storage-keys-rename-function-rename-v-id-label-src-storage-keys-ml-35811692"></a>
+### rename
+
+```ml
+function rename(v, id, label)
+```
+
+Renames a stored key. The key material stays encrypted under the same subkey, so only the label changes.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `v` | `dynamic` | — | The unlocked vault. |
+| `id` | `dynamic` | — | The record identifier. |
+| `label` | `dynamic` | — | The new label, already cleaned by the caller. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/keys.ml#L80)

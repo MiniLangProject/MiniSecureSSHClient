@@ -8,5 +8,5 @@
 
 ## Symbols
 
-- [`app.version.APP_VERSION`](File-src-app-version-ml-1578317913.md#constant-constant-app-version-app-version-const-app-version-1-5-0-src-app-version-ml-722088020) — constant
+- [`app.version.APP_VERSION`](File-src-app-version-ml-1578317913.md#constant-constant-app-version-app-version-const-app-version-1-5-1-src-app-version-ml-900906507) — constant
 - [`app.version.REPOSITORY`](File-src-app-version-ml-1578317913.md#constant-constant-app-version-repository-const-repository-minilangproject-minisecuresshclient-src-app-version-ml-1619441850) — constant

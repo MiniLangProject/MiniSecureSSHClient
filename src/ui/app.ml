@@ -229,6 +229,16 @@ struct ExportForm
   combo
 end struct
 
+// Controls of the name dialog shared by "new key", "import" and "rename".
+struct NameForm
+  // Handle of the dialog that owns the controls.
+  form,
+  // Edit field carrying the proposed or current label.
+  edit,
+  // Label index used for the validation error.
+  statusIndex
+end struct
+
 // Controls of the passphrase dialog used for encrypted export formats.
 struct ExportPassForm
   // Handle of the dialog that owns the controls.
@@ -328,6 +338,8 @@ _keyForm = void
 _exportForm = void
 // Open export passphrase dialog, void when closed.
 _exportPassForm = void
+// Open name dialog for a new, imported or renamed key, void when closed.
+_nameForm = void
 // Open settings dialog, void when closed.
 _settingsForm = void
 // Open master-password dialog, void when closed.
@@ -1147,11 +1159,10 @@ function _importLabel(key, path)
   return label
 end function
 
-// Stores an imported key, asking for a different label when it is taken.
-// Returns true, an error, or void when the user cancels the rename prompt.
+// Stores an imported key under a unique label, asking again when the name is
+// taken. Returns true, an error, or void when the user cancels the name dialog.
 // @internal
 function _storeImportedKey(key, label, owner)
-  global _app
   global _vault
   current = label
   for attempt = 1 to 5
@@ -1159,10 +1170,9 @@ function _storeImportedKey(key, label, owner)
     created = try(keystore.create(_vault, key))
     if typeof(created) != "error" then return true end if
     if created.code != 4501 then return created end if
-    entered = prompt.ask(_app, owner, i18n.t("keys.import.name.title"), i18n.f1("keys.import.name_taken", current), false)
-    if entered == "" then return void end if
-    current = keyfile.cleanLabel(entered)
-    if current == "" then current = label end if
+    entered = _askKeyLabel(owner, i18n.t("keys.import.name.title"), i18n.t("keys.name.subtitle"), i18n.t("keys.name.prompt"), current, i18n.f1("keys.import.name_taken", current))
+    if entered == "" or entered == "cancel" then return void end if
+    current = entered
   end for
   return _error(4813, i18n.t("keys.import.name_failed"))
 end function
@@ -1330,6 +1340,44 @@ function _exportKey(form, record)
   return ""
 end function
 
+// @internal
+function _onNameForm(state, id)
+  global _nameForm
+  if id != "ok" then return "" end if
+  form = _nameForm
+  if form is void then return "" end if
+  label = keyfile.cleanLabel(darkform.text(form.edit))
+  if label == "" then
+    darkform.setLabel(form.form, form.statusIndex, i18n.t("keys.name.empty"))
+    darkform.setLabelKind(form.form, form.statusIndex, "error")
+    return ""
+  end if
+  return label
+end function
+
+// Asks for a key label with a prefilled suggestion. `note` is shown as an error
+// below the field, for a taken name. Returns the cleaned label or "" when the
+// user cancels.
+// @internal
+function _askKeyLabel(owner, title, subtitle, promptText, suggestion, note = "")
+  global _app
+  global _nameForm
+  state = darkform.create(owner, title, subtitle, 560, 262)
+  if typeof(state) == "error" then return "" end if
+  darkform.label(state, promptText, 24, 78, 512, 20, "note")
+  edit = darkform.edit(state, 24, 100, 512, 30, suggestion, "text")
+  statusIndex = darkform.label(state, note, 24, 142, 512, 40, "note")
+  if note != "" then darkform.setLabelKind(state, statusIndex, "error") end if
+  darkform.addButton(state, 24, 198, 160, 34, i18n.t("common.ok"), "primary", "ok")
+  darkform.addButton(state, 376, 198, 160, 34, i18n.t("common.cancel"), "normal", "cancel")
+  form = NameForm(state, edit, statusIndex)
+  _nameForm = form
+  outcome = darkform.ask(_app, owner, state, _onNameForm)
+  _nameForm = void
+  if outcome == "cancel" then return "" end if
+  return outcome
+end function
+
 // Runs for every key-manager button. Only "Schließen" closes the window; the
 // other actions refresh the list and keep the form open.
 // @internal
@@ -1343,9 +1391,9 @@ function _onKeyAction(ui, id)
   if id == "cancel" then return "cancel" end if
   owner = darkform.window(form.form)
   if id == "generate" then
-    label = prompt.ask(_app, owner, i18n.t("keys.name.title"), i18n.t("keys.name.prompt"), false)
-    if label == "" then return "" end if
-    pair = try(clientkey.generate(str.trim(label), ""))
+    label = _askKeyLabel(owner, i18n.t("keys.name.title"), i18n.t("keys.name.subtitle"), i18n.t("keys.name.prompt"), "")
+    if label == "" or label == "cancel" then return "" end if
+    pair = try(clientkey.generate(label, ""))
     if typeof(pair) == "error" then
       _keyStatus(form, pair.message, "error")
       return ""
@@ -1393,7 +1441,12 @@ function _onKeyAction(ui, id)
       return ""
     end if
     if key is void then return "" end if
-    stored = _storeImportedKey(key, _importLabel(key, path), owner)
+    chosen = _askKeyLabel(owner, i18n.t("keys.import.name.title"), i18n.t("keys.name.subtitle"), i18n.t("keys.name.prompt"), _importLabel(key, path))
+    if chosen == "" or chosen == "cancel" then
+      keyfile.close(key)
+      return ""
+    end if
+    stored = _storeImportedKey(key, chosen, owner)
     label = key.label
     keyfile.close(key)
     if typeof(stored) == "error" then
@@ -1412,6 +1465,28 @@ function _onKeyAction(ui, id)
       return ""
     end if
     return _exportKey(form, form.items[index])
+  end if
+  if id == "rename" then
+    index = darkform.listIndex(form.list)
+    if index < 0 or index >= len(form.items) then
+      _keyStatus(form, i18n.t("keys.select_first"), "error")
+      return ""
+    end if
+    record = form.items[index]
+    label = _askKeyLabel(owner, i18n.t("keys.rename.title"), i18n.t("keys.name.subtitle"), i18n.t("keys.name.prompt"), record.label)
+    if label == "" or label == "cancel" or label == record.label then return "" end if
+    renamed = try(keystore.rename(_vault, record.id, label))
+    if typeof(renamed) == "error" then
+      if renamed.code == 4501 then
+        _keyStatus(form, i18n.f1("keys.import.name_taken", label), "error")
+      else
+        _keyStatus(form, renamed.message, "error")
+      end if
+      return ""
+    end if
+    refreshKeys()
+    _keyStatus(form, i18n.f1("keys.renamed", label), "note")
+    return ""
   end if
   if id == "remove" then
     index = darkform.listIndex(form.list)
@@ -1461,6 +1536,7 @@ function onKeys(ui, event)
   darkform.addButton(state, 384, 362, 150, 34, i18n.t("keys.import"), "normal", "import")
   darkform.addButton(state, 546, 362, 150, 34, i18n.t("keys.export"), "normal", "export")
   darkform.addButton(state, 24, 404, 110, 34, i18n.t("common.delete"), "danger", "remove")
+  darkform.addButton(state, 146, 404, 140, 34, i18n.t("keys.rename"), "normal", "rename")
   darkform.addButton(state, 586, 404, 110, 34, i18n.t("common.close"), "normal", "close")
   form = KeyForm(state, list, [], statusIndex)
   _keyForm = form

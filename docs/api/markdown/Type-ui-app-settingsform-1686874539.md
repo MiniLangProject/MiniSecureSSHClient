@@ -12,7 +12,7 @@ struct SettingsForm
 Controls of the settings dialog, including the host-key list.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L247)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L257)
 
 ## Members
 
@@ -26,7 +26,7 @@ errorIndex
 Label index used for the settings error text.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L265)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L275)
 
 <a id="field-field-ui-app-settingsform-facebox-facebox-src-ui-app-ml-282785975"></a>
 ### faceBox
@@ -38,7 +38,7 @@ faceBox
 Combo box choosing the terminal font face.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L251)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L261)
 
 <a id="field-field-ui-app-settingsform-form-form-src-ui-app-ml-1903674695"></a>
 ### form
@@ -50,7 +50,7 @@ form
 Handle of the settings dialog that owns the controls.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L249)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L259)
 
 <a id="field-field-ui-app-settingsform-hostkeys-hostkeys-src-ui-app-ml-690114467"></a>
 ### hostKeys
@@ -62,7 +62,7 @@ hostKeys
 Host-key records shown in hostList, in the same index order.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L261)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L271)
 
 <a id="field-field-ui-app-settingsform-hostlist-hostlist-src-ui-app-ml-1605254103"></a>
 ### hostList
@@ -74,7 +74,7 @@ hostList
 List box of known host keys with key type and fingerprint.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L259)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L269)
 
 <a id="field-field-ui-app-settingsform-languagebox-languagebox-src-ui-app-ml-1091266291"></a>
 ### languageBox
@@ -86,7 +86,7 @@ languageBox
 Combo box choosing the interface language.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L263)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L273)
 
 <a id="field-field-ui-app-settingsform-sizebox-sizebox-src-ui-app-ml-1384331255"></a>
 ### sizeBox
@@ -98,7 +98,7 @@ sizeBox
 Combo box choosing the terminal font size in points.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L253)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L263)
 
 <a id="field-field-ui-app-settingsform-timeoutbox-timeoutbox-src-ui-app-ml-1259225135"></a>
 ### timeoutBox
@@ -110,7 +110,7 @@ timeoutBox
 Combo box choosing the SSH connect timeout in seconds.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L255)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L265)
 
 <a id="field-field-ui-app-settingsform-typingbox-typingbox-src-ui-app-ml-1322712119"></a>
 ### typingBox
@@ -122,4 +122,4 @@ typingBox
 Combo box switching the typing mode for AI input (Off/On).
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L257)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L267)

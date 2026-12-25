@@ -1,10 +1,11 @@
-﻿# Graphical check of the SSH key import and export flows (M12).
+﻿# Graphical check of the SSH key import, naming and export flows (M12).
 #
 # Drives the packaged executable through a throwaway vault in a throwaway
 # APPDATA: it imports a plain and an encrypted key file through the native file
-# dialog, exports the stored key as unencrypted OpenSSH and as encrypted
-# PPK v2, re-imports the exported PPK (which forces the duplicate-name prompt)
-# and finally verifies the exported files with Python.
+# dialog, gives the imported key a name, renames it, exports the stored key as
+# unencrypted OpenSSH and as encrypted PPK v2, re-imports the exported PPK
+# (which forces the duplicate-name prompt), creates a new key through the same
+# name dialog and finally verifies the exported files with Python.
 #
 #   tools\verify-key-ui.ps1                              # packaged build
 #   tools\verify-key-ui.ps1 -Exe build\msssh-debug.exe   # debug build
@@ -228,7 +229,38 @@ function Shot($hwnd, $name) {
     Write-Host ("      shot " + $path)
 }
 
-function ImportFile($keys, $path, $passphrase, $previousCount) {
+function WaitListText($form, $text, $timeoutMs = 8000) {
+    $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        $list = (Kids $form 'ListBox')
+        if ($list.Count -gt 0) {
+            for ($i = 0; $i -lt [KeyUi]::ListCount($list[0]); $i++) {
+                if ([KeyUi]::ListText($list[0], $i) -like ($text + '*')) { return $list[0] }
+            }
+        }
+        Start-Sleep -Milliseconds 200
+    }
+    return [IntPtr]::Zero
+}
+
+function NameDialog($timeoutMs = 8000) {
+    return (Form 'Name vergeben' $timeoutMs)
+}
+
+# Confirms the name dialog, optionally replacing the suggested label. Returns
+# the dialog handle or zero when it did not appear.
+function ConfirmName($label) {
+    $form = NameDialog 8000
+    if ($form -eq [IntPtr]::Zero) { return [IntPtr]::Zero }
+    if ($label -ne '') {
+        $edits = Kids $form 'Edit'
+        if ($edits.Count -gt 0) { [KeyUi]::SetText($edits[0], $label) }
+    }
+    [KeyUi]::Press((Kid $form 'OK'))
+    return $form
+}
+
+function ImportFile($keys, $path, $passphrase, $previousCount, $label = '') {
     [KeyUi]::Press((Kid $keys 'Importieren*'))
     $dialog = FileDialog 'SSH-Schlüssel importieren'
     if ($dialog -eq [IntPtr]::Zero) { return [IntPtr]::Zero }
@@ -242,6 +274,7 @@ function ImportFile($keys, $path, $passphrase, $previousCount) {
             [KeyUi]::Press((Kid $prompt 'OK'))
         }
     }
+    if ((ConfirmName $label) -eq [IntPtr]::Zero) { return [IntPtr]::Zero }
     return (WaitListCount $keys ($previousCount + 1))
 }
 
@@ -291,9 +324,41 @@ try {
     $list = WaitListCount $keys 0 1000
     Check "key list starts empty" ($list -ne [IntPtr]::Zero -and [KeyUi]::ListCount($list) -eq 0)
 
-    # --- import a plain PEM and an encrypted PEM -----------------------------
-    $list = ImportFile $keys (Join-Path $FixtureDir 'rsa_pkcs1.pem') '' 0
+    # --- import a plain PEM and name it -------------------------------------
+    [KeyUi]::Press((Kid $keys 'Importieren*'))
+    $dialog = FileDialog 'SSH-Schlüssel importieren'
+    Check "import file dialog opens" ($dialog -ne [IntPtr]::Zero)
+    if ($dialog -eq [IntPtr]::Zero) { throw "no import dialog" }
+    if (-not (SetFileName $dialog (Join-Path $FixtureDir 'rsa_pkcs1.pem'))) { throw "no file name edit" }
+    [KeyUi]::PressOk($dialog)
+    $name = NameDialog 8000
+    Check "import asks for a name" ($name -ne [IntPtr]::Zero)
+    if ($name -eq [IntPtr]::Zero) { throw "no name dialog" }
+    Shot $name 'import-name.png'
+    [KeyUi]::Press((Kid $name 'OK'))
+    $list = WaitListCount $keys 1
     Check "plain PEM import reaches the list" ($list -ne [IntPtr]::Zero -and [KeyUi]::ListCount($list) -eq 1)
+    Check "import suggests the file name" ($list -ne [IntPtr]::Zero -and [KeyUi]::ListText($list, 0).StartsWith('rsa_pkcs1'))
+
+    # --- rename the stored key ----------------------------------------------
+    [KeyUi]::SelectList($list, 0)
+    Start-Sleep -Milliseconds 200
+    [KeyUi]::Press((Kid $keys 'Umbenennen*'))
+    $rename = Form 'Schlüssel umbenennen'
+    Check "rename asks for the new name" ($rename -ne [IntPtr]::Zero)
+    if ($rename -eq [IntPtr]::Zero) { throw "no rename dialog" }
+    $renameEdits = Kids $rename 'Edit'
+    [KeyUi]::SetText($renameEdits[0], '')
+    [KeyUi]::Press((Kid $rename 'OK'))
+    Start-Sleep -Milliseconds 400
+    Check "empty name keeps the rename dialog open" ((Form 'Schlüssel umbenennen' 1000) -ne [IntPtr]::Zero)
+    [KeyUi]::SetText($renameEdits[0], 'renamed-key')
+    Shot $rename 'key-rename.png'
+    [KeyUi]::Press((Kid $rename 'OK'))
+    $list = WaitListText $keys 'renamed-key'
+    Check "list shows the new name" ($list -ne [IntPtr]::Zero)
+
+    # --- import an encrypted PEM --------------------------------------------
     $list = ImportFile $keys (Join-Path $FixtureDir 'rsa_pkcs8_enc.pem') $FixturePassphrase 1
     Check "encrypted PEM import asks for the passphrase and reaches the list" ($list -ne [IntPtr]::Zero -and [KeyUi]::ListCount($list) -eq 2)
     if ($list -ne [IntPtr]::Zero) {
@@ -387,7 +452,7 @@ try {
     if (Test-Path -LiteralPath $pkcs1Path) { $pkcs1Text = Get-Content -LiteralPath $pkcs1Path -Raw }
     Check "PKCS#1 export writes an RSA PRIVATE KEY file" ($pkcs1Text.StartsWith('-----BEGIN RSA PRIVATE KEY-----'))
 
-    # --- re-import the exported PPK: passphrase and duplicate-name prompt ----
+    # --- re-import the exported PPK: passphrase and duplicate name ----------
     [KeyUi]::Press((Kid $keys 'Importieren*'))
     $dialog = FileDialog 'SSH-Schlüssel importieren'
     if ($dialog -ne [IntPtr]::Zero) {
@@ -401,16 +466,39 @@ try {
         [KeyUi]::SetText($edits[0], $ExportPassphrase)
         [KeyUi]::Press((Kid $prompt 'OK'))
     }
-    $rename = WaitPrompt $false 8000
-    Check "duplicate label asks for another name" ($rename -ne [IntPtr]::Zero)
-    if ($rename -ne [IntPtr]::Zero) {
-        $edits = Kids $rename 'Edit'
-        if ($edits.Count -gt 0) { [KeyUi]::SetText($edits[0], 'exported-copy') }
-        Shot $rename 'import-rename.png'
-        [KeyUi]::Press((Kid $rename 'OK'))
+    $first = NameDialog 8000
+    Check "re-imported PPK asks for a name" ($first -ne [IntPtr]::Zero)
+    if ($first -ne [IntPtr]::Zero) { [KeyUi]::Press((Kid $first 'OK')) }
+    Start-Sleep -Milliseconds 400
+    $duplicate = NameDialog 8000
+    Check "taken name opens the name dialog again" ($duplicate -ne [IntPtr]::Zero)
+    if ($duplicate -ne [IntPtr]::Zero) {
+        [KeyUi]::Press((Kid $duplicate 'OK'))
+        Start-Sleep -Milliseconds 400
+        Check "taken name keeps the name dialog open" ((NameDialog 1000) -ne [IntPtr]::Zero)
+        $current = NameDialog 8000
+        if ($current -ne [IntPtr]::Zero) {
+            $edits = Kids $current 'Edit'
+            if ($edits.Count -gt 0) { [KeyUi]::SetText($edits[0], 'exported-copy') }
+            Shot $current 'import-rename.png'
+            [KeyUi]::Press((Kid $current 'OK'))
+        }
     }
-    $list = WaitListCount $keys 3
+    $list = WaitListText $keys 'exported-copy'
     Check "re-imported PPK reaches the list" ($list -ne [IntPtr]::Zero -and [KeyUi]::ListCount($list) -eq 3)
+
+    # --- new key through the same name dialog -------------------------------
+    [KeyUi]::Press((Kid $keys 'Neuer Schlüssel'))
+    $generated = Form 'Neuer Schlüssel'
+    Check "new key asks for a name" ($generated -ne [IntPtr]::Zero)
+    if ($generated -ne [IntPtr]::Zero) {
+        $edits = Kids $generated 'Edit'
+        Check "new key dialog has one name field" ($edits.Count -eq 1)
+        if ($edits.Count -gt 0) { [KeyUi]::SetText($edits[0], 'generated-key') }
+        [KeyUi]::Press((Kid $generated 'OK'))
+    }
+    $list = WaitListText $keys 'generated-key'
+    Check "generated key appears under its name" ($list -ne [IntPtr]::Zero -and [KeyUi]::ListCount($list) -eq 4)
     Shot $keys 'key-manager-final.png'
 }
 finally {
