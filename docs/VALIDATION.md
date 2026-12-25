@@ -2399,6 +2399,27 @@ resulting setup is 5,915,180 bytes with SHA-256
 published `artifacts\publish\win-x64\msssh.exe` used for the UI runs is
 5,944,880 bytes.
 
+The release was published on the same day:
+
+```powershell
+git push origin main
+gh release create v1.5.0 --target main --title "MiniSecureSSHClient 1.5.0" --notes-file <release notes> "artifacts\installer\MiniSecureSSHClient-1.5.0-win-x64-setup.exe"
+& "$c\build\mlc_win64.exe" tests\test_update.ml build\test_update.exe -I src -I $c
+& build\test_update.exe --live
+```
+
+`https://github.com/MiniLangProject/MiniSecureSSHClient/releases/tag/v1.5.0`
+is public, not a draft and not a pre-release, and points at commit `eccb262`.
+The only asset is `MiniSecureSSHClient-1.5.0-win-x64-setup.exe` (5,915,180
+bytes); GitHub reports `sha256:b222cb22585b5867b2c880eeaef3e2a872d3f5cc2a87e9d42d4cbd2f7a59e09c`,
+identical to the local file. The in-application update check read the live
+metadata back:
+`live check against https://api.github.com/repos/MiniLangProject/MiniSecureSSHClient/releases/latest`
+followed by `live release 1.5.0 asset=MiniSecureSSHClient-1.5.0-win-x64-setup.exe digest=64 chars`.
+The version jump from 1.3.0 to 1.5.0 is intentional: 1.4.0 (the language
+switch) was committed but never published, so this release carries both
+changes.
+
 Known limits of the automated checks: the file and folder dialogs are driven
 through `#32770` child windows, so the check depends on the English/German
 system dialog captions of the Windows build used; and the export passphrase
