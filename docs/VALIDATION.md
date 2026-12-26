@@ -2906,3 +2906,22 @@ wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-160-packa
 & $cc tests/test_update.ml "$out/test-update-linux" -I src -I $compiler --target linux-x64 --no-object-pipeline
 wsl.exe --exec "$x/test-update-linux"
 ```
+
+
+The public v1.6.0 release points to client revision
+692cf884600a835a13f08e45b69578641e08fb83. GitHub reported matching SHA-256
+digests for all three draft assets. After publication the public Windows setup,
+Linux archive and checksum manifest were downloaded and matched the staged
+files byte for byte by SHA-256. After the anonymous latest-release response
+refreshed, the live updater selected the matching v1.6.0 asset and its digest on
+Windows and Linux.
+
+```powershell
+gh api repos/MiniLangProject/MiniSecureSSHClient/releases/latest
+& "$out/test-update-win.exe" --live
+wsl.exe --exec "$x/test-update-linux" --live
+foreach ($name in 'MiniSecureSSHClient-1.6.0-win-x64-setup.exe','MiniSecureSSHClient-1.6.0-linux-x64.tar.gz','SHA256SUMS.txt') {
+    curl.exe --fail --silent --show-error --location --retry 2 --max-time 40 --output "$out/public-download/$name" "https://github.com/MiniLangProject/MiniSecureSSHClient/releases/download/v1.6.0/$name"
+    (Get-FileHash -LiteralPath "$out/public-download/$name" -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath "$out/assets/$name" -Algorithm SHA256).Hash
+}
+```
