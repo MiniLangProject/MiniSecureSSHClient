@@ -2722,3 +2722,17 @@ foreach ($name in 'MiniSecureSSHClient-1.5.2-win-x64-setup.exe','MiniSecureSSHCl
     (Get-FileHash -LiteralPath "$q/public-download/$name" -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath "$q/assets/$name" -Algorithm SHA256).Hash
 }
 ```
+
+## 2026-12-26 — README gallery on v1.5.2
+
+Captured all seven windows from the packaged Windows v1.5.2 executable with
+the German catalogue. The run used an isolated vault, two generated demo
+keys, TEST-NET profile addresses and a loopback SSH peer on port 2223. Checked
+the seven PNGs for completed window paints and reviewed the terminal output
+for demo data before copying the gallery into `docs/images`.
+
+```powershell
+$out = 'C:\Users\nilsk\AppData\Local\Temp\msssh-screens-152-e6f7'
+$exe = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-152-b5e991\win-build\msssh.exe'
+powershell.exe -NoProfile -File tools/capture-screenshots.ps1 -Exe $exe -OutDir (Join-Path $out 'reviewed-gallery') -AppData (Join-Path $out 'appdata-reviewed') -Port 2223
+```

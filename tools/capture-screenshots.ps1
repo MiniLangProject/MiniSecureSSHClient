@@ -1,24 +1,13 @@
-﻿# Drives build\msssh.exe through a throwaway vault and a local SSH peer and
-# captures the windows with PrintWindow - that also works while the console
-# session is locked, where a screen grab would only show the lock screen.
-#
-# The run creates the vault (password below), two client keys, three demo
-# profiles and one live session, then writes the PNGs used in README.md:
-#
-#   tools\dev-peer.ps1 -Port 2223            # or any peer with tester/testpass
-#   tools\capture-screenshots.ps1 -Port 2223
-#
-# Only fake data ends up in the images: 127.0.0.1, 192.0.2.10 and 198.51.100.7
-# are the local peer and TEST-NET-1/2 addresses. The vault lives in
-# %TEMP%\opencode\appdata_shots and is deleted at the start of every run.
+﻿# Captures the German README gallery from the MiniGui desktop on Windows.
+# Requires a disposable SSH peer at 127.0.0.1 (tester/testpass), for example
+# tools\dev-peer.ps1 -Port 2222 or the local OpenSSH fixture on port 2223.
 
 param(
   [string]$Exe = '',
   [string]$OutDir = '',
-  [string]$AppData = "$env:TEMP\opencode\appdata_shots",
-  [string]$Password = 'screenshot-pass-1234',
+  [string]$AppData = '',
   [int]$Port = 2223,
-  [int]$Settle = 500,
+  [int]$Settle = 650,
   [switch]$Discover
 )
 
@@ -26,6 +15,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if ($Exe -eq '') { $Exe = Join-Path $root 'build\msssh.exe' }
 if ($OutDir -eq '') { $OutDir = Join-Path $root 'docs\images' }
+if ($AppData -eq '') { $AppData = Join-Path $env:TEMP ('msssh-shots-' + [guid]::NewGuid().ToString('N')) }
+$Exe = (Resolve-Path -LiteralPath $Exe).Path
+if (Test-Path -LiteralPath $AppData) { throw 'The demo APPDATA path must be unused.' }
+New-Item -ItemType Directory -Path $AppData | Out-Null
+New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
+$OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -47,7 +42,9 @@ public class S {
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr rg, uint flags);
-  [DllImport("user32.dll")] public static extern IntPtr SetFocus(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
+  [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int index);
   public delegate bool EnumProc(IntPtr h, IntPtr l);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
   public static List<IntPtr> Top() { var l = new List<IntPtr>(); EnumWindows(delegate(IntPtr h, IntPtr i) { l.Add(h); return true; }, IntPtr.Zero); return l; }
@@ -56,302 +53,213 @@ public class S {
   public static string Cls(IntPtr h) { var sb = new StringBuilder(256); GetClassNameW(h, sb, 256); return sb.ToString(); }
   public static uint Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
   public static void SetText(IntPtr h, string s) { SendMessageW(h, 0x000C, IntPtr.Zero, s); }
-  public static void Press(IntPtr h) {
-    RECT r; if (!GetWindowRect(h, out r)) return;
-    int x = Math.Max(1, (r.Right - r.Left) / 2), y = Math.Max(1, (r.Bottom - r.Top) / 2);
-    IntPtr lp = (IntPtr)((y << 16) | (x & 0xFFFF));
-    SendMessage(h, 0x0201, (IntPtr)1, lp);
-    SendMessage(h, 0x0202, IntPtr.Zero, lp);
+  public static void Post(IntPtr h, uint message, IntPtr w, IntPtr l) {
+    if (h == IntPtr.Zero || !PostMessageW(h, message, w, l))
+      throw new InvalidOperationException("Could not post a message to the demo window.");
   }
-  public static void Key(IntPtr h, int vk) { SendMessage(h, 0x0100, (IntPtr)vk, (IntPtr)1); }
-  public static void Char(IntPtr h, int code) { SendMessage(h, 0x0102, (IntPtr)code, (IntPtr)1); }
+  public static void Click(IntPtr h, int x, int y) {
+    IntPtr point = (IntPtr)((y << 16) | (x & 0xFFFF));
+    Post(h, 0x0201, (IntPtr)1, point);
+    Post(h, 0x0202, IntPtr.Zero, point);
+  }
+  public static void TypeTerminal(IntPtr h, string line) {
+    foreach (char value in line) Post(h, 0x0102, (IntPtr)value, (IntPtr)1);
+    Post(h, 0x0100, (IntPtr)13, (IntPtr)1);
+  }
   public static void SelectCombo(IntPtr h, int index) { SendMessage(h, 0x014E, (IntPtr)index, IntPtr.Zero); }
-  public static string Capture(IntPtr h, string path) {
-    RECT r; if (!GetWindowRect(h, out r)) return "no-rect";
-    int w = Math.Max(1, r.Right - r.Left), ht = Math.Max(1, r.Bottom - r.Top);
-    using (Bitmap bmp = new Bitmap(w, ht, PixelFormat.Format32bppArgb)) {
-      using (Graphics g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc); }
-      if (path != null && path.Length > 0) {
-        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-        bmp.Save(path, ImageFormat.Png);
+  public static bool Capture(IntPtr h, string path, uint flags) {
+    RECT bounds;
+    if (!GetWindowRect(h, out bounds))
+      throw new InvalidOperationException("Could not determine screenshot dimensions.");
+    using (Bitmap image = new Bitmap(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, PixelFormat.Format32bppArgb)) {
+      using (Graphics graphics = Graphics.FromImage(image)) {
+        IntPtr dc = graphics.GetHdc();
+        bool captured;
+        try { captured = PrintWindow(h, dc, flags); }
+        finally { graphics.ReleaseHdc(dc); }
+        if (!captured)
+          throw new InvalidOperationException("Could not capture the demo window.");
       }
-      long lit = 0;
-      for (int y = 0; y < ht; y += 4) for (int x = 0; x < w; x += 4) { Color c = bmp.GetPixel(x, y); if (c.R + c.G + c.B > 60) lit++; }
-      return "w=" + w + " h=" + ht + " lit=" + lit;
+      // PrintWindow can capture a control before its caption finishes painting.
+      // Check ink inside each button while excluding its border and focus ring.
+      foreach (IntPtr child in Kids(h)) {
+        if (!IsWindowVisible(child) || Cls(child) != "Button" || Text(child).Length == 0)
+          continue;
+        RECT button;
+        if (!GetWindowRect(child, out button)) continue;
+        bool themed = (GetWindowLongW(child, -16) & 15) == 11;
+        int left = Math.Max(0, button.Left - bounds.Left + 9);
+        int right = Math.Min(image.Width, button.Right - bounds.Left - 9);
+        int center = (button.Top + button.Bottom) / 2 - bounds.Top;
+        int ink = 0;
+        for (int y = Math.Max(0, center - 7); y < Math.Min(image.Height, center + 8); y++) {
+          for (int x = left; x < right; x++) {
+            Color pixel = image.GetPixel(x, y);
+            bool foreground = themed
+              ? pixel.R > 145 && pixel.G > 75 && pixel.B > 75
+              : pixel.R < 115 && pixel.G < 115 && pixel.B < 115;
+            if (foreground) ink++;
+          }
+        }
+        // A white rectangle has plenty of light pixels but no themed fill.
+        if (themed && ink == (right - left) * 15) return false;
+        if (ink < 10) return false;
+      }
+      image.Save(path, ImageFormat.Png);
+      return true;
     }
   }
 }
 "@
 
-function Dump($hwnd, $label) {
-  "--- $label ---"
-  foreach ($h in [S]::Kids($hwnd)) {
-    if ([S]::IsWindowVisible($h)) {
-      "{0,-24} '{1}'" -f [S]::Cls($h), ([S]::Text($h) -replace "`r?`n", ' | ')
+
+function Wait-For($description, [scriptblock]$check) {
+  $deadline = [DateTime]::UtcNow.AddSeconds(15)
+  do {
+    if ($proc.HasExited) { throw "The demo client exited while waiting for $description." }
+    $result = & $check
+    if (($result -is [IntPtr] -and $result -ne [IntPtr]::Zero) -or ($result -isnot [IntPtr] -and $result)) {
+      return $result
+    }
+    Start-Sleep -Milliseconds 100
+  } while ([DateTime]::UtcNow -lt $deadline)
+  throw "Timed out waiting for $description."
+}
+
+function Window($title) {
+  foreach ($handle in [S]::Top()) {
+    if ([S]::Pid($handle) -eq $proc.Id -and [S]::IsWindowVisible($handle) -and [S]::Text($handle) -like $title) {
+      return $handle
+    }
+  }
+  return [IntPtr]::Zero
+}
+
+function Controls($parent, $class) {
+  foreach ($handle in [S]::Kids($parent)) {
+    if ([S]::IsWindowVisible($handle) -and [S]::Cls($handle) -eq $class) {
+      $handle
     }
   }
 }
 
-function TopClass($cls) {
-  foreach ($h in [S]::Top()) { if ([S]::IsWindowVisible($h) -and [S]::Cls($h) -eq $cls) { return $h } }
-  return [IntPtr]::Zero
-}
-
-function WaitClass($cls, $timeoutMs = 15000) {
-  $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
-  while ([DateTime]::UtcNow -lt $deadline) {
-    $h = TopClass $cls
-    if ($h -ne [IntPtr]::Zero) { return $h }
-    Start-Sleep -Milliseconds 200
+function Button($parent, $text) {
+  foreach ($handle in (Controls $parent 'Button')) {
+    if ([S]::Text($handle) -eq $text) { return $handle }
   }
   return [IntPtr]::Zero
 }
 
-function TopTitle($title) {
-  foreach ($h in [S]::Top()) { if ([S]::IsWindowVisible($h) -and [S]::Text($h) -eq $title) { return $h } }
-  return [IntPtr]::Zero
+function Press($parent, $text) {
+  $handle = Button $parent $text
+  if ($handle -eq [IntPtr]::Zero) { throw "Button missing: $text." }
+  [S]::Post($handle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) # BM_CLICK
 }
 
-function WaitTitle($title, $timeoutMs = 15000) {
-  $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
-  while ([DateTime]::UtcNow -lt $deadline) {
-    $h = TopTitle $title
-    if ($h -ne [IntPtr]::Zero) { return $h }
-    Start-Sleep -Milliseconds 200
-  }
-  return [IntPtr]::Zero
+function Wait-Closed($title) {
+  Wait-For "closing $title" { (Window $title) -eq [IntPtr]::Zero } | Out-Null
 }
 
-function WaitForm($title, $timeoutMs = 15000) {
-  $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
-  while ([DateTime]::UtcNow -lt $deadline) {
-    foreach ($h in [S]::Top()) {
-      if ([S]::IsWindowVisible($h) -and [S]::Cls($h) -eq 'MiniSecureForm' -and [S]::Text($h) -like $title) { return $h }
+function Shot($handle, $name) {
+  if ($Discover) {
+    foreach ($child in [S]::Kids($handle)) {
+      if ([S]::IsWindowVisible($child) -and [S]::Cls($child) -ne 'Edit') {
+        Write-Host ('  {0}: {1}' -f [S]::Cls($child), [S]::Text($child))
+      }
     }
-    Start-Sleep -Milliseconds 200
   }
-  return [IntPtr]::Zero
-}
-
-function Kids($parent, $cls) {
-  $list = @()
-  foreach ($h in [S]::Kids($parent)) {
-    if ([S]::IsWindowVisible($h) -and [S]::Cls($h) -ieq $cls) { $list += $h }
-  }
-  return $list
-}
-
-function Kid($parent, $pattern) {
-  foreach ($h in [S]::Kids($parent)) {
-    if ([S]::IsWindowVisible($h) -and [S]::Text($h) -like $pattern) { return $h }
-  }
-  return [IntPtr]::Zero
-}
-
-function Shot($hwnd, $name) {
-  $path = Join-Path $OutDir $name
-  $tmp = Join-Path $env:TEMP ("shot_" + [guid]::NewGuid().ToString('N') + ".png")
-  $prev = ''
-  $settled = $false
-  for ($i = 0; $i -lt 8 -and -not $settled; $i++) {
-    [S]::RedrawWindow($hwnd, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
+  # The root surface repaints through its event queue. Allow one frame after
+  # requesting a redraw, before asking PrintWindow to capture the native window.
+  for ($attempt = 0; $attempt -lt 6; $attempt++) {
+    [S]::RedrawWindow($handle, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
     Start-Sleep -Milliseconds $Settle
-    $info = [S]::Capture($hwnd, $tmp)
-    $hash = (Get-FileHash -Algorithm SHA256 $tmp).Hash
-    if ($prev -ne '' -and $hash -eq $prev) { $settled = $true }
-    $prev = $hash
-    Write-Host ("  capture " + $i + ": " + $info + " settled=" + $settled)
+    if ([S]::Capture($handle, (Join-Path $OutDir $name), (2 * (1 - $attempt % 2)))) {
+      Write-Host "Captured $name"
+      return
+    }
   }
-  Copy-Item -Force $tmp $path
-  Remove-Item -Force $tmp -ErrorAction SilentlyContinue
-  Write-Host ("shot " + $name)
-  return $path
+  throw "The window did not finish painting $name."
 }
 
-function Status($main) {
-  $last = ''
-  foreach ($h in [S]::Kids($main)) {
-    if ([S]::Cls($h) -eq 'Static' -and [S]::IsWindowVisible($h)) { $last = [S]::Text($h) }
-  }
-  return $last
-}
-
-if (Test-Path $AppData) { Remove-Item -Recurse -Force $AppData }
-New-Item -ItemType Directory -Force $AppData | Out-Null
-New-Item -ItemType Directory -Force $OutDir | Out-Null
-$env:APPDATA = $AppData
-
-$proc = Start-Process -FilePath $Exe -PassThru
-if ($proc.HasExited) { Write-Host 'FAIL: app exited at start'; exit 1 }
-
-# --- 1. unlock dialog -------------------------------------------------------
-$dlg = WaitClass 'MiniSecureUnlock' 20000
-if ($dlg -eq [IntPtr]::Zero) { Write-Host 'FAIL: no unlock dialog'; Stop-Process -Id $proc.Id -Force; exit 1 }
-if ($Discover) { Dump $dlg 'unlock' }
-Shot $dlg 'unlock.png'
-
-# --- 2. create the vault ----------------------------------------------------
-$edits = Kids $dlg 'Edit'
-[S]::SetText($edits[0], '')
-[S]::Press((Kid $dlg 'Entsperren'))
-$create = [IntPtr]::Zero
-for ($i = 0; $i -lt 40 -and $create -eq [IntPtr]::Zero; $i++) {
-  Start-Sleep -Milliseconds 250
-  $d = TopClass 'MiniSecureUnlock'
-  if ($d -ne [IntPtr]::Zero) {
-    $b = Kid $d 'Anlegen'
-    if ($b -ne [IntPtr]::Zero) { $create = $b; $dlg = $d }
-  }
-}
-if ($create -eq [IntPtr]::Zero) { Write-Host 'FAIL: create mode missing'; Stop-Process -Id $proc.Id -Force; exit 1 }
-$edits = Kids $dlg 'Edit'
-[S]::SetText($edits[0], $Password)
-[S]::SetText($edits[1], $Password)
-[S]::Press($create)
-$closed = $false
-for ($i = 0; $i -lt 100 -and -not $closed; $i++) { Start-Sleep -Milliseconds 200; $closed = (TopClass 'MiniSecureUnlock') -eq [IntPtr]::Zero }
-if (-not $closed) { Write-Host 'FAIL: unlock did not close'; Stop-Process -Id $proc.Id -Force; exit 1 }
-
-$main = WaitTitle 'MiniSecureSSHClient' 15000
-Write-Host ("main window: " + $main)
-if ($Discover) { Dump $main 'main' }
-
-# --- 3. two client keys -----------------------------------------------------
-[S]::Press((Kid $main 'SSH-Schl*'))
-$keys = WaitForm 'SSH-Schl*' 10000
-Write-Host ("key dialog: " + $keys)
-if ($keys -eq [IntPtr]::Zero) { Write-Host 'FAIL: key dialog missing'; Stop-Process -Id $proc.Id -Force; exit 1 }
-
-foreach ($label in @('deploy@staging', 'backup@nightly')) {
-  [S]::Press((Kid $keys 'Neuer Schl*'))
-  $promptDlg = WaitClass 'MiniSecurePrompt' 8000
-  if ($promptDlg -eq [IntPtr]::Zero) { Write-Host ('FAIL: prompt for ' + $label); break }
-  if ($Discover) { Dump $promptDlg ('prompt ' + $label) }
-  $promptEdit = (Kids $promptDlg 'Edit')[0]
-  [S]::SetText($promptEdit, $label)
-  Start-Sleep -Milliseconds 300
-  [S]::Press((Kid $promptDlg 'OK'))
-  Start-Sleep -Milliseconds 1200
-}
-Start-Sleep -Milliseconds 1500
-$keyList = (Kids $keys 'ListBox')[0]
-if ($keyList -ne [IntPtr]::Zero) {
-  Write-Host ("key list items: " + [S]::SendMessage($keyList, 0x018B, [IntPtr]::Zero, [IntPtr]::Zero))
-  [S]::RedrawWindow($keyList, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
-}
-[S]::RedrawWindow($keys, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
-Start-Sleep -Milliseconds 800
-Shot $keys 'keys.png'
-[S]::Press((Kid $keys 'Schlie*'))
-Start-Sleep -Milliseconds 800
-
-# --- 4. profiles ------------------------------------------------------------
-function New-Profile($main, $name, $host_, $portText, $user, $secret, $authIndex, $keyIndex) {
-  [S]::Press((Kid $main 'Neues Profil'))
-  $form = WaitForm 'Neues Profil' 10000
-  if ($form -eq [IntPtr]::Zero) { Write-Host 'FAIL: profile dialog missing'; return $false }
-  if ($Discover) { Dump $form ('profile ' + $name) }
-  $fields = Kids $form 'Edit'
-  [S]::SetText($fields[0], $name)
-  [S]::SetText($fields[1], $host_)
-  [S]::SetText($fields[2], $portText)
-  [S]::SetText($fields[3], $user)
-  [S]::SetText($fields[4], $secret)
-  $combos = Kids $form 'ComboBox'
-  if ($combos.Count -ge 2) {
-    [S]::SelectCombo($combos[0], $authIndex)
-    Start-Sleep -Milliseconds 250
-    [S]::SelectCombo($combos[1], $keyIndex)
-    Start-Sleep -Milliseconds 250
-  }
-  [S]::RedrawWindow($form, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
-  Start-Sleep -Milliseconds 400
+function New-Profile($main, $name, $address, $portText, $user, $password, $auth, $key) {
+  Press $main 'Neues Profil'
+  $form = Wait-For 'profile editor' { Window 'Neues Profil' }
+  $fields = @(Controls $form 'Edit')
+  $values = @($name, $address, $portText, $user, $password)
+  for ($i = 0; $i -lt $values.Count; $i++) { [S]::SetText($fields[$i], $values[$i]) }
+  $combos = @(Controls $form 'ComboBox')
+  [S]::SelectCombo($combos[0], $auth)
+  [S]::SelectCombo($combos[1], $key)
   if ($name -eq 'Staging') { Shot $form 'profile.png' }
-  [S]::Press((Kid $form 'Speichern'))
-  Start-Sleep -Milliseconds 1000
-  return $true
+  Press $form 'Speichern'
+  Wait-Closed 'Neues Profil'
 }
 
-New-Profile $main 'Lokal (WSL)' '127.0.0.1' "$Port" 'tester' 'testpass' 0 0 | Out-Null
-New-Profile $main 'Staging' '192.0.2.10' '22' 'deploy' '' 1 1 | Out-Null
-New-Profile $main 'Backup' '198.51.100.7' '22' 'backup' 'nightly-secret' 0 0 | Out-Null
-Start-Sleep -Milliseconds 800
+$previousAppData = $env:APPDATA
+$proc = $null
+try {
+  $env:APPDATA = $AppData
+  $proc = Start-Process -FilePath $Exe -WorkingDirectory (Split-Path -Parent $Exe) -PassThru
+  $unlockTitle = 'MiniSecureSSHClient entsperren'
+  $unlock = Wait-For 'vault unlock' { Window $unlockTitle }
+  Shot $unlock 'unlock.png'
+  Press $unlock 'Entsperren'
 
-# --- 5. profile table (Lokal selected) --------------------------------------
-$table = (Kids $main 'MiniSecureTable')[0]
-[S]::SetFocus($table) | Out-Null
-[S]::Key($table, 36)   # VK_HOME
-Start-Sleep -Milliseconds 200
-[S]::Key($table, 40)   # VK_DOWN -> "Lokal (WSL)"
-Start-Sleep -Milliseconds 400
-[S]::RedrawWindow($main, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
-Start-Sleep -Milliseconds 500
-Shot $main 'profiles.png'
+  $createTitle = 'Neuen Tresor anlegen'
+  $create = Wait-For 'vault creation' { Window $createTitle }
+  foreach ($field in (Controls $create 'Edit')) { [S]::SetText($field, 'demo-vault-pass-152') }
+  Press $create 'Anlegen'
+  Wait-Closed $createTitle
+  $main = Wait-For 'main window' { Window 'MiniSecureSSHClient [0-9]*' }
 
-# --- 6. settings ------------------------------------------------------------
-[S]::Press((Kid $main 'Einstellungen'))
-$settings = WaitForm 'Einstellungen' 12000
-Write-Host ("settings dialog: " + $settings)
-if ($settings -ne [IntPtr]::Zero) {
-  if ($Discover) { Dump $settings 'settings' }
-  Start-Sleep -Milliseconds 600
-  [S]::RedrawWindow($settings, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
-  Start-Sleep -Milliseconds 400
+  Press $main 'SSH-Schlüssel'
+  $keys = Wait-For 'key manager' { Window 'SSH-Schlüssel' }
+  foreach ($label in @('deploy@staging', 'backup@nightly')) {
+    Press $keys 'Neuer Schlüssel'
+    $name = Wait-For 'key name' { Window 'Neuer Schlüssel' }
+    [S]::SetText(@(Controls $name 'Edit')[0], $label)
+    Press $name 'OK'
+    Wait-Closed 'Neuer Schlüssel'
+  }
+  $list = @(Controls $keys 'ListBox')[0]
+  Wait-For 'two demo keys' { [S]::SendMessage($list, 0x018B, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32() -eq 2 } | Out-Null
+  Shot $keys 'keys.png'
+  Press $keys 'Schließen'
+  Wait-Closed 'SSH-Schlüssel'
+
+  New-Profile $main 'Lokal (WSL)' '127.0.0.1' "$Port" 'tester' 'testpass' 0 0
+  New-Profile $main 'Staging' '192.0.2.10' '22' 'deploy' '' 1 2
+  New-Profile $main 'Backup' '198.51.100.7' '22' 'backup' '' 0 0
+  # The shared MiniGui surface draws the table. The second row is the loopback
+  # profile between Backup and Staging in the alphabetically sorted list.
+  [S]::Click($main, 120, 226)
+  Shot $main 'profiles.png'
+
+  Press $main 'Einstellungen'
+  $settings = Wait-For 'settings' { Window 'Einstellungen' }
   Shot $settings 'settings.png'
-  [S]::Press((Kid $settings 'Abbrechen'))
-  Start-Sleep -Milliseconds 800
-}
+  Press $settings 'Abbrechen'
+  Wait-Closed 'Einstellungen'
 
-# --- 7. connect to the local peer -------------------------------------------
-[S]::Press((Kid $main 'Verbinden'))
-$box = [IntPtr]::Zero
-for ($i = 0; $i -lt 60 -and $box -eq [IntPtr]::Zero; $i++) {
-  Start-Sleep -Milliseconds 300
-  foreach ($h in [S]::Top()) {
-    if ([S]::IsWindowVisible($h) -and [S]::Pid($h) -eq $proc.Id -and [S]::Cls($h) -eq '#32770') { $box = $h }
-  }
-}
-Write-Host ("host key box: " + $box)
-if ($box -ne [IntPtr]::Zero) {
-  if ($Discover) { Dump $box 'hostkey' }
-  [S]::RedrawWindow($box, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
-  Start-Sleep -Milliseconds 300
-  Shot $box 'hostkey.png'
-  $yes = Kid $box '&Ja'
-  if ($yes -eq [IntPtr]::Zero) { $yes = Kid $box '&Yes' }
-  if ($yes -ne [IntPtr]::Zero) { [S]::Press($yes) } else { [S]::SendMessage($box, 0x0111, [IntPtr]6, [IntPtr]::Zero) | Out-Null }
-  Start-Sleep -Seconds 3
-}
-
-$term = [IntPtr]::Zero
-for ($i = 0; $i -lt 60 -and $term -eq [IntPtr]::Zero; $i++) {
-  Start-Sleep -Milliseconds 400
-  $t = Kids $main 'MiniSecureTerminal'
-  if ($t.Count -gt 0) { $term = $t[0] }
-}
-Write-Host ("terminal: " + $term + " status: '" + (Status $main) + "'")
-if ($term -ne [IntPtr]::Zero) {
+  Press $main 'Verbinden'
+  $hostKeyTitle = 'Hostschlüssel bestätigen'
+  $hostKey = Wait-For 'loopback host-key confirmation' { Window $hostKeyTitle }
+  Shot $hostKey 'hostkey.png'
+  $yes = [S]::GetDlgItem($hostKey, 6) # IDYES
+  [S]::Post($yes, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+  Wait-For 'connected session' { Button $main 'SFTP-Dateien' } | Out-Null
   Start-Sleep -Seconds 2
-  # neutralise the peer prompt (it would otherwise show this PC's name)
-  $setup = @("export PS1='tester@demo-box:~$ '", 'clear')
-  foreach ($line in $setup) {
-    foreach ($ch in $line.ToCharArray()) { [S]::Char($term, [int]$ch) }
-    [S]::Char($term, 13)
-    Start-Sleep -Milliseconds 900
+
+  # Hide the peer's hostname and login banner before capturing the terminal.
+  [S]::TypeTerminal($main, 'unset PROMPT_COMMAND; export PS1=''tester@demo-box:~$ ''; clear')
+  Start-Sleep -Milliseconds 900
+  foreach ($line in @('uname -sr', 'ls -ld /etc /opt /srv /usr /var', 'printf "\033[32m%s\033[0m\n" "SSH demo session ready"')) {
+    [S]::TypeTerminal($main, $line)
+    Start-Sleep -Milliseconds 750
   }
-  Start-Sleep -Seconds 1
-  $lines = @('uname -sr', 'ls -l / | head -n 20', 'echo "session over AES-256-GCM"')
-  foreach ($line in $lines) {
-    foreach ($ch in $line.ToCharArray()) { [S]::Char($term, [int]$ch) }
-    [S]::Char($term, 13)
-    Start-Sleep -Milliseconds 1400
-  }
-  Start-Sleep -Seconds 1
-  [S]::RedrawWindow($main, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null
-  Start-Sleep -Milliseconds 500
   Shot $main 'terminal.png'
 }
-
-Start-Sleep -Milliseconds 500
-Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-Write-Host 'done'
+finally {
+  $env:APPDATA = $previousAppData
+  if ($proc -and -not $proc.HasExited) { Stop-Process -InputObject $proc -Force }
+}

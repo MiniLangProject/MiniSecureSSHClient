@@ -20,19 +20,15 @@ to the global KI mode, without exposing passwords or private keys.
 
 ## Screenshots
 
-Every capture comes from `build\msssh.exe` on Windows 11, driving a throwaway
-vault and a local test server on 127.0.0.1 (a WSL OpenSSH on port 2223 for these
-shots; `tools\dev-peer.ps1` works the same way). The host names are the local
-peer and TEST-NET addresses, the user is `tester`, and no real credential appears
-in any image. The interface is available in German and English and can be
-switched at runtime; these captures show the German UI. Regenerate the images
-with `tools\capture-screenshots.ps1`.
+The gallery shows MiniSecureSSHClient v1.5.2 on Windows 11 with the German
+interface. The screenshots use a temporary vault, sample profiles and an SSH
+test peer on `127.0.0.1:2223`. Run `tools/capture-screenshots.ps1` to recreate
+the gallery.
 
-<img src="docs/images/terminal.png" width="860" alt="Interactive session in a tab">
+<img src="docs/images/terminal.png" width="860" alt="Connected SSH terminal with SFTP and AI access buttons">
 
-*An interactive session in a tab: `uname -sr`, `ls -l / | head -n 20` and a
-marker line, with the profile and the session age in the status bar. The tab
-lamp shows the session as connected.*
+*An SSH session with the active profile in the tab strip and the connection
+age in the status bar.*
 
 |  |  |
 |:---:|:---:|
