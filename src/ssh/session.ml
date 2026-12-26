@@ -16,6 +16,7 @@ import std.bytes as b
 import std.threading as threading
 import ssh.wire as wire
 import ssh.transport as transport
+import ssh.metrics as metrics
 
 // @internal
 const ERR = 436
@@ -51,7 +52,8 @@ struct Channel
   eofSeen,
   localWindow,
   flowLock,
-  sendLock
+  sendLock,
+  meter = void
 end struct
 
 // Event read from a channel: kind, payload and optional exit code.
@@ -315,6 +317,7 @@ function _flush(ch)
     payload = wire.byte(94) + wire.u32(ch.remoteId) + wire.string(part)
     sent = transport.send(ch.transport, payload)
     if typeof(sent) == "error" then return sent end if
+    metrics.record(ch.meter, metrics.TERMINAL_UP, limit)
     ch.remoteWindow = ch.remoteWindow - limit
     rest = len(ch.outgoing) - limit
     if rest <= 0 then
@@ -359,10 +362,14 @@ function pendingBytes(ch)
   return len(ch.outgoing)
 end function
 
-// Blocks until one channel event arrives. Kinds: "data", "stderr", "exit",
-// "eof", "close". A "close" event is final.
-// @param ch The session channel.
-function read(ch, autoCredit = true)
+// Ask for a reply on the established SSH transport without running a command.
+function sendProbe(ch)
+  return transport.send(ch.transport, wire.byte(80) + wire.text("keepalive@openssh.com") + wire.bool(true))
+end function
+
+// Blocks until one channel event arrives. A "close" event is final. A caller
+// that sends global RTT probes can opt in to observing their replies.
+function read(ch, autoCredit = true, observeProbe = false)
   if len(ch.pending) > 0 then
     event = ch.pending[0]
     rest = []
@@ -440,6 +447,8 @@ function read(ch, autoCredit = true)
       _rejectGlobal(ch.transport, packet)
       continue
     end if
+
+    if observeProbe and (kind == 81 or kind == 82) then return Event("probe", bytes(0), 0) end if
 
     // Transport-level messages are session-transparent and must be ignored
     // (RFC 4253 11.2 to 11.4). OpenSSH sends SSH_MSG_IGNORE chaff while a

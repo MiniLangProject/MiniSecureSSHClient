@@ -587,6 +587,17 @@ terminal contents.
   and rows `client height / cell height`, and the PTY is set to exactly that
   size. A full line therefore keeps its last column visible beside the bar and
   wraps once, instead of hiding a character behind the bar.
+- The terminal toolbar opens a modeless Statistics window for the selected tab.
+  The SFTP browser also opens it while a transfer is running and shows the
+  current transfer rate in its status line. The graphs sample once per second
+  and retain the last two minutes in memory. Upload and download count
+  terminal and file payload, with SFTP plotted separately. The SSH ping is
+  the round-trip time to a global request on the established terminal
+  connection. It is sent at most once every four seconds, with a single
+  request outstanding. An expired or missing reply leaves a gap.
+- Statistics display MCP tool call counts and request/reply sizes for the
+  current application process. The external AI client supplies no model token
+  usage data to the MCP endpoint, so model usage is shown as unavailable.
 - Visible AI indicator: when the MCP endpoint is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
 - Update prompt: name the installed and offered versions and ask whether to

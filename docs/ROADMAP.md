@@ -125,6 +125,15 @@ progress; the spec is authoritative for behaviour.
 - Keep host-key verification tied to the active terminal. A failed or canceled
   SFTP attempt leaves that terminal connected.
 
+## Live connection statistics
+
+- Add a shared MiniGui statistics window to the terminal toolbar and make it
+  accessible during SFTP transfers. Keep two minutes of per-tab upload, download
+  and SSH round-trip samples in memory.
+- Count file payload separately from terminal payload. Show actual MCP tool calls
+  and message sizes. Model token usage depends on usage data from the external
+  AI client, which the current MCP integration does not receive.
+
 ## Open decisions
 
 See section 14 of `docs/SPEC.md` (O1-O8). O4 was revised on 2026-12-21 to a

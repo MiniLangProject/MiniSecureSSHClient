@@ -7,6 +7,8 @@ import std.array as arr
 import std.io.file as file
 import std.string as str
 import ssh.sftp as sftp
+import ssh.metrics as metrics
+import ui.stats as stats
 import ssh.transport as transport
 import ui.form as form
 import i18n
@@ -25,7 +27,9 @@ struct Operation
   replace,
   progress,
   thread,
-  connection
+  connection,
+  reported = 0,
+  cancelling = false
 end struct
 
 struct Browser
@@ -42,7 +46,10 @@ struct Browser
   connector,
   connectionContext,
   commands,
-  cancelled
+  cancelled,
+  meter,
+  label,
+  pump
 end struct
 
 _browser = void
@@ -154,21 +161,44 @@ function _connect(browser)
   return 0
 end function
 
+function _measureTransfer(browser, job)
+  if job is void or (job.kind != "upload" and job.kind != "download") then return void end if
+  index = metrics.SFTP_UP
+  if job.kind == "download" then index = metrics.SFTP_DOWN end if
+  amount = sftp.progress(job.progress)
+  metrics.record(browser.meter, index, amount[0] - job.reported)
+  job.reported = amount[0]
+  return amount
+end function
+
+function _transferIdle(browser)
+  amount = _measureTransfer(browser, browser.active)
+  pump = browser.pump
+  pump()
+  return amount
+end function
+
 function _idle(_ui)
   global _browser
   browser = _browser
   if typeof(browser.connector) == "function" then return _connect(browser) end if
   job = browser.active
+  amount = _transferIdle(browser)
   if job is void then return 0 end if
   if not job.thread.Join(0) then
-    if job.kind == "upload" or job.kind == "download" then
-      amount = sftp.progress(job.progress)
+    if amount is not void and not job.cancelling then
       text = i18n.f1("sftp.status.transferred_unknown", amount[0])
       if typeof(amount[1]) == "int" then text = i18n.f2("sftp.status.transferred", amount[0], amount[1]) end if
-      setStatus(browser, text)
+      speed = 0
+      if browser.meter.count > 0 then
+        latest = metrics.at(browser.meter, browser.meter.count - 1)
+        if job.kind == "upload" then speed = latest.sftpUp else speed = latest.sftpDown end if
+      end if
+      setStatus(browser, text + " · " + stats.rate(speed))
     end if
     return 0
   end if
+  _measureTransfer(browser, job)
   result = try(job.thread.Result())
   job.thread.Close()
   browser.active = void
@@ -225,8 +255,13 @@ function _onAction(_ui, id)
   if id == "abort" then
     if browser.active is not void then
       sftp.cancel(browser.active.progress)
+      browser.active.cancelling = true
       setStatus(browser, i18n.t("sftp.status.cancelling"))
     end if
+    return ""
+  end if
+  if id == "stats" then
+    stats.showDuringTransfer(form.window(browser.state), browser.meter, browser.label, _transferIdle, browser)
     return ""
   end if
   if browser.client is void or browser.active is not void then return "" end if
@@ -261,7 +296,7 @@ function _action(ui, id)
   return ""
 end function
 
-function show(app, owner, label, connect, context)
+function show(app, owner, label, connect, context, meter, pump)
   global _browser
   state = form.create(owner, i18n.t("sftp.title"), label, 744, 570)
   path = form.label(state, "", 24, 80, 696, 25, "head")
@@ -274,11 +309,12 @@ function show(app, owner, label, connect, context)
   download = form.addButton(state, 428, 496, 108, 34, i18n.t("sftp.download"), "primary", "download")
   form.addButton(state, 544, 496, 84, 34, i18n.t("common.cancel"), "normal", "abort")
   form.addButton(state, 636, 496, 84, 34, i18n.t("common.close"), "normal", "cancel")
-  commands = [up, openFolder, refresh, upload, download]
+  viewStats = form.addButton(state, 584, 20, 136, 34, i18n.t("stats.title"), "normal", "stats")
+  commands = [up, openFolder, refresh, upload, download, viewStats]
   for each command in commands
     MiniGui.Control.setEnabled(command, false)
   end for
-  browser = Browser(app, state, void, ".", list, path, status, "", [], void, connect, context, commands, false)
+  browser = Browser(app, state, void, ".", list, path, status, "", [], void, connect, context, commands, false, meter, label, pump)
   _browser = browser
   setStatus(browser, i18n.t("sftp.status.connecting"))
   result = try(form.ask(app, owner, state, _action, _idle))
@@ -289,6 +325,7 @@ function show(app, owner, label, connect, context)
       transport.interrupt(browser.client.channel.transport)
       job.thread.Join()
     end if
+    _measureTransfer(browser, job)
     job.thread.Close()
   end if
   sftp.close(browser.client)

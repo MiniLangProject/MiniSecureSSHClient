@@ -15,6 +15,8 @@ package app.channel
 import std.crypto as crypto
 import std.string as str
 import std.threading as threading
+import std.time as time
+import ssh.metrics as metrics
 import ssh.session as sshsess
 import ssh.transport as transport
 
@@ -83,11 +85,14 @@ end function
 
 function _readLoop(sess)
   while true
-    event = sshsess.read(sess.channel, false)
+    event = sshsess.read(sess.channel, false, true)
     synchronized(sess.lock)
       if event.kind == "data" or event.kind == "stderr" then
         accepted = _ringWrite(sess.incoming, event.data)
         if not accepted then return _error("receive queue is full") end if
+        metrics.record(sess.channel.meter, metrics.TERMINAL_DOWN, len(event.data))
+      else if event.kind == "probe" then
+        metrics.receiveProbe(sess.channel.meter, time.ticks())
       else if event.kind == "exit" and not sess.sawEnd then
         sess.events = sess.events + ["exit:" + event.code]
         sess.sawEnd = true
@@ -141,6 +146,7 @@ function readerLoop(sess)
 end function
 
 function _writeLoop(sess)
+  nextProbe = time.ticks()
   while true
     data = bytes(0)
     credit = 0
@@ -159,6 +165,11 @@ function _writeLoop(sess)
         data = _ringTake(sess.outgoing, FEED_BYTES)
       end if
     end synchronized
+    now = time.ticks()
+    if now >= nextProbe then
+      nextProbe = now + metrics.PROBE_INTERVAL_MS
+      if metrics.beginProbe(sess.channel.meter, now) then sshsess.sendProbe(sess.channel) end if
+    end if
     if credit > 0 then sshsess.consume(sess.channel, credit) end if
     if resized then sshsess.resize(sess.channel, columns, rows) end if
     if len(data) > 0 then
@@ -190,6 +201,7 @@ function start(channel)
     guard = guard + 1
   end while
   transport.setDeadline(channel.transport, 0)
+  channel.meter = metrics.create(time.ticks())
   lock = threading.Lock.new()
   wake = threading.Event.new(false, false)
   input = ByteRing(bytes(sshsess.CHANNEL_WINDOW), 0, 0)

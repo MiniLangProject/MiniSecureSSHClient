@@ -35,6 +35,7 @@ import ssh.transport as transport
 import ssh.auth as auth
 import ssh.agent as agent
 import ssh.sftp as sftp
+import ssh.metrics as metrics
 import ssh.session as sshsess
 import ssh.clientkey as clientkey
 import ssh.keyfile as keyfile
@@ -52,6 +53,7 @@ import mcp.http as mcpHttp
 import mcp.protocol as mcp
 import ui.terminal as terminal
 import ui.sftp as files
+import ui.stats as stats
 import ui.table as table
 import ui.chrome as chrome
 import ui.button as button
@@ -143,7 +145,8 @@ struct Tab
   // sudo command the queued password belongs to.
   sudoSendCommand,
   // Deadline in unix ms to refine the OS badge from the MOTD; 0 disables it.
-  osDeadline
+  osDeadline,
+  meter
 end struct
 
 // Controls of the profile editor dialog.
@@ -300,6 +303,7 @@ _bAi = void
 // Toolbar button that switches to the settings page.
 _bSettings = void
 _bFiles = void
+_bStats = void
 _bTabAi = void
 // Open profile editor dialog, void when closed.
 _profileForm = void
@@ -617,7 +621,8 @@ function layoutShell()
     end for
   end if
   button.move(_bFiles, left, top, 120, TOOLBAR_H)
-  button.move(_bTabAi, left + 128, top, 140, TOOLBAR_H)
+  button.move(_bStats, left + 128, top, 120, TOOLBAR_H)
+  button.move(_bTabAi, left + 256, top, 140, TOOLBAR_H)
 
   listTop = y + TOOLBAR_H + 14
   listHeight = top + rect[3] - listTop - HINT_H - 8
@@ -1911,6 +1916,7 @@ function _syncChrome()
   chrome.setAction(_chrome, tab != void and not tab.closed)
   visible = tab != void and not tab.closed
   button.show(_bFiles, visible)
+  button.show(_bStats, tab != void)
   button.show(_bTabAi, visible)
   return 0
 end function
@@ -1930,6 +1936,7 @@ function _retranslateShell()
   global _bAi
   global _bSettings
   global _bFiles
+  global _bStats
   global _bTabAi
   global _statusKind
   global _win
@@ -1943,6 +1950,7 @@ function _retranslateShell()
   button.setText(_bAi, _aiModeLabel())
   button.setText(_bSettings, i18n.t("toolbar.settings"))
   button.setText(_bFiles, i18n.t("toolbar.sftp"))
+  button.setText(_bStats, i18n.t("stats.title"))
   button.setText(_bTabAi, i18n.t("toolbar.tab_ai"))
   refreshProfiles()
   _syncChrome()
@@ -2019,7 +2027,7 @@ function _newTab(title, sess, term, profile)
   global _aiConnection
   index = len(_sessions) + 1
   mode = _globalTabMode()
-  tab = Tab(title, sess, term, false, index, _nextSessionId, mode, _aiConnection, "", void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0)
+  tab = Tab(title, sess, term, false, index, _nextSessionId, mode, _aiConnection, "", void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0, sess.channel.meter)
   _nextSessionId = _nextSessionId + 1
   _sessions = _sessions + [tab]
   return tab
@@ -2553,6 +2561,7 @@ function _removeTab(index)
   if index < 0 or index >= len(_sessions) then return 0 end if
   tab = _sessions[index]
   closedTitle = tab.title
+  stats.closeFor(tab.meter)
   if not tab.closed then
     appsession.dispose(tab.sess)
     tab.sess = void
@@ -2648,10 +2657,16 @@ function _showSftpForTab(tab)
   global _app
   global _win
   if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
-  result = try(files.show(_app, _win, tab.summary, _openSftpForBrowser, tab))
+  result = try(files.show(_app, _win, tab.summary, _openSftpForBrowser, tab, tab.meter, pumpSessions))
   if result == true then _logEvent(tab, "sftp closed") end if
   if typeof(result) == "error" then _setStatus(result.message, "error") end if
   return 0
+end function
+
+function _showStatistics(tab)
+  global _win
+  if tab is void then return 0 end if
+  return stats.open(_win, tab.meter, tab.title + " · " + tab.summary)
 end function
 
 function _mcpTabAccess(tab, writing)
@@ -2966,6 +2981,7 @@ function pumpSessions()
   global _sessions
   global _active
   _refreshConnectedClock()
+  now = time.ticks()
   i = 0
   while i < len(_sessions)
     tab = _sessions[i]
@@ -3015,8 +3031,10 @@ function pumpSessions()
         _setStatus(i18n.f1("status.session_ended", tab.title))
       end if
     end if
+    metrics.sample(tab.meter, now, not tab.closed)
     i = i + 1
   end while
+  stats.tick()
   if _active >= 0 and _active < len(_sessions) then
     tab = _sessions[_active]
     if typeof(tab.term) == "struct" then
@@ -3494,8 +3512,10 @@ function _mcpHandleLine(line)
     return mcp.failure(call.id, mcp.METHOD_NOT_FOUND, "method not supported: " + call.method)
   end if
   result = try(_aiCall(call))
-  if typeof(result) == "error" then return mcp.ok(call.id, mcp.textResult(result.message, true)) end if
-  return mcp.ok(call.id, result)
+  if typeof(result) == "error" then result = mcp.textResult(result.message, true) end if
+  answer = mcp.ok(call.id, result)
+  stats.recordToolCall(len(bytes(line)), len(bytes(answer)))
+  return answer
 end function
 
 // Called from the UI pump: drains at most one queued AI request per pass so
@@ -3636,6 +3656,7 @@ function _buildProfilePage(app, win)
   global _bAi
   global _bSettings
   global _bFiles
+  global _bStats
   global _bTabAi
 
   list = table.create(_surface, MARGIN, 140, 400, 400)
@@ -3663,6 +3684,7 @@ function _buildProfilePage(app, win)
   settings = button.create(app, win, "settings", 0, 0, 152, TOOLBAR_H, i18n.t("toolbar.settings"), "normal")
   _bSettings = settings
   _bFiles = button.create(app, win, "files", 0, 0, 120, TOOLBAR_H, i18n.t("toolbar.sftp"), "normal")
+  _bStats = button.create(app, win, "stats", 0, 0, 120, TOOLBAR_H, i18n.t("stats.title"), "normal")
   _bTabAi = button.create(app, win, "tab-ai", 0, 0, 140, TOOLBAR_H, i18n.t("toolbar.tab_ai"), "normal")
   return 0
 end function
@@ -3763,6 +3785,7 @@ function _run(path)
     if button.takeClick(_bAi) then _guard(try(_cycleAiMode()), i18n.t("action.ai_mode")) end if
     if button.takeClick(_bSettings) then _guard(try(onSettings(void, void)), i18n.t("action.settings")) end if
     if button.takeClick(_bTabAi) then _guard(try(_showTabMcp(_activeTab())), i18n.t("action.tab_ai")) end if
+    if button.takeClick(_bStats) then _guard(try(_showStatistics(_activeTab())), i18n.t("stats.title")) end if
     if button.takeClick(_bFiles) then
       tab = _activeTab()
       if tab is not void then _guard(try(_showSftpForTab(tab)), i18n.t("action.sftp")) end if
@@ -3780,6 +3803,7 @@ function _run(path)
     if typeof(_sessions[i].term) == "struct" then terminal.destroy(_sessions[i].term) end if
     i = i + 1
   end while
+  stats.close()
   mcpHttp.stop(_aiServer)
   _aiServer = void
   vault.lock(_vault)

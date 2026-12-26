@@ -2794,3 +2794,115 @@ wsl.exe --exec "$x/test-sftp-linux" 2223 $remoteLinux "$local/local"
 wsl.exe --exec "$x/test-i18n-linux"
 git diff --check
 ```
+
+
+## 2026-12-26 — Live SSH and SFTP statistics
+
+The model tests passed on Windows and Linux including per-direction payload
+rates, idle traffic, RTT timeout and recovery, and a bounded two-minute
+history. Both language tests passed, including German and English placeholder
+matching. The Windows MCP protocol and HTTP regression tests passed.
+
+The Windows UI run verified the order of the three toolbar buttons, a measured
+SSH response, and command execution while the statistics window was open. A
+throttled loopback SSH relay made the SFTP transfers slow enough to check
+nonzero rates in the browser and in the dashboard. The native picker uploaded
+and downloaded a test file and the round-trip SHA-256 matched. The Linux Xvfb
+run found a rendered SSH RTT trace and a nonzero upload trace, executed
+commands with the dashboard open and checked the uploaded bytes through the
+terminal. The Windows SFTP startup regression passed cancellation, retry and
+the timeout display with the same executable.
+
+The two desktop harnesses and the throttled relay are in the local test
+directory. All desktop tests used isolated vaults and the loopback SSH fixture
+on port 2223.
+
+```powershell
+$out = Join-Path $env:TEMP 'msssh-stats-d3c4'
+$release = Join-Path $env:TEMP 'msssh-release-152-b5e991'
+$regression = Join-Path $env:TEMP 'msssh-sftp-fix-0bfd'
+$gui = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+$compiler = Join-Path $release 'compiler/MiniLangCompilerML-1.3.46-windows-x64'
+$cc = Join-Path $compiler 'mlc.exe'
+$x = (wsl.exe --exec wslpath -a $out).Trim()
+Copy-Item -LiteralPath 'lang' -Destination $out -Recurse -Force
+Copy-Item -Path "$release/win-build/*.dll" -Destination $out
+Copy-Item -LiteralPath "$release/linux-native/libminigui_gtk.so" -Destination $out
+& $cc src/app/main.ml "$out/msssh.exe" -I src -I $compiler -I $gui --subsystem windows --no-object-pipeline
+& $cc src/app/main.ml "$out/msssh-linux" -I src -I $compiler -I $gui --target linux-x64 --no-object-pipeline
+powershell.exe -NoProfile -File "$out/verify-statistics.ps1" -Work "$out/win-gui-4" -Exe "$out/msssh.exe"
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 test-statistics-linux.py
+powershell.exe -NoProfile -File "$regression/verify-sftp-startup.ps1" -Work "$out/win-sftp-regression" -Exe "$out/msssh.exe"
+& $cc tests/test_metrics.ml "$out/test-metrics.exe" -I src -I $compiler --no-object-pipeline
+& "$out/test-metrics.exe"
+& $cc tests/test_metrics.ml "$out/test-metrics-linux" -I src -I $compiler --target linux-x64 --no-object-pipeline
+wsl.exe --exec "$x/test-metrics-linux"
+& $cc tests/test_i18n.ml "$out/test-i18n.exe" -I src -I $compiler --no-object-pipeline
+& "$out/test-i18n.exe"
+& $cc tests/test_i18n.ml "$out/test-i18n-linux" -I src -I $compiler --target linux-x64 --no-object-pipeline
+wsl.exe --exec "$x/test-i18n-linux"
+& $cc tests/test_mcp.ml "$out/test-mcp.exe" -I src -I $compiler --no-object-pipeline
+& "$out/test-mcp.exe"
+& $cc tests/test_mcp_http.ml "$out/test-mcp-http.exe" -I src -I $compiler --no-object-pipeline
+python tests/test_mcp_http.py "$out/test-mcp-http.exe"
+git diff --check
+```
+
+
+The threaded SSH regression also passed with the local Paramiko fixture,
+including interactive input, resize, graceful close and a burst larger than
+the peer's receive window.
+
+```powershell
+python -u tests/interop/paramiko_server.py --port 2238
+# In a separate PowerShell from the repository root
+& $cc tests/test_session_thread.ml "$out/test-session-thread.exe" -I src -I $compiler --no-object-pipeline
+& "$out/test-session-thread.exe" 127.0.0.1 2238 tester testpass
+```
+
+
+## 2026-12-26 — v1.6.0 release packages
+
+Built with the public MiniLang 1.3.46 Windows x64 compiler and rebuilt the
+native Windows and GTK libraries from MiniGui
+875cb3afb70ec36e75db013ff802a7a1b8c9d67e. The compiler ZIP was checked against
+the GitHub release digest.
+
+The Inno Setup rehearsal used an isolated installation, Start menu group and
+vault. Finish launched the application. Upgrade preserved an unmanaged file,
+and uninstall removed the test installation and shortcut. The packed Windows
+application passed the toolbar and live SSH RTT checks and showed the SFTP
+upload and download rates during a byte-identical file round trip.
+
+The Linux archive was extracted on an Ubuntu 24.04 x64 WSL2 filesystem. All
+shared libraries resolved. The packaged application opened the dashboard,
+rendered the SSH RTT curve, accepted terminal input while the dashboard was
+open and showed live SFTP upload throughput. The file received by the loopback
+server matched the upload. The platform-specific updater suites passed.
+
+```powershell
+$out = Join-Path $env:TEMP 'msssh-release-160-78d3'
+$previous = Join-Path $env:TEMP 'msssh-release-152-b5e991'
+$gui = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+$compiler = Join-Path $previous 'compiler/MiniLangCompilerML-1.3.46-windows-x64'
+$cc = Join-Path $compiler 'mlc.exe'
+$x = (wsl.exe --exec wslpath -a $out).Trim()
+gh release view v1.3.46 --repo MiniLangProject/MiniLangCompilerML --json assets --jq '.assets[] | select(.name == "MiniLangCompilerML-1.3.46-windows-x64.zip") | {name,digest}'
+Get-FileHash -LiteralPath "$previous/MiniLangCompilerML-1.3.46-windows-x64.zip" -Algorithm SHA256
+& "$gui/native/windows/build.ps1" -OutputDir "$out/win-native"
+wsl.exe --cd $gui --exec bash native/linux/build.sh "$x/linux-native"
+& $cc src/app/main.ml "$out/win-build/msssh.exe" -I src -I $gui -I $compiler --subsystem windows --pack
+& $cc src/app/main.ml "$out/linux-build/msssh" -I src -I $gui -I $compiler --target linux-x64 --no-object-pipeline
+Copy-Item -LiteralPath "$out/win-native/minigui_desktop.dll","$out/win-native/minigui_extra.dll",'VERSION','README.md' -Destination "$out/win-build"
+Copy-Item -LiteralPath 'lang' -Destination "$out/win-build" -Recurse
+$iscc = Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+& $iscc '/DAppVersion=1.6.0' '/DAppVersionInfo=1.6.0.0' "/DSourceDir=$out/win-build" "/DOutputDir=$out/assets" (Join-Path (Get-Location) 'installer/MiniSecureSSHClient.iss')
+python "$out/package-linux.py" (Get-Location).Path $gui $out
+powershell.exe -NoProfile -File tools/verify-installer.ps1 -PublishDir "$out/win-build" -WorkDir "$out/installer-verify"
+powershell.exe -NoProfile -File "$out/verify-statistics.ps1" -Work "$out/win-desktop" -Exe "$out/win-build/msssh.exe"
+wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-160-package.XXXXXX); printf "Extracted test directory %s\n" "$root"; tar -xzf "$1/assets/MiniSecureSSHClient-1.6.0-linux-x64.tar.gz" -C "$root"; cp "$1/test-linux-package.py" "$1/throttled-relay.py" "$root/"; cd "$root"; test "$(cat MiniSecureSSHClient-1.6.0-linux-x64/VERSION | tr -d "\r\n")" = 1.6.0; file MiniSecureSSHClient-1.6.0-linux-x64/msssh; ldd MiniSecureSSHClient-1.6.0-linux-x64/msssh > linux-dependencies.log; ldd MiniSecureSSHClient-1.6.0-linux-x64/libminigui_gtk.so >> linux-dependencies.log; if grep -F "not found" linux-dependencies.log; then exit 1; fi; xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 test-linux-package.py' bash $x
+& $cc tests/test_update.ml "$out/test-update-win.exe" -I src -I $compiler --no-object-pipeline
+& "$out/test-update-win.exe"
+& $cc tests/test_update.ml "$out/test-update-linux" -I src -I $compiler --target linux-x64 --no-object-pipeline
+wsl.exe --exec "$x/test-update-linux"
+```
