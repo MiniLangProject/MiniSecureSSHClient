@@ -15,6 +15,7 @@ import std.threading as threading
 import ssh.session as session
 import ssh.transport as transport
 import ssh.wire as wire
+import storage.publishfile as publishfile
 
 const INIT = 1
 const VERSION = 2
@@ -364,7 +365,7 @@ end function
 
 function _installDownload(transfer, temporary, local, replace)
   _checkCancel(transfer)
-  return file.atomicMove(temporary, local, replace)
+  return publishfile.install(temporary, local, replace)
 end function
 
 function _uploadBytes(client, local, handle, transfer)

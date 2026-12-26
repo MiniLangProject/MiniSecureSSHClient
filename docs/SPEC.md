@@ -188,7 +188,7 @@ Implemented with `std.crypto` (CNG on Windows, OpenSSL elsewhere):
   unlocking with the new password. The log reader keeps the existing frame
   format for logs from older releases.
 - Randomness: only `secureRandom` (CNG `BCryptGenRandom`), never `std.random`.
-- Database: SQLite through `winsqlite3.dll`, secrets stored as BLOB ciphertext
+- Database: System SQLite through `winsqlite3.dll` on Windows and `libsqlite3.so.0` on Linux, secrets stored as BLOB ciphertext
   (verified: `spikes/sqlite_binding/probe.ml`, see `docs/VALIDATION.md`).
 
 Note: Argon2id is not in `std.crypto`. PBKDF2 is the v1 choice; Argon2id can be
@@ -334,7 +334,10 @@ consume the login banner the user expects to see.
   PKCS#1 PEM is offered as an additional choice for RSA keys. The dialog warns
   before the first write, asks the file passphrase twice (at least 8 characters)
   for the encrypted variants, suggests a file name derived from the label and
-  reports only that file name afterwards.
+  reports only that file name afterwards. The client confirms replacements,
+  writes and flushes a temporary file in the same directory, then installs it
+  with one atomic rename. A failed stage or installation leaves the existing
+  destination in place.
 - Refused on purpose, with a specific message: encrypted OpenSSH keys
   (`bcrypt_pbkdf` and Blowfish), PPK v3 (`argon2id`), legacy
   `Proc-Type: 4,ENCRYPTED` PEM, non-exportable PFX keys and Ed25519 private
@@ -490,16 +493,24 @@ waiting. The MCP catalogue carries no SFTP operations.
 ### 7.9 Packaging and updates
 
 Inno Setup installs a fixed list of application files and manages their
-replacement during upgrades. Vault and log files live under the user's
+replacement during upgrades. The Finish-page action opens the installed Start
+menu shortcut with the application directory as its working directory and
+runs as the original user when that context is available. Vault and log files
+live under the user's
 application data directory. Uninstall asks before removing those data files.
 The setup ships the translation catalogues as `lang\*.json` next to the
 executable; any file present in the repository's `lang` directory is packaged,
 so a new language needs no change to the installer script.
 
-The desktop app fetches bounded metadata from the official GitHub Releases
-endpoint with WinHTTP. A newer stable release with the expected Windows asset
-offers a link to the canonical GitHub release page. The user downloads and
-runs the setup through the browser and Windows.
+The updater fetches bounded metadata from the official GitHub Releases
+endpoint over HTTPS, using WinHTTP on Windows and libcurl on Linux. It
+rejects redirects and requires an SHA-256 digest on the expected x64 asset.
+A newer stable release can offer the canonical GitHub release page. Windows
+selects `MiniSecureSSHClient-<version>-win-x64-setup.exe` and opens the page
+through the Windows shell. The Linux backend selects
+`MiniSecureSSHClient-<version>-linux-x64.tar.gz` and uses the GIO default URI
+handler. A Windows-only release leaves the Linux updater idle. The operator
+chooses whether to download and install the package in the browser.
 
 ### 7.10 Localization
 
@@ -730,7 +741,7 @@ terminal contents.
 | O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | **decided**: PBKDF2 now, algorithm id stored so Argon2id can follow |
 | O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | **decided**: pure MiniLang; every primitive needed is verified in `docs/VALIDATION.md` |
 | O4 | MCP transport | stdio / local HTTP | **revised 2026-12-21**: GUI-hosted Streamable HTTP on `127.0.0.1:42871/mcp` |
-| O5 | Platform | Windows only / cross-platform | Windows desktop first. The Linux agent transport is independent of the desktop |
+| O5 | Platform | Windows only / cross-platform | Windows and Linux x64 share the MiniGui desktop and the SSH, SFTP and storage core |
 | O6 | Key formats | OpenSSH only / + `.ppk` | **decided 2026-12-25**: OpenSSH, PuTTY PPK v2, PKCS#1, SEC1, PKCS#8 (PEM/DER) and PKCS#12/PFX for import; OpenSSH, PPK v2, PKCS#8 and (RSA only) PKCS#1 for export. Encrypted OpenSSH, PPK v3 and legacy encrypted PEM stay refused (see 7.3) |
 | O7 | UI language | German / English / both | **decided 2026-12-22**: both, switchable at runtime from JSON catalogues (`lang\*.json`, see 7.10) |
 | O8 | Terminal scope | exec only / interactive PTY | interactive PTY (required by the goal) |

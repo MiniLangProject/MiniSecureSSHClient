@@ -16,6 +16,13 @@ import std.string as str
 import app.update as update
 import app.version as version
 
+#if TARGET_OS == "linux"
+import app.update_linux as linux
+const OTHER_ASSET = "MiniSecureSSHClient-1.0.1-win-x64-setup.exe"
+#else
+const OTHER_ASSET = "MiniSecureSSHClient-1.0.1-linux-x64.tar.gz"
+#endif
+
 function expect(condition, label)
   if condition then
     print "[OK]   " + label
@@ -63,9 +70,10 @@ function main(args)
   expect(update.normalizeDigest(void) == "", "missing digest normalizes to empty")
 
   // --- release parsing ------------------------------------------------------
-  name = "MiniSecureSSHClient-1.0.1-win-x64-setup.exe"
+  name = "MiniSecureSSHClient-1.0.1" + update.ASSET_SUFFIX
   parsed = update.parseRelease(_releaseJson("1.0.1", name, _digest()))
   expect(typeof(parsed) == "struct", "release JSON parses")
+  expect(typeof(update.parseRelease(_releaseJson("1.0.1", OTHER_ASSET, _digest()))) == "void", "other-platform release is ignored")
   if typeof(parsed) == "struct" then
     expect(parsed.version == "1.0.1", "release version is extracted")
     expect(parsed.assetName == name, "setup asset is selected")
@@ -81,6 +89,9 @@ function main(args)
   expect(update.parseRelease(foreignPage).htmlUrl == parsed.htmlUrl, "release URL uses the project origin")
   expect(typeof(update.parseRelease(_releaseJson("1.0.1-beta.1", name, _digest()))) == "void", "non-release tag is ignored")
   expect(typeof(update.parseRelease(_releaseJson("1.0.1", name, "ab"))) == "void", "missing full digest is rejected")
+  candidate = _releaseJson("1.0.1", name, _digest())
+  expect(typeof(update.parseRelease("{\"draft\":true," + str.substr(candidate, 1, len(candidate) - 1))) == "void", "draft releases are ignored")
+  expect(typeof(update.parseRelease("{\"prerelease\":true," + str.substr(candidate, 1, len(candidate) - 1))) == "void", "prereleases are ignored")
 
   print "update tests for " + version.APP_VERSION + ": all checks passed"
 
@@ -92,11 +103,17 @@ function main(args)
       print "[FAIL] live release fetch: " + live.message
       return 1
     end if
-    print "[OK]   live release " + live.version + " asset=" + live.assetName + " digest=" + len(live.digest) + " chars"
-    if len(live.digest) != 64 then
-      print "[FAIL] live asset has no usable digest"
-      return 1
+#if TARGET_OS == "linux"
+    limited = try(linux.fetchBody(update.API_URL, 64, update.TIMEOUT_MS))
+    expect(typeof(limited) == "error" and limited.code == 4909, "live response exceeding the buffer is rejected")
+    if live is void then
+      print "[OK]   live release metadata has no matching Linux asset"
+      return 0
     end if
+#endif
+    expect(typeof(live) == "struct", "live release has a platform asset")
+    print "[OK]   live release " + live.version + " asset=" + live.assetName + " digest=" + len(live.digest) + " chars"
+    expect(len(live.digest) == 64, "live asset has a usable digest")
 
   end if
   return 0

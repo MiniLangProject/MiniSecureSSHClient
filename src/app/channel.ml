@@ -21,7 +21,11 @@ import ssh.transport as transport
 const FEED_BYTES = 16384
 const QUEUE_LIMIT = 1048576
 
+#if TARGET_OS == "windows"
 extern function _copy(dest as ptr, source as ptr, count as i64) from "kernel32.dll" symbol "RtlMoveMemory" returns void
+#elif TARGET_OS == "linux"
+extern function _copy(dest as ptr, source as ptr, count as i64) from "libc.so.6" symbol "memmove" returns ptr
+#endif
 
 struct ByteRing
   data,
@@ -103,7 +107,11 @@ function readerLoop(sess)
   result = try(_readLoop(sess))
   synchronized(sess.lock)
     if typeof(result) == "error" then
+#if TARGET_OS == "linux"
+      dropped = str.endsWith(result.message, "recv failed (103)") or str.endsWith(result.message, "recv failed (104)")
+#else
       dropped = str.contains(result.message, "10053") or str.contains(result.message, "10054")
+#endif
       if sess.errorText != "" or (sess.state == "open" and not sess.sawEnd and not dropped) then
         sess.state = "failed"
         if sess.errorText == "" then sess.errorText = result.message end if

@@ -79,7 +79,7 @@ Name: "{group}\MiniSecureSSHClient"; Filename: "{app}\msssh.exe"; WorkingDir: "{
 Name: "{autodesktop}\MiniSecureSSHClient"; Filename: "{app}\msssh.exe"; WorkingDir: "{app}"; IconFilename: "{app}\msssh.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\msssh.exe"; Description: "{cm:LaunchProgram,MiniSecureSSHClient}"; Flags: nowait postinstall skipifsilent
+Filename: "{group}\MiniSecureSSHClient.lnk"; WorkingDir: "{app}"; Verb: "open"; Description: "{cm:LaunchProgram,MiniSecureSSHClient}"; Flags: shellexec nowait postinstall skipifsilent skipifdoesntexist runasoriginaluser
 
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

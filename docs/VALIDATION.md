@@ -2505,3 +2505,204 @@ identical to the local file. The live metadata of `releases/latest` lagged
 behind the new release for a few seconds and then reported 1.5.1; the
 in-application update check ended with
 `live release 1.5.1 asset=MiniSecureSSHClient-1.5.1-win-x64-setup.exe digest=64 chars`.
+
+## 2026-12-26 — v1.5.2 setup launch, atomic export and Linux core
+
+The Windows build used the MiniLang 1.3.46 and MiniGui checkouts under
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization`
+(`$c` and `$g` respectively). From the repository root, `$out` was a fresh
+temporary directory.
+
+```powershell
+$cc = Join-Path $c 'build/mlc_win64.exe'
+& $cc src/app/main.ml "$out/msssh.exe" -I src -I $c -I $g --subsystem windows --pack
+& $cc tests/test_publishfile.ml "$out/test_publishfile.exe" -I src -I $c
+& "$out/test_publishfile.exe" "$out/export-win-final"
+& $cc tests/test_storage.ml "$out/test_storage.exe" -I src -I $c
+& "$out/test_storage.exe" "$out/windows-storage.db"
+& $cc tests/test_sftp.ml "$out/test_sftp.exe" -I src -I $c
+& "$out/test_sftp.exe" 2223 $remote "$out/sftp-win"
+```
+
+The Windows publisher test held an existing test file open with no delete
+sharing. The replacement failed and preserved its original bytes. A new
+destination and a confirmed replacement succeeded, and no staged file
+remained. The Windows vault and SFTP regressions passed.
+
+An isolated source snapshot used the Windows binary, both MiniGui DLLs,
+the language catalogues, license, README and version file in its publish
+directory. From that snapshot:
+
+```powershell
+powershell.exe -NoProfile -File .\tools\build-installer.ps1 -CompilerRoot $c -MiniGuiRoot $g -SkipBuild
+powershell.exe -NoProfile -File .\tools\verify-installer.ps1 -WorkDir "$out/installer-check"
+$publish = (Resolve-Path 'artifacts/publish/win-x64').Path
+powershell.exe -NoProfile -File .\tools\verify-key-ui.ps1 -Exe "$publish/msssh.exe" -OutDir "$out/key-ui-output" -AppData "$out/key-ui-data" -FixtureDir $fixtureDir
+```
+
+The installer rehearsal used a distinct per-user installation, start menu
+group and test app data directory. It advanced the Inno Setup wizard through
+Finish with the launch option selected. Its log shows a ShellExec of the
+installed shortcut, and the client process started from the test installation.
+Installer upgrade, shortcut startup and uninstall passed. The key-manager
+GUI suite passed import, naming, protected PPK export and re-import, and
+independently verified the OpenSSH and PPK outputs.
+
+Linux ELF files were built with the same compiler and run in WSL2. `$linuxOut`
+is the WSL path for `$out`, `$local` is a disposable Linux directory, and
+`$remote` is a disposable directory belonging to the loopback OpenSSH
+fixture account on port 2223.
+
+```powershell
+& $cc tests/test_storage.ml "$out/test-storage-linux" --target linux-x64 -I src -I $c
+& $cc tests/test_sftp.ml "$out/test-sftp-linux" --target linux-x64 -I src -I $c
+& $cc tests/test_publishfile.ml "$out/test-publish-linux" --target linux-x64 -I src -I $c
+wsl.exe --exec "$linuxOut/test-storage-linux" "$local/storage.db"
+wsl.exe --exec timeout 22s "$linuxOut/test-sftp-linux" 2223 $remote "$local/local"
+wsl.exe --exec "$linuxOut/test-publish-linux" $exportDir
+wsl.exe --exec stat -c '%a' "$exportDir/export.key"
+& $cc "$out/pty-openssh.ml" "$out/pty-openssh-linux" --target linux-x64 -I src -I $c
+wsl.exe --exec timeout 20s "$linuxOut/pty-openssh-linux" 127.0.0.1 2223 tester testpass
+& $cc src/app/main.ml "$out/desktop-linux" --target linux-x64 -I src -I $c -I $g
+```
+
+The Linux vault test passed storage, key metadata, password change and
+recovery. SFTP round-tripped 180,001 binary bytes with cancellation and
+overwrite checks. The publisher test passed and the output mode was `600`.
+The PTY probe reused `tests/test_session_thread.ml` with an OpenSSH prompt,
+an output marker produced by `printf`, a resize and a clean close. The full
+Linux desktop build advanced past SQLite and still fails on the Windows
+WinHTTP binding in `app.update`; the GTK desktop is a separate milestone.
+
+## 2026-12-26 — Linux release discovery
+
+MiniLang 1.3.46 built the update tests for Windows x64 and Linux x64. The
+Linux binary ran under WSL2 Ubuntu 24.04.4 with libcurl 8.5.0 and GIO. From
+the client repository root, `$out` was a fresh temporary directory and
+`$linuxOut` was its WSL path.
+
+```powershell
+$cc = Join-Path $c 'build/mlc_win64.exe'
+& $cc tests/test_update.ml "$out/test_update.exe" -I src -I $c
+& "$out/test_update.exe" --live
+& $cc tests/test_update.ml "$out/test-update-linux" -I src -I $c --target linux-x64
+wsl.exe --exec "$linuxOut/test-update-linux" --live
+& $cc src/app/main.ml "$out/msssh-windows.exe" -I src -I $c -I $g --subsystem windows --pack
+& $cc src/app/main.ml "$out/msssh-linux" -I src -I $c -I $g --target linux-x64
+```
+
+The offline suites passed version, digest, platform, draft, prerelease and
+canonical URL checks. Windows found the official 1.5.1 setup and its
+64-character SHA-256 digest. Linux fetched the same metadata and returned
+no update candidate because it carries only the Windows setup. A second
+Linux request with a 64-byte limit rejected the live response as oversized.
+A valid Linux asset was accepted by the offline suite.
+
+A temporary GIO probe pointed the HTTPS handler at a test recorder through
+disposable XDG data and config directories. The probe passed
+`update.openRelease` a version and an unrelated page string. The recorder
+received only the canonical project release URL.
+
+```powershell
+& $cc "$out/test-open-release.ml" "$out/test-open-release" -I src -I $c --target linux-x64
+wsl.exe --exec timeout 15s bash "$linuxOut/test-gio.sh" "$linuxOut/test-open-release"
+```
+
+The Windows packed application built. The Linux desktop build advanced
+past the updater and stopped at `ui.app.SendMessageW`, imported from
+`user32.dll`. The GTK shell and terminal controls remain part of the Linux
+desktop milestone.
+
+## 2026-12-26 — shared MiniGui desktop with the previous appearance
+
+Built the same entry point as a Windows PE and Linux ELF with MiniLang 1.3.46.
+Built the GTK library from the matching MiniGui working tree. Test data and
+screenshots live in the scratch directory below. The native Windows libraries
+and both language catalogues were copied beside the executables.
+
+```powershell
+$c = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniLangCompilerML'
+$g = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+$cc = Join-Path $c 'build/mlc_win64.exe'
+$q = Join-Path $env:TEMP 'msssh-shared-ui-175f'
+$x = (wsl.exe --exec wslpath -a $q).Trim()
+
+wsl.exe --cd $g --exec bash native/linux/build.sh $x
+& $cc src/app/main.ml "$q/verified-msssh.exe" -I src -I $g -I $c --subsystem windows --no-object-pipeline
+& $cc src/app/main.ml "$q/verified-msssh-linux" -I src -I $g -I $c --target linux-x64 --no-object-pipeline
+& $cc src/app/main.ml "$q/packed-msssh.exe" -I src -I $g -I $c --subsystem windows --pack
+
+powershell.exe -NoProfile -File tools/verify-language-ui.ps1 -Exe "$q/verified-msssh.exe" -OutDir "$q/verified-lang-shots" -AppData "$q/verified-lang-data"
+powershell.exe -NoProfile -File tools/verify-language-ui.ps1 -Exe "$q/packed-msssh.exe" -OutDir "$q/packed-lang-shots" -AppData "$q/packed-lang-data"
+powershell.exe -NoProfile -File tools/verify-key-ui.ps1 -Exe "$q/verified-msssh.exe" -OutDir "$q/verified-key-shots" -AppData "$q/verified-key-data" -FixtureDir (Join-Path (Get-Location) 'build/keyfile-fixtures')
+wsl.exe --cd $x --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 desktop-smoke.py
+wsl.exe --cd $x --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 desktop-transfer-smoke.py
+powershell.exe -NoProfile -File "$q/windows-ssh-smoke.ps1" -Root $q
+
+& $cc tests/test_i18n.ml "$q/windows-test_i18n.exe" -I src -I $g -I $c --no-object-pipeline
+& "$q/windows-test_i18n.exe"
+& $cc tests/test_i18n.ml "$q/linux-test_i18n" -I src -I $g -I $c --target linux-x64 --no-object-pipeline
+wsl.exe --cd 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniSecureSSHClient' --exec xvfb-run -a "$x/linux-test_i18n"
+& $cc tests/smoke_terminal.ml "$q/windows-smoke_terminal.exe" -I src -I $g -I $c --no-object-pipeline
+& "$q/windows-smoke_terminal.exe"
+& $cc tests/smoke_terminal.ml "$q/linux-smoke_terminal" -I src -I $g -I $c --target linux-x64 --no-object-pipeline
+wsl.exe --cd 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniSecureSSHClient' --exec xvfb-run -a "$x/linux-smoke_terminal"
+```
+
+- Windows and Linux created and unlocked isolated vaults. Both connected to a
+  disposable OpenSSH account on `127.0.0.1:2223`, ran a command entered through
+  the terminal and opened the SFTP browser. The Windows run opened a copy of the
+  Linux test vault and ended with clean shutdown.
+- The Linux desktop checked the mandatory host-key prompt, native tab menu,
+  settings and PTY resize from `28 113` to `23 89`. MiniGui handled the GTK
+  controls over the same terminal surface used by the Windows build. The native
+  Linux file picker selected a local fixture for SFTP upload. Its contents were
+  read back from the loopback server and matched byte for byte.
+- The Windows key workflow passed import, passphrase prompts, rename validation
+  and both plain and encrypted exports. Python verified the key material in the
+  exported OpenSSH and encrypted PPK containers against the fixture.
+- Compared the dark Windows shell, settings and key dialogs with the prior
+  Windows captures. The shared layout retains the previous button positions,
+  spacing, tab actions, row colors and status indicators. Text rasterization
+  and system dialog decorations vary with the platform.
+
+## 2026-12-26 — v1.5.2 release packages
+
+Built the release with the public Windows MiniLang 1.3.46 ZIP and its bundled
+standard library. The ZIP SHA-256 matched the digest in GitHub asset metadata.
+Both builds use MiniGui `875cb3afb70ec36e75db013ff802a7a1b8c9d67e`. The
+Windows runtime DLLs and GTK library were rebuilt from that revision.
+
+```powershell
+$q = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-152-b5e991'
+$g = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+$compiler = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64'
+$cc = Join-Path $compiler 'mlc.exe'
+$x = (wsl.exe --exec wslpath -a $q).Trim()
+gh release download v1.3.46 --repo MiniLangProject/MiniLangCompilerML --pattern 'MiniLangCompilerML-1.3.46-windows-x64.zip' --dir $q
+& "$g/native/windows/build.ps1" -OutputDir "$q/win-native"
+wsl.exe --cd $g --exec bash native/linux/build.sh "$x/linux-native"
+& $cc src/app/main.ml "$q/win-build/msssh.exe" -I src -I $g -I $compiler --subsystem windows --pack
+& $cc src/app/main.ml "$q/linux-build/msssh" -I src -I $g -I $compiler --target linux-x64 --no-object-pipeline
+$iscc = Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+& $iscc '/DAppVersion=1.5.2' '/DAppVersionInfo=1.5.2.0' "/DSourceDir=$q/win-build" "/DOutputDir=$q/assets" (Join-Path (Get-Location) 'installer/MiniSecureSSHClient.iss')
+python "$q/package-linux.py" (Get-Location).Path $g $q
+powershell.exe -NoProfile -File tools/verify-installer.ps1 -PublishDir "$q/win-build" -WorkDir "$q/installer-verify"
+powershell.exe -NoProfile -File tools/verify-key-ui.ps1 -Exe "$q/win-build/msssh.exe" -OutDir "$q/key-ui-shots" -AppData "$q/key-ui-data" -FixtureDir (Join-Path (Get-Location) 'build/keyfile-fixtures')
+& $cc tests/test_update.ml "$q/test-update-win.exe" -I src -I $compiler --no-object-pipeline
+& "$q/test-update-win.exe"
+& $cc tests/test_update.ml "$q/test-update-linux" -I src -I $compiler --target linux-x64 --no-object-pipeline
+wsl.exe --exec "$x/test-update-linux"
+wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-152-package.XXXXXX); printf "Extracted test directory %s\n" "$root"; tar -xzf "$1/assets/MiniSecureSSHClient-1.5.2-linux-x64.tar.gz" -C "$root"; cd "$root"; ldd MiniSecureSSHClient-1.5.2-linux-x64/msssh; xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 "$1/test-linux-package.py"' bash $x
+```
+
+The Inno Setup rehearsal used an isolated installation, Start menu group and
+vault. Finish launched the installed application, upgrade preserved an
+unmanaged file, and uninstall removed the test installation and shortcut.
+The Windows key dialog and both platform-specific updater tests passed.
+
+The Linux archive was extracted on an Ubuntu 24.04 x64 filesystem. In Xvfb
+the packaged application created a vault, saved a profile, confirmed the server
+host key, executed commands on the loopback SSH server, resized the PTY and
+uploaded a file through the native SFTP picker. The uploaded bytes matched
+the fixture. The settings dialog opened after switching back to Profiles.

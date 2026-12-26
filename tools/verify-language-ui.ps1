@@ -1,4 +1,4 @@
-# Graphical check of the language switch (M11).
+﻿# Graphical check of the language switch (M11).
 #
 # Drives the packaged executable through a throwaway vault in a throwaway
 # APPDATA, opens `Einstellungen`, selects English and saves. It then proves
@@ -99,20 +99,7 @@ function Form($title, $timeoutMs = 12000) {
     $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
     while ([DateTime]::UtcNow -lt $deadline) {
         foreach ($h in [Lang]::Top()) {
-            if ([Lang]::IsWindowVisible($h) -and [Lang]::Cls($h) -eq 'MiniSecureForm' -and [Lang]::Text($h) -eq $title) { return $h }
-        }
-        Start-Sleep -Milliseconds 200
-    }
-    return [IntPtr]::Zero
-}
-
-function TopClass($className, $processId, $timeoutMs = 20000) {
-    $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
-    while ([DateTime]::UtcNow -lt $deadline) {
-        foreach ($h in [Lang]::Top()) {
-            if ([Lang]::IsWindowVisible($h) -and [Lang]::Cls($h) -eq $className) {
-                if ($processId -eq 0 -or [Lang]::Pid($h) -eq $processId) { return $h }
-            }
+            if ([Lang]::IsWindowVisible($h) -and [Lang]::Pid($h) -eq $proc.Id -and [Lang]::Text($h) -eq $title) { return $h }
         }
         Start-Sleep -Milliseconds 200
     }
@@ -148,11 +135,9 @@ $env:APPDATA = $AppData
 $proc = Start-Process -FilePath $Exe -PassThru
 try {
     # --- create the throwaway vault ------------------------------------------
-    $unlock = TopClass 'MiniSecureUnlock' $proc.Id
+    $unlock = Form 'MiniSecureSSHClient entsperren'
     Check "unlock dialog opens" ($unlock -ne [IntPtr]::Zero)
     if ($unlock -eq [IntPtr]::Zero) { throw "no unlock dialog" }
-    # The unlock window paints its title itself; its native button captions are
-    # readable through WM_GETTEXT.
     Check "unlock dialog starts in German" ((Kid $unlock 'Beenden') -ne [IntPtr]::Zero)
 
     $edits = Kids $unlock 'Edit'
@@ -161,7 +146,7 @@ try {
     $create = [IntPtr]::Zero
     for ($i = 0; $i -lt 40 -and $create -eq [IntPtr]::Zero; $i++) {
         Start-Sleep -Milliseconds 250
-        $dialog = TopClass 'MiniSecureUnlock' $proc.Id 500
+        $dialog = Form 'Neuen Tresor anlegen' 500
         if ($dialog -ne [IntPtr]::Zero) {
             $button = Kid $dialog 'Anlegen'
             if ($button -ne [IntPtr]::Zero) { $create = $button; $unlock = $dialog }
@@ -194,10 +179,9 @@ try {
     [Lang]::Press((Kid $settings 'Speichern'))
     Start-Sleep -Milliseconds 1500
 
-    # The window text of the owner-drawn buttons stays as it was created; the
-    # painted caption comes from the button state, so the screenshots and the
-    # language file are the evidence, plus the title of the next dialog.
     Shot $main 'main-en.png'
+    $settingsButton = Kid $main 'Settings'
+    Check "toolbar switches to English" ($settingsButton -ne [IntPtr]::Zero)
     [Lang]::Press($settingsButton)
     $settingsEn = Form 'Settings'
     Check "next dialog is built in English" ($settingsEn -ne [IntPtr]::Zero)
@@ -222,7 +206,7 @@ finally {
 # --- restart: the stored code must win over the default ----------------------
 $proc = Start-Process -FilePath $Exe -PassThru
 try {
-    $unlock = TopClass 'MiniSecureUnlock' $proc.Id
+    $unlock = Form 'Unlock MiniSecureSSHClient'
     Check "unlock dialog opens after the restart" ($unlock -ne [IntPtr]::Zero)
     if ($unlock -ne [IntPtr]::Zero) {
         $englishQuit = (Kid $unlock 'Quit') -ne [IntPtr]::Zero

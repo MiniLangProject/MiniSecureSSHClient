@@ -1,7 +1,7 @@
 // Copyright 2026 Nils Kopal
 // Licensed under the Apache License, Version 2.0
 //
-// Windows fetches the release metadata. The browser handles downloads.
+// Fetch release metadata on the current platform. The browser handles downloads.
 package app.update
 
 import std.bytes as b
@@ -10,12 +10,19 @@ import std.string as str
 import std.threading as threading
 import std.time as time
 import app.version as version
+#if TARGET_OS == "linux"
+import app.update_linux as linux
+#endif
 
 const API_PATH = "/repos/" + version.REPOSITORY + "/releases/latest"
 const API_URL = "https://api.github.com" + API_PATH
 const RELEASE_ROOT = "https://github.com/" + version.REPOSITORY + "/releases"
 const MAX_JSON_BYTES = 1048576
 const TIMEOUT_MS = 8000
+#if TARGET_OS == "linux"
+const ASSET_SUFFIX = "-linux-x64.tar.gz"
+#elif TARGET_OS == "windows"
+const ASSET_SUFFIX = "-win-x64-setup.exe"
 const WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY = 4
 const WINHTTP_FLAG_SECURE = 0x00800000
 const WINHTTP_OPTION_REDIRECT_POLICY = 88
@@ -33,6 +40,7 @@ extern function WinHttpReadData(request as ptr, buffer as ptr, count as u32, rea
 extern function WinHttpCloseHandle(handle as ptr) from "winhttp.dll" returns bool
 extern function GetTickCount64() from "kernel32.dll" returns u64
 extern function _shellExecute(owner as ptr, operation as wstr, file as wstr, parameters as ptr, directory as ptr, show as int) from "shell32.dll" symbol "ShellExecuteW" returns ptr
+#endif
 
 struct UpdateInfo
   version,
@@ -116,7 +124,8 @@ function normalizeDigest(text)
   return clean
 end function
 
-function parseRelease(text)
+// Read stable release metadata even when the current platform has no asset.
+function _releaseInfo(text)
   if typeof(text) != "string" or len(text) == 0 then return void end if
   parsed = try(json.parse(text))
   if typeof(parsed) == "error" then return void end if
@@ -127,7 +136,7 @@ function parseRelease(text)
   versionText = numbers[0] + "." + numbers[1] + "." + numbers[2]
   if tag != "v" + versionText and tag != versionText then return void end if
   htmlUrl = RELEASE_ROOT + "/tag/" + tag
-  name = "MiniSecureSSHClient-" + versionText + "-win-x64-setup.exe"
+  name = "MiniSecureSSHClient-" + versionText + ASSET_SUFFIX
   assets = json.get(parsed, "assets")
   if typeof(assets) != "array" then return void end if
   for each asset in assets
@@ -136,9 +145,16 @@ function parseRelease(text)
       if digest != "" then return UpdateInfo(versionText, name, digest, htmlUrl) end if
     end if
   end for
-  return void
+  return UpdateInfo(versionText, "", "", htmlUrl)
 end function
 
+function parseRelease(text)
+  info = _releaseInfo(text)
+  if info is void or info.digest == "" then return void end if
+  return info
+end function
+
+#if TARGET_OS == "windows"
 function _readRelease(request)
   // Stay on the fixed GitHub API origin.
   if not WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, bytes(4), 4) then
@@ -204,6 +220,15 @@ function fetchLatest()
   WinHttpCloseHandle(session)
   return result
 end function
+#elif TARGET_OS == "linux"
+function fetchLatest()
+  text = linux.fetchBody(API_URL, MAX_JSON_BYTES, TIMEOUT_MS)
+  info = _releaseInfo(text)
+  if info is void then return error(4910, "Release-Angaben sind unvollständig.") end if
+  if info.digest == "" then return void end if
+  return info
+end function
+#endif
 
 function _checkWorker(delayMs)
   global _info
@@ -224,10 +249,23 @@ function startCheck(delayMs = 2500)
   return 0
 end function
 
+function releaseUrl(info)
+  numbers = parseVersion(info.version)
+  if numbers is void then return error(4912, "Ungültige Release-Version.") end if
+  clean = numbers[0] + "." + numbers[1] + "." + numbers[2]
+  if info.version != clean then return error(4912, "Ungültige Release-Version.") end if
+  tag = "v" + clean
+  if info.htmlUrl == RELEASE_ROOT + "/tag/" + clean then tag = clean end if
+  return RELEASE_ROOT + "/tag/" + tag
+end function
+
 function openRelease(info)
-  tag = "v" + info.version
-  if info.htmlUrl == RELEASE_ROOT + "/tag/" + info.version then tag = info.version end if
-  result = _shellExecute(void, "open", RELEASE_ROOT + "/tag/" + tag, void, void, 1)
+  url = releaseUrl(info)
+#if TARGET_OS == "linux"
+  return linux.openPage(url)
+#elif TARGET_OS == "windows"
+  result = _shellExecute(void, "open", url, void, void, 1)
   if result <= 32 then return error(4912, "Release-Seite konnte nicht geöffnet werden.") end if
   return true
+#endif
 end function

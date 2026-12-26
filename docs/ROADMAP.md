@@ -8,13 +8,13 @@ progress; the spec is authoritative for behaviour.
 | Topic | Decision |
 | --- | --- |
 | Language | MiniLang (`.ml`), compiled to native Windows x64 |
-| UI | MiniGui |
+| UI | Shared MiniGui controls and buffered surface |
 | Storage | SQLite, secrets encrypted with a master-password-derived key |
 | Crypto | `std.crypto` of MiniLangCompilerML 1.3.3 (CNG backend): PBKDF2-SHA-256, HKDF-SHA-256, AES-256-GCM, X25519, `secureRandom`, `secureZero` |
 | SSH | SSH-2 implemented in MiniLang on `std.crypto` + `std.net`; native binding only as fallback (O3) |
 | Host keys | mandatory verification, TOFU with explicit confirmation, no bypass |
 | AI access | GUI-hosted loopback MCP endpoint, fixed tool allowlist |
-| Platform | Windows x64 desktop, Linux agent transport validated separately |
+| Platform | Windows and Linux x64 desktop |
 
 ## Direct loopback MCP endpoint (requested 2026-12-21)
 
@@ -80,6 +80,42 @@ progress; the spec is authoritative for behaviour.
   for PPK v2, RSA CNG signing, PFX) and `src\ssh\` (key parsers, writers and
   the RSA key type). `tests\test_keyfile.ml` covers round-trips, both
   encryption states and malformed input.
+
+## Setup launch, file replacement and Linux core (v1.5.2)
+
+- Use the installed Start menu shortcut for the setup's final launch, with the
+  application directory as its working directory and the original user's
+  credentials. Exercise the launch from Inno Setup in the installer rehearsal.
+- Stage a key export beside its selected destination, flush and close it, then
+  publish it atomically. Preserve an existing destination when staging or
+  replacement fails. Require consent before replacement.
+- Use the system SQLite library and platform socket options on Linux x64.
+  Validate the shared vault, SSH/SFTP and the session channel on Linux. Track the
+  GTK desktop and Linux package separately from these core changes.
+
+## Linux release discovery
+
+- Keep shared tag, platform-asset, digest and canonical release-page validation
+  in the updater. Use WinHTTP on Windows and libcurl with the system trust
+  store on Linux. Bound the HTTPS response and keep automatic redirects off.
+- Select the platform-specific x64 asset. A Windows-only release leaves the
+  Linux update state empty. Open the canonical release page via the system
+  handler, with the download and installation under user control.
+
+## Shared MiniGui desktop (requested 2026-12-26)
+
+- Use a single application UI for Windows and Linux. Keep native controls and
+  platform windowing behind MiniGui and render the existing VT model through a
+  buffered MiniGui surface.
+- Match the previous Windows layout and dark palette on both desktops,
+  including the profile table, status bar, tabs, password fields and popups.
+  The window manager and platform font engine supply native decoration and
+  text rasterization.
+- Put reusable surface input, font and dialog behavior in MiniGui. Keep
+  profile, vault, SSH/SFTP, logging and MCP behavior in the client.
+- Use the existing roaming application-data directory on Windows and the XDG
+  data directory on Linux. Exercise startup, vault, profiles and terminal
+  interaction on both backends with isolated application data.
 
 ## Open decisions
 

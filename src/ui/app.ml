@@ -14,17 +14,21 @@ http://www.apache.org/licenses/LICENSE-2.0
 package ui.app
 
 import MiniGuiLib.minigui as MiniGui
+import MiniGuiLib.surface as surface
+import MiniGuiLib.view_host as hosts
+import MiniGuiLib.presentation as presentation
+import app.paths as paths
 import std.bytes as b
 import std.crypto as crypto
 import std.ds.hashmap as hm
 import std.fs as fs
 import std.json as json
 import std.io.file as file
-import std.process as proc
 import std.string as str
 import std.time as time
 import vault.vault as vault
 import storage.profiles as profiles
+import storage.publishfile as publishfile
 import storage.hostkeys as hostkeys
 import storage.keys as keystore
 import ssh.transport as transport
@@ -56,8 +60,6 @@ import ui.unlock as unlock
 import ui.form as darkform
 
 // @internal
-const EM_SETPASSWORDCHAR = 0x00CC
-// @internal
 const MARGIN = 18
 // @internal
 const TOOLBAR_H = 36
@@ -77,39 +79,6 @@ const TYPING_MAX_MS = 85
 // @internal
 const TYPING_ENTER_MS = 220
 
-// @internal
-extern function SendMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns ptr
-// @internal
-extern function IsWindow(hwnd as ptr) from "user32.dll" returns bool
-// @internal
-extern function CreateDirectoryW(path as wstr, security as ptr) from "kernel32.dll" returns bool
-// @internal
-extern function CreatePopupMenu() from "user32.dll" returns ptr
-// @internal
-extern function AppendMenuW(menu as ptr, flags as u32, id as u32, text as wstr) from "user32.dll" returns bool
-// @internal
-extern function DestroyMenu(menu as ptr) from "user32.dll" returns bool
-// @internal
-extern function TrackPopupMenu(menu as ptr, flags as u32, x as int, y as int, reserved as int, owner as ptr, rect as ptr) from "user32.dll" returns int
-// @internal
-extern function GetCursorPos(point as bytes) from "user32.dll" returns bool
-// @internal
-extern function SetForegroundWindow(hwnd as ptr) from "user32.dll" returns bool
-// @internal
-extern function PostMessageW(hwnd as ptr, msg as u32, wParam as ptr, lParam as ptr) from "user32.dll" returns bool
-
-// @internal
-const MF_STRING = 0
-const MF_CHECKED = 8
-// @internal
-const MF_SEPARATOR = 0x800
-// @internal
-const TPM_RIGHTBUTTON = 2
-// @internal
-const TPM_RETURNCMD = 0x100
-// @internal
-const WM_NULL = 0
-// Closing the shell window ends the pump loop and the cleanup path.
 // @internal
 const CMD_DUPLICATE = 1001
 // @internal
@@ -294,6 +263,8 @@ end struct
 _app = void
 // Handle of the main window.
 _win = void
+_surface = void
+_shellOpen = false
 // Chrome control that paints the header, tabs and status line.
 _chrome = void
 // Unlocked vault handle, void while the vault is locked.
@@ -581,13 +552,13 @@ end function
 
 function _clientWidth()
   global _win
-  return MiniGui.Window.getClientWidth(_win)
+  return _surface.width
 end function
 
 // @internal
 function _clientHeight()
   global _win
-  return MiniGui.Window.getClientHeight(_win)
+  return _surface.height
 end function
 
 // Content area shared by the profile page and every terminal.
@@ -624,19 +595,31 @@ function layoutShell()
   top = rect[1]
   width = rect[2]
   right = left + width
-
-  button.move(_bConnect, left, top, 132, TOOLBAR_H)
-  button.move(_bNew, left + 140, top, 142, TOOLBAR_H)
-  button.move(_bEdit, left + 290, top, 128, TOOLBAR_H)
-  button.move(_bDelete, left + 426, top, 116, TOOLBAR_H)
-  button.move(_bKeys, right - 164, top, 164, TOOLBAR_H)
-  button.move(_bAi, right - 324, top, 152, TOOLBAR_H)
-  button.move(_bSettings, right - 484, top, 152, TOOLBAR_H)
+  y = top
+  if width >= 1026 then
+    button.move(_bConnect, left, top, 132, TOOLBAR_H)
+    button.move(_bNew, left + 140, top, 142, TOOLBAR_H)
+    button.move(_bEdit, left + 290, top, 128, TOOLBAR_H)
+    button.move(_bDelete, left + 426, top, 116, TOOLBAR_H)
+    button.move(_bKeys, right - 164, top, 164, TOOLBAR_H)
+    button.move(_bAi, right - 324, top, 152, TOOLBAR_H)
+    button.move(_bSettings, right - 484, top, 152, TOOLBAR_H)
+  else
+    x = left
+    for each item in [[_bConnect, 132], [_bNew, 142], [_bEdit, 128], [_bDelete, 116], [_bSettings, 152], [_bAi, 152], [_bKeys, 164]]
+      if x > left and x + item[1] > right then
+        x = left
+        y = y + TOOLBAR_H + TOOLBAR_GAP
+      end if
+      button.move(item[0], x, y, item[1], TOOLBAR_H)
+      x = x + item[1] + TOOLBAR_GAP
+    end for
+  end if
   button.move(_bFiles, left, top, 120, TOOLBAR_H)
   button.move(_bTabAi, left + 128, top, 140, TOOLBAR_H)
 
-  listTop = top + TOOLBAR_H + 14
-  listHeight = rect[3] - TOOLBAR_H - 14 - HINT_H - 8
+  listTop = y + TOOLBAR_H + 14
+  listHeight = top + rect[3] - listTop - HINT_H - 8
   if listHeight < 60 then listHeight = 60 end if
   table.move(_profileList, left, listTop, width, listHeight)
   MiniGui.Control.setBounds(_hint, left, listTop + listHeight + 8, width, HINT_H)
@@ -652,15 +635,7 @@ function layoutShell()
   return 0
 end function
 
-// @internal
-function onWindowResized(ui, event)
-  layoutShell()
-  return 0
-end function
-
-// MiniGui does not pump WM_SIZE into bound handlers on the Win32 backend, so the
-// shell watches the client size itself and reflows on maximize, restore or a
-// dragged window edge.
+// Keep the hosted controls and terminal viewport aligned to the surface.
 function syncClientSize()
   global _lastWidth
   global _lastHeight
@@ -677,15 +652,13 @@ end function
 // Unlock
 // ---------------------------------------------------------------------------
 
-// Dark unlock flow. The shell is already painted when this runs, so the user
-// sees the application and the modal window instead of a bare system dialog.
+// The shell is painted before the vault dialog opens.
 // Returns true once the vault is open.
 // @internal
 function _showUnlock(app)
   global _vault
   global _win
-  owner = 0
-  if _win is not void then owner = _win.handle end if
+  owner = _win
   mode = "unlock"
   title = i18n.t("unlock.title")
   hint = i18n.t("unlock.hint")
@@ -921,7 +894,7 @@ function _showProfileDialog(app, profile)
     title = i18n.t("profile.title.edit")
   end if
   agentKeys = _profileAgentKeys()
-  owner = _win.handle
+  owner = _win
   state = darkform.create(owner, title, i18n.t("profile.subtitle"), 600, 668)
   if typeof(state) == "error" then
     darkform.alert(app, owner, i18n.t("profile.alert"), state.message)
@@ -1025,7 +998,7 @@ function onDeleteProfile(ui, event)
     _setStatus(i18n.t("profiles.select_first"))
     return 0
   end if
-  owner = _win.handle
+  owner = _win
   confirmed = darkform.confirm(_app, owner, i18n.t("profile.delete.title"), i18n.f1("profile.delete.confirm", profile.name), i18n.t("common.delete"), "danger")
   if not confirmed then return 0 end if
   removed = try(profiles.remove(_vault, profile.id))
@@ -1314,6 +1287,11 @@ function _exportKey(form, record)
     return ""
   end if
   if path == "" then return "" end if
+  replace = file.fileExists(path)
+  if replace then
+    allowed = darkform.confirm(_app, owner, i18n.t("sftp.replace.title"), i18n.f1("sftp.replace.local", path), i18n.t("common.replace"), "danger")
+    if not allowed then return "" end if
+  end if
   data = _exportKeyData(record)
   if typeof(data) == "error" then
     _keyStatus(form, _keyMessage(data), "error")
@@ -1331,7 +1309,9 @@ function _exportKey(form, record)
     _keyStatus(form, _keyMessage(text), "error")
     return ""
   end if
-  written = try(fs.writeAllText(path, text))
+  encoded = bytes(text)
+  written = try(publishfile.savePrivate(path, encoded, replace))
+  crypto.secureZero(encoded)
   if typeof(written) == "error" then
     _keyStatus(form, written.message, "error")
     return ""
@@ -1523,7 +1503,7 @@ function onKeys(ui, event)
   global _app
   global _keyForm
   global _win
-  owner = _win.handle
+  owner = _win
   state = darkform.create(owner, i18n.t("keys.title"), i18n.t("keys.subtitle"), 720, 470)
   if typeof(state) == "error" then
     darkform.alert(_app, owner, i18n.t("keys.title"), state.message)
@@ -1590,7 +1570,7 @@ end function
 function _waitWorker(worker, pumpTerminals)
   global _app
   while not worker.Join(10)
-    if _app is not void then MiniGui.Application.pump(_app, false) end if
+    if _shellOpen then _pumpDesktop() end if
     if pumpTerminals then pumpSessions() end if
   end while
   result = try(worker.Result())
@@ -1813,7 +1793,7 @@ function onSettings(ui, event)
   global _settingsFontSize
   global _settingsTimeoutSeconds
   global _typingMode
-  owner = _win.handle
+  owner = _win
   faces = _fontFaces()
   sizes = _fontSizes()
   timeouts = _timeoutValues()
@@ -1926,7 +1906,7 @@ function _retranslateShell()
   global _bTabAi
   global _statusKind
   global _win
-  if _win is not void then MiniGui.Window.setTitle(_win, i18n.f1("app.title", version.APP_VERSION)) end if
+  if _win is not void then surface.setTitle(_surface, i18n.f1("app.title", version.APP_VERSION)) end if
   if _hint is not void then MiniGui.Control.setText(_hint, i18n.t("toolbar.hint")) end if
   button.setText(_bConnect, i18n.t("toolbar.connect"))
   button.setText(_bNew, i18n.t("toolbar.new_profile"))
@@ -1988,7 +1968,6 @@ function activateTab(tabIndex)
     if typeof(tab.term) == "struct" then terminal.show(tab.term, i == sessionIndex) end if
     i = i + 1
   end while
-  chrome.setActive(_chrome, tabIndex)
   if tabIndex == TAB_PROFILE then
     _syncChrome()
     _setStatus(i18n.t("status.ready"))
@@ -2095,11 +2074,9 @@ end function
 // ---------------------------------------------------------------------------
 
 function _logsDirectory()
-  appData = proc.environment("APPDATA")
-  if typeof(appData) != "string" or len(appData) == 0 then return _error(4810, i18n.t("app.error.apdata")) end if
-  directory = appData + "\\MiniSecureSSHClient\\logs"
-  file.createDirectory(directory)
-  return directory
+  base = paths.dataDirectory()
+  if base == "" then return _error(4810, i18n.t("app.error.apdata")) end if
+  return paths.ensureDirectory(fs.joinPath(base, "logs"))
 end function
 
 // Opens one log file per session. The session id is the file name and is bound
@@ -2109,7 +2086,7 @@ function _openLog(profileId)
   global _vault
   directory = _logsDirectory()
   sessionId = "" + profileId + "-" + time.datetime.nowUnixMillisUtc() + "-" + b.toHex(crypto.secureRandom(8))
-  path = directory + "\\" + sessionId + ".mslog"
+  path = fs.joinPath(directory, sessionId + ".mslog")
   log = try(sessionlog.open(_vault, sessionId, path))
   if typeof(log) == "error" then return log end if
   return log
@@ -2143,8 +2120,7 @@ end function
 function _askSecret(title, promptText)
   global _app
   global _win
-  owner = 0
-  if _win is not void then owner = _win.handle end if
+  owner = _win
   return prompt.ask(_app, owner, title, promptText, true)
 end function
 
@@ -2381,7 +2357,7 @@ function _connectProfile(profile)
     return 0
   end if
 
-  if not IsWindow(_win.handle) then
+  if not _shellOpen then
     transport.close(handshake)
     return 0
   end if
@@ -2395,7 +2371,7 @@ function _connectProfile(profile)
   end if
 
   rect = _contentRect()
-  term = try(terminal.create(_win.handle, rect[0], rect[1], rect[2], rect[3]))
+  term = try(terminal.create(_surface, rect[0], rect[1], rect[2], rect[3]))
   if typeof(term) == "error" then
     appsession.dispose(sess)
     _setStatus(i18n.t("status.terminal_failed"), "error")
@@ -2616,26 +2592,26 @@ function _showSftpForTab(tab)
   end if
   opened = try(_openAuthenticated(profile, expected))
   if typeof(opened) == "error" then
-    darkform.alert(_app, _win.handle, i18n.t("sftp.connection.title"), opened.message)
+    darkform.alert(_app, _win, i18n.t("sftp.connection.title"), opened.message)
     return 0
   end if
   if opened is void then return 0 end if
-  if tab.closed or not IsWindow(_win.handle) then
+  if tab.closed or not _shellOpen then
     transport.close(opened.transport)
     return 0
   end if
   client = try(_connectionPhase(["sftp", opened.transport]))
   if typeof(client) == "error" then
     transport.close(opened.transport)
-    darkform.alert(_app, _win.handle, i18n.t("sftp.connection.title"), client.message)
+    darkform.alert(_app, _win, i18n.t("sftp.connection.title"), client.message)
     return 0
   end if
-  if tab.closed or not IsWindow(_win.handle) then
+  if tab.closed or not _shellOpen then
     sftp.close(client)
     return 0
   end if
   _logEvent(tab, "sftp opened")
-  result = try(files.show(_app, _win.handle, client, tab.summary))
+  result = try(files.show(_app, _win, client, tab.summary))
   _logEvent(tab, "sftp closed")
   if typeof(result) == "error" then _setStatus(result.message, "error") end if
   return 0
@@ -2707,61 +2683,36 @@ function _showTabMcp(tab)
     current = i18n.t("ai.access.read")
     if tab.mcpMode == "write" then current = i18n.t("ai.access.write") end if
   end if
-  state = darkform.create(_win.handle, i18n.t("ai.access.title"), tab.title + " · " + current, 620, 233)
+  state = darkform.create(_win, i18n.t("ai.access.title"), tab.title + " · " + current, 620, 233)
   darkform.label(state, i18n.t("ai.access.note"), 24, 83, 570, 40, "message")
   darkform.addButton(state, 24, 154, 96, 34, i18n.t("ai.access.revoke"), "danger", "none")
   darkform.addButton(state, 130, 154, 124, 34, i18n.t("ai.access.read_button"), "normal", "read")
   darkform.addButton(state, 264, 154, 196, 34, i18n.t("ai.access.write_button"), "primary", "write")
   darkform.addButton(state, 472, 154, 124, 34, i18n.t("common.close"), "normal", "cancel")
-  result = darkform.ask(_app, _win.handle, state, _pickTabMcpAction)
+  result = darkform.ask(_app, _win, state, _pickTabMcpAction)
   if result == "none" or result == "read" or result == "write" then return _setTabMcp(tab, result) end if
   return 0
 end function
 
-function _appendMcpMenu(menu, tab)
+function _showTabMenu(tabIndex, accessOnly = false)
+  global _win
+  global _sessions
+  if _win is void or tabIndex <= 0 or tabIndex > len(_sessions) then return 0 end if
+  tab = _sessions[tabIndex - 1]
+  actions = []
+  if not accessOnly then
+    actions = [[CMD_DUPLICATE, i18n.t("tabmenu.duplicate"), false], [CMD_RECONNECT, i18n.t("tabmenu.reconnect"), false]]
+    if not tab.closed then
+      actions = actions + [[CMD_SFTP, i18n.t("tabmenu.sftp"), false], [CMD_DISCONNECT, i18n.t("tabmenu.disconnect"), false]]
+    end if
+    actions = actions + [[0, "", false], [CMD_CLOSE_TAB, i18n.t("tabmenu.close"), false], [0, "", false]]
+  end if
   current = "none"
   if _mcpTabAccess(tab, false) then current = tab.mcpMode end if
   for each item in [[CMD_MCP_NONE, "none", i18n.t("tabmenu.mcp_none")], [CMD_MCP_READ, "read", i18n.t("tabmenu.mcp_read")], [CMD_MCP_WRITE, "write", i18n.t("tabmenu.mcp_write")]]
-    flag = MF_STRING
-    if current == item[1] then flag = flag | MF_CHECKED end if
-    AppendMenuW(menu, flag, item[0], item[2])
+    actions = actions + [[item[0], item[2], current == item[1]]]
   end for
-end function
-
-// @internal
-function _showTabMenu(tabIndex, accessOnly = false)
-  global _active
-  global _win
-  global _sessions
-  if _win is void then return 0 end if
-  if tabIndex <= 0 or tabIndex > len(_sessions) then return 0 end if
-  tab = _sessions[tabIndex - 1]
-  menu = CreatePopupMenu()
-  if menu == 0 then return 0 end if
-  if not accessOnly then
-    AppendMenuW(menu, MF_STRING, CMD_DUPLICATE, i18n.t("tabmenu.duplicate"))
-    AppendMenuW(menu, MF_STRING, CMD_RECONNECT, i18n.t("tabmenu.reconnect"))
-    if not tab.closed then
-      AppendMenuW(menu, MF_STRING, CMD_SFTP, i18n.t("tabmenu.sftp"))
-      AppendMenuW(menu, MF_STRING, CMD_DISCONNECT, i18n.t("tabmenu.disconnect"))
-    end if
-    AppendMenuW(menu, MF_SEPARATOR, 0, "")
-    AppendMenuW(menu, MF_STRING, CMD_CLOSE_TAB, i18n.t("tabmenu.close"))
-    AppendMenuW(menu, MF_SEPARATOR, 0, "")
-  end if
-  _appendMcpMenu(menu, tab)
-  point = bytes(8, 0)
-  GetCursorPos(point)
-  x = b.readU32LE(point, 0)
-  y = b.readU32LE(point, 4)
-  if x >= 2147483648 then x = x - 4294967296 end if
-  if y >= 2147483648 then y = y - 4294967296 end if
-  SetForegroundWindow(_win.handle)
-  choice = TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_RETURNCMD, x, y, 0, _win.handle, void)
-  DestroyMenu(menu)
-  // A popup menu leaves the owner waiting for a message; without this the next
-  // click on the tab strip would be ignored.
-  PostMessageW(_win.handle, WM_NULL, 0, 0)
+  choice = MiniGui.Dialog.chooseMenu(_win, actions)
   if choice == CMD_MCP_NONE then return _setTabMcp(tab, "none") end if
   if choice == CMD_MCP_READ then return _setTabMcp(tab, "read") end if
   if choice == CMD_MCP_WRITE then return _setTabMcp(tab, "write") end if
@@ -3148,8 +3099,7 @@ function _aiConfirm(name, detail)
   global _app
   global _win
   message = i18n.f1("ai.confirm.message", name)
-  owner = 0
-  if _win is not void then owner = _win.handle end if
+  owner = _win
   return darkform.confirmDetail(_app, owner, i18n.t("ai.confirm.title"), message, detail, i18n.t("common.allow"), "primary")
 end function
 
@@ -3352,7 +3302,7 @@ function _pumpWhileTyping(milliseconds)
   global _chrome
   deadline = time.datetime.nowUnixMillisUtc() + milliseconds
   while time.datetime.nowUnixMillisUtc() < deadline
-    if _app is not void then MiniGui.Application.pump(_app, false) end if
+    if _shellOpen then _pumpDesktop() end if
     menu = chrome.takeMenu(_chrome)
     if menu > 0 then _showTabMenu(menu, true) end if
     if button.takeClick(_bTabAi) then _showTabMcp(_activeTab()) end if
@@ -3558,8 +3508,52 @@ function _pollUpdate()
   _updatePrompted = true
   message = i18n.f2("update.body", info.version, version.APP_VERSION)
   if MiniGui.Dialog.showMessage(_app, i18n.t("update.title"), message, "yesNo", "question") == "yes" then
-    opened = try(update.openRelease(info))
+    opened = try(surface.openExternal(_surface, update.releaseUrl(info)))
     if typeof(opened) == "error" then _setStatus(opened.message, "error") end if
+  end if
+  return 0
+end function
+
+function _pumpDesktop()
+  global _shellOpen
+  global _surface
+  global _chrome
+  global _sessions
+  if not _shellOpen then return 0 end if
+  redraw = false
+  for count = 0 to 63
+    event = surface.poll(_surface)
+    if event.kind == "close" then
+      _shellOpen = false
+      return 0
+    end if
+    if event.kind == "none" then break end if
+    if event.kind == "resize" or event.kind == "dpiChanged" then
+      syncClientSize()
+      if event.kind == "dpiChanged" then
+        for each item in _sessions
+          if item.term is not void then terminal.updateDpi(item.term) end if
+        end for
+      end if
+    end if
+    if event.kind == "resize" or event.kind == "dpiChanged" or event.kind == "redraw" then redraw = true end if
+    if not chrome.onEvent(_chrome, event) then
+      tab = _activeTab()
+      if tab is not void and tab.term is not void then
+        terminal.onEvent(tab.term, event)
+      else
+        table.onEvent(_profileList, event)
+      end if
+    end if
+  end for
+  tab = _activeTab()
+  term = void
+  if tab is not void then term = tab.term end if
+  if redraw or _chrome.dirty or (_profileList.visible and _profileList.dirty) or (term is not void and term.dirty) then
+    chrome.render(_chrome)
+    if _profileList.visible then table.render(_profileList) end if
+    if term is not void then terminal.render(term) end if
+    surface.present(_surface)
   end if
   return 0
 end function
@@ -3586,13 +3580,10 @@ end function
 // ---------------------------------------------------------------------------
 
 function _databasePath()
-  appData = proc.environment("APPDATA")
-  if typeof(appData) == "error" or len(appData) == 0 then
-    return _error(4805, i18n.t("error.appdata_missing"))
-  end if
-  directory = appData + "\\MiniSecureSSHClient"
-  CreateDirectoryW(directory, void)
-  return directory + "\\vault.db"
+  directory = paths.dataDirectory()
+  if directory == "" then return _error(4805, i18n.t("error.appdata_missing")) end if
+  paths.ensureDirectory(directory)
+  return fs.joinPath(directory, "vault.db")
 end function
 
 // @internal
@@ -3609,7 +3600,7 @@ function _buildProfilePage(app, win)
   global _bFiles
   global _bTabAi
 
-  list = table.create(win.handle, MARGIN, 140, 400, 400)
+  list = table.create(_surface, MARGIN, 140, 400, 400)
   if typeof(list) == "error" then return list end if
   _profileList = list
 
@@ -3619,22 +3610,22 @@ function _buildProfilePage(app, win)
   MiniGui.Control.setFont(hint, "Segoe UI", 13, 400)
   _hint = hint
 
-  connect = button.create(win.handle, 0, 0, 132, TOOLBAR_H, i18n.t("toolbar.connect"), "primary")
+  connect = button.create(app, win, "connect", 0, 0, 132, TOOLBAR_H, i18n.t("toolbar.connect"), "primary")
   _bConnect = connect
-  create = button.create(win.handle, 0, 0, 142, TOOLBAR_H, i18n.t("toolbar.new_profile"), "normal")
+  create = button.create(app, win, "new-profile", 0, 0, 142, TOOLBAR_H, i18n.t("toolbar.new_profile"), "normal")
   _bNew = create
-  edit = button.create(win.handle, 0, 0, 128, TOOLBAR_H, i18n.t("toolbar.edit"), "normal")
+  edit = button.create(app, win, "edit-profile", 0, 0, 128, TOOLBAR_H, i18n.t("toolbar.edit"), "normal")
   _bEdit = edit
-  remove = button.create(win.handle, 0, 0, 116, TOOLBAR_H, i18n.t("toolbar.delete"), "danger")
+  remove = button.create(app, win, "delete-profile", 0, 0, 116, TOOLBAR_H, i18n.t("toolbar.delete"), "danger")
   _bDelete = remove
-  keys = button.create(win.handle, 0, 0, 164, TOOLBAR_H, i18n.t("toolbar.keys"), "normal")
+  keys = button.create(app, win, "keys", 0, 0, 164, TOOLBAR_H, i18n.t("toolbar.keys"), "normal")
   _bKeys = keys
-  ai = button.create(win.handle, 0, 0, 152, TOOLBAR_H, _aiModeLabel(), "normal")
+  ai = button.create(app, win, "ai", 0, 0, 152, TOOLBAR_H, _aiModeLabel(), "normal")
   _bAi = ai
-  settings = button.create(win.handle, 0, 0, 152, TOOLBAR_H, i18n.t("toolbar.settings"), "normal")
+  settings = button.create(app, win, "settings", 0, 0, 152, TOOLBAR_H, i18n.t("toolbar.settings"), "normal")
   _bSettings = settings
-  _bFiles = button.create(win.handle, 0, 0, 120, TOOLBAR_H, i18n.t("toolbar.sftp"), "normal")
-  _bTabAi = button.create(win.handle, 0, 0, 140, TOOLBAR_H, i18n.t("toolbar.tab_ai"), "normal")
+  _bFiles = button.create(app, win, "files", 0, 0, 120, TOOLBAR_H, i18n.t("toolbar.sftp"), "normal")
+  _bTabAi = button.create(app, win, "tab-ai", 0, 0, 140, TOOLBAR_H, i18n.t("toolbar.tab_ai"), "normal")
   return 0
 end function
 
@@ -3663,6 +3654,8 @@ end function
 function _run(path)
   global _app
   global _win
+  global _surface
+  global _shellOpen
   global _chrome
   global _dbPath
   global _vault
@@ -3670,45 +3663,29 @@ function _run(path)
   global _active
   global _aiServer
 
-  app = MiniGui.Application.create()
+  desktop = surface.open(i18n.f1("app.title", version.APP_VERSION), 1184, 741)
+  defer surface.close(desktop)
+  host = hosts.fromSurface(desktop, "main", presentation.Rect(0, 0, desktop.width, desktop.height))
+  app = host.app
+  win = host.parent
+  MiniGui.Application.setStartupWindow(app, win)
   _app = app
-
-  _dbPath = path
-
-  win = MiniGui.Window.create(app, "main", i18n.f1("app.title", version.APP_VERSION), 1200, 780, true)
   _win = win
-  MiniGui.Window.show(win)
-
-  // The shell and the profile page are built and painted before the modal
-  // unlock window appears: the user sees the application, not a bare dialog on
-  // an empty frame.
-  shell = try(chrome.create(win.handle, 0, 0, _clientWidth(), _clientHeight()))
-  if typeof(shell) == "error" then
-    MiniGui.Dialog.showError(app, i18n.t("app.error.interface"), shell.message)
-    MiniGui.Application.dispose(app)
-    return 1
-  end if
-  _chrome = shell
-
+  _surface = desktop
+  _shellOpen = true
+  _dbPath = path
+  _chrome = chrome.create(desktop)
   built = try(_buildProfilePage(app, win))
   if typeof(built) == "error" then
     MiniGui.Dialog.showError(app, i18n.t("app.error.profile_page"), built.message)
-    MiniGui.Application.dispose(app)
     return 1
   end if
-  MiniGui.Events.bindResized(app, win, onWindowResized, void)
-  layoutShell()
+  syncClientSize()
   activateTab(TAB_PROFILE)
   _setStatus(i18n.t("app.status.enter_password"), "busy")
-  i = 0
-  while i < 40
-    MiniGui.Application.pump(app, false)
-    time.sleep(10)
-    i = i + 1
-  end while
+  _pumpDesktop()
 
   if not _showUnlock(app) then
-    MiniGui.Application.dispose(app)
     return 1
   end if
 
@@ -3718,7 +3695,6 @@ function _run(path)
   if typeof(recovered) == "error" then
     MiniGui.Dialog.showError(app, i18n.t("app.error.logs"), i18n.f1("app.error.log_recovery", recovered.message))
     vault.lock(_vault)
-    MiniGui.Application.dispose(app)
     return 1
   end if
 
@@ -3736,11 +3712,9 @@ function _run(path)
     _setStatus(i18n.f1("ai.vault_unlocked", bridgeText))
   end if
 
-  while IsWindow(win.handle)
-    keep = true
-    while keep
-      keep = MiniGui.Application.pump(app, false)
-    end while
+  while _shellOpen
+    _pumpDesktop()
+    if not _shellOpen then break end if
     // A defect in one action must not tear down the whole shell: report it in
     // the status bar and keep the other sessions usable.
     if button.takeClick(_bConnect) then _guard(try(onConnect(void, void)), i18n.t("action.connect")) end if
@@ -3768,23 +3742,8 @@ function _run(path)
     if typeof(_sessions[i].term) == "struct" then terminal.destroy(_sessions[i].term) end if
     i = i + 1
   end while
-  if _chrome is void == false then chrome.destroy(_chrome) end if
-  button.destroy(_bConnect)
-  button.destroy(_bNew)
-  button.destroy(_bEdit)
-  button.destroy(_bDelete)
-  button.destroy(_bKeys)
-  button.destroy(_bSettings)
-  button.destroy(_bFiles)
-  button.destroy(_bTabAi)
-  table.destroy(_profileList)
-  button.destroy(_bAi)
   mcpHttp.stop(_aiServer)
   _aiServer = void
-  for each tab in _sessions
-    if typeof(tab.term) == "struct" then terminal.destroy(tab.term) end if
-  end for
   vault.lock(_vault)
-  MiniGui.Application.dispose(app)
   return 0
 end function

@@ -8,9 +8,9 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-// MiniSecureSSHClient - thin binding for the SQLite that ships with Windows.
+// Thin binding for the system SQLite library on Windows and Linux.
 //
-// winsqlite3.dll exports the normal sqlite3 C API, so no import library and no
+// Windows and Linux expose the normal sqlite3 C API. No import library or
 // C toolchain are needed. Only what this project uses is declared here.
 //
 // Rules for callers:
@@ -22,6 +22,7 @@ package storage.sqlite
 import std.bytes as b
 import std.array as arr
 
+#if TARGET_OS == "windows"
 // @internal
 extern function sqlite3_open(filename as cstr, dbOut as ptr) from "winsqlite3.dll" returns int
 // @internal
@@ -63,7 +64,30 @@ extern function sqlite3_changes(db as ptr) from "winsqlite3.dll" returns int
 // @internal
 extern function sqlite3_last_insert_rowid(db as ptr) from "winsqlite3.dll" returns i64
 // @internal
-extern function RtlCopyMemory(dst as ptr, src as ptr, n as int) from "kernel32.dll" returns void
+extern function _copyMemory(dst as ptr, src as ptr, n as u64) from "kernel32.dll" symbol "RtlCopyMemory" returns void
+#elif TARGET_OS == "linux"
+extern function sqlite3_open(filename as cstr, dbOut as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_close(db as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_errmsg(db as ptr) from "libsqlite3.so.0" returns cstr
+extern function sqlite3_exec(db as ptr, sql as cstr, cb as ptr, arg as ptr, errOut as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_prepare_v2(db as ptr, sql as cstr, nByte as int, stmtOut as ptr, tailOut as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_bind_null(stmt as ptr, index as int) from "libsqlite3.so.0" returns int
+extern function sqlite3_bind_int64(stmt as ptr, index as int, value as i64) from "libsqlite3.so.0" returns int
+extern function sqlite3_bind_text(stmt as ptr, index as int, value as cstr, n as int, destructor as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_bind_blob(stmt as ptr, index as int, data as bytes, n as int, destructor as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_step(stmt as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_reset(stmt as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_finalize(stmt as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_column_type(stmt as ptr, index as int) from "libsqlite3.so.0" returns int
+extern function sqlite3_column_int64(stmt as ptr, index as int) from "libsqlite3.so.0" returns i64
+extern function sqlite3_column_text(stmt as ptr, index as int) from "libsqlite3.so.0" returns ptr
+extern function sqlite3_column_blob(stmt as ptr, index as int) from "libsqlite3.so.0" returns ptr
+extern function sqlite3_column_bytes(stmt as ptr, index as int) from "libsqlite3.so.0" returns int
+extern function sqlite3_column_count(stmt as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_changes(db as ptr) from "libsqlite3.so.0" returns int
+extern function sqlite3_last_insert_rowid(db as ptr) from "libsqlite3.so.0" returns i64
+extern function _copyMemory(dst as ptr, src as ptr, n as u64) from "libc.so.6" symbol "memcpy" returns ptr
+#endif
 
 // @internal
 const SQLITE_OK = 0
@@ -234,7 +258,7 @@ function columnText(stmt, index)
   length = sqlite3_column_bytes(stmt.handle, index)
   if address == 0 then return void end if
   data = bytes(length, 0)
-  RtlCopyMemory(nativeBytesPtr(data), address, length)
+  _copyMemory(nativeBytesPtr(data), address, length)
   return b.decodeUtf8(data)
 end function
 
@@ -249,7 +273,7 @@ function columnBlob(stmt, index)
   if length == 0 then return bytes(0) end if
   if address == 0 then return void end if
   data = bytes(length, 0)
-  RtlCopyMemory(nativeBytesPtr(data), address, length)
+  _copyMemory(nativeBytesPtr(data), address, length)
   return data
 end function
 

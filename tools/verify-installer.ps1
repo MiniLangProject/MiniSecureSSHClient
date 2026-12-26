@@ -3,14 +3,16 @@
 # Builds a copy of installer\MiniSecureSSHClient.iss with the lowest privilege
 # level, a throwaway AppId and a throwaway install directory, so the file list,
 # the uninstall key, preservation of unmanaged files and the uninstaller can be
-# exercised without an elevation prompt. The released setup keeps
-# PrivilegesRequired=admin and installs into {autopf}.
+# exercised without an elevation prompt. The first run advances the test
+# wizard through its Finish page and checks the actual post-install launch.
+# The released setup keeps PrivilegesRequired=admin and installs into {autopf}.
 #
-# The script expects artifacts\publish\win-x64 from tools\build-installer.ps1,
-# prints one PASS/FAIL line per check and exits non-zero on the first failure.
+# The script defaults to artifacts\publish\win-x64 from tools\build-installer.ps1.
+# Pass -PublishDir to verify an isolated release staging directory.
 
 param(
-    [string]$WorkDir = (Join-Path $env:TEMP "msssh-installer-verify")
+    [string]$WorkDir = (Join-Path $env:TEMP "msssh-installer-verify"),
+    [string]$PublishDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,7 +25,10 @@ if ($resolved) { $iscc = $resolved.Source } elseif (-not (Test-Path -LiteralPath
 }
 
 $version = (Get-Content -LiteralPath (Join-Path $repo "VERSION") -Raw).Trim()
-$publish = Join-Path $repo "artifacts\publish\win-x64"
+if ([string]::IsNullOrWhiteSpace($PublishDir)) {
+    $PublishDir = Join-Path $repo "artifacts\publish\win-x64"
+}
+$publish = [IO.Path]::GetFullPath($PublishDir)
 if (-not (Test-Path -LiteralPath $publish)) { throw "missing $publish; run tools\build-installer.ps1 first" }
 
 $failures = 0
@@ -41,16 +46,30 @@ function Check($name, $condition) {
 $testGuid = [guid]::NewGuid().ToString().ToUpperInvariant()
 $installDir = Join-Path $env:LOCALAPPDATA ("MiniSecureSSHClientVerify-" + $testGuid)
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{" + $testGuid + "}_is1"
+$testGroup = "MiniSecureSSHClient Verify $testGuid"
+$shortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) "$testGroup\MiniSecureSSHClient.lnk"
+$testAppData = Join-Path $WorkDir ("appdata-" + $testGuid)
+$installedExe = Join-Path $installDir "msssh.exe"
 
 $source = Get-Content -LiteralPath (Join-Path $repo "installer\MiniSecureSSHClient.iss") -Raw
 $test = $source
 $test = $test -replace 'PrivilegesRequired=admin', 'PrivilegesRequired=lowest'
+$test = $test -replace 'DefaultGroupName=MiniSecureSSHClient', "DefaultGroupName=$testGroup"
+$test = $test -replace '(?m)^LicenseFile=.*$', "DisableWelcomePage=yes`r`nDisableDirPage=yes`r`nDisableReadyPage=yes"
+$test += @'
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpSelectTasks) or (CurPageID = wpFinished) then
+    PostMessage(WizardForm.NextButton.Handle, $00F5, 0, 0); { BM_CLICK }
+end;
+'@
 $test = $test -replace '\{autopf\}', '{localappdata}'
 $test = $test -replace 'B4C8F1D2-6A3E-4E9B-9C57-2F8D1A6E0C43', $testGuid
 $test = $test -replace 'OutputBaseFilename=MiniSecureSSHClient-\{#AppVersion\}-win-x64-setup', 'OutputBaseFilename=MiniSecureSSHClient-verify-setup'
 
 New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
-$testScript = Join-Path $repo "installer\.verify-installer.iss"
+$testScript = Join-Path $repo "installer\.verify-installer-$testGuid.iss"
 Set-Content -LiteralPath $testScript -Value $test -Encoding UTF8
 try {
     & $iscc "/DAppVersion=$version" "/DAppVersionInfo=$version.0" "/DSourceDir=$publish" "/DOutputDir=$WorkDir" $testScript | Out-Null
@@ -62,29 +81,58 @@ finally {
 $setup = Join-Path $WorkDir "MiniSecureSSHClient-verify-setup.exe"
 if (-not (Test-Path -LiteralPath $setup)) { throw "test setup missing: $setup" }
 
-function Install-Setup {
-    $p = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", ('/DIR="' + $installDir + '"')) -WindowStyle Hidden -Wait -PassThru
-    return $p.ExitCode
-}
+function Install-Setup([switch]$Launch) {
+    $runArgs = @("/NORESTART", "/SP-", ('/DIR="' + $installDir + '"'))
+    if ($Launch) {
+        $runArgs += ('/LOG="' + (Join-Path $WorkDir 'finish.log') + '"')
+    }
+    else {
+        $runArgs += @("/VERYSILENT", "/SUPPRESSMSGBOXES")
+    }
 
-function Start-InstalledApp {
-    $app = Join-Path $installDir "msssh.exe"
-    if (-not (Test-Path -LiteralPath $app)) { return $false }
     $oldAppData = $env:APPDATA
     try {
-        $env:APPDATA = Join-Path $WorkDir ("appdata-" + $testGuid)
-        New-Item -ItemType Directory -Path $env:APPDATA -Force | Out-Null
-        $proc = Start-Process -FilePath $app -WindowStyle Hidden -PassThru
+        $env:APPDATA = $testAppData
+        New-Item -ItemType Directory -Force -Path $testAppData | Out-Null
+        $proc = Start-Process -FilePath $setup -ArgumentList $runArgs -WindowStyle Hidden -PassThru
     }
     finally { $env:APPDATA = $oldAppData }
-    Start-Sleep -Seconds 5
-    $running = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-    if ($running) { Stop-Process -Id $proc.Id -Force; return $true }
+
+    if (-not $proc.WaitForExit(35000)) {
+        Stop-Process -InputObject $proc -Force
+        throw "The test setup did not finish in 35 seconds"
+    }
+    return $proc.ExitCode
+}
+
+function Stop-LaunchedApp {
+    for ($i = 0; $i -lt 50; $i++) {
+        $running = Get-Process -Name msssh -ErrorAction SilentlyContinue |
+            Where-Object Path -eq $installedExe | Select-Object -First 1
+        if ($running) {
+            if ($running.WaitForExit(5000)) { return $false }
+            Stop-Process -InputObject $running -Force
+            return $true
+        }
+        Start-Sleep -Milliseconds 200
+    }
     return $false
 }
 
+function Start-InstalledApp {
+    if (-not (Test-Path -LiteralPath $shortcutPath)) { return $false }
+    $oldAppData = $env:APPDATA
+    try {
+        $env:APPDATA = $testAppData
+        Start-Process -FilePath $shortcutPath -WorkingDirectory $installDir -WindowStyle Hidden
+    }
+    finally { $env:APPDATA = $oldAppData }
+    return (Stop-LaunchedApp)
+}
+
 Write-Host "install"
-Check "installer exit code 0" ((Install-Setup) -eq 0)
+Check "installer exit code 0" ((Install-Setup -Launch) -eq 0)
+Check "Finish launches the installed application" (Stop-LaunchedApp)
 foreach ($name in @("msssh.exe", "minigui_desktop.dll", "minigui_extra.dll", "msssh.ico", "LICENSE.txt", "README.md", "VERSION")) {
     Check "installed $name" (Test-Path -LiteralPath (Join-Path $installDir $name))
 }
@@ -98,7 +146,13 @@ if (Test-Path -LiteralPath $uninstallKey) {
     Check "uninstall entry names version $version" ($entry.DisplayVersion -eq $version)
     Check "uninstall entry points at the install dir" ($entry.InstallLocation.TrimEnd('\') -eq $installDir.TrimEnd('\'))
 }
-Check "installed application starts and stays up" (Start-InstalledApp)
+Check "Start menu shortcut is installed" (Test-Path -LiteralPath $shortcutPath)
+if (Test-Path -LiteralPath $shortcutPath) {
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut($shortcutPath)
+    Check "Start menu shortcut targets the installed app" ($shortcut.TargetPath -eq $installedExe)
+    Check "Start menu shortcut uses the install directory" ($shortcut.WorkingDirectory -eq $installDir)
+}
 
 Write-Host "upgrade over the same installation"
 $stale = Join-Path $installDir "stale-from-old-version.txt"
@@ -126,6 +180,7 @@ if (-not $gone) {
 }
 Check "install directory removed" $gone
 Check "uninstall entry removed" (-not (Test-Path -LiteralPath $uninstallKey))
+Check "test shortcut removed" (-not (Test-Path -LiteralPath $shortcutPath))
 
 if ($failures -gt 0) {
     Write-Host ("installer verification failed: " + $failures + " check(s)")

@@ -24,7 +24,7 @@ package i18n
 
 import std.ds.hashmap as hm
 import std.fs as fs
-import std.io.file as file
+import app.paths as paths
 import std.json as json
 import std.process as proc
 import std.string as str
@@ -105,16 +105,16 @@ function _candidates()
   if typeof(exe) == "string" and exe != "" then
     base = _parent(exe)
     if base != "" then
-      items = items + [base + "\\" + DIRECTORY_NAME]
+      items = items + [fs.joinPath(base, DIRECTORY_NAME)]
       parent = _parent(base)
-      if parent != "" then items = items + [parent + "\\" + DIRECTORY_NAME] end if
+      if parent != "" then items = items + [fs.joinPath(parent, DIRECTORY_NAME)] end if
     end if
   end if
   cwd = proc.currentDirectory()
   if typeof(cwd) == "string" and cwd != "" then
-    items = items + [cwd + "\\" + DIRECTORY_NAME]
+    items = items + [fs.joinPath(cwd, DIRECTORY_NAME)]
     up = _parent(cwd)
-    if up != "" then items = items + [up + "\\" + DIRECTORY_NAME] end if
+    if up != "" then items = items + [fs.joinPath(up, DIRECTORY_NAME)] end if
   end if
   return items
 end function
@@ -168,7 +168,7 @@ function load(directory = "")
   catalogues = hm.HashMap.new()
   for each name in names
     if not str.endsWith(name, ".json") then continue end if
-    path = dir + "\\" + name
+    path = fs.joinPath(dir, name)
     parsed = try(_readCatalogue(path))
     if typeof(parsed) == "error" then return parsed end if
     code = parsed.get("__code")
@@ -316,9 +316,9 @@ end function
 // unlock window runs before the vault is open.
 // @internal
 function _preferencePath()
-  appData = proc.environment("APPDATA")
-  if typeof(appData) != "string" or appData == "" then return "" end if
-  return appData + "\\MiniSecureSSHClient\\language.txt"
+  directory = paths.dataDirectory()
+  if directory == "" then return "" end if
+  return fs.joinPath(directory, "language.txt")
 end function
 
 // Language code stored by the last session, "" when none is stored.
@@ -337,8 +337,7 @@ function saveCode(code)
   global _language
   path = _preferencePath()
   if path == "" then return 0 end if
-  directoryPath = _parent(path)
-  if directoryPath != "" then file.createDirectory(directoryPath) end if
+  paths.ensureDirectory(paths.dataDirectory())
   written = try(fs.writeAllText(path, code + "\n"))
   if typeof(written) == "error" then return written end if
   _language = code

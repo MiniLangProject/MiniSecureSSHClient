@@ -112,34 +112,40 @@ testable invariants are:
 
 ## Install
 
-The Windows setup is published on
-[GitHub Releases](https://github.com/MiniLangProject/MiniSecureSSHClient/releases)
-as `MiniSecureSSHClient-<version>-win-x64-setup.exe`.
+Download the package for your platform from
+[GitHub Releases](https://github.com/MiniLangProject/MiniSecureSSHClient/releases).
 
-1. Run the setup. It asks for administrator rights, installs `msssh.exe` and
-   the two MiniGui runtime libraries into
-   `%ProgramFiles%\MiniSecureSSHClient`, and adds a start-menu entry.
-2. The first start asks for the master password of a new vault. Profiles,
-   private keys and session logs stay in `%APPDATA%\MiniSecureSSHClient` and are
-   never part of an upgrade.
-3. The uninstaller removes the program files and asks separately whether the
-   encrypted vault and the logs should go too; the default answer keeps them.
+- **Windows x64.** Run `MiniSecureSSHClient-<version>-win-x64-setup.exe`.
+  It requests administrator rights, installs to
+  `%ProgramFiles%\MiniSecureSSHClient` and creates a Start menu shortcut.
+  The setup is unsigned.
+- **Linux x64.** Extract `MiniSecureSSHClient-<version>-linux-x64.tar.gz`
+  and run `./msssh` from the extracted directory. Keep `libminigui_gtk.so` and
+  `lang/` next to the executable. The release was tested on Ubuntu 24.04 x64.
+  Install missing runtime packages on that distribution with
+
+  ```bash
+  sudo apt install libgtk-3-0t64 libgtksourceview-4-0 libayatana-appindicator3-1 libsqlite3-0 libssl3t64 libcurl4t64
+  ```
+
+The first start asks for a vault master password. On Windows the vault and logs
+live under `%APPDATA%\MiniSecureSSHClient`. On Linux they live under
+`$XDG_DATA_HOME/MiniSecureSSHClient`, defaulting to
+`~/.local/share/MiniSecureSSHClient`. The Windows uninstaller keeps these files
+unless you request removal.
 
 ## Updates
 
-The application checks the official GitHub Releases endpoint in the background
-with WinHTTP. When it finds a newer version it offers to open the corresponding
-release page in the browser. Download and run the Windows setup from that
-page. The installer uses Inno Setup's managed files for upgrades and preserves
-files outside that managed list.
-
-Users upgrading from 1.0.0 should open GitHub Releases directly to get the
-current version. The Windows setup is unsigned.
+A background check offers to open the GitHub release page when a newer build
+for your platform is available. Run the new Windows installer or extract the
+new Linux archive. The vault directory is separate from the application files.
 
 ## Requirements
 
-- Windows 10/11 x64; `winsqlite3.dll` ships with Windows, no extra SQLite DLL.
-- To build: MiniLangCompilerML (reference build: 1.3.37) and MiniGui 0.4.0.
+- Windows 10/11 x64 uses system SQLite and the MiniGui Windows runtime.
+- Linux x64 uses SQLite, OpenSSL, libcurl, and the MiniGui GTK 3 runtime.
+- Build with MiniLangCompilerML 1.3.46 and MiniGui at
+  [`875cb3a`](https://github.com/MiniLangProject/MiniGui/commit/875cb3afb70ec36e75db013ff802a7a1b8c9d67e).
 - To regenerate the API reference: MiniDoc 0.4.7 (see [Documentation](#documentation)).
 - To build the setup: Inno Setup 6 (`winget install --id JRSoftware.InnoSetup`).
 - The setup installs `minigui_extra.dll` and `minigui_desktop.dll` next to
@@ -160,8 +166,28 @@ rem unpacked image for debugging (same sources)
 ```
 
 `--pack` is the compiler's built-in packer and needs no external tool; it turns
-the roughly 20 MB image into about 4.7 MB. Packing changes only file size and
+the current Windows image from about 28 MiB to 6.5 MiB. Packing changes only file size and
 startup decompression, not behaviour.
+
+For a local Linux desktop build, use the same application entry point. The
+MiniGui GTK build requires the development packages listed in
+`native/linux/build.sh` in the MiniGui checkout.
+
+```bash
+cc=/path/to/MiniLangCompilerML
+gui=/path/to/MiniGui
+output="$PWD/build/linux-x64"
+bash "$gui/native/linux/build.sh" "$output"
+"$cc/build/mlc_linux_x64" src/app/main.ml "$output/msssh" \
+    --target linux-x64 -I src -I "$gui" -I "$cc"
+cp -R lang "$output/"
+"$output/msssh"
+```
+
+The Windows compiler can also produce this ELF with the same `--target` and
+include arguments. Keep `libminigui_gtk.so` and `lang/` next to the executable.
+The Linux desktop uses `$XDG_DATA_HOME/MiniSecureSSHClient`, with
+`~/.local/share/MiniSecureSSHClient` as its default.
 
 The Windows setup comes from the same sources:
 
@@ -169,7 +195,7 @@ The Windows setup comes from the same sources:
 powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
 ```
 
-It compiles both executables into `artifacts\publish\win-x64`, adds the MiniGui
+It compiles the client into `artifacts\publish\win-x64`, adds the MiniGui
 runtime libraries, `LICENSE` and `README.md`, and runs Inno Setup with
 `installer\MiniSecureSSHClient.iss`. The setup is written to
 `artifacts\installer\MiniSecureSSHClient-<version>-win-x64-setup.exe`.

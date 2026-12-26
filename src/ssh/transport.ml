@@ -103,14 +103,14 @@ function _readExact(t, count)
     if t.deadline > 0 then
       remaining = t.deadline - time.ticks()
       if remaining <= 0 then return _error(4331, "SSH operation timed out") end if
-      net.setReceiveTimeout(t.sock, remaining)
+      _receiveTimeout(t.sock, remaining)
     end if
     n = net.tcpRecvInto(t.sock, buf, got, count - got)
     if typeof(n) == "error" then return n end if
     if n == 0 then return _error(4330, "connection closed while reading") end if
     // std.net compares recv() against -1 after the value has been widened to a
     // 64-bit int, so a failed receive can arrive as 4294967295 instead of an
-    // error value. Validate the range here and report the Winsock code.
+    // error value. Validate the range here and report the socket error code.
     if typeof(n) != "int" or n < 0 or n > count - got then return _error(4331, "recv failed (" + "" + net.lastError() + ")") end if
     got = got + n
   end while
@@ -178,7 +178,7 @@ function _sendPacket(t, payload)
   if t.deadline > 0 then
     remaining = t.deadline - time.ticks()
     if remaining <= 0 then return _error(4331, "SSH operation timed out") end if
-    net.setSendTimeout(t.sock, remaining)
+    _sendTimeout(t.sock, remaining)
   end if
   if typeof(payload) != "bytes" or len(payload) == 0 then return _error(4338, "cannot send an empty packet") end if
   padding = BLOCK_SIZE - ((len(payload) + 1) % BLOCK_SIZE)
@@ -343,11 +343,57 @@ function _exchangeHash(t, hostKeyBlob, clientPublic, serverPublic, shared)
   return crypto.sha256(data)
 end function
 
+#if TARGET_OS == "linux"
+extern function _getSockOpt(sock as i32, level as i32, option as i32, data as bytes, size as bytes) from "libc.so.6" symbol "getsockopt" returns i32
+const CONNECT_PENDING = 115 // EINPROGRESS
+const SO_ERROR = 4
+
+function _socketTimeout(sock, option, milliseconds)
+  // Linux x86-64 uses two 64-bit fields in struct timeval.
+  value = bytes(16)
+  remainder = milliseconds % 1000
+  b.writeU64LE(value, 0, (milliseconds - remainder) / 1000)
+  b.writeU64LE(value, 8, remainder * 1000)
+  if net.setsockopt(sock, net.SOL_SOCKET, option, value, len(value)) != 0 then
+    return _error(4331, "Could not set SSH socket timeout (" + net.lastError() + ")")
+  end if
+  return true
+end function
+
+function _receiveTimeout(sock, milliseconds)
+  return _socketTimeout(sock, net.SO_RCVTIMEO, milliseconds)
+end function
+
+function _sendTimeout(sock, milliseconds)
+  return _socketTimeout(sock, net.SO_SNDTIMEO, milliseconds)
+end function
+
+function _readConnectOption(sock, data, size)
+  return _getSockOpt(sock, net.SOL_SOCKET, SO_ERROR, data, size)
+end function
+#else
+const CONNECT_PENDING = 10035 // WSAEWOULDBLOCK
+const SO_ERROR = 0x1007
+
+function _receiveTimeout(sock, milliseconds)
+  return net.setReceiveTimeout(sock, milliseconds)
+end function
+
+function _sendTimeout(sock, milliseconds)
+  return net.setSendTimeout(sock, milliseconds)
+end function
+
+function _readConnectOption(sock, data, size)
+  return net.getsockopt(sock, net.SOL_SOCKET, SO_ERROR, data, size)
+end function
+#endif
+
 function _finishConnect(sock, address, deadline)
   net.setNonBlocking(sock, true)
   rc = net.connect(sock, address, len(address))
   if rc != 0 then
-    if net.lastError() != 10035 then return _error(4343, "TCP connect failed (" + net.lastError() + ")") end if
+    connectError = net.lastError()
+    if connectError != CONNECT_PENDING then return _error(4343, "TCP connect failed (" + connectError + ")") end if
     remaining = deadline - time.ticks()
     if remaining <= 0 then return _error(4343, "TCP connect timed out") end if
     ready = net.poll([sock], remaining)
@@ -355,7 +401,7 @@ function _finishConnect(sock, address, deadline)
     status = bytes(4)
     size = bytes(4)
     b.writeU32LE(size, 0, 4)
-    if net.getsockopt(sock, net.SOL_SOCKET, 0x1007, status, size) != 0 then
+    if _readConnectOption(sock, status, size) != 0 then
       return _error(4343, "Could not read TCP connect status")
     end if
     err = b.readU32LE(status, 0)
@@ -370,7 +416,7 @@ end function
 
 function connect(host, port, timeoutMs = 15000)
   if typeof(port) != "int" or port < 1 or port > 65535 then return _error(4343, "invalid port") end if
-  if not net.init() then return _error(4343, "Winsock initialization failed") end if
+  if not net.init() then return _error(4343, "Socket initialization failed") end if
   deadline = time.ticks() + timeoutMs
   address = net.resolveIPv4(host)
   if time.ticks() >= deadline then return _error(4343, "name resolution timed out") end if
@@ -520,9 +566,9 @@ end function
 function setDeadline(t, timeoutMs)
   t.deadline = 0
   if timeoutMs > 0 then t.deadline = time.ticks() + timeoutMs end if
-  net.setReceiveTimeout(t.sock, timeoutMs)
+  _receiveTimeout(t.sock, timeoutMs)
   if timeoutMs == 0 then timeoutMs = 5000 end if
-  net.setSendTimeout(t.sock, timeoutMs)
+  _sendTimeout(t.sock, timeoutMs)
   return true
 end function
 

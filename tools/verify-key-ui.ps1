@@ -120,7 +120,7 @@ function Form($title, $timeoutMs = 12000) {
     $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
     while ([DateTime]::UtcNow -lt $deadline) {
         foreach ($h in [KeyUi]::Top()) {
-            if ([KeyUi]::IsWindowVisible($h) -and [KeyUi]::Cls($h) -eq 'MiniSecureForm' -and [KeyUi]::Text($h) -eq $title) { return $h }
+            if ([KeyUi]::IsWindowVisible($h) -and [KeyUi]::Pid($h) -eq $proc.Id -and [KeyUi]::Text($h) -eq $title) { return $h }
         }
         Start-Sleep -Milliseconds 200
     }
@@ -132,19 +132,6 @@ function FormWithCombo($title, $timeoutMs = 8000) {
     while ([DateTime]::UtcNow -lt $deadline) {
         $form = Form $title 200
         if ($form -ne [IntPtr]::Zero -and (Kids $form 'ComboBox').Count -gt 0) { return $form }
-        Start-Sleep -Milliseconds 200
-    }
-    return [IntPtr]::Zero
-}
-
-function TopClass($className, $processId, $timeoutMs = 20000) {
-    $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
-    while ([DateTime]::UtcNow -lt $deadline) {
-        foreach ($h in [KeyUi]::Top()) {
-            if ([KeyUi]::IsWindowVisible($h) -and [KeyUi]::Cls($h) -eq $className) {
-                if ($processId -eq 0 -or [KeyUi]::Pid($h) -eq $processId) { return $h }
-            }
-        }
         Start-Sleep -Milliseconds 200
     }
     return [IntPtr]::Zero
@@ -165,12 +152,12 @@ function IsPasswordEdit($edit) {
     return (([KeyUi]::GetWindowLong($edit, -16)) -band 0x20) -ne 0
 }
 
-# Waits for the dark prompt window and distinguishes the passphrase prompt (a
+# Waits for the MiniGui prompt window and distinguishes the passphrase prompt (a
 # password edit) from the plain name prompt.
 function WaitPrompt($password, $timeoutMs = 8000) {
     $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
     while ([DateTime]::UtcNow -lt $deadline) {
-        $handle = TopClass 'MiniSecurePrompt' 0 200
+        $handle = Form 'Passphrase eingeben' 200
         if ($handle -ne [IntPtr]::Zero) {
             $edits = Kids $handle 'Edit'
             if ($edits.Count -gt 0 -and ((IsPasswordEdit $edits[0]) -eq $password)) { return $handle }
@@ -288,7 +275,7 @@ $env:APPDATA = $AppData
 $proc = Start-Process -FilePath $Exe -PassThru
 try {
     # --- throwaway vault -----------------------------------------------------
-    $unlock = TopClass 'MiniSecureUnlock' $proc.Id
+    $unlock = Form 'MiniSecureSSHClient entsperren'
     Check "unlock dialog opens" ($unlock -ne [IntPtr]::Zero)
     if ($unlock -eq [IntPtr]::Zero) { throw "no unlock dialog" }
     $edits = Kids $unlock 'Edit'
@@ -297,7 +284,7 @@ try {
     $create = [IntPtr]::Zero
     for ($i = 0; $i -lt 40 -and $create -eq [IntPtr]::Zero; $i++) {
         Start-Sleep -Milliseconds 250
-        $dialog = TopClass 'MiniSecureUnlock' $proc.Id 500
+        $dialog = Form 'Neuen Tresor anlegen' 500
         if ($dialog -ne [IntPtr]::Zero) {
             $button = Kid $dialog 'Anlegen'
             if ($button -ne [IntPtr]::Zero) { $create = $button; $unlock = $dialog }

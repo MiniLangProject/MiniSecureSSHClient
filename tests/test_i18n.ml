@@ -45,15 +45,22 @@ end function
 // @internal
 function _tempDirectory(name)
   tmp = proc.environment("TEMP")
-  if typeof(tmp) != "string" or tmp == "" then tmp = "." end if
-  path = tmp + "\\msssh-i18n-" + name
+  if typeof(tmp) != "string" or tmp == "" then tmp = proc.environment("TMPDIR") end if
+  if typeof(tmp) != "string" or tmp == "" then
+#if TARGET_OS == "linux"
+    tmp = "/tmp"
+#else
+    tmp = "."
+#endif
+  end if
+  path = fs.joinPath(tmp, "msssh-i18n-" + name)
   file.createDirectory(path)
   return path
 end function
 
 // @internal
 function _writeCatalogue(directory, name, body)
-  return fs.writeAllText(directory + "\\" + name + ".json", body)
+  return fs.writeAllText(fs.joinPath(directory, name + ".json"), body)
 end function
 
 function main(args)
