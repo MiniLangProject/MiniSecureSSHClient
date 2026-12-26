@@ -2706,3 +2706,19 @@ the packaged application created a vault, saved a profile, confirmed the server
 host key, executed commands on the loopback SSH server, resized the PTY and
 uploaded a file through the native SFTP picker. The uploaded bytes matched
 the fixture. The settings dialog opened after switching back to Profiles.
+
+The GitHub release was published at tag `v1.5.2` on client revision
+`998bd3897b1a57a76dfa8bcc52560462bbcd09fe`. The public URLs for the Windows
+setup, Linux archive and checksum file were downloaded independently and
+matched the staged files byte for byte by SHA-256. The live updater selected
+the correct v1.5.2 asset and its 64-character digest on both platforms.
+
+```powershell
+gh api repos/MiniLangProject/MiniSecureSSHClient/releases/latest
+& "$q/test-update-win.exe" --live
+wsl.exe --exec "$x/test-update-linux" --live
+foreach ($name in 'MiniSecureSSHClient-1.5.2-win-x64-setup.exe','MiniSecureSSHClient-1.5.2-linux-x64.tar.gz','SHA256SUMS.txt') {
+    curl.exe --fail --silent --show-error --location --retry 2 --max-time 40 --output "$q/public-download/$name" "https://github.com/MiniLangProject/MiniSecureSSHClient/releases/download/v1.5.2/$name"
+    (Get-FileHash -LiteralPath "$q/public-download/$name" -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath "$q/assets/$name" -Algorithm SHA256).Hash
+}
+```
