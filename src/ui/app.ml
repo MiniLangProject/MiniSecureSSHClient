@@ -339,7 +339,8 @@ _aiConnection = 0
 _aiDeniedConnection = 0
 // True once the offer dialog for an available update was shown this run.
 _updatePrompted = false
-// True once the download finished and the install question was shown.
+// A canceled SFTP connection worker awaiting cleanup.
+_cancelledSftpDial = void
 
 // @internal
 function _error(code, message)
@@ -1567,15 +1568,41 @@ function _passwordStatus(form, text, kind)
   return 0
 end function
 
-function _waitWorker(worker, pumpTerminals)
-  global _app
+function _waitWorker(worker, pumpTerminals, browser = void, request = void)
+  global _cancelledSftpDial
+  interrupted = false
   while not worker.Join(10)
     if _shellOpen then _pumpDesktop() end if
     if pumpTerminals then pumpSessions() end if
+    if not interrupted and files.openingCancelled(browser) then
+      if request[0] == "connect" then
+        // Wake a pending SSH read. A DNS lookup can still finish in the
+        // background and is reaped without ever sending credentials.
+        transport.cancelDial(request[4])
+        _cancelledSftpDial = worker
+        return void
+      end if
+      // An authentication worker may still be using decrypted key material.
+      // Interrupt only the SFTP socket and join before wiping those buffers.
+      transport.interrupt(request[1])
+      interrupted = true
+    end if
   end while
   result = try(worker.Result())
   worker.Close()
   return result
+end function
+
+function _reapSftpDial()
+  global _cancelledSftpDial
+  worker = _cancelledSftpDial
+  if worker is void then return true end if
+  if not worker.Join(0) then return false end if
+  result = try(worker.Result())
+  worker.Close()
+  _cancelledSftpDial = void
+  if typeof(result) == "struct" then transport.close(result) end if
+  return true
 end function
 
 function _changePasswordWorker(request)
@@ -2117,10 +2144,10 @@ end function
 // ---------------------------------------------------------------------------
 
 // @internal
-function _askSecret(title, promptText)
+function _askSecret(title, promptText, owner = void)
   global _app
   global _win
-  owner = _win
+  if owner is void then owner = _win end if
   return prompt.ask(_app, owner, title, promptText, true)
 end function
 
@@ -2210,7 +2237,7 @@ end function
 // duplicate tab cannot bypass host-key verification or the credential handling.
 function _connectionWorker(request)
   phase = request[0]
-  if phase == "connect" then return transport.connect(request[1], request[2], request[3]) end if
+  if phase == "connect" then return transport.connect(request[1], request[2], request[3], request[4]) end if
   if phase == "key" then return auth.login(request[1], request[2], request[3], request[4]) end if
   if phase == "rsakey" then return auth.loginRsa(request[1], request[2], request[3]) end if
   if phase == "agent" then return auth.agentLogin(request[1], request[2], request[3]) end if
@@ -2223,13 +2250,14 @@ function _connectionWorker(request)
   return channel
 end function
 
-function _connectionPhase(request)
+function _connectionPhase(request, browser = void)
+  if files.openingCancelled(browser) then return void end if
   worker = Thread(_connectionWorker, "ssh-setup")
   if not worker.Start(request) then
     worker.Close()
     return _error(4815, i18n.t("status.thread_failed"))
   end if
-  return _waitWorker(worker, true)
+  return _waitWorker(worker, true, browser, request)
 end function
 
 struct Authenticated
@@ -2237,10 +2265,12 @@ struct Authenticated
   method
 end struct
 
-function _authenticate(t, profile, remember)
+function _authenticate(t, profile, remember, browser = void)
   global _vault
   global _settingsTimeoutSeconds
   timeout = _settingsTimeoutSeconds * 1000
+  owner = void
+  if browser is not void then owner = darkform.window(browser.state) end if
   usedMethod = "password"
   plain = ""
   attempt = void
@@ -2249,35 +2279,37 @@ function _authenticate(t, profile, remember)
     if typeof(material) == "error" then return material end if
     transport.setDeadline(t, timeout)
     if material[2] == "ssh-rsa" then
-      attempt = try(_connectionPhase(["rsakey", t, profile.username, material[0]]))
+      attempt = try(_connectionPhase(["rsakey", t, profile.username, material[0]], browser))
     else
-      attempt = try(_connectionPhase(["key", t, profile.username, material[0], material[1]]))
+      attempt = try(_connectionPhase(["key", t, profile.username, material[0], material[1]], browser))
     end if
     _wipeKeyMaterial(material[0])
     usedMethod = "publickey"
   else if profile.authMethod == "agent" then
     transport.setDeadline(t, timeout)
-    attempt = try(_connectionPhase(["agent", t, profile.username, profile.agentFingerprint]))
+    attempt = try(_connectionPhase(["agent", t, profile.username, profile.agentFingerprint], browser))
     usedMethod = "agent"
   else
     secret = _storedPassword(profile)
     if len(secret) == 0 then
-      plain = _askSecret(i18n.f1("auth.password.title", profile.name), i18n.f2("auth.password.prompt", profile.username, profile.host))
+      plain = _askSecret(i18n.f1("auth.password.title", profile.name), i18n.f2("auth.password.prompt", profile.username, profile.host), owner)
       if plain == "" then return void end if
       secret = bytes(plain)
     end if
     transport.setDeadline(t, timeout)
-    attempt = try(_connectionPhase(["password", t, profile.username, secret]))
+    attempt = try(_connectionPhase(["password", t, profile.username, secret], browser))
     crypto.secureZero(secret)
   end if
+  if files.openingCancelled(browser) then return void end if
   if typeof(attempt) == "error" then return attempt end if
   if not attempt.success and usedMethod != "password" and auth.passwordOffered(attempt.methods) then
-    plain = _askSecret(i18n.t("auth.fallback.title"), i18n.f2("auth.fallback.prompt", profile.username, profile.host))
+    plain = _askSecret(i18n.t("auth.fallback.title"), i18n.f2("auth.fallback.prompt", profile.username, profile.host), owner)
     if plain == "" then return void end if
     transport.setDeadline(t, timeout)
     secret = bytes(plain)
-    attempt = try(_connectionPhase(["fallback", t, profile.username, secret]))
+    attempt = try(_connectionPhase(["fallback", t, profile.username, secret], browser))
     crypto.secureZero(secret)
+    if files.openingCancelled(browser) then return void end if
     if typeof(attempt) == "error" then return attempt end if
     usedMethod = "password"
   end if
@@ -2303,17 +2335,21 @@ function _connectionHost(t, profile, expected)
   return true
 end function
 
-function _openAuthenticated(profile, expected = "")
+function _openAuthenticated(profile, expected = "", browser = void)
   global _settingsTimeoutSeconds
-  _setStatus(i18n.f2("status.connecting", profile.host, profile.port), "busy")
-  t = _connectionPhase(["connect", profile.host, profile.port, _settingsTimeoutSeconds * 1000])
+  if browser is void then _setStatus(i18n.f2("status.connecting", profile.host, profile.port), "busy") end if
+  dial = void
+  if browser is not void then dial = transport.newDial() end if
+  t = _connectionPhase(["connect", profile.host, profile.port, _settingsTimeoutSeconds * 1000, dial], browser)
+  if t is void then return void end if
   trusted = try(_connectionHost(t, profile, expected))
   if trusted != true then
     transport.close(t)
     if typeof(trusted) == "error" then return trusted end if
     return void
   end if
-  result = try(_authenticate(t, profile, expected == ""))
+  if browser is not void then files.setStatus(browser, i18n.t("sftp.status.authenticating")) end if
+  result = try(_authenticate(t, profile, expected == "", browser))
   if typeof(result) != "struct" then transport.close(t) end if
   return result
 end function
@@ -2579,40 +2615,41 @@ function _closeTab(index)
   return _removeTab(index)
 end function
 
-function _showSftpForTab(tab)
-  global _app
-  global _win
-  if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
+function _openSftpForBrowser(browser, tab)
+  if tab.closed or typeof(tab.sess) != "struct" then return void end if
   expected = tab.sess.channel.transport.hostKeyFingerprint
   snapshot = tab.connectionProfile
   profile = _profileById(tab.profileId)
   if profile is void or profile.updatedAt != snapshot.updatedAt or profile.host != snapshot.host or profile.port != snapshot.port or profile.username != snapshot.username then
-    _setStatus(i18n.t("status.profile_changed"), "error")
-    return 0
+    return _error(4818, i18n.t("status.profile_changed"))
   end if
-  opened = try(_openAuthenticated(profile, expected))
-  if typeof(opened) == "error" then
-    darkform.alert(_app, _win, i18n.t("sftp.connection.title"), opened.message)
-    return 0
-  end if
-  if opened is void then return 0 end if
-  if tab.closed or not _shellOpen then
+  if not _reapSftpDial() then return _error(4819, i18n.t("sftp.status.cancel_pending")) end if
+  opened = _openAuthenticated(profile, expected, browser)
+  if opened is void then return void end if
+  if tab.closed or not _shellOpen or files.openingCancelled(browser) then
     transport.close(opened.transport)
-    return 0
+    return void
   end if
-  client = try(_connectionPhase(["sftp", opened.transport]))
+  files.setStatus(browser, i18n.t("sftp.status.starting"))
+  client = try(_connectionPhase(["sftp", opened.transport], browser))
   if typeof(client) == "error" then
     transport.close(opened.transport)
-    darkform.alert(_app, _win, i18n.t("sftp.connection.title"), client.message)
-    return 0
+    return client
   end if
-  if tab.closed or not _shellOpen then
-    sftp.close(client)
-    return 0
+  if client is void or tab.closed or not _shellOpen or files.openingCancelled(browser) then
+    transport.close(opened.transport)
+    return void
   end if
   _logEvent(tab, "sftp opened")
-  result = try(files.show(_app, _win, client, tab.summary))
-  _logEvent(tab, "sftp closed")
+  return client
+end function
+
+function _showSftpForTab(tab)
+  global _app
+  global _win
+  if tab.closed or typeof(tab.sess) != "struct" then return 0 end if
+  result = try(files.show(_app, _win, tab.summary, _openSftpForBrowser, tab))
+  if result == true then _logEvent(tab, "sftp closed") end if
   if typeof(result) == "error" then _setStatus(result.message, "error") end if
   return 0
 end function
@@ -3561,6 +3598,7 @@ end function
 // @internal
 function _pumpShell()
   global _chrome
+  _reapSftpDial()
   _pollUpdate()
   click = chrome.takeClick(_chrome)
   if click == -2 then

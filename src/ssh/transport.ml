@@ -414,7 +414,49 @@ function _finishConnect(sock, address, deadline)
   return true
 end function
 
-function connect(host, port, timeoutMs = 15000)
+struct Dial
+  lock,
+  socket = void,
+  cancelled = false
+end struct
+
+function newDial()
+  return Dial(threading.Lock.new())
+end function
+
+// Shutdown only while the worker still owns this socket. A canceled DNS
+// lookup can finish in the background without creating a connection.
+function cancelDial(dial)
+  synchronized(dial.lock)
+    dial.cancelled = true
+    if dial.socket is not void then net.shutdown(dial.socket, net.SD_BOTH) end if
+  end synchronized
+  return 0
+end function
+
+function _trackDial(dial, sock)
+  if dial is void then return true end if
+  synchronized(dial.lock)
+    if dial.cancelled then return false end if
+    dial.socket = sock
+    return true
+  end synchronized
+end function
+
+function _releaseDial(dial)
+  if dial is void then return true end if
+  synchronized(dial.lock)
+    dial.socket = void
+    return not dial.cancelled
+  end synchronized
+end function
+
+function _dialHandshake(t, address)
+  _finishConnect(t.sock, address, t.deadline)
+  return _handshake(t)
+end function
+
+function connect(host, port, timeoutMs = 15000, dial = void)
   if typeof(port) != "int" or port < 1 or port > 65535 then return _error(4343, "invalid port") end if
   if not net.init() then return _error(4343, "Socket initialization failed") end if
   deadline = time.ticks() + timeoutMs
@@ -423,15 +465,16 @@ function connect(host, port, timeoutMs = 15000)
   lock = threading.Lock.new()
   sock = net.socket(net.AF_INET, net.SOCK_STREAM, net.IPPROTO_TCP)
   if sock == net.INVALID_SOCKET then return _error(4343, "socket creation failed") end if
-  connected = try(_finishConnect(sock, net._sockaddrIn(b.readU32LE(address, 0), port), deadline))
-  if typeof(connected) == "error" then
+  if not _trackDial(dial, sock) then
     net.close(sock)
-    return connected
+    return _error(4343, "SSH connection canceled")
   end if
   t = Transport(sock, bytes(0), CLIENT_VERSION, "", bytes(0), bytes(0), bytes(0), bytes(0), bytes(0), bytes(0), 0, 0, false, false, bytes(0), "", "", false, deadline, lock)
-  started = try(_handshake(t))
-  if typeof(started) == "error" then
+  started = try(_dialHandshake(t, net._sockaddrIn(b.readU32LE(address, 0), port)))
+  accepted = _releaseDial(dial)
+  if typeof(started) == "error" or not accepted then
     close(t)
+    if not accepted then return _error(4343, "SSH connection canceled") end if
     return started
   end if
   return t

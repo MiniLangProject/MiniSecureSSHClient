@@ -2736,3 +2736,61 @@ $out = 'C:\Users\nilsk\AppData\Local\Temp\msssh-screens-152-e6f7'
 $exe = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-152-b5e991\win-build\msssh.exe'
 powershell.exe -NoProfile -File tools/capture-screenshots.ps1 -Exe $exe -OutDir (Join-Path $out 'reviewed-gallery') -AppData (Join-Path $out 'appdata-reviewed') -Port 2223
 ```
+
+
+## 2026-12-26 — SFTP connection progress and cancellation
+
+Reproduced the reported behaviour in the v1.5.2 Windows executable. A local
+Python relay passed the terminal connection through to the disposable OpenSSH
+server on port 2223 and accepted the separate SFTP TCP connection without
+sending a server greeting. The released client showed no file browser while
+it waited.
+
+The corrected Windows and Linux builds displayed the file browser while the
+SSH connection was stalled. Cancel closed both the browser and the stalled
+TCP connection within the two-second test deadline. On Windows the original
+terminal executed a command after cancellation, retry loaded the remote
+directory, and a later stalled dial reported its timeout inside the browser.
+The Linux Xvfb run retried, uploaded through the native picker and read back
+the exact bytes through the established terminal.
+
+The regression harnesses used isolated application data. The local artifacts
+directory below contains verify-sftp-startup.ps1, test-sftp-linux.py and the
+loopback relay slow-ssh-relay.py.
+
+```powershell
+$out = Join-Path $env:TEMP 'msssh-sftp-fix-0bfd'
+$release = Join-Path $env:TEMP 'msssh-release-152-b5e991'
+$compiler = Join-Path $release 'compiler/MiniLangCompilerML-1.3.46-windows-x64'
+$gui = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+$cc = Join-Path $compiler 'mlc.exe'
+$x = (wsl.exe --exec wslpath -a $out).Trim()
+Copy-Item -Path "$release/win-build/*.dll" -Destination $out
+Copy-Item -LiteralPath 'lang' -Destination $out -Recurse -Force
+Copy-Item -LiteralPath "$release/linux-native/libminigui_gtk.so" -Destination $out
+& $cc src/app/main.ml "$out/msssh-fixed.exe" -I src -I $compiler -I $gui --subsystem windows --no-object-pipeline
+& $cc src/app/main.ml "$out/msssh-fixed-linux" -I src -I $compiler -I $gui --target linux-x64 --no-object-pipeline
+powershell.exe -NoProfile -File "$out/verify-sftp-startup.ps1" -Work "$out/win-original-check" -Exe "$release/win-build/msssh.exe" -ExpectOld
+powershell.exe -NoProfile -File "$out/verify-sftp-startup.ps1" -Work "$out/win-fixed-final" -Exe "$out/msssh-fixed.exe"
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 test-sftp-linux.py
+```
+
+
+The SFTP transfer suites passed on both platforms, including directory listing,
+binary round trips, cancellation and overwrite checks. The catalogue tests
+passed on both platforms with matching German and English keys and placeholders.
+
+```powershell
+& $cc tests/test_sftp.ml "$out/test-sftp-win.exe" -I src -I $compiler --no-object-pipeline
+$remoteWin = (wsl.exe --user tester --exec mktemp -d /tmp/msssh-sftp-check-win.XXXXXX).Trim()
+& "$out/test-sftp-win.exe" 2223 $remoteWin "$out/sftp-win-io"
+& $cc tests/test_sftp.ml "$out/test-sftp-linux" -I src -I $compiler --target linux-x64 --no-object-pipeline
+$remoteLinux = (wsl.exe --user tester --exec mktemp -d /tmp/msssh-sftp-check-linux.XXXXXX).Trim()
+$local = (wsl.exe --exec mktemp -d /tmp/msssh-sftp-local-linux.XXXXXX).Trim()
+wsl.exe --exec "$x/test-sftp-linux" 2223 $remoteLinux "$local/local"
+& $cc tests/test_i18n.ml "$out/test-i18n-win.exe" -I src -I $compiler --no-object-pipeline
+& "$out/test-i18n-win.exe"
+& $cc tests/test_i18n.ml "$out/test-i18n-linux" -I src -I $compiler --target linux-x64 --no-object-pipeline
+wsl.exe --exec "$x/test-i18n-linux"
+git diff --check
+```

@@ -117,6 +117,14 @@ progress; the spec is authoritative for behaviour.
   data directory on Linux. Exercise startup, vault, profiles and terminal
   interaction on both backends with isolated application data.
 
+## SFTP connection progress
+
+- Show the file browser before starting the separate SSH connection. Display
+  the connection, authentication and SFTP startup phases and allow cancellation
+  while a remote reply is pending.
+- Keep host-key verification tied to the active terminal. A failed or canceled
+  SFTP attempt leaves that terminal connected.
+
 ## Open decisions
 
 See section 14 of `docs/SPEC.md` (O1-O8). O4 was revised on 2026-12-21 to a

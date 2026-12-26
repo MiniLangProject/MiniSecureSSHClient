@@ -38,12 +38,16 @@ struct Browser
   statusLabel,
   status,
   entries,
-  active
+  active,
+  connector,
+  connectionContext,
+  commands,
+  cancelled
 end struct
 
 _browser = void
 
-function _status(browser, text)
+function setStatus(browser, text)
   if text != browser.status then
     browser.status = text
     form.setLabel(browser.state, browser.statusLabel, text)
@@ -67,11 +71,11 @@ function _start(browser, kind, remote, local = "", replace = false)
   job = Operation(kind, local, remote, replace, sftp.newTransfer(), worker, browser.client)
   if not worker.Start(job) then
     worker.Close()
-    _status(browser, i18n.t("sftp.status.start_failed"))
+    setStatus(browser, i18n.t("sftp.status.start_failed"))
     return false
   end if
   browser.active = job
-  _status(browser, i18n.t("sftp.status.waiting"))
+  setStatus(browser, i18n.t("sftp.status.waiting"))
   return true
 end function
 
@@ -92,24 +96,24 @@ function _showList(browser, result)
     labels = arr.append(labels, _displayName(entry.name) + suffix)
   end for
   form.setList(browser.state, browser.list, labels, -1)
-  _status(browser, i18n.f1("sftp.entries", len(browser.entries)))
+  setStatus(browser, i18n.f1("sftp.entries", len(browser.entries)))
 end function
 
 function _confirmUpload(browser, job, info)
   replace = false
   if info is not void then
     if info.kind != "file" then
-      _status(browser, i18n.t("sftp.error.not_regular"))
+      setStatus(browser, i18n.t("sftp.error.not_regular"))
       return 0
     end if
     if not browser.client.posixRename then
-      _status(browser, i18n.t("sftp.error.no_atomic"))
+      setStatus(browser, i18n.t("sftp.error.no_atomic"))
       return 0
     end if
     replace = form.confirm(browser.app, form.window(browser.state), i18n.t("sftp.replace.title"),
       i18n.f1("sftp.replace.remote", _displayName(job.remotePath)), i18n.t("common.replace"), "danger")
     if not replace then
-      _status(browser, i18n.t("sftp.status.upload_cancelled"))
+      setStatus(browser, i18n.t("sftp.status.upload_cancelled"))
       return 0
     end if
   end if
@@ -117,9 +121,43 @@ function _confirmUpload(browser, job, info)
   return 0
 end function
 
+// Setup is advanced by the UI thread, which can still service the modal window
+// while an SSH worker waits. Both buttons can stop the separate connection.
+function openingCancelled(browser)
+  if browser is void then return false end if
+  if browser.cancelled then return true end if
+  if not MiniGui.Window.isOpen(form.window(browser.state)) then
+    browser.cancelled = true
+  else if browser.state.pressed == "abort" or browser.state.pressed == "cancel" then
+    browser.cancelled = true
+    setStatus(browser, i18n.t("sftp.status.cancelling"))
+  end if
+  return browser.cancelled
+end function
+
+function _connect(browser)
+  connect = browser.connector
+  browser.connector = void
+  result = try(connect(browser, browser.connectionContext))
+  if typeof(result) == "struct" then browser.client = result end if
+  if openingCancelled(browser) or result is void then
+    MiniGui.Dialog.close(browser.state.dialog, "cancel")
+  else if typeof(result) == "error" then
+    form.setLabelKind(browser.state, browser.statusLabel, "error")
+    setStatus(browser, i18n.f1("sftp.status.open_failed", result.message))
+  else
+    _start(browser, "list", ".")
+    for each command in browser.commands
+      MiniGui.Control.setEnabled(command, true)
+    end for
+  end if
+  return 0
+end function
+
 function _idle(_ui)
   global _browser
   browser = _browser
+  if typeof(browser.connector) == "function" then return _connect(browser) end if
   job = browser.active
   if job is void then return 0 end if
   if not job.thread.Join(0) then
@@ -127,7 +165,7 @@ function _idle(_ui)
       amount = sftp.progress(job.progress)
       text = i18n.f1("sftp.status.transferred_unknown", amount[0])
       if typeof(amount[1]) == "int" then text = i18n.f2("sftp.status.transferred", amount[0], amount[1]) end if
-      _status(browser, text)
+      setStatus(browser, text)
     end if
     return 0
   end if
@@ -135,7 +173,7 @@ function _idle(_ui)
   job.thread.Close()
   browser.active = void
   if typeof(result) == "error" then
-    _status(browser, result.message)
+    setStatus(browser, result.message)
   else if job.kind == "list" then
     _showList(browser, result)
   else if job.kind == "stat" then
@@ -144,7 +182,7 @@ function _idle(_ui)
     _start(browser, "list", browser.directory)
   else
     amount = sftp.progress(job.progress)
-    _status(browser, i18n.f1("sftp.status.download_done", amount[0]))
+    setStatus(browser, i18n.f1("sftp.status.download_done", amount[0]))
   end if
   return 0
 end function
@@ -166,7 +204,7 @@ end function
 
 function _download(browser, entry, remote)
   if entry.kind != "file" and entry.kind != "unknown" then
-    _status(browser, i18n.t("sftp.error.select_file"))
+    setStatus(browser, i18n.t("sftp.error.select_file"))
     return 0
   end if
   local = MiniGui.Dialog.pickSaveFile(browser.app, i18n.f1("sftp.pick_save", _displayName(entry.name)), _filter())
@@ -187,11 +225,11 @@ function _onAction(_ui, id)
   if id == "abort" then
     if browser.active is not void then
       sftp.cancel(browser.active.progress)
-      _status(browser, i18n.t("sftp.status.cancelling"))
+      setStatus(browser, i18n.t("sftp.status.cancelling"))
     end if
     return ""
   end if
-  if browser.active is not void then return "" end if
+  if browser.client is void or browser.active is not void then return "" end if
   if id == "refresh" then
     _start(browser, "list", browser.directory)
     return ""
@@ -219,41 +257,42 @@ end function
 function _action(ui, id)
   global _browser
   result = try(_onAction(ui, id))
-  if typeof(result) == "error" then _status(_browser, result.message) end if
+  if typeof(result) == "error" then setStatus(_browser, result.message) end if
   return ""
 end function
 
-function show(app, owner, client, label)
+function show(app, owner, label, connect, context)
   global _browser
-  state = try(form.create(owner, i18n.t("sftp.title"), label, 744, 570))
-  if typeof(state) == "error" then
-    sftp.close(client)
-    return state
-  end if
+  state = form.create(owner, i18n.t("sftp.title"), label, 744, 570)
   path = form.label(state, "", 24, 80, 696, 25, "head")
   list = form.listbox(state, 24, 116, 696, 322, [], -1)
-  status = form.label(state, "", 24, 451, 696, 27, "note")
-  form.addButton(state, 24, 496, 64, 34, i18n.t("sftp.up"), "normal", "up")
-  form.addButton(state, 96, 496, 108, 34, i18n.t("sftp.open_folder"), "normal", "ok")
-  form.addButton(state, 212, 496, 100, 34, i18n.t("sftp.refresh"), "normal", "refresh")
-  form.addButton(state, 320, 496, 100, 34, i18n.t("sftp.upload"), "primary", "upload")
-  form.addButton(state, 428, 496, 108, 34, i18n.t("sftp.download"), "primary", "download")
+  status = form.label(state, "", 24, 451, 696, 42, "note")
+  up = form.addButton(state, 24, 496, 64, 34, i18n.t("sftp.up"), "normal", "up")
+  openFolder = form.addButton(state, 96, 496, 108, 34, i18n.t("sftp.open_folder"), "normal", "ok")
+  refresh = form.addButton(state, 212, 496, 100, 34, i18n.t("sftp.refresh"), "normal", "refresh")
+  upload = form.addButton(state, 320, 496, 100, 34, i18n.t("sftp.upload"), "primary", "upload")
+  download = form.addButton(state, 428, 496, 108, 34, i18n.t("sftp.download"), "primary", "download")
   form.addButton(state, 544, 496, 84, 34, i18n.t("common.cancel"), "normal", "abort")
   form.addButton(state, 636, 496, 84, 34, i18n.t("common.close"), "normal", "cancel")
-  browser = Browser(app, state, client, ".", list, path, status, "", [], void)
+  commands = [up, openFolder, refresh, upload, download]
+  for each command in commands
+    MiniGui.Control.setEnabled(command, false)
+  end for
+  browser = Browser(app, state, void, ".", list, path, status, "", [], void, connect, context, commands, false)
   _browser = browser
-  _start(browser, "list", ".")
+  setStatus(browser, i18n.t("sftp.status.connecting"))
   result = try(form.ask(app, owner, state, _action, _idle))
   if browser.active is not void then
     job = browser.active
     sftp.cancel(job.progress)
     if not job.thread.Join(300) then
-      transport.interrupt(client.channel.transport)
+      transport.interrupt(browser.client.channel.transport)
       job.thread.Join()
     end if
     job.thread.Close()
   end if
-  sftp.close(client)
+  sftp.close(browser.client)
   _browser = void
-  return result
+  if typeof(result) == "error" then return result end if
+  return browser.client is not void
 end function

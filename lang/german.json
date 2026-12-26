@@ -320,8 +320,12 @@
   "update.body": "Version {0} ist verfügbar. Installiert ist {1}.\n\nDie offizielle GitHub-Release-Seite im Browser öffnen?",
 
   "sftp.title": "SFTP-Dateien",
-  "sftp.connection.title": "SFTP-Verbindung",
   "sftp.status.start_failed": "SFTP-Vorgang konnte nicht gestartet werden.",
+  "sftp.status.connecting": "Baue eine separate SSH-Verbindung auf …",
+  "sftp.status.authenticating": "Melde die SFTP-Verbindung am Server an …",
+  "sftp.status.starting": "Starte SFTP auf dem Server …",
+  "sftp.status.open_failed": "SFTP-Verbindung fehlgeschlagen: {0}",
+  "sftp.status.cancel_pending": "Die abgebrochene Verbindung wird noch beendet. Versuche es gleich erneut.",
   "sftp.status.waiting": "Warte auf den SFTP-Server …",
   "sftp.suffix.folder": "  [Ordner]",
   "sftp.suffix.link": "  [Link]",

@@ -482,6 +482,10 @@ session changes, `ask-always` confirms every call and
 The active terminal tab opens a dedicated SFTP v3 subsystem over a new SSH
 connection to the same saved profile and verified host key. The second
 connection independently authenticates using the selected profile method.
+The file browser opens immediately and shows the connection stage while the
+SSH handshakes and requests run on workers. A connection error stays visible
+in the browser. Cancel or Close stops setup by interrupting the separate
+connection and preserves the terminal session.
 Directory navigation, listing, single-file uploads and downloads run in a
 worker. Transfers use bounded chunks and stage output under a temporary name
 until completion. Existing regular destinations require explicit consent.
