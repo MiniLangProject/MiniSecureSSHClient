@@ -20,15 +20,19 @@ to the global KI mode, without exposing passwords or private keys.
 
 ## Screenshots
 
-The gallery shows MiniSecureSSHClient v1.5.2 on Windows 11 with the German
-interface. The screenshots use a temporary vault, sample profiles and an SSH
-test peer on `127.0.0.1:2223`. Run `tools/capture-screenshots.ps1` to recreate
-the gallery.
+The gallery shows MiniSecureSSHClient v1.6.1 on Windows 11 with the English
+interface. It uses a temporary vault, sample profiles and a local OpenSSH test
+server. Run `tools/capture-screenshots.ps1` to recreate the gallery.
 
-<img src="docs/images/terminal.png" width="860" alt="Connected SSH terminal with SFTP and AI access buttons">
+<img src="docs/images/terminal.png" width="860" alt="Connected SSH terminal with SFTP, Statistics and AI access">
 
 *An SSH session with the active profile in the tab strip and the connection
 age in the status bar.*
+
+<img src="docs/images/statistics.png" width="728" alt="SSH latency and traffic charts during an SFTP upload">
+
+*Live SSH ping, upload and download rates, and session totals. SFTP file
+traffic is shown separately while a transfer is running.*
 
 |  |  |
 |:---:|:---:|

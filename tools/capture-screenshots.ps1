@@ -1,4 +1,4 @@
-﻿# Captures the German README gallery from the MiniGui desktop on Windows.
+﻿# Captures the English README gallery from the MiniGui desktop on Windows.
 # Requires a disposable SSH peer at 127.0.0.1 (tester/testpass), for example
 # tools\dev-peer.ps1 -Port 2222 or the local OpenSSH fixture on port 2223.
 
@@ -19,6 +19,9 @@ if ($AppData -eq '') { $AppData = Join-Path $env:TEMP ('msssh-shots-' + [guid]::
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if (Test-Path -LiteralPath $AppData) { throw 'The demo APPDATA path must be unused.' }
 New-Item -ItemType Directory -Path $AppData | Out-Null
+$demoVault = Join-Path $AppData 'MiniSecureSSHClient'
+New-Item -ItemType Directory -Path $demoVault | Out-Null
+Set-Content -LiteralPath (Join-Path $demoVault 'language.txt') -Value 'en' -Encoding ascii
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 
@@ -43,6 +46,7 @@ public class S {
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr rg, uint flags);
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
   [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int index);
   public delegate bool EnumProc(IntPtr h, IntPtr l);
@@ -182,8 +186,8 @@ function Shot($handle, $name) {
 }
 
 function New-Profile($main, $name, $address, $portText, $user, $password, $auth, $key) {
-  Press $main 'Neues Profil'
-  $form = Wait-For 'profile editor' { Window 'Neues Profil' }
+  Press $main 'New profile'
+  $form = Wait-For 'profile editor' { Window 'New profile' }
   $fields = @(Controls $form 'Edit')
   $values = @($name, $address, $portText, $user, $password)
   for ($i = 0; $i -lt $values.Count; $i++) { [S]::SetText($fields[$i], $values[$i]) }
@@ -191,8 +195,23 @@ function New-Profile($main, $name, $address, $portText, $user, $password, $auth,
   [S]::SelectCombo($combos[0], $auth)
   [S]::SelectCombo($combos[1], $key)
   if ($name -eq 'Staging') { Shot $form 'profile.png' }
-  Press $form 'Speichern'
-  Wait-Closed 'Neues Profil'
+  Press $form 'Save'
+  Wait-Closed 'New profile'
+}
+
+function Accept-FilePicker([IntPtr]$picker, [string]$path) {
+  $fields = @(Controls $picker 'Edit')
+  if ($fields.Count -eq 0) { throw 'Filename field missing.' }
+  $edit = $fields[0]
+  foreach ($field in $fields) {
+    $parent = [S]::GetParent($field)
+    for ($i = 0; $i -lt 4 -and $parent -ne [IntPtr]::Zero; $i++) {
+      if ([S]::Cls($parent) -eq 'ComboBoxEx32') { $edit = $field; break }
+      $parent = [S]::GetParent($parent)
+    }
+  }
+  [S]::SetText($edit, $path)
+  [S]::Post([S]::GetDlgItem($picker, 1), 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 
 $previousAppData = $env:APPDATA
@@ -200,34 +219,34 @@ $proc = $null
 try {
   $env:APPDATA = $AppData
   $proc = Start-Process -FilePath $Exe -WorkingDirectory (Split-Path -Parent $Exe) -PassThru
-  $unlockTitle = 'MiniSecureSSHClient entsperren'
+  $unlockTitle = 'Unlock MiniSecureSSHClient'
   $unlock = Wait-For 'vault unlock' { Window $unlockTitle }
   Shot $unlock 'unlock.png'
-  Press $unlock 'Entsperren'
+  Press $unlock 'Unlock'
 
-  $createTitle = 'Neuen Tresor anlegen'
+  $createTitle = 'Create a new vault'
   $create = Wait-For 'vault creation' { Window $createTitle }
-  foreach ($field in (Controls $create 'Edit')) { [S]::SetText($field, 'demo-vault-pass-152') }
-  Press $create 'Anlegen'
+  foreach ($field in (Controls $create 'Edit')) { [S]::SetText($field, 'demo-vault-password') }
+  Press $create 'Create'
   Wait-Closed $createTitle
   $main = Wait-For 'main window' { Window 'MiniSecureSSHClient [0-9]*' }
 
-  Press $main 'SSH-Schlüssel'
-  $keys = Wait-For 'key manager' { Window 'SSH-Schlüssel' }
+  Press $main 'SSH keys'
+  $keys = Wait-For 'key manager' { Window 'SSH keys' }
   foreach ($label in @('deploy@staging', 'backup@nightly')) {
-    Press $keys 'Neuer Schlüssel'
-    $name = Wait-For 'key name' { Window 'Neuer Schlüssel' }
+    Press $keys 'New key'
+    $name = Wait-For 'key name' { Window 'New key' }
     [S]::SetText(@(Controls $name 'Edit')[0], $label)
     Press $name 'OK'
-    Wait-Closed 'Neuer Schlüssel'
+    Wait-Closed 'New key'
   }
   $list = @(Controls $keys 'ListBox')[0]
   Wait-For 'two demo keys' { [S]::SendMessage($list, 0x018B, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32() -eq 2 } | Out-Null
   Shot $keys 'keys.png'
-  Press $keys 'Schließen'
-  Wait-Closed 'SSH-Schlüssel'
+  Press $keys 'Close'
+  Wait-Closed 'SSH keys'
 
-  New-Profile $main 'Lokal (WSL)' '127.0.0.1' "$Port" 'tester' 'testpass' 0 0
+  New-Profile $main 'Local (WSL)' '127.0.0.1' "$Port" 'tester' 'testpass' 0 0
   New-Profile $main 'Staging' '192.0.2.10' '22' 'deploy' '' 1 2
   New-Profile $main 'Backup' '198.51.100.7' '22' 'backup' '' 0 0
   # The shared MiniGui surface draws the table. The second row is the loopback
@@ -235,19 +254,24 @@ try {
   [S]::Click($main, 120, 226)
   Shot $main 'profiles.png'
 
-  Press $main 'Einstellungen'
-  $settings = Wait-For 'settings' { Window 'Einstellungen' }
+  Press $main 'Settings'
+  $settings = Wait-For 'settings' { Window 'Settings' }
   Shot $settings 'settings.png'
-  Press $settings 'Abbrechen'
-  Wait-Closed 'Einstellungen'
+  Press $settings 'Cancel'
+  Wait-Closed 'Settings'
 
-  Press $main 'Verbinden'
-  $hostKeyTitle = 'Hostschlüssel bestätigen'
+  Press $main 'Connect'
+  $hostKeyTitle = 'Confirm host key'
   $hostKey = Wait-For 'loopback host-key confirmation' { Window $hostKeyTitle }
-  Shot $hostKey 'hostkey.png'
+  # The MessageBox buttons use the Windows display language. Set their
+  # equivalent English captions for this demo without changing the responses.
   $yes = [S]::GetDlgItem($hostKey, 6) # IDYES
+  $no = [S]::GetDlgItem($hostKey, 7) # IDNO
+  [S]::SetText($yes, 'Yes')
+  [S]::SetText($no, 'No')
+  Shot $hostKey 'hostkey.png'
   [S]::Post($yes, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
-  Wait-For 'connected session' { Button $main 'SFTP-Dateien' } | Out-Null
+  Wait-For 'connected session' { Button $main 'SFTP files' } | Out-Null
   Start-Sleep -Seconds 2
 
   # Hide the peer's hostname and login banner before capturing the terminal.
@@ -258,6 +282,41 @@ try {
     Start-Sleep -Milliseconds 750
   }
   Shot $main 'terminal.png'
+
+  # Use a unique file on the disposable peer so the graph contains actual SFTP traffic.
+  $demoName = 'msssh-demo-' + [guid]::NewGuid().ToString('N') + '.bin'
+  $demoFile = Join-Path $AppData $demoName
+  [IO.File]::WriteAllBytes($demoFile, (New-Object byte[] 1572864))
+  Press $main 'SFTP files'
+  $browser = Wait-For 'SFTP file browser' { Window 'SFTP files' }
+  Wait-For 'remote directory entries' {
+    @(Controls $browser 'Static' | Where-Object { [S]::Text($_) -like '* entries' }).Count -gt 0
+  } | Out-Null
+  Press $browser 'Upload'
+  $picker = Wait-For 'upload chooser' { Window 'Choose a file to upload' }
+  Accept-FilePicker $picker $demoFile
+  Wait-Closed 'Choose a file to upload'
+  Wait-For 'SFTP upload starts' {
+    $list = @(Controls $browser 'ListBox')[0]
+    [S]::SendMessageW($list, 0x018F, [IntPtr](-1), $demoName).ToInt32() -ge 0 -or
+      @(Controls $browser 'Static' | Where-Object { [S]::Text($_) -like '*bytes transferred*' }).Count -gt 0
+  } | Out-Null
+  Press $browser 'Statistics'
+  $statistics = Wait-For 'statistics window during SFTP' { Window 'Statistics' }
+  Wait-For 'statistics sampled the SFTP upload' {
+    @(Controls $statistics 'Static' | Where-Object { [S]::Text($_) -match 'SFTP\s+↑\s+([5-9][0-9]{2} KiB|[1-9][0-9]* MiB)' }).Count -gt 0
+  } | Out-Null
+  Shot $statistics 'statistics.png'
+  Press $statistics 'Close'
+  Wait-Closed 'Statistics'
+  Wait-For 'uploaded demo file' {
+    $list = @(Controls $browser 'ListBox')[0]
+    [S]::SendMessageW($list, 0x018F, [IntPtr](-1), $demoName).ToInt32() -ge 0
+  } | Out-Null
+  Press $browser 'Close'
+  Wait-Closed 'SFTP files'
+  [S]::TypeTerminal($main, "rm -f -- $demoName")
+  Start-Sleep -Milliseconds 500
 }
 finally {
   $env:APPDATA = $previousAppData

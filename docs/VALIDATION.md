@@ -3021,3 +3021,22 @@ foreach ($name in 'MiniSecureSSHClient-1.6.1-win-x64-setup.exe','MiniSecureSSHCl
 & "$root/test-update-win.exe" --live
 wsl.exe --exec "$x/test-update-linux" --live
 ```
+
+
+## 2026-12-28 — English v1.6.1 README gallery
+
+Captured eight windows from the published Windows v1.6.1 build using the
+English catalogue, a temporary vault, TEST-NET profile addresses, generated
+demo keys and a disposable OpenSSH peer. The Statistics capture displays
+live throughput and totals from a real SFTP upload through a throttled
+loopback relay. The capture script supplies English Yes/No captions to the
+host-key prompt when Windows uses a different display language. The host-key
+decision and client binaries are unchanged by the capture.
+
+```powershell
+$release = 'C:\Users\nilsk\Documents\alles mögliche\.msssh-release-161-739c'
+$out = Join-Path $env:TEMP 'msssh-gallery-161-2eb8c'
+# Start the disposable relay beside the release test harness first.
+$port = [int](Get-Content -LiteralPath "$out/relay/port")
+powershell.exe -NoProfile -File tools/capture-screenshots.ps1 -Exe "$release/win-build/msssh.exe" -OutDir "$out/gallery" -AppData "$out/appdata" -Port $port
+```
