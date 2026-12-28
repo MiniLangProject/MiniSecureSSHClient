@@ -134,6 +134,12 @@ progress; the spec is authoritative for behaviour.
   and message sizes. Model token usage depends on usage data from the external
   AI client, which the current MCP integration does not receive.
 
+## Modal dialog visibility and recovery
+
+- Keep owned Windows dialogs within their owner's monitor work area. Reuse
+  MiniGui's shared modal path so Settings and AI Access follow the same rule.
+- Restore the owner when a dialog callback returns an error.
+
 ## Open decisions
 
 See section 14 of `docs/SPEC.md` (O1-O8). O4 was revised on 2026-12-21 to a

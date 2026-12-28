@@ -2925,3 +2925,82 @@ foreach ($name in 'MiniSecureSSHClient-1.6.0-win-x64-setup.exe','MiniSecureSSHCl
     (Get-FileHash -LiteralPath "$out/public-download/$name" -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath "$out/assets/$name" -Algorithm SHA256).Hash
 }
 ```
+
+
+## 2026-12-28 — Modal dialog visibility and owner recovery
+
+With the released Windows v1.6.0 binary, moving the bottom of the main
+window past the work area reproduced both reported failures. The Settings
+dialog's Cancel button was below the desktop, and AI Access opened entirely
+below it. The modal dialogs disabled input to the main window as expected.
+
+The test used an isolated vault, a disposable OpenSSH account on loopback
+port 2223 and a main window placed 218 pixels above the work-area boundary.
+The corrected build opened each dialog fully within the active work area
+three times and restored input after each dismissal. Settings was dismissed
+both by Escape and by its Cancel button. AI Access was dismissed by Close.
+
+The Windows and Linux MiniGui modal regression injected a callback error.
+The failure propagated and the next dialog opened and closed normally. On
+Windows the test also asserted that the owner was enabled immediately after
+the failure. The corrected Linux client passed the Xvfb desktop walkthrough,
+including the SSH terminal, SFTP upload and Settings.
+
+```powershell
+$root = Join-Path (Get-Location) '.msssh-dialog-check-316a'
+$client = Join-Path $root 'client'
+$mini = Join-Path $root 'minigui'
+$tools = Join-Path $root 'verify'
+$release = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-160-78d3'
+$compiler = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64'
+$cc = Join-Path $compiler 'mlc.exe'
+powershell.exe -NoProfile -File "$tools/check-settings.ps1" -Exe "$release/win-build/msssh.exe" -Work "$tools/released-ai-check" -ExpectOffscreen -IncludeAi
+Push-Location $client
+& $cc src/app/main.ml "$tools/msssh-fixed.exe" -I src -I $mini -I $compiler --subsystem windows --no-object-pipeline
+& $cc src/app/main.ml "$tools/msssh-fixed-linux" -I src -I $mini -I $compiler --target linux-x64 --no-object-pipeline
+Pop-Location
+& $cc "$mini/tests/minigui/modal_recovery.ml" "$tools/modal-recovery.exe" -I $mini -I $compiler --no-object-pipeline
+& $cc "$mini/tests/minigui/modal_recovery.ml" "$tools/modal-recovery-linux" -I $mini -I $compiler --target linux-x64 --no-object-pipeline
+& "$tools/modal-recovery.exe"
+powershell.exe -NoProfile -File "$tools/check-settings.ps1" -Exe "$tools/msssh-fixed.exe" -Work "$tools/fixed-windows" -IncludeAi
+wsl.exe --cd $tools --exec xvfb-run -a ./modal-recovery-linux
+wsl.exe --cd $tools --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 test-linux-dialogs.py
+```
+
+
+## 2026-12-28 — v1.6.1 release packages
+
+Built both x64 packages with MiniLang 1.3.46 from the client snapshot and
+MiniGui 7d242c43cca7734eb088d02e8c4850833cb516ac. The MiniGui native sources
+had no changes relative to 875cb3a, so the packages use the same Windows
+and GTK runtime libraries as v1.6.0.
+
+The Windows installer rehearsal passed launch on Finish, upgrade and
+uninstall using an isolated installation and vault. The packed release
+executable passed the Settings and AI Access edge-of-screen tests. Each
+dialog opened three times, stayed in the work area and restored owner input
+after dismissal. On Ubuntu 24.04 x64 under WSL2, the extracted Linux package
+resolved all shared libraries and passed the terminal, live statistics,
+SFTP upload and Settings walkthrough. The updater unit suites passed on
+both platforms.
+
+```powershell
+$root = Join-Path (Get-Location) '.msssh-release-161-739c'
+$source = Join-Path $root 'client'
+$mini = Join-Path $root 'minigui'
+$compiler = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64'
+$cc = Join-Path $compiler 'mlc.exe'
+$x = (wsl.exe --exec wslpath -a $root).Trim()
+& $cc "$source/src/app/main.ml" "$root/win-build/msssh.exe" -I "$source/src" -I $mini -I $compiler --subsystem windows --pack
+& $cc "$source/src/app/main.ml" "$root/linux-build/msssh" -I "$source/src" -I $mini -I $compiler --target linux-x64 --no-object-pipeline
+$iscc = Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+& $iscc '/DAppVersion=1.6.1' '/DAppVersionInfo=1.6.1.0' "/DSourceDir=$root/win-build" "/DOutputDir=$root/assets" "$source/installer/MiniSecureSSHClient.iss"
+powershell.exe -NoProfile -File "$source/tools/verify-installer.ps1" -PublishDir "$root/win-build" -WorkDir "$root/installer-verify"
+powershell.exe -NoProfile -File "$root/check-settings.ps1" -Exe "$root/win-build/msssh.exe" -Work "$root/win-desktop" -IncludeAi
+python "$root/package-linux.py" $source $mini $root
+wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-161-package.XXXXXX); printf "Extracted test directory %s\n" "$root"; tar -xzf "$1/assets/MiniSecureSSHClient-1.6.1-linux-x64.tar.gz" -C "$root"; cp "$1/test-linux-package.py" "$1/throttled-relay.py" "$root/"; cd "$root"; test "$(tr -d "\r\n" < MiniSecureSSHClient-1.6.1-linux-x64/VERSION)" = 1.6.1; file MiniSecureSSHClient-1.6.1-linux-x64/msssh; ldd MiniSecureSSHClient-1.6.1-linux-x64/msssh > linux-dependencies.log; ldd MiniSecureSSHClient-1.6.1-linux-x64/libminigui_gtk.so >> linux-dependencies.log; if grep -F "not found" linux-dependencies.log; then exit 1; fi; xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 test-linux-package.py' bash $x
+& $cc "$source/tests/test_update.ml" "$root/test-update-win.exe" -I "$source/src" -I $compiler --no-object-pipeline
+& "$root/test-update-win.exe"
+& $cc "$source/tests/test_update.ml" "$root/test-update-linux" -I "$source/src" -I $compiler --target linux-x64 --no-object-pipeline
+wsl.exe --exec "$x/test-update-linux"
+```

@@ -576,6 +576,8 @@ terminal contents.
   labels and error line, native EDIT/COMBOBOX/LISTBOX children recoloured via
   `WM_CTLCOLOR*`, owner-drawn combo rows and buttons from `ui.button`. No light
   system dialog frame appears anywhere in the flow.
+  MiniGui keeps an owned Windows dialog within its owner's monitor work area
+  when it fits. The dialog restores input to its owner if its callback fails.
 - The AI approval dialog (`KI-Aktion`) uses the same form with a read-only detail
   block: it shows the tool name and the exact text that will be typed, so an AI
   command is approved sight unseen only in `allow-all` mode. Enter approves, Esc
