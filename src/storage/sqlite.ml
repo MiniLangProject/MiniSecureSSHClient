@@ -326,8 +326,12 @@ end function
 // @param parameters Positional SQL parameters.
 function run(db, sql, parameters)
   stmt = prepare(db, sql)
-  _bindAll(stmt, parameters)
-  rc = step(stmt)
+  bound = try(_bindAll(stmt, parameters))
+  if typeof(bound) == "error" then
+    finalize(stmt)
+    return bound
+  end if
+  rc = try(step(stmt))
   finalize(stmt)
   return rc
 end function

@@ -48,6 +48,7 @@ import app.update as update
 import app.version as version
 import i18n
 import log.sessionlog as sessionlog
+import log.policy as logpolicy
 import log.passwordchange as passwordchange
 import mcp.http as mcpHttp
 import mcp.protocol as mcp
@@ -148,7 +149,8 @@ struct Tab
   sudoSendCommand,
   // Deadline in unix ms to refine the OS badge from the MOTD; 0 disables it.
   osDeadline,
-  meter
+  meter,
+  typingBytes = 0
 end struct
 
 // Controls of the profile editor dialog.
@@ -306,6 +308,7 @@ _bAi = void
 _bSettings = void
 _bLogs = void
 _logView = void
+_logSettings = void
 _bFiles = void
 _bStats = void
 _bTabAi = void
@@ -825,48 +828,14 @@ function _onProfileAction(ui, id)
   authMethod = values[8]
   keyId = values[9]
   agentFingerprint = values[10]
-  if form.profileId < 0 then
-    created = try(profiles.create(_vault, name, host, port, user, authMethod, keyId, agentFingerprint))
-    if typeof(created) == "error" then
-      _profileError(form, created.message)
-      return ""
-    end if
-    form.profileId = created
-    policy = try(profiles.setSudoPolicy(_vault, created, mode, allowlist, windowSeconds))
-    if typeof(policy) == "error" then
-      _profileError(form, i18n.f1("profile.error.sudo", policy.message))
-      return ""
-    end if
-  else
-    existing = try(profiles.get(_vault, form.profileId))
-    if existing is void then
-      _profileError(form, i18n.t("profile.error.missing"))
-      return ""
-    end if
-    existing.name = name
-    existing.host = host
-    existing.port = port
-    existing.username = user
-    existing.authMethod = authMethod
-    existing.keyId = keyId
-    existing.agentFingerprint = agentFingerprint
-    existing.sudoMode = mode
-    existing.sudoAllowlist = allowlist
-    existing.sudoWindowSeconds = windowSeconds
-    updated = try(profiles.update(_vault, existing))
-    if typeof(updated) == "error" then
-      _profileError(form, updated.message)
-      return ""
-    end if
+  saved = try(profiles.save(_vault, form.profileId, name, host, port, user, authMethod, keyId,
+    agentFingerprint, mode, allowlist, windowSeconds, secret))
+  if typeof(saved) == "error" then
+    _profileError(form, saved.message)
+    return ""
   end if
-  _revokeSudo(form.profileId)
-  if len(secret) > 0 then
-    stored = try(vault.setProfileSecret(_vault, form.profileId, "password", secret))
-    if typeof(stored) == "error" then
-      _profileError(form, i18n.f1("profile.error.secret", stored.message))
-      return ""
-    end if
-  end if
+  form.profileId = saved
+  _revokeSudo(saved)
   return "ok"
 end function
 
@@ -1587,10 +1556,23 @@ function _passwordStatus(form, text, kind)
   return 0
 end function
 
-function _waitWorker(worker, pumpTerminals, browser = void, request = void)
+function _waitWorker(worker, pumpTerminals, browser = void, request = void, progress = void)
   global _cancelledSftpDial
   interrupted = false
+  previous = -1
   while not worker.Join(10)
+    if progress is not void then
+      total = 0
+      done = 0
+      synchronized(progress.lock)
+        total = progress.total
+        done = progress.done
+      end synchronized
+      if total > 0 and done != previous then
+        _setStatus(i18n.f2("logs.progress", done, total), "busy")
+        previous = done
+      end if
+    end if
     if _shellOpen then _pumpDesktop() end if
     if pumpTerminals then pumpSessions() end if
     if not interrupted and files.openingCancelled(browser) then
@@ -1629,7 +1611,25 @@ function _changePasswordWorker(request)
 end function
 
 function _recoverLogWorker(request)
-  return passwordchange.recover(request[0], request[1])
+  paths.protectLogs(request[1])
+  passwordchange.recover(request[0], request[1], request[3])
+  if request[2] > 0 then
+    cleaned = try(logpolicy.expire(request[0], request[1], request[2], time.datetime.nowUnixMillisUtc()))
+    if typeof(cleaned) == "error" then return false end if
+  end if
+  return true
+end function
+
+function _recoverLogs(directory, days = 0)
+  global _vault
+  worker = Thread(_recoverLogWorker, "vault-log-recovery")
+  progress = passwordchange.newProgress()
+  defer progress.lock.close()
+  if not worker.Start([_vault, directory, days, progress]) then
+    worker.Close()
+    return _error(4850, i18n.t("password.error.start"))
+  end if
+  return _waitWorker(worker, false, void, void, progress)
 end function
 
 function _changeMasterPassword(form)
@@ -1673,13 +1673,7 @@ function _changeMasterPassword(form)
     _passwordStatus(form, changed.message, "error")
     return ""
   end if
-  worker = Thread(_recoverLogWorker, "vault-log-recovery")
-  recovered = false
-  if worker.Start([_vault, directory]) then
-    recovered = try(_waitWorker(worker, false))
-  else
-    worker.Close()
-  end if
+  recovered = try(_recoverLogs(directory))
   if recovered != true then
     _passwordStatus(form, i18n.t("password.pending"), "error")
     return ""
@@ -2088,7 +2082,7 @@ function _connectedLine(tab, now)
   if typeof(now) == "int" and tab.connectedAt > 0 then elapsed = now - tab.connectedAt end if
   summary = tab.summary
   if summary == "" then
-    profile = _profileById(tab.profileId)
+    profile = tab.connectionProfile
     if profile is not void then summary = profile.username + "@" + profile.host + ":" + profile.port end if
   end if
   line = i18n.f3("status.connected", summary, clockText, _humanDuration(elapsed))
@@ -2096,6 +2090,7 @@ function _connectedLine(tab, now)
     line = line + i18n.f1("status.connected.sudo", sudo.countdown(now, tab.sudoAllowedUntil))
   end if
   if tab.logFailed then line = line + i18n.t("status.connected.log_failed") end if
+  if tab.log is not void and tab.log.limited then line = line + i18n.t("logs.limited") end if
   if _mcpTabAccess(tab, false) then
     if tab.mcpMode == "write" then
       line = line + i18n.t("status.connected.ai_write")
@@ -2130,7 +2125,7 @@ end function
 function _logsDirectory()
   base = paths.dataDirectory()
   if base == "" then return _error(4810, i18n.t("app.error.apdata")) end if
-  return paths.ensureDirectory(fs.joinPath(base, "logs"))
+  return paths.privateDirectory(fs.joinPath(base, "logs"))
 end function
 
 function _openLogs()
@@ -2169,8 +2164,10 @@ end function
 // Only the two authorized MCP console handlers supply a content entry.
 // Never record raw SSH input, server streams or injected credentials here.
 function _logEntry(tab, kind, text)
+  global _logSettings
   if tab.log is void or tab.logFailed then return false end if
-  written = try(sessionlog.append(tab.log, kind, text))
+  written = try(logpolicy.record(_logSettings, tab.log, kind, text))
+  if written == false then return false end if
   if typeof(written) == "error" then
     tab.logFailed = true
     _setStatus(i18n.t("status.log_write_failed"), "error")
@@ -2183,8 +2180,18 @@ function _logEvent(tab, text)
   return _logEntry(tab, "event", text)
 end function
 
+function _logInterruptedTyping(tab)
+  if tab.typingBytes > 0 then
+    _logEvent(tab, "ai: console.write interrupted (" + tab.typingBytes + " bytes queued)")
+    tab.typingBytes = 0
+  end if
+  return 0
+end function
+
 function _closeLog(tab)
   if tab is void then return 0 end if
+  _logInterruptedTyping(tab)
+  _logEvent(tab, "disconnect")
   if typeof(tab.log) == "struct" then sessionlog.close(tab.log) end if
   tab.log = void
   return 0
@@ -2203,14 +2210,19 @@ function _askSecret(title, promptText, owner = void)
 end function
 
 // @internal
-function _confirmHostKey(app, transportHandle, host, port)
+// Zero is reserved for interactive, locally initiated connections.
+function _expired(deadline)
+  return deadline > 0 and time.ticks() >= deadline
+end function
+
+function _confirmHostKey(app, transportHandle, host, port, deadline)
   global _vault
   known = try(hostkeys.lookup(_vault, host, port))
   fingerprint = transportHandle.hostKeyFingerprint
   if known is void then
     message = i18n.f4("hostkey.unknown.body", host, port, transportHandle.hostKeyAlgorithm, fingerprint)
     answer = MiniGui.Dialog.showMessage(app, i18n.t("hostkey.unknown.title"), message, "yesNo", "question")
-    if answer != "yes" then return false end if
+    if answer != "yes" or _expired(deadline) then return false end if
     remembered = try(hostkeys.remember(_vault, host, port, transportHandle.hostKeyAlgorithm, fingerprint))
     if typeof(remembered) == "error" then return remembered end if
     return true
@@ -2301,7 +2313,8 @@ function _connectionWorker(request)
   return channel
 end function
 
-function _connectionPhase(request, browser = void)
+function _connectionPhase(request, browser = void, deadline = 0)
+  if _expired(deadline) then return _error(4821, "Request expired.") end if
   if files.openingCancelled(browser) then return void end if
   worker = Thread(_connectionWorker, "ssh-setup")
   if not worker.Start(request) then
@@ -2316,7 +2329,7 @@ struct Authenticated
   method
 end struct
 
-function _authenticate(t, profile, remember, browser = void)
+function _authenticate(t, profile, remember, browser, deadline)
   global _vault
   global _settingsTimeoutSeconds
   timeout = _settingsTimeoutSeconds * 1000
@@ -2330,15 +2343,15 @@ function _authenticate(t, profile, remember, browser = void)
     if typeof(material) == "error" then return material end if
     transport.setDeadline(t, timeout)
     if material[2] == "ssh-rsa" then
-      attempt = try(_connectionPhase(["rsakey", t, profile.username, material[0]], browser))
+      attempt = try(_connectionPhase(["rsakey", t, profile.username, material[0]], browser, deadline))
     else
-      attempt = try(_connectionPhase(["key", t, profile.username, material[0], material[1]], browser))
+      attempt = try(_connectionPhase(["key", t, profile.username, material[0], material[1]], browser, deadline))
     end if
     _wipeKeyMaterial(material[0])
     usedMethod = "publickey"
   else if profile.authMethod == "agent" then
     transport.setDeadline(t, timeout)
-    attempt = try(_connectionPhase(["agent", t, profile.username, profile.agentFingerprint], browser))
+    attempt = try(_connectionPhase(["agent", t, profile.username, profile.agentFingerprint], browser, deadline))
     usedMethod = "agent"
   else
     secret = _storedPassword(profile)
@@ -2348,19 +2361,19 @@ function _authenticate(t, profile, remember, browser = void)
       secret = bytes(plain)
     end if
     transport.setDeadline(t, timeout)
-    attempt = try(_connectionPhase(["password", t, profile.username, secret], browser))
+    attempt = try(_connectionPhase(["password", t, profile.username, secret], browser, deadline))
     crypto.secureZero(secret)
   end if
-  if files.openingCancelled(browser) then return void end if
+  if _expired(deadline) or files.openingCancelled(browser) then return void end if
   if typeof(attempt) == "error" then return attempt end if
   if not attempt.success and usedMethod != "password" and auth.passwordOffered(attempt.methods) then
     plain = _askSecret(i18n.t("auth.fallback.title"), i18n.f2("auth.fallback.prompt", profile.username, profile.host), owner)
     if plain == "" then return void end if
     transport.setDeadline(t, timeout)
     secret = bytes(plain)
-    attempt = try(_connectionPhase(["fallback", t, profile.username, secret], browser))
+    attempt = try(_connectionPhase(["fallback", t, profile.username, secret], browser, deadline))
     crypto.secureZero(secret)
-    if files.openingCancelled(browser) then return void end if
+    if _expired(deadline) or files.openingCancelled(browser) then return void end if
     if typeof(attempt) == "error" then return attempt end if
     usedMethod = "password"
   end if
@@ -2375,10 +2388,11 @@ function _authenticate(t, profile, remember, browser = void)
   return Authenticated(t, usedMethod)
 end function
 
-function _connectionHost(t, profile, expected)
+function _connectionHost(t, profile, expected, deadline)
+  if _expired(deadline) then return false end if
   global _app
   global _vault
-  if expected == "" then return _confirmHostKey(_app, t, profile.host, profile.port) end if
+  if expected == "" then return _confirmHostKey(_app, t, profile.host, profile.port, deadline) end if
   known = hostkeys.lookup(_vault, profile.host, profile.port)
   if known is void or known.fingerprint != expected or t.hostKeyFingerprint != expected then
     return _error(4817, i18n.t("status.hostkey_mismatch"))
@@ -2386,32 +2400,32 @@ function _connectionHost(t, profile, expected)
   return true
 end function
 
-function _openAuthenticated(profile, expected = "", browser = void)
+function _openAuthenticated(profile, expected = "", browser = void, deadline = 0)
   global _settingsTimeoutSeconds
   if browser is void then _setStatus(i18n.f2("status.connecting", profile.host, profile.port), "busy") end if
   dial = void
   if browser is not void then dial = transport.newDial() end if
-  t = _connectionPhase(["connect", profile.host, profile.port, _settingsTimeoutSeconds * 1000, dial], browser)
+  t = _connectionPhase(["connect", profile.host, profile.port, _settingsTimeoutSeconds * 1000, dial], browser, deadline)
   if t is void then return void end if
-  trusted = try(_connectionHost(t, profile, expected))
-  if trusted != true then
+  trusted = try(_connectionHost(t, profile, expected, deadline))
+  if trusted != true or _expired(deadline) then
     transport.close(t)
     if typeof(trusted) == "error" then return trusted end if
     return void
   end if
   if browser is not void then files.setStatus(browser, i18n.t("sftp.status.authenticating")) end if
-  result = try(_authenticate(t, profile, expected == "", browser))
+  result = try(_authenticate(t, profile, expected == "", browser, deadline))
   if typeof(result) != "struct" then transport.close(t) end if
   return result
 end function
 
-function _connectProfile(profile)
+function _connectProfile(profile, deadline = 0)
   global _app
   global _settingsFontFace
   global _settingsFontSize
   global _win
   global _vault
-  opened = try(_openAuthenticated(profile))
+  opened = try(_openAuthenticated(profile, "", void, deadline))
   if typeof(opened) == "error" then
     _setStatus(i18n.t("status.connect_failed"), "error")
     MiniGui.Dialog.showError(_app, i18n.t("status.connect_failed.title"), opened.message)
@@ -2436,7 +2450,7 @@ function _connectProfile(profile)
     osName = guess[1]
   end if
 
-  channel = try(_connectionPhase(["shell", handshake]))
+  channel = try(_connectionPhase(["shell", handshake], void, deadline))
   if typeof(channel) == "error" then
     transport.close(handshake)
     _setStatus(i18n.t("status.session_failed"), "error")
@@ -2444,7 +2458,7 @@ function _connectProfile(profile)
     return 0
   end if
 
-  if not _shellOpen then
+  if not _shellOpen or _expired(deadline) then
     transport.close(handshake)
     return 0
   end if
@@ -2471,6 +2485,11 @@ function _connectProfile(profile)
     try(appsession.resize(sess, screen.cols, screen.rows))
   end if
 
+  if _expired(deadline) then
+    terminal.destroy(term)
+    appsession.dispose(sess)
+    return 0
+  end if
   tab = _newTab(profile.name, sess, term, profile)
   tab.summary = profile.username + "@" + profile.host + ":" + profile.port
   started = time.datetime.nowUnixMillisUtc()
@@ -2490,6 +2509,7 @@ function _connectProfile(profile)
   else
     tab.log = logInfo
     _logEvent(tab, "connect " + profile.username + "@" + profile.host + ":" + profile.port)
+    _logEntry(tab, "profile", profile.name)
     _logEvent(tab, "auth " + usedMethod)
     if profile.sudoMode == "assist" then
       windowText = "jedes Mal fragen"
@@ -2525,7 +2545,6 @@ function onDisconnect(ui, event)
     tab.sess = void
     tab.closed = true
     tab.title = tab.title + i18n.t("status.disconnected_suffix")
-    _logEvent(tab, "disconnect")
     _closeLog(tab)
     _syncChrome()
     _setStatus(i18n.f1("status.disconnected", tab.title))
@@ -2552,8 +2571,8 @@ end function
 function _duplicateTab(tab)
   if tab is void then return 0 end if
   profile = _profileById(tab.profileId)
-  if profile is void then
-    _setStatus(i18n.t("status.no_profile"), "error")
+  if not profiles.sameTarget(profile, tab.connectionProfile) then
+    _setStatus(i18n.t("status.profile_changed"), "error")
     return 0
   end if
   return _connectProfile(profile)
@@ -2567,8 +2586,8 @@ function _reconnectTab(tab)
   global _sessions
   if tab is void then return 0 end if
   profile = _profileById(tab.profileId)
-  if profile is void then
-    _setStatus(i18n.t("status.no_profile"), "error")
+  if not profiles.sameTarget(profile, tab.connectionProfile) then
+    _setStatus(i18n.t("status.profile_changed"), "error")
     return 0
   end if
   oldIndex = -1
@@ -2581,7 +2600,6 @@ function _reconnectTab(tab)
     appsession.dispose(tab.sess)
     tab.sess = void
     tab.closed = true
-    _logEvent(tab, "disconnect")
     _closeLog(tab)
   end if
   before = len(_sessions)
@@ -2609,7 +2627,6 @@ function _removeTab(index)
     appsession.dispose(tab.sess)
     tab.sess = void
     tab.closed = true
-    _logEvent(tab, "disconnect")
     _closeLog(tab)
   end if
   if typeof(tab.term) == "struct" then
@@ -2672,7 +2689,7 @@ function _openSftpForBrowser(browser, tab)
   expected = tab.sess.channel.transport.hostKeyFingerprint
   snapshot = tab.connectionProfile
   profile = _profileById(tab.profileId)
-  if profile is void or profile.updatedAt != snapshot.updatedAt or profile.host != snapshot.host or profile.port != snapshot.port or profile.username != snapshot.username then
+  if not profiles.sameTarget(profile, snapshot) or profile.updatedAt != snapshot.updatedAt then
     return _error(4818, i18n.t("status.profile_changed"))
   end if
   if not _reapSftpDial() then return _error(4819, i18n.t("sftp.status.cancel_pending")) end if
@@ -2864,7 +2881,7 @@ function _maybeDetectOs(tab)
   if typeof(info) == "error" or info[0] == "" then return 0 end if
   profile = _profileById(tab.profileId)
   tab.osDeadline = 0
-  if profile is void then return 0 end if
+  if not profiles.sameTarget(profile, tab.connectionProfile) then return 0 end if
   if profile.osId == info[0] and profile.osName == info[1] then return 0 end if
   updated = try(profiles.setConnectionInfo(_vault, profile.id, tab.connectedAt, info[0], info[1], profile.hostFingerprint))
   if typeof(updated) == "error" then return 0 end if
@@ -3327,15 +3344,21 @@ function _aiSessionList()
 end function
 
 // @internal
-function _aiSessionOpen(call)
+function _checkDeadline(deadline)
+  if _expired(deadline) then return _error(4821, "Request expired. Check the session before retrying.") end if
+  return true
+end function
+
+function _aiSessionOpen(call, deadline)
   global _sessions
   id = mcp.argumentInt(call, "profile_id", -1)
   profile = _profileById(id)
   if profile is void then return mcp.textResult("No profile with id " + id + ".", true) end if
   detail = i18n.f4("ai.confirm.detail.open", profile.name, profile.username, profile.host, profile.port)
   if _aiNeedsConfirmation("session.open") and not _aiConfirm("session.open", detail) then return mcp.textResult("The user denied session.open.", true) end if
+  _checkDeadline(deadline)
   before = len(_sessions)
-  try(_connectProfile(profile))
+  try(_connectProfile(profile, deadline))
   if len(_sessions) <= before then
     return mcp.textResult("The connection to " + profile.name + " could not be opened. See the application status bar.", true)
   end if
@@ -3350,7 +3373,7 @@ function _aiSessionOpen(call)
 end function
 
 // @internal
-function _aiSessionClose(call)
+function _aiSessionClose(call, deadline)
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
   if not _mcpTabAccess(tab, true) then return mcp.textResult("This tab has not granted the requested access.", true) end if
@@ -3359,6 +3382,7 @@ function _aiSessionClose(call)
     if not _aiConfirm("session.close", detail) then return mcp.textResult("The user denied session.close.", true) end if
   end if
   if not _mcpTabAccess(tab, true) then return mcp.textResult("Tab access has ended.", true) end if
+  _checkDeadline(deadline)
   title = tab.title
   _removeTab(tab.index - 1)
   m = hm.HashMap.new()
@@ -3369,7 +3393,7 @@ function _aiSessionClose(call)
 end function
 
 // @internal
-function _aiConsoleRead(call)
+function _aiConsoleRead(call, deadline)
   global _vault
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
@@ -3379,8 +3403,9 @@ function _aiConsoleRead(call)
   if maxLines <= 0 then maxLines = 200 end if
   if maxLines > 2000 then maxLines = 2000 end if
   if tab.sudoPrivate then return mcp.textResult("Console reads are disabled for sessions with sudo password assistance.", true) end if
-  text = terminal.visibleText(tab.term, maxLines)
-  if len(bytes(text)) > 65536 then return mcp.textResult("Console response is too large. Request fewer lines.", true) end if
+  _checkDeadline(deadline)
+  text = terminal.visibleText(tab.term, maxLines, 65536)
+  if text is void then return mcp.textResult("Console response is too large. Request fewer lines.", true) end if
   _logEntry(tab, "ai: console.read (max_lines=" + maxLines + ")", text)
   m = hm.HashMap.new()
   m.set("session_id", id)
@@ -3418,11 +3443,11 @@ end function
 // this the echo of a typed character would only appear after the whole AI write
 // finished, which is exactly what the typing mode is supposed to show.
 // @internal
-function _pumpWhileTyping(milliseconds)
+function _pumpWhileTyping(milliseconds, expires)
   global _app
   global _chrome
-  deadline = time.datetime.nowUnixMillisUtc() + milliseconds
-  while time.datetime.nowUnixMillisUtc() < deadline
+  untilTick = time.ticks() + milliseconds
+  while time.ticks() < untilTick and not _expired(expires)
     if _shellOpen then _pumpDesktop() end if
     menu = chrome.takeMenu(_chrome)
     if menu > 0 then _showTabMenu(menu, true) end if
@@ -3437,7 +3462,7 @@ end function
 // in between, so the tab shows the AI typing instead of a paste. The caller has
 // already checked that the session is open.
 // @internal
-function _typeIntoSession(tab, data)
+function _typeIntoSession(tab, data, deadline)
   offset = 0
   while offset < len(data)
     // The nested pump can process a disconnect or a tab close; typing must not
@@ -3450,16 +3475,18 @@ function _typeIntoSession(tab, data)
       chunk = chunk + bytes(1, data[offset + take])
       take = take + 1
     end while
+    _checkDeadline(deadline)
     sent = try(appsession.send(tab.sess, chunk))
     if typeof(sent) == "error" then return sent end if
-    offset = offset + step
-    if offset < len(data) then _pumpWhileTyping(_typingPause(data[offset - 1])) end if
+    offset = offset + sent
+    tab.typingBytes = offset
+    if offset < len(data) then _pumpWhileTyping(_typingPause(data[offset - 1]), deadline) end if
   end while
   return 0
 end function
 
 // @internal
-function _aiConsoleWrite(call)
+function _aiConsoleWrite(call, deadline)
   global _typingMode
   id = mcp.argumentInt(call, "session_id", -1)
   tab = _aiSessionById(id)
@@ -3475,15 +3502,21 @@ function _aiConsoleWrite(call)
     if not _aiConfirm("console.write", detail) then return mcp.textResult("The user denied console.write.", true) end if
   end if
   if not _mcpTabAccess(tab, true) then return mcp.textResult("Tab access has ended.", true) end if
+  _checkDeadline(deadline)
   data = _aiInputBytes(text)
   sent = 0
   if _typingMode then
     _setStatus(i18n.f1("ai.typing", tab.title), "busy")
-    sent = try(_typeIntoSession(tab, data))
+    sent = try(_typeIntoSession(tab, data, deadline))
   else
+    _checkDeadline(deadline)
     sent = try(appsession.send(tab.sess, data))
   end if
-  if typeof(sent) == "error" then return mcp.textResult("Sending failed: " + sent.message, true) end if
+  if typeof(sent) == "error" then
+    _logInterruptedTyping(tab)
+    return mcp.textResult("Sending failed, input may be partial. Check the console before retrying. " + sent.message, true)
+  end if
+  tab.typingBytes = 0
   _noteTypedInput(tab, data, "ai")
   _logEntry(tab, "ai: console.write (" + len(data) + " bytes)", text)
   if _typingMode then _setStatus(i18n.f1("ai.typed", tab.title), "ok") end if
@@ -3518,15 +3551,15 @@ function _aiKeyPublicGet(call)
 end function
 
 // @internal
-function _aiDispatch(call)
+function _aiDispatch(call, deadline)
   name = call.name
   if name == "profiles.list" then return _aiProfilesList() end if
   if name == "profile.get" then return _aiProfileGet(call) end if
   if name == "session.list" then return _aiSessionList() end if
-  if name == "session.open" then return _aiSessionOpen(call) end if
-  if name == "session.close" then return _aiSessionClose(call) end if
-  if name == "console.read" then return _aiConsoleRead(call) end if
-  if name == "console.write" then return _aiConsoleWrite(call) end if
+  if name == "session.open" then return _aiSessionOpen(call, deadline) end if
+  if name == "session.close" then return _aiSessionClose(call, deadline) end if
+  if name == "console.read" then return _aiConsoleRead(call, deadline) end if
+  if name == "console.write" then return _aiConsoleWrite(call, deadline) end if
   if name == "keys.list" then return _aiKeysList() end if
   if name == "key.public.get" then return _aiKeyPublicGet(call) end if
   return mcp.textResult("Unknown tool: " + name + ". Call tools/list for the catalogue.", true)
@@ -3544,7 +3577,7 @@ function _aiReadDetail(name)
 end function
 
 // @internal
-function _aiCall(call)
+function _aiCall(call, deadline)
   global _aiMode
   name = call.name
   // `ask-always` covers read tools too; write tools ask inside their handler
@@ -3555,8 +3588,9 @@ function _aiCall(call)
       return mcp.textResult("The user denied " + name + ".", true)
     end if
   end if
+  _checkDeadline(deadline)
   _setStatus(i18n.f1("ai.running", name), "busy")
-  result = try(_aiDispatch(call))
+  result = try(_aiDispatch(call, deadline))
   if typeof(result) == "error" then
     _setStatus(i18n.f1("ai.failed", name), "error")
     return mcp.textResult(result.message, true)
@@ -3567,7 +3601,7 @@ end function
 
 // One JSON-RPC message from the loopback HTTP server.
 // @internal
-function _mcpHandleLine(line)
+function _mcpHandleLine(line, deadline)
   call = try(mcp.parse(line))
   if typeof(call) == "error" then return mcp.failure(void, mcp.PARSE_ERROR, call.message) end if
   if call.method == "initialize" then return mcp.ok(call.id, mcp.initializeResult()) end if
@@ -3577,7 +3611,7 @@ function _mcpHandleLine(line)
     if typeof(call.id) == "void" then return "" end if
     return mcp.failure(call.id, mcp.METHOD_NOT_FOUND, "method not supported: " + call.method)
   end if
-  result = try(_aiCall(call))
+  result = try(_aiCall(call, deadline))
   if typeof(result) == "error" then result = mcp.textResult(result.message, true) end if
   answer = mcp.ok(call.id, result)
   stats.recordToolCall(len(bytes(line)), len(bytes(answer)))
@@ -3587,6 +3621,7 @@ end function
 // Called from the UI pump: drains at most one queued AI request per pass so
 // terminal input and repaints keep their share of the loop.
 function _mcpPoll()
+  global _logSettings
   global _app
   global _aiServer
   global _aiConnection
@@ -3597,6 +3632,7 @@ function _mcpPoll()
   if time.ticks() >= request.deadline then return 0 end if
   if request.generation != _aiConnection and request.generation != _aiDeniedConnection then
     message = i18n.f1("ai.connection.body", request.client)
+    if not _logSettings.full then message = i18n.f1("ai.connection.metadata", request.client) end if
     if MiniGui.Dialog.showMessage(_app, i18n.t("ai.connection.title"), message, "yesNo", "question") == "yes" then
       if time.ticks() < request.deadline and mcpHttp.authorize(_aiServer, request.generation) then
         _aiConnection = request.generation
@@ -3616,7 +3652,7 @@ function _mcpPoll()
     mcpHttp.respond(request, mcp.ok(id, mcp.textResult("The local MCP connection is not approved.", true)))
     return 0
   end if
-  answer = try(_mcpHandleLine(request.line))
+  answer = try(_mcpHandleLine(request.line, request.deadline))
   if typeof(answer) == "error" then answer = mcp.failure(void, mcp.INTERNAL_ERROR, answer.message) end if
   mcpHttp.respond(request, answer)
   return 0
@@ -3690,12 +3726,13 @@ end function
 
 // @internal
 function _pumpShell()
+  global _logSettings
   global _chrome
   global _logView
   global _vault
   global _profiles
   if _logView is not void and _logView.visible then
-    if logs.tick(_logView, _vault, _profiles, _contentRect()) then activateTab(TAB_PROFILE) end if
+    if logs.tick(_logView, _vault, _profiles, _contentRect(), _logSettings) then activateTab(TAB_PROFILE) end if
   end if
   _reapSftpDial()
   _pollUpdate()
@@ -3719,8 +3756,8 @@ end function
 function _databasePath()
   directory = paths.dataDirectory()
   if directory == "" then return _error(4805, i18n.t("error.appdata_missing")) end if
-  paths.ensureDirectory(directory)
-  return fs.joinPath(directory, "vault.db")
+  paths.privateDirectory(directory)
+  return paths.protectExisting(fs.joinPath(directory, "vault.db"))
 end function
 
 // @internal
@@ -3794,6 +3831,7 @@ function run(args)
 end function
 
 function _run(path)
+  global _logSettings
   global _app
   global _win
   global _surface
@@ -3833,13 +3871,19 @@ function _run(path)
 
   directory = try(_logsDirectory())
   recovered = directory
-  if typeof(directory) == "string" then recovered = try(passwordchange.recover(_vault, directory)) end if
+  _logSettings = try(logpolicy.load(_vault))
+  if typeof(_logSettings) == "error" then _logSettings = logpolicy.Settings(false, 0, 0) end if
+  if typeof(directory) == "string" then
+    _setStatus(i18n.t("logs.recovering"), "busy")
+    recovered = try(_recoverLogs(directory, _logSettings.days))
+  end if
   if typeof(recovered) == "error" then
     MiniGui.Dialog.showError(app, i18n.t("app.error.logs"), i18n.f1("app.error.log_recovery", recovered.message))
     vault.lock(_vault)
     return 1
   end if
 
+  if recovered == false then MiniGui.Dialog.showError(app, i18n.t("app.error.logs"), i18n.t("logs.cleanup_failed")) end if
   _loadSettings()
   refreshProfiles()
 

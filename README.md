@@ -97,10 +97,13 @@ testable invariants are:
 
 - No tool returns a password, private key, passphrase or derived key; no tool
   schema can carry one.
-- Encrypted session logs include the commands accepted by `console.write`
+- By default, encrypted session logs include the commands accepted by `console.write`
   and the text returned by `console.read`. These can contain sensitive
   information. Manual keystrokes and server output are recorded only if
   they appear in a console snapshot read by the AI.
+- A saved password stays with its host, port and username. Changing any of
+  these clears it unless you enter a new password. Reconnect from the profile
+  list if the target of an open tab changes.
 - Host key verification is mandatory. Unknown key: explicit TOFU confirmation.
   Changed key: connection refused, no bypass.
 - The master password is never stored, logged or exposed through MCP.
@@ -134,7 +137,9 @@ The first start asks for a vault master password. On Windows the vault and logs
 live under `%APPDATA%\MiniSecureSSHClient`. On Linux they live under
 `$XDG_DATA_HOME/MiniSecureSSHClient`, defaulting to
 `~/.local/share/MiniSecureSSHClient`. The Windows uninstaller keeps these files
-unless you request removal.
+unless you request removal. On Linux the client requests private directories
+(`0700`) and files (`0600`). Use a filesystem that enforces POSIX permissions.
+Profile metadata such as host, user and notes is stored in clear text in SQLite.
 
 ## Updates
 
@@ -239,6 +244,14 @@ newer than that constant.
    **Open log**. **Overview** returns to the filtered list. Use **Refresh**
    to see new entries from a running session.
 
+   **Log settings** lets you keep the full MCP text or record only action
+   metadata. You can limit each session to 1, 16, 64 or 256 MiB. Recording
+   stops at the limit. Existing content stays intact. The default has no
+   size limit or automatic deletion. If you confirm a retention period
+   (7, 30, 90 or 365 days), unlocking the vault permanently removes completed
+   logs whose entries are all older than that period. Incomplete or damaged
+   logs are kept. New logs preserve the profile name at connection time.
+
    The reader shows the selected log in read-only pages. It uses the
    unlocked vault and writes no decrypted copy. Each session has a
    `<profile>-<timestamp>-<suffix>.mslog` file in the application data
@@ -273,7 +286,11 @@ or select a file to download. Upload uses the current remote directory.
 Transfers use temporary files, display progress and can be canceled. Overwrites
 require confirmation. Remote replacement requires the server's
 `posix-rename@openssh.com` extension. SFTP uses an independent authenticated
-connection pinned to the same host key as the tab.
+connection pinned to the same host key as the tab. The client can have eight
+32 KiB blocks in flight. On Linux and on the remote server, new files start
+with owner-only access. Replacements retain at most the previous owner's
+permission bits. Group access and extended ACLs may change. On Windows,
+the client requests preservation of the destination DACL on replacement.
 
 ## AI over MCP
 

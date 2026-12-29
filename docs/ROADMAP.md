@@ -3,6 +3,20 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## 1.7.1 maintenance
+
+Implemented after the December 29 audit. Profile IDs persist across
+deletions, new logs preserve the session identity and saved passwords are
+bound to the login target. MCP deadlines cover confirmations and typing.
+Terminal extraction is bounded. SFTP pipelines transfers, restricts staging
+permissions and checks cancellation during upload preparation. Exclusive
+publication supports mounted filesystems with hard links.
+
+Linux app data is private. Workers index logs and resume rekey batches.
+Directories are skipped. Full MCP content is still the default. Operators
+can select metadata-only logging, size limits and retention in the viewer.
+See the dated checks and remaining test limits in `VALIDATION.md`.
+
 ## Fixed decisions
 
 | Topic | Decision |

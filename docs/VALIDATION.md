@@ -3392,3 +3392,399 @@ $x=(wsl.exe --exec wslpath -a $out).Trim()
 wsl.exe --exec "$x/test-update-linux" --live *> "$out/updater-linux.log"; $linux=$LASTEXITCODE; Get-Content "$out/updater-linux.log" -Tail 6
 if ($win -ne 0 -or $linux -ne 0 -or !(Select-String -Quiet -SimpleMatch -Pattern 'live release 1.7.0 asset=MiniSecureSSHClient-1.7.0-win-x64-setup.exe digest=64' "$out/updater-win.log") -or !(Select-String -Quiet -SimpleMatch -Pattern 'live release 1.7.0 asset=MiniSecureSSHClient-1.7.0-linux-x64.tar.gz digest=64' "$out/updater-linux.log")) {throw 'Updater results not current'}
 ```
+
+## 2026-12-29 — v1.7.0 desktop audit
+
+Product code at `f50289c` matches `v1.7.0`. Windows passed the 16
+suites in the loop and the separate SFTP suite. Linux on WSL passed
+the same tests with the publish destination on ext4. On the 9p mount
+at /mnt/c, the Linux publish test failed with native error 22 twice.
+The SSH peer was the isolated loopback fixture on port 2223. All test
+files and profiles were disposable.
+
+- Replacing 0600 files via SFTP produced a 0644 local download and a
+  0664 server file in two runs. Contents matched. With umask 0022, the
+  Linux test application data and logs directories had mode 0755, and
+  the database and log file had mode 0644 inside a private test root.
+- A 2 MiB SFTP upload/download took 52/109 ms through the local relay
+  with no extra delay. Adding 20 ms per direction yielded 2835/2880
+  and 2825/2893 ms. Reducing the chunk to 32512 in a separate temporary
+  build gave inconclusive loopback results.
+- Both platforms reused the deleted profile ID 1. The Windows viewer
+  displayed the replacement profile name above the former connection.
+  The log catalogue ignored a directory named folder.mslog but password
+  change failed on it. Reading three lines of a 24-row terminal with
+  three populated rows at the top returned empty text. Reading 24
+  returned all three. Three 2000-line reads of the 160-column fixture
+  took 407 ms on Windows and 423 ms on Linux, producing 241878 bytes each.
+- The first scan of 1000 newly written logs took 2718 ms on Windows
+  and 4 ms on ext4. Two repeats took 63/62 and 3/3 ms respectively.
+  The 100 additional 64 KiB console entries in one file used 6561600
+  bytes. Password change and subsequent journal recovery for these
+  1001 files took 9047/17422 ms on Windows and 13848/22290 ms on Linux.
+- In the packaged Windows GUI the open button appeared after 1095 ms
+  on the first pass, then 63–97 ms. Rounds 2–15 showed 64.5–65.0 MiB
+  of private bytes and 279 handles after returning to Profiles.
+- The other observations in the local report on profile edits, tab
+  reconnection, tool approval deadlines, partial typing and cancellation
+  during upload preparation are source review findings only.
+
+The local audit folder holds the temporary benchmarks and UI automation
+outside the product repository. Each run uses fresh directories.
+
+```powershell
+$ccRoot = "$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc = "$ccRoot\mlc.exe"
+$gui = "K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$stage = "$env:TEMP\msssh-release-170-bc47"
+$out = "$env:TEMP\msssh-audit-170-408b"
+git diff --stat v1.7.0..HEAD
+Copy-Item lang/*.json "$out/lang"
+Copy-Item tests/test_mcp_http.py "$out"
+Copy-Item "$stage/win-build/*.dll","$stage/linux-native/libminigui_gtk.so" "$out"
+foreach($test in 'test_logcatalog','test_sessionlog','test_i18n','test_mcp','test_mcp_http','test_update','test_storage','test_vault','test_sqlite','test_metrics','test_probe','test_sudo','test_vt','test_keymap','test_scrollbar','test_publishfile') {
+  $base=$test.Replace('_','-')
+  foreach ($target in 'win','linux'){
+    $binary="$base-win.exe"; $extra=@()
+    if($target -eq 'linux'){$binary="$base-linux"; $extra=@('--target','linux-x64')}
+    & $cc "tests/$test.ml" "$out/$binary" -I src -I $gui -I $ccRoot @extra --no-object-pipeline *> "$out/$binary.build.log"
+    if($LASTEXITCODE -ne 0){Get-Content "$out/$binary.build.log" -Tail 10; Write-Output "BUILD FAILED $binary"; continue}
+    $params=@()
+    if($test -eq 'test_logcatalog'){$params=@("./$target-fixture")}
+    if($test -eq 'test_publishfile'){New-Item -ItemType Directory -Path "$out/$target-pub" | Out-Null; $params=@("./$target-pub")}
+    if($test -in 'test_sessionlog','test_storage','test_vault','test_sqlite'){$params=@("./$base-$target.db")}
+    Push-Location $out
+    try {
+      if($test -eq 'test_mcp_http'){
+        if ($target -eq 'win'){py -3.14 test_mcp_http.py "./$binary" *> "$binary.log"}
+        else {wsl.exe --cd $out --exec python3 test_mcp_http.py "./$binary" *> "$binary.log"}
+      } elseif($target -eq 'win'){& "./$binary" @params *> "$binary.log"}
+      else {wsl.exe --cd $out --exec "./$binary" @params *> "$binary.log"}
+      if($LASTEXITCODE -ne 0 -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$binary.log")){Get-Content "$binary.log" -Tail 10; Write-Output "FAIL $binary"; continue}
+      Write-Output "PASS $binary $(Get-Content "$binary.log" -Tail 1)"
+    } finally {Pop-Location}
+  }
+}
+$root=(wsl.exe --exec mktemp -d /tmp/msssh-audit-170.XXXXXXXX).Trim()
+$remote=(wsl.exe --user tester --exec mktemp -d /tmp/msssh-audit-170-sftp.XXXXXXXX).Trim()
+$winremote=(wsl.exe --user tester --exec mktemp -d /tmp/msssh-audit-170-win.XXXXXXXX).Trim()
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+wsl.exe --cd $out --exec findmnt -T . -no FSTYPE,TARGET
+wsl.exe --cd $out --exec ./test-publishfile-linux "$x/linux-pub"
+wsl.exe --cd $root --exec findmnt -T . -no FSTYPE,TARGET
+wsl.exe --cd $root --exec mkdir test-publish2
+wsl.exe --cd $root --exec "$x/test-publishfile-linux" "$root/test-publish2"
+& $cc tests/test_sftp.ml "$out/test-sftp-win.exe" -I src -I $ccRoot --no-object-pipeline
+& "$out/test-sftp-win.exe" 2223 $winremote "$out/win-sftp"
+& $cc tests/test_sftp.ml "$out/test-sftp-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+& $cc "$out/measure_sftp.ml" "$out/measure-sftp-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+wsl.exe --exec cp "$x/test-sftp-linux" "$x/measure-sftp-linux" "$root/"
+wsl.exe --cd $root --exec ./test-sftp-linux 2223 $remote ./test
+wsl.exe --user tester --exec chmod 600 "$remote/fixture.bin"
+wsl.exe --exec chmod 600 "$root/test-download.bin"
+wsl.exe --user tester --exec stat -c '%a %s %n' "$remote/fixture.bin"
+wsl.exe --exec stat -c '%a %s %n' "$root/test-download.bin"
+wsl.exe --cd $root --exec ./measure-sftp-linux 2223 $remote ./test
+wsl.exe --user tester --exec stat -c '%a %s %n' "$remote/fixture.bin"
+wsl.exe --exec stat -c '%a %s %n' "$root/test-download.bin"
+& $cc "$out/measure_sftp.ml" "$out/measure-sftp-alt" -I "$out/variant-src" -I $ccRoot --target linux-x64 --no-object-pipeline
+wsl.exe --exec cp "$x/measure-sftp-alt" "$root/"
+foreach($file in 'measure-sftp-alt','measure-sftp-linux','measure-sftp-alt','measure-sftp-linux','measure-sftp-alt'){
+  wsl.exe --cd $root --exec "./$file" 2223 $remote ./test
+}
+wsl.exe --cd $root --exec python3 "$x/measure_latency.py" "$remote"
+& $cc "$out/measure_logs.ml" "$out/measure-logs-win.exe" -I src -I $ccRoot --no-object-pipeline
+& $cc "$out/measure_logs.ml" "$out/measure-logs-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+wsl.exe --exec cp "$x/measure-logs-linux" "$root/"
+& "$out/measure-logs-win.exe" "$out/bench-win"
+wsl.exe --cd $root --exec ./measure-logs-linux ./bench-linux
+& $cc "$out/behavior.ml" "$out/behavior-win.exe" -I src -I $gui -I $ccRoot --no-object-pipeline
+& $cc "$out/behavior.ml" "$out/behavior-linux" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline
+& "$out/behavior-win.exe" "$out/behavior-win"
+wsl.exe --cd $out --exec ./behavior-linux "$root/behavior-linux"
+wsl.exe --cd $root --exec bash -c 'umask; stat -c "%a %n" behavior-linux behavior-linux/vault.db behavior-linux/logs behavior-linux/logs/1-1780149800000-0123456789abcdef.mslog'
+powershell.exe -NoProfile -File "$out/measure-ui.ps1" -Exe "$stage/win-build/msssh.exe" -Work "$out/ui-bench"
+powershell.exe -NoProfile -File "$out/profile-history.ps1" -Exe "$stage/win-build/msssh.exe" -Work "$out/history"
+```
+
+## 2026-12-29 · Post-1.7.0 audit remediation
+
+Working tree based on f50289c, MiniGui 7d242c4, official MiniLang 1.3.46.
+Windows x64 and Linux x64 under WSL. All vaults and SSH accounts used
+for validation were disposable fixtures. The existing test SSH peer was
+restricted to loopback port 2223. No release or installation was performed.
+
+- All 16 headless suites and the separate SFTP suite passed on each platform.
+  Focused reruns covered the subsequent changes to storage, permissions,
+  log preferences, recovery, terminal extraction and translations. The
+  Windows and Linux desktop builds succeeded. Early builds caught missing
+  local declarations around synchronized blocks, corrected before UI tests.
+- Profile tests covered non-reuse, target changes, retained credentials on
+  an unchanged target and rollback of an injected secret-write failure. The
+  original Windows audit fixture with a reused ID showed **Profil #1** over
+  the correct historical event. In the Linux UI a username change cleared
+  the synthetic password. Duplicate and reconnect left the original SSH
+  tab active. The viewer retained the original encrypted name.
+- Full MCP writes and reads passed with native Windows controls and GTK
+  under Xvfb. The Linux reader verified repeated identical reads. The
+  Windows walkthrough checked refresh and clearing, with no incidental manual
+  or authentication entries. A separate Linux test build changed only the
+  request budget to 2,400 ms and the typing default to on. Confirming open
+  and close after HTTP 504 left the session list unchanged. Timed-out
+  typing recorded the partial queued count without partial text. Production
+  still uses 180,000 ms. This test cannot retract data already queued to SSH.
+- The 80×24 terminal returned all three occupied rows for a three-line
+  request. Three oversized 2,000-line requests with the 65,536-byte cap took
+  32 ms on Windows and 24 ms on Linux. Unbounded extraction took 156 / 94 ms
+  for the same three attempts in the local comparison.
+- A directory named folder.mslog no longer stopped rekey. An interrupted
+  rename, a failed recovery transaction and replay passed. For 1,001 logs,
+  measured change / recovery times were 12,422 / 6,625 ms on Windows and
+  16,387 / 346 ms on Linux ext4. The preceding audit measured recovery alone
+  at 17,420 / 22,290 ms. Measurements include local filesystem effects.
+- Both log viewers opened the new settings dialog. The Windows test chose
+  metadata, 16 MiB and 30 days and confirmed retention in a synthetic vault.
+  Unit tests cover the defaults, size marker, readable history and expiration
+  of completed logs only. Linux tests showed mode 0700 on the app and logs
+  directories and 0600 on the vault and logs, including a copied fixture
+  with permissive modes. A folder with a log suffix was left untouched.
+- The first Windows stress test found a retained mutex per scan. After
+  closing it, 15 rounds with 1,001 logs showed 310 handles from round five
+  through fifteen, with 36.5–36.9 MiB private bytes over those rounds. The
+  first overview control was visible at 61 ms. The first selectable results
+  were observed at 1,147 ms, then at 126–173 ms on subsequent rounds. The UI
+  loads in the background. Control visibility alone does not measure readiness.
+- SFTP tests covered cancelled preparation, multi-batch binary transfers,
+  reordered and duplicate IDs, counter rollover, overwrite refusal and
+  confirmed replacement. The 2 MiB loopback benchmark with 40 ms added RTT
+  took 605 / 619 ms upload and 1,085 / 885 ms download. Original audit
+  times were 2,835 / 2,825 ms and 2,880 / 2,893 ms. Every round trip matched.
+  Both ext4 endpoints retained 0600. A separate Windows replacement retained
+  an explicit protected DACL. Exclusive file publication and SFTP passed
+  on the Windows mount via WSL 9p as well as native ext4. POSIX modes on
+  mounts depend on the host filesystem. Extended remote ACLs, other SFTP
+  servers, a live cancellation at every possible packet boundary and
+  long-duration load were outside this test.
+
+### Commands
+
+The scratch directory holds local probes and UI automation derived from the
+preceding audit and release checks. These scripts are outside the repository.
+The suites use fresh directories. The two additional focused runs used the
+same loop below with the indicated suite names and output directories.
+
+```powershell
+$ccRoot="$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc="$ccRoot\mlc.exe"
+$gui="K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$stage="$env:TEMP\msssh-release-170-bc47"
+$audit="$env:TEMP\msssh-audit-170-408b"
+$out="$env:TEMP\msssh-fix-170-8af1"
+New-Item -ItemType Directory "$out/lang" | Out-Null
+Copy-Item lang/*.json "$out/lang" -Force
+Copy-Item "$stage/win-build/*.dll","$stage/linux-native/libminigui_gtk.so",tests/test_mcp_http.py "$out"
+$root=(Get-Content "$audit/linux-root").Trim(); $remote=(Get-Content "$audit/peer-root").Trim(); $x=(wsl.exe --exec wslpath -a $out).Trim(); if ($root -notmatch '^/tmp/msssh-audit-170\.[A-Za-z0-9]+$' -or $remote -notmatch '^/tmp/msssh-audit-170-sftp\.[A-Za-z0-9]+$'){throw 'Missing disposable folder'};
+$suiteDir="$out/suite"; New-Item -ItemType Directory "$suiteDir/lang" | Out-Null; Copy-Item lang/*.json "$suiteDir/lang"; Copy-Item "$out/*.dll","$out/*.so",tests/test_mcp_http.py "$suiteDir"; foreach($test in 'test_logcatalog','test_sessionlog','test_i18n','test_mcp','test_mcp_http','test_update','test_storage','test_vault','test_sqlite','test_metrics','test_probe','test_sudo','test_vt','test_keymap','test_scrollbar','test_publishfile') {
+  $base=$test.Replace('_','-')
+  foreach ($target in 'win','linux'){
+    $binary="$base-win.exe"; $extra=@()
+    if($target -eq 'linux'){$binary="$base-linux"; $extra=@('--target','linux-x64')}
+    & $cc "tests/$test.ml" "$suiteDir/$binary" -I src -I $gui -I $ccRoot @extra --no-object-pipeline *> "$suiteDir/$binary.build.log"
+    if($LASTEXITCODE -ne 0){Get-Content "$suiteDir/$binary.build.log" -Tail 10; Write-Output "BUILD FAILED $binary"; continue}
+    $params=@()
+    if($test -eq 'test_logcatalog'){$params=@("./$target-fixture")}
+    if($test -eq 'test_publishfile'){New-Item -ItemType Directory -Path "$suiteDir/$target-pub" | Out-Null; $params=@("./$target-pub")}
+    if($test -in 'test_sessionlog','test_storage','test_vault','test_sqlite'){$params=@("./$base-$target.db")}
+    Push-Location $suiteDir
+    try {
+      if($test -eq 'test_mcp_http'){
+        if ($target -eq 'win'){py -3.14 test_mcp_http.py "./$binary" *> "$binary.log"}
+        else {wsl.exe --cd $suiteDir --exec python3 test_mcp_http.py "./$binary" *> "$binary.log"}
+      } elseif($target -eq 'win'){& "./$binary" @params *> "$binary.log"}
+      else {wsl.exe --cd $suiteDir --exec "./$binary" @params *> "$binary.log"}
+      if($LASTEXITCODE -ne 0 -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$binary.log")){Get-Content "$binary.log" -Tail 10; Write-Output "FAIL $binary"; continue}
+      Write-Output "PASS $binary $(Get-Content "$binary.log" -Tail 1)"
+    } finally {Pop-Location}
+  }
+}
+# Repeated with $suiteDir="$out/verify" and test_storage, test_logcatalog,
+# test_publishfile, test_i18n, test_sessionlog, test_keymap.
+# Repeated with $suiteDir="$out/verifyfs" and test_publishfile.
+& $cc src/app/main.ml "$out/msssh-c.exe" -I src -I $gui -I $ccRoot --subsystem windows
+& $cc src/app/main.ml "$out/msssh-c-linux" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline
+& $cc src/app/main.ml "$out/msssh-d-linux" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline
+$peer=(wsl.exe --user tester --exec mktemp -d /tmp/msssh-fix-170-peer.XXXXXXXX).Trim()
+if ($peer -notmatch '^/tmp/msssh-fix-170-peer\.[A-Za-z0-9]+$'){throw 'Missing disposable folder'}
+Write-Output $peer
+& $cc tests/test_sftp.ml "$out/test-sftp-win.exe" -I src -I $gui -I $ccRoot  --no-object-pipeline; if($LASTEXITCODE){exit 1}
+& "$out/test-sftp-win.exe" 2223 $peer "$out/two-win"
+$peer=(wsl.exe --user tester --exec mktemp -d /tmp/msssh-fix-170-peer.XXXXXXXX).Trim()
+if ($peer -notmatch '^/tmp/msssh-fix-170-peer\.[A-Za-z0-9]+$'){throw 'Missing disposable folder'}
+Write-Output $peer
+& $cc tests/test_sftp.ml "$out/test-sftp-linux" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline; if($LASTEXITCODE){exit 1}
+wsl.exe --cd $out --exec ./test-sftp-linux 2223 $peer "$root/two-linux"
+$peer=(wsl.exe --user tester --exec mktemp -d /tmp/msssh-fix-170-peer.XXXXXXXX).Trim()
+if ($peer -notmatch '^/tmp/msssh-fix-170-peer\.[A-Za-z0-9]+$'){throw 'Missing disposable folder'}
+Write-Output $peer
+& $cc tests/test_sftp.ml "$out/test-sftp-linux" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline; if($LASTEXITCODE){exit 1}
+wsl.exe --cd $out --exec ./test-sftp-linux 2223 $peer "./three-linux"
+& $cc "$audit/measure_sftp.ml" "$out/measure-sftp-linux" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline; if($LASTEXITCODE){exit 1}
+wsl.exe --exec mkdir -p "$root/fix"
+wsl.exe --exec cp "$x/measure-sftp-linux" "$root/fix/"
+Copy-Item "$audit/measure_latency.py" "$out" -Force
+wsl.exe --exec cp "$x/measure_latency.py" "$root/fix/"
+wsl.exe --user tester --exec chmod 600 "$remote/fixture.bin"
+wsl.exe --exec touch "$root/fix/test-download.bin"
+wsl.exe --exec chmod 600 "$root/fix/test-download.bin"
+wsl.exe --cd "$root/fix" --exec python3 measure_latency.py $remote
+wsl.exe --user tester --exec stat -c '%a %s %n' "$remote/fixture.bin"
+wsl.exe --exec stat -c '%a %s %n' "$root/fix/test-download.bin"
+wsl.exe --cd $root --exec mkdir -p fix/pub2
+wsl.exe --cd $root --exec "$x/verify/test-publishfile-linux" "$root/fix/pub2"
+wsl.exe --cd $root --exec stat -c '%a %s %n' "$root/fix/pub2/export.key"
+& $cc "$out/acl.ml" "$out/acl.exe" -I src -I $gui -I $ccRoot --no-object-pipeline
+if($LASTEXITCODE){exit 1}
+$target="$out/acl-test.data"
+[IO.File]::WriteAllText($target,'before')
+$acl=Get-Acl -LiteralPath $target
+$acl.SetAccessRuleProtection($true,$false)
+$acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.WindowsIdentity]::GetCurrent().User,'FullControl','Allow'))
+Set-Acl -LiteralPath $target -AclObject $acl
+$oldDacl=(Get-Acl -LiteralPath $target).GetSecurityDescriptorSddlForm('Access')
+& "$out/acl.exe" $target
+if($LASTEXITCODE -ne 0 -or [IO.File]::ReadAllText($target) -ne 'replacement'){throw 'Failed to replace'}
+if($oldDacl -ne (Get-Acl -LiteralPath $target).GetSecurityDescriptorSddlForm('Access')){throw 'DACL changed'}
+Write-Output 'PASS Windows DACL preserved'
+$src="$out/measure_logs.ml"; $bin="measure_logs-win.exe"; & $cc $src "$out/$bin" -I src -I $gui -I $ccRoot  --no-object-pipeline; if($LASTEXITCODE){exit 1}
+& "$out/$bin" "$out/measure_logs1"
+$src="$out/measure_logs.ml"; $bin="measure_logs-linux"; & $cc $src "$out/$bin" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline; if($LASTEXITCODE){exit 1}
+wsl.exe --exec cp "$x/$bin" "$root/fix/"; wsl.exe --cd "$root/fix" --exec "./$bin" "./measure_logs1"
+$src="$out/behavior.ml"; $bin="behavior-win.exe"; & $cc $src "$out/$bin" -I src -I $gui -I $ccRoot  --no-object-pipeline; if($LASTEXITCODE){exit 1}
+& "$out/$bin" "$out/behavior1"
+$src="$out/behavior.ml"; $bin="behavior-linux"; & $cc $src "$out/$bin" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline; if($LASTEXITCODE){exit 1}
+wsl.exe --exec cp "$x/$bin" "$root/fix/"; wsl.exe --cd "$root/fix" --exec "./$bin" "./behavior1"
+$src="src/tools/logdump.ml"; $bin="logdump-win.exe"; & $cc $src "$out/$bin" -I src -I $gui -I $ccRoot  --no-object-pipeline; if($LASTEXITCODE){exit 1}
+$src="src/tools/logdump.ml"; $bin="logdump-linux"; & $cc $src "$out/$bin" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline; if($LASTEXITCODE){exit 1}
+powershell.exe -NoProfile -File "$out/measure-ui.ps1" -Exe "$out/msssh-b.exe" -Work "$out/large1"
+powershell.exe -NoProfile -File "$out/measure-ui.ps1" -Exe "$out/msssh-c.exe" -Work "$out/large2"
+powershell.exe -NoProfile -File "$out/gui.ps1" -Exe "$out/msssh-c.exe" -Work "$out/ui3"
+powershell.exe -NoProfile -File "$out/test-mcp-logs.ps1" -Exe "$out/msssh-c.exe" -Work "$out/mcp2"
+powershell.exe -NoProfile -File "$out/profile-history.ps1" -Exe "$out/msssh-c.exe" -Work "$out/history1"
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 gui-c.py
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 gui-ai-c.py
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 profile-change.py
+Push-Location $out; try {& $cc timed/app/main.ml "$out/deadline-linux" -I timed -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline}finally{Pop-Location}
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 deadline.py
+wsl.exe --exec find /tmp/msssh-sftp-linux-cnaruoyn/MiniSecureSSHClient -maxdepth 2 -printf '%m %f\n'
+wsl.exe --exec find /tmp/msssh-logs-ui-ao7acf_1/MiniSecureSSHClient/logs -maxdepth 1 -printf '%m %f\n'
+wsl.exe --exec stat -c '%a %n' /tmp/msssh-logs-ui-ao7acf_1/MiniSecureSSHClient/vault.db
+git -c core.safecrlf=false diff --check
+```
+
+## 2026-12-29 — v1.7.1 release builds
+
+Built the packed Windows x64 client, Inno Setup 6 package (file version
+1.7.1.0) and Linux x64 archive with MiniLang 1.3.46 and unchanged MiniGui
+7d242c4 runtime files. The archive check compared every file and mode.
+All eight focused suites below passed on both platforms. See the preceding
+audit remediation record for the broader suite and transfer tests.
+
+The isolated Windows installer rehearsal passed, including Finish launch,
+shortcuts and uninstall. A separate disposable v1.7.0 to v1.7.1 upgrade
+preserved an unmanaged file, installed the expected executable, launched
+three times and passed the log viewer walkthrough. These rehearsals use a
+throwaway per-user identity. No administrator installation was performed.
+The packed Windows client and the extracted Linux archive under WSL/Xvfb
+passed the GUI and local MCP/SSH checks with synthetic data. Linux reported
+no missing linked libraries. The protocol announced 1.7.1 on both platforms.
+
+Package SHA-256 values before upload
+
+```text
+e17b115da7310b91e26cb0dc49a626e1b8025b0b81ddb4d4d27ea602e9d480b3  MiniSecureSSHClient-1.7.1-linux-x64.tar.gz
+ea200bac734861de751af101a1658df240a8126da1c35acd66c138f008a96234  MiniSecureSSHClient-1.7.1-win-x64-setup.exe
+```
+
+The local GUI and upgrade drivers below are adapted from the preceding
+synthetic tests and live outside the repository.
+
+```powershell
+$ccRoot="$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc="$ccRoot\mlc.exe"
+$gui="K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$stage="$env:TEMP\msssh-release-170-bc47"
+$fix="$env:TEMP\msssh-fix-170-8af1"
+$out="$env:TEMP\msssh-release-171-c9ab"
+$v='1.7.1'
+$iscc=Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+$ErrorActionPreference='Stop'
+if (Test-Path -LiteralPath $out){throw 'Stage not empty'}
+foreach($folder in 'win-build/lang','linux-native','linux-build','assets','public-download','lang'){New-Item -ItemType Directory -Path "$out/$folder" | Out-Null}
+if ((Get-Content VERSION -Raw).Trim() -ne $v -or !(Select-String -Quiet -SimpleMatch ('const APP_VERSION = "' + $v + '"') src/app/version.ml)) {throw 'App version mismatch'}
+Copy-Item "$stage/win-build/minigui_desktop.dll","$stage/win-build/minigui_extra.dll" "$out/win-build"
+Copy-Item "$stage/linux-native/libminigui_gtk.so" "$out/linux-native"
+Copy-Item "$stage/package-linux.py" "$out"
+Copy-Item lang/*.json "$out/win-build/lang"
+Copy-Item lang/*.json "$out/lang"
+Copy-Item README.md,VERSION "$out/win-build"
+Copy-Item tests/test_mcp_http.py "$out"
+foreach($file in 'gui.ps1','test-mcp-logs.ps1','gui-c.py','gui-ai-c.py'){
+ $script=[IO.File]::ReadAllText("$fix/$file").Replace('1.7.0','1.7.1').Replace('msssh-c-linux','MiniSecureSSHClient-1.7.1-linux-x64/msssh')
+ [IO.File]::WriteAllText("$out/$file",$script,[Text.UTF8Encoding]::new($file.EndsWith('.ps1')))
+}
+Copy-Item "$stage/upgrade-test" "$out" -Recurse
+Copy-Item VERSION "$out/upgrade-test" -Force
+Copy-Item installer/MiniSecureSSHClient.iss,installer/msssh.ico "$out/upgrade-test/installer" -Force
+$file="$out/upgrade-test/tools/test-upgrade.ps1"
+$text=[IO.File]::ReadAllText($file).Replace('1.7.0','1.7.1').Replace('1.6.2','1.7.0').Replace('msssh-mcp-161-753c','msssh-release-170-bc47').Replace('$env:TEMP\msssh-ai-caption-19fe\verify-caption-windows.ps1','$repo\..\gui.ps1')
+[IO.File]::WriteAllText($file,$text,[Text.UTF8Encoding]::new($true))
+& $cc src/app/main.ml "$out/win-build/msssh.exe" -I src -I $gui -I $ccRoot --subsystem windows --pack *> "$out/build-win.log"
+Get-Content "$out/build-win.log" -Tail 4; if ($LASTEXITCODE){throw 'Windows compile failed'}
+& $iscc '/DAppVersion=1.7.1' '/DAppVersionInfo=1.7.1.0' "/DSourceDir=$out/win-build" "/DOutputDir=$out/assets" "$PWD/installer/MiniSecureSSHClient.iss" *> "$out/iscc.log"
+Get-Content "$out/iscc.log" -Tail 5; if ($LASTEXITCODE){throw 'ISCC failed'}
+(Get-Item "$out/assets/MiniSecureSSHClient-1.7.1-win-x64-setup.exe").VersionInfo | Select-Object ProductVersion,FileVersion
+& $cc src/app/main.ml "$out/linux-build/msssh" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline *> "$out/build-linux.log"
+Get-Content "$out/build-linux.log" -Tail 4; if ($LASTEXITCODE){throw 'Linux compile failed'}
+py -3.14 "$out/package-linux.py" $PWD.Path $gui $out
+if ($LASTEXITCODE){throw 'Package failed'}
+& $cc src/tools/logdump.ml "$out/logdump-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+foreach($test in 'test_logcatalog','test_update','test_mcp','test_mcp_http','test_i18n','test_storage','test_sessionlog','test_publishfile') {
+  $base=$test.Replace('_','-')
+  foreach ($target in 'win','linux'){
+    $binary="$base-win.exe"; $extra=@()
+    if($target -eq 'linux'){$binary="$base-linux"; $extra=@('--target','linux-x64')}
+    & $cc "tests/$test.ml" "$out/$binary" -I src -I $gui -I $ccRoot @extra --no-object-pipeline *> "$out/$binary.build.log"
+    if($LASTEXITCODE -ne 0){Get-Content "$out/$binary.build.log" -Tail 10; Write-Output "BUILD FAILED $binary"; throw 'test failed'}
+    $params=@()
+    if($test -eq 'test_logcatalog'){$params=@("./$target-fixture")}
+    if($test -eq 'test_publishfile'){New-Item -ItemType Directory -Path "$out/$target-pub" | Out-Null; $params=@("./$target-pub")}
+    if($test -in 'test_sessionlog','test_storage','test_vault','test_sqlite'){$params=@("./$base-$target.db")}
+    Push-Location $out
+    try {
+      if($test -eq 'test_mcp_http'){
+        if ($target -eq 'win'){py -3.14 test_mcp_http.py "./$binary" *> "$binary.log"}
+        else {wsl.exe --cd $out --exec python3 test_mcp_http.py "./$binary" *> "$binary.log"}
+      } elseif($target -eq 'win'){& "./$binary" @params *> "$binary.log"}
+      else {wsl.exe --cd $out --exec "./$binary" @params *> "$binary.log"}
+      if($LASTEXITCODE -ne 0 -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$binary.log")){Get-Content "$binary.log" -Tail 10; Write-Output "FAIL $binary"; throw 'test failed'}
+      Write-Output "PASS $binary $(Get-Content "$binary.log" -Tail 1)"
+    } finally {Pop-Location}
+  }
+}
+powershell.exe -NoProfile -File "$out/gui.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-gui"
+if ($LASTEXITCODE -ne 0) {throw 'Windows GUI check failed'}
+powershell.exe -NoProfile -File tools/verify-installer.ps1 -PublishDir "$out/win-build" -WorkDir "$out/installer-check"
+if ($LASTEXITCODE -ne 0) {throw 'Windows setup rehearsal failed'}
+powershell.exe -NoProfile -File "$out/upgrade-test/tools/test-upgrade.ps1" -PublishDir "$out/win-build" -WorkDir "$out/upgrade-check"
+if ($LASTEXITCODE -ne 0) {throw 'Windows upgrade rehearsal failed'}
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-171-package.XXXXXX); echo "$root" > "$1/linux-test-dir"; tar -xzf "$1/assets/MiniSecureSSHClient-1.7.1-linux-x64.tar.gz" -C "$root"; cp -r "$1/linux-fixture" "$1/gui-c.py" "$1/gui-ai-c.py" "$1/logdump-linux" "$root/"; cd "$root"; test "$(tr -d "\r\n" < MiniSecureSSHClient-1.7.1-linux-x64/VERSION)" = 1.7.1; file MiniSecureSSHClient-1.7.1-linux-x64/msssh; ldd MiniSecureSSHClient-1.7.1-linux-x64/msssh > linux-dependencies.log; ldd MiniSecureSSHClient-1.7.1-linux-x64/libminigui_gtk.so >> linux-dependencies.log; if grep -F "not found" linux-dependencies.log; then exit 1; fi; for script in gui-c.py gui-ai-c.py; do xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 "$script"; done; cp linux-overview.png linux-ai-logs.png "$1/"' bash $x
+if ($LASTEXITCODE) {throw 'Linux package checks failed'}
+powershell.exe -NoProfile -File "$out/test-mcp-logs.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-mcp"
+if ($LASTEXITCODE -ne 0) {throw 'Windows MCP check failed'}
+$sha = foreach($name in 'MiniSecureSSHClient-1.7.1-linux-x64.tar.gz','MiniSecureSSHClient-1.7.1-win-x64-setup.exe'){
+  (Get-FileHash "$out/assets/$name" -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $name
+}
+[IO.File]::WriteAllText("$out/assets/SHA256SUMS.txt",($sha -join "`n")+"`n",[Text.Encoding]::ASCII)
+Get-Content "$out/assets/SHA256SUMS.txt"
+```

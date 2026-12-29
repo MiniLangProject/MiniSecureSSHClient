@@ -129,6 +129,11 @@ function _ensureSchema(db)
       "os_name text, " +
       "host_fingerprint text, " +
       "agent_fingerprint text not null default '')",
+    // Keep the high-water mark across deletions, including upgraded vaults.
+    "create table if not exists profile_sequence (slot integer primary key check(slot=1), last_id integer not null)",
+    "insert or ignore into profile_sequence select 1, coalesce(max(id), 0) from profiles",
+    "create trigger if not exists track_profile_id after insert on profiles begin " +
+      "update profile_sequence set last_id = max(last_id, new.id) where slot = 1; end",
     "create table if not exists profile_secrets (" +
       "profile_id integer not null references profiles(id) on delete cascade, " +
       "field text not null, " +
@@ -183,6 +188,12 @@ function _ensureSchema(db)
   // Sudo delegation policy (M7), same idempotent migration pattern.
   try(sqlite.exec(db, "alter table profiles add column sudo_allowlist text not null default ''"))
   try(sqlite.exec(db, "alter table profiles add column sudo_window_seconds integer not null default 0"))
+  // Create after the metadata migration. Even non-UI profile updates must
+  // invalidate the old destination's credentials in the same statement.
+  _execChecked(db, "create trigger if not exists profile_target_change after update of host, port, username on profiles " +
+    "when old.host <> new.host or old.port <> new.port or old.username <> new.username begin " +
+    "delete from profile_secrets where profile_id = old.id and field = 'password'; " +
+    "update profiles set last_connected_at=null, os_id=null, os_name=null, host_fingerprint=null where id=new.id; end")
   return 0
 end function
 

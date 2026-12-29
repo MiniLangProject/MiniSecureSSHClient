@@ -10,8 +10,10 @@ http://www.apache.org/licenses/LICENSE-2.0
 
 // Entry point of the desktop client.
 import ui.app as shell
+import app.paths as paths
 
 // @internal
 function main(args)
+  paths.privateDefaults()
   return shell.run(args)
 end function

@@ -141,8 +141,9 @@ These are testable requirements, not aspirations:
 - **N2** No tool schema contains a field that could carry such a value.
 - **N3** No secret is written to disk in plain text (profiles, logs, exports are
   the only exception and exports are explicit, confirmed user actions).
-- **N4** Record only fixed audit events and the text of successful MCP
-  console reads and writes. Do not log raw terminal streams, manual
+- **N4** Record connection identity, audit events and, by default, the
+  text of successful MCP console reads and writes. Metadata-only mode
+  suppresses the text. Interrupted typing records a queued byte count. Do not log raw terminal streams, manual
   keystrokes or stored credentials. Console text can itself contain
   sensitive data. The local AI approval dialog discloses this recording.
 - **N5** Host key verification is mandatory. Unknown key: interactive confirmation
@@ -188,7 +189,13 @@ Implemented with `std.crypto` (CNG on Windows, OpenSSL elsewhere):
   committing the SQLite rekey and replacement journal. After commit, each
   replacement uses an atomic rename. Interrupted replacements resume after
   unlocking with the new password. The log reader keeps the existing frame
-  format for logs from older releases.
+  format for logs from older releases. Journal deletions commit in batches
+  of up to 64. Recovery verifies already installed replacements on replay.
+  Scanning and startup recovery run on workers. Directories with a log
+  suffix are ignored. A failed cleanup does not block vault access.
+- The Linux desktop requests a private umask before starting threads and
+  limits access to user-owned app directories, vault and log files. Existing
+  parent directories are left alone.
 - Randomness: only `secureRandom` (CNG `BCryptGenRandom`), never `std.random`.
 - Database: System SQLite through `winsqlite3.dll` on Windows and `libsqlite3.so.0` on Linux, secrets stored as BLOB ciphertext
   (verified: `spikes/sqlite_binding/probe.ml`, see `docs/VALIDATION.md`).
@@ -259,6 +266,7 @@ Logical schema; column names are indicative.
 | --- | --- | --- |
 | `vault_meta` | KDF algorithm/params, salt, verifier block, schema version | no secret |
 | `profiles` | id, name, host, port, username, auth_method, notes, created/modified | non-secret fields in clear |
+| `profile_sequence` | high-water mark seeded from existing IDs | survives profile deletions |
 | `profile_secrets` | profile_id, field, ciphertext, nonce, aad_version | `password`, `private_key`, `passphrase` |
 | `host_keys` | profile_id/host/port, key_type, fingerprint, algorithm, first_seen, last_seen | TOFU store; changes are detected, not auto-accepted |
 | `keys` | id, label, type, public_blob (clear), private_ciphertext + nonce | private key only in vault |
@@ -272,7 +280,11 @@ Missing keys and out-of-range values fall back to the documented default; the
 table never holds credentials.
 
 Session logs live as separate files per session, encrypted with the
-`session-log` subkey, chunked with per-chunk nonces, append-only.
+`session-log` subkey, chunked with per-chunk nonces, append-only. Log settings default to full
+content with no cap or automatic expiry. The optional per-session cap
+includes framing and reserves space for a stop event. A confirmed expiry
+policy applies at unlock after recovery. Only authenticated, completed
+logs older than the configured period are eligible. Staged logs are skipped.
 
 ## 7. Components
 
@@ -289,6 +301,13 @@ networking.
 CRUD for profiles and secrets, validation (host, port range, auth method),
 duplicate detection, grouping/favourites, export/import of profiles **without**
 secrets (secrets are never part of a profile export).
+
+The editor saves target, policy, authentication and any new password in one
+transaction. Changing host, port or login user invalidates the old password
+and connection metadata. Reconnect and duplicate check the tab's target
+snapshot before acting. A mismatch leaves the tab intact. An encrypted
+profile entry preserves the original name. Legacy logs are labeled with a
+current name only after the encrypted connection and creation time agree.
 
 A profile stores its authentication method (`password` or `publickey`) and, for
 key authentication, the id of exactly one key in the key store. The editor shows
@@ -465,7 +484,10 @@ requests. Approving another client replaces the previous session.
 An incomplete HTTP request has a two-second receive budget. A connection
 closed before the request arrives, a timeout or a failed response write must
 leave the listener available for the next client. Expired initialization
-requests cannot grant access.
+requests cannot grant access. The same monotonic 180-second deadline
+follows every tool through approval, connection setup and typing. A late
+confirmation cannot start an action. Already queued input may reach the
+server. Never blindly retry a timed-out write.
 The GUI executes every tool call on its UI thread, so the action is visible in
 the tab. The operator enables the endpoint after unlock and approves local
 access. Requests are serialized. The global KI mode sets permissions for all
@@ -482,8 +504,8 @@ Implemented tool catalogue (M6):
 | `session.list` | session id, profile id, title, connected, active, access, close diagnostic when available | granted tabs only; closed tabs retain technical metadata until removed |
 | `session.open` | session id, title, access | inherits the global tab permission; `allow-all` opens without another approval |
 | `session.close` | closed status | write grant and confirmation according to the AI mode |
-| `console.read` | visible console text, `max_lines` 1-2000 | The encrypted log records the returned text and line limit. |
-| `console.write` | bytes sent | The encrypted log records the text and sent byte count. With typing mode on, the GUI sends the text character by character with short pauses. Otherwise it sends one write. |
+| `console.read` | last 1–2000 lines after trimming the blank screen tail, up to 64 KiB | Full logging records returned text and line limit. |
+| `console.write` | bytes sent | Full logging records the text and sent byte count. With typing mode on, the GUI sends the text character by character with short pauses. Otherwise it sends one write. |
 | `keys.list` | id, label, algorithm, fingerprint, public key | public data only |
 | `key.public.get` | one public key in OpenSSH format | |
 
@@ -510,12 +532,19 @@ SSH handshakes and requests run on workers. A connection error stays visible
 in the browser. Cancel or Close stops setup by interrupting the separate
 connection and preserves the terminal session.
 Directory navigation, listing, single-file uploads and downloads run in a
-worker. Transfers use bounded chunks and stage output under a temporary name
-until completion. Existing regular destinations require explicit consent.
+worker. Transfers use at most eight 32 KiB requests per batch. Responses are
+matched by request ID, including short reads. Transfers stage output under
+a temporary name until completion. Existing regular destinations require
+explicit consent.
 Replacement on the server uses `posix-rename@openssh.com` when supported.
-Local replacement is atomic. Cancel is checked between requests and before
-renaming. Closing the browser interrupts its connection if a worker is still
-waiting. The MCP catalogue carries no SFTP operations.
+Staging requests owner-only POSIX access and limits replacement modes to
+the previous owner's bits. Refuse unverifiable remote ownership or an unsafe
+mode. Windows requests a private staging DACL and replacement with ACL merge.
+Linux uses a hard link for exclusive publication when the filesystem lacks
+no-replace rename support. Stat and upload share one cancellation flag.
+Drain outstanding responses and check cancellation before installation.
+Closing the browser interrupts its connection if a worker is still waiting.
+The MCP catalogue carries no SFTP operations.
 
 ### 7.9 Packaging and updates
 

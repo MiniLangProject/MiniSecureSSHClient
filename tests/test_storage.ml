@@ -12,6 +12,7 @@ http://www.apache.org/licenses/LICENSE-2.0
 // the encrypted SSH key store. Usage: test_storage.exe <database path>
 import vault.vault as vault
 import storage.profiles as profiles
+import storage.sqlite as sqlite
 import storage.hostkeys as hostkeys
 import storage.keys as keys
 import ssh.clientkey as clientkey
@@ -52,11 +53,26 @@ function main(args)
   duplicate = try(profiles.create(v, "web-1", "192.0.2.11", 22, "deploy", "password"))
   expect(typeof(duplicate) == "error", "duplicate profile name is rejected")
 
+  vault.setProfileSecret(v, id, "password", bytes("test value"))
+  profiles.setConnectionInfo(v, id, 1000, "linux", "Linux", "test")
   profile.host = "192.0.2.20"
   profile.username = "root"
   profile.notes = "primary"
   expect(profiles.update(v, profile), "profile updated")
   expect(profiles.get(v, id).host == "192.0.2.20", "profile change persists")
+
+  expect(not vault.hasProfileSecret(v, id, "password"), "changed target clears the saved password")
+  expect(profiles.get(v, id).osId is void, "changed target clears server information")
+  profiles.save(v, id, profile.name, profile.host, 23, "root", "password", void, "", "manual", "", 0, bytes("fresh"))
+  profiles.save(v, id, profile.name, profile.host, 23, "root", "password", void, "", "manual", "", 0, bytes(0))
+  expect(vault.getProfileSecret(v, id, "password") == bytes("fresh"), "unchanged target retains password")
+  sqlite.exec(v.db, "create trigger reject_secret before insert on profile_secrets begin select raise(abort,'test'); end")
+  failedSave = try(profiles.save(v, id, profile.name, profile.host, 22, "deploy", "password", void, "", "manual", "", 0, bytes("other")))
+  sqlite.exec(v.db, "drop trigger reject_secret")
+  expect(typeof(failedSave) == "error" and profiles.get(v, id).port == 23, "failed secret write rolls back the target")
+  expect(vault.getProfileSecret(v, id, "password") == bytes("fresh"), "failed save retains previous password")
+  profiles.update(v, profile)
+  expect(not vault.hasProfileSecret(v, id, "password"), "port alone invalidates password")
 
   // Sudo delegation policy is part of the profile and defaults to manual.
   expect(profile.sudoMode == "manual", "new profile uses manual sudo")
@@ -154,11 +170,13 @@ function main(args)
 
   // A second profile and an encrypted session log exercise the rekey path.
   keep = profiles.create(v, "web-2", "192.0.2.30", 22, "deploy", "password")
+  expect(keep > id, "deleted profile identifiers are never reused")
   expect(keep > 0, "second profile created")
   vault.setProfileSecret(v, keep, "password", bytes("k3ep"))
   logId = "storage-test-log"
   logDir = path + ".logs"
   file.createDirectory(logDir)
+  file.createDirectory(file.joinPath(logDir, "folder.mslog"))
   logPath = file.joinPath(logDir, logId + ".mslog")
   if fs.exists(logPath) then fs.delete(logPath) end if
   log = sessionlog.open(v, logId, logPath)
@@ -179,7 +197,15 @@ function main(args)
   expect(file.atomicMove(secondLogPath + ".rekey", secondLogPath, true), "simulate interruption after one rename")
   vault.lock(v)
   v = vault.unlock(path, "rekeyed password 42")
-  expect(passwordchange.recover(v, logDir), "next unlock finishes the log replacement")
+  sqlite.exec(v.db, "create trigger fail_recovery before delete on log_replacements when old.session_id = 'storage-second-log' begin select raise(abort,'test'); end")
+  failed = try(passwordchange.recover(v, logDir))
+  sqlite.exec(v.db, "drop trigger fail_recovery")
+  pending = sqlite.queryRow(v.db, "select count(*) from log_replacements", [])
+  expect(typeof(failed) == "error" and pending[0] == 2, "failed recovery batch rolls back journal deletions")
+  progress = passwordchange.newProgress()
+  expect(passwordchange.recover(v, logDir, progress), "next unlock finishes the log replacement")
+  expect(progress.done == 2 and progress.total == 2, "progress counts committed replacements only")
+  progress.lock.close()
   expect(passwordchange.recover(v, logDir), "finished recovery is idempotent")
   expect(len(sessionlog.read(v, secondLogId, secondLogPath)) == 1, "already installed replacement is retained")
   expect(vault.getProfileSecret(v, keep, "password") == bytes("k3ep"), "profile secret readable after rekey")

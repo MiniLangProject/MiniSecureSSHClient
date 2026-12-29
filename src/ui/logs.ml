@@ -8,6 +8,7 @@ import std.array as arr
 import std.ds.hashmap as hm
 import std.string as str
 import log.catalog as catalog
+import ui.logsettings as logsettings
 import log.sessionlog as sessionlog
 import ui.table as table
 import ui.button as button
@@ -24,6 +25,7 @@ end struct
 
 struct Browser
   list, back, refresh, sortButton, openButton, previous, nextButton, search, content,
+  app, parent, settingsButton, worker = void, scan = void,
   visible = false, dirty = false, directory = "", allRows = [], filter = "",
   newest = true, current = void, pages = [], following = void, warning = ""
 end struct
@@ -55,7 +57,8 @@ function create(app, parent, window)
   nextButton = button.create(app, parent, "logs-next", 0, 0, 140, 36, "", "normal")
   search = _field(app, parent, "logs-search", false)
   content = _field(app, parent, "logs-content", true)
-  view = Browser(list, back, refresh, order, show, previous, nextButton, search, content)
+  settingsButton = button.create(app, parent, "logs-settings", 0, 0, 158, 30, "", "normal")
+  view = Browser(list, back, refresh, order, show, previous, nextButton, search, content, app, parent, settingsButton)
   hide(view)
   return view
 end function
@@ -67,6 +70,7 @@ function _visibility(view)
   button.show(view.refresh, view.visible)
   button.show(view.sortButton, overview)
   button.show(view.openButton, overview)
+  button.show(view.settingsButton, overview)
   button.show(view.previous, detail)
   button.show(view.nextButton, detail)
   gui.Control.setVisible(view.search, overview)
@@ -77,6 +81,18 @@ end function
 
 function hide(view)
   if view is void then return 0 end if
+  if view.worker is not void then
+    scan = view.scan
+    synchronized(scan.lock)
+      scan.cancelled = true
+    end synchronized
+    view.worker.Join()
+    try(view.worker.Result())
+    view.worker.Close()
+    view.scan.lock.close()
+    view.worker = void
+    view.scan = void
+  end if
   view.visible = false
   view.current = void
   view.allRows = []
@@ -124,6 +140,7 @@ function layout(view, rect)
   gui.Control.setBounds(view.search, searchX, second, searchWidth, 36)
   button.move(view.sortButton, sortX, second, 162, 36)
   top = second + 84
+  button.move(view.settingsButton, right - 158, top - 38, 158, 30)
   height = rect[3] - (top - y) - 30
   if height < 68 then height = 68 end if
   table.move(view.list, x, top, width, height)
@@ -156,34 +173,95 @@ function _filter(view)
   view.dirty = true
 end function
 
-function _load(view, v, profiles)
-  view.warning = ""
-  items = try(catalog.scan(v, view.directory))
-  if typeof(items) == "error" then
-    items = []
-    view.warning = i18n.t("logs.load_failed")
-  end if
+// Only immutable display data crosses to the UI. No controls or SQLite
+// statements are used on this worker. Hide cancels and joins before lock.
+function _scanRows(request)
+  v = request[0]
+  state = request[1]
+  items = catalog.scan(v, request[2], state)
   names = hm.HashMap.new()
-  for each profile in profiles
-    names.set("" + profile.id, profile.name)
+  for each profile in request[3]
+    names.set("" + profile.id, profile)
   end for
   rows = array(len(items))
   i = 0
   for each item in items
-    name = names.get("" + item.profileId)
-    if name is void then
+    if catalog.cancelled(state) then return [] end if
+    name = try(catalog.profileName(v, item, names.get("" + item.profileId)))
+    if typeof(name) != "string" then
       name = "—"
-      if item.profileId > 0 then name = i18n.f1("logs.profile_id", item.profileId) end if
+      if item.profileId > 0 then name = str.replaceAll(request[5], "{0}", "" + item.profileId) end if
     end if
-    date = catalog.localTime(item.started, i18n.language() == "de")
+    date = catalog.localTime(item.started, request[4])
     size = "—"
     if item.size >= 0 then size = stats.volume(item.size) end if
     search = str.toLowerAscii(date + " " + name + " " + item.id + ".mslog")
     rows[i] = Row(item, name, date, size, search)
     i = i + 1
+    if i % 64 == 0 then
+      synchronized(state.lock)
+        state.rows = rows
+        state.ready = i
+      end synchronized
+    end if
   end for
+  return rows
+end function
+
+function _load(view, v, profiles)
+  if view.worker is not void then return 0 end if
+  view.warning = ""
+  view.allRows = []
+  _filter(view)
+  scan = catalog.newScan()
+  worker = Thread(_scanRows, "session-log-index")
+  if not worker.Start([v, scan, view.directory, profiles, i18n.language() == "de", i18n.t("logs.profile_id")]) then
+    worker.Close()
+    scan.lock.close()
+    view.warning = i18n.t("logs.load_failed")
+    return 0
+  end if
+  view.scan = scan
+  view.worker = worker
+  return 0
+end function
+
+function _pollIndex(view)
+  if view.worker is void or view.current is not void then return 0 end if
+  rows = []
+  if not view.worker.Join(0) then
+    state = view.scan
+    synchronized(state.lock)
+      if state.ready <= len(view.allRows) then return 0 end if
+      rows = arr.slice(state.rows, 0, state.ready)
+    end synchronized
+  else
+    rows = try(view.worker.Result())
+    view.worker.Close()
+    view.scan.lock.close()
+    view.worker = void
+    view.scan = void
+    if typeof(rows) == "error" then
+      view.warning = i18n.t("logs.load_failed")
+      rows = []
+    end if
+  end if
+  previous = table.selected(view.list)
+  selected = void
+  if previous >= 0 and previous < len(view.list.rows) then selected = view.list.rows[previous].file.id end if
+  first = view.list.first
   view.allRows = rows
   _filter(view)
+  if selected is not void then
+    for i = 0 to len(view.list.rows) - 1
+      if view.list.rows[i].file.id == selected then
+        view.list.selected = i
+        view.list.first = first + i - previous
+        break
+      end if
+    end for
+  end if
+  return 0
 end function
 
 function open(view, v, directory, profiles, rect)
@@ -192,6 +270,7 @@ function open(view, v, directory, profiles, rect)
   button.setText(view.back, i18n.t("logs.back_profiles"))
   button.setText(view.refresh, i18n.t("logs.refresh"))
   button.setText(view.openButton, i18n.t("logs.open"))
+  button.setText(view.settingsButton, i18n.t("logs.settings"))
   button.setText(view.previous, i18n.t("logs.previous"))
   button.setText(view.nextButton, i18n.t("logs.next"))
   gui.Control.setPlaceholder(view.search, i18n.t("logs.filter"))
@@ -240,7 +319,7 @@ function _read(view, v)
   view.dirty = true
 end function
 
-function tick(view, v, profiles, rect)
+function tick(view, v, profiles, rect, settings)
   if view is void or not view.visible then return false end if
   if button.takeClick(view.back) then
     if view.current is void then return true end if
@@ -268,6 +347,11 @@ function tick(view, v, profiles, rect)
     end if
     if refresh then _read(view, v) end if
     return false
+  end if
+  _pollIndex(view)
+  if button.takeClick(view.settingsButton) then
+    logsettings.show(view.app, view.parent, v, settings)
+    view.dirty = true
   end if
   if refresh then _load(view, v, profiles) end if
   query = gui.Control.getText(view.search)
@@ -330,18 +414,24 @@ function render(view)
   list = view.list
   title = i18n.f2("logs.count", len(list.rows), len(view.allRows))
   hint = i18n.t("logs.hint")
+  titleWidth = list.width
   if view.current is void then
+    titleWidth = titleWidth - 166
     filterX = 134
     if list.width < 800 then filterX = 0 end if
     _cell(list, filterX, -84, 54, 36, i18n.t("logs.filter_label"), 0xb5c1d2, 14, 500)
     emptyKey = "logs.empty"
     if view.filter != "" then emptyKey = "logs.no_matches" end if
+    if view.worker is not void then
+      emptyKey = "logs.loading"
+      hint = i18n.t("logs.loading")
+    end if
     table.render(list, _header, _row, emptyKey)
   else
     title = view.current.profile + "   ·   " + view.current.date + "   ·   " + i18n.f1("logs.page", len(view.pages))
     hint = view.current.file.id + ".mslog"
   end if
-  _cell(list, 0, -42, list.width, 40, title, 0xeef1f7, 17, 600)
+  _cell(list, 0, -42, titleWidth, 40, title, 0xeef1f7, 17, 600)
   color = 0x9ca9bb
   if view.warning != "" then
     hint = view.warning

@@ -41,6 +41,7 @@ const TAG_LENGTH = 16
 const LENGTH_FIELD = 4
 // @internal
 const MAX_ENTRY_BYTES = 1048576
+const LIMIT_EVENT = "logging stopped at session size limit"
 const MAX_LEGACY_ENTRY_BYTES = 4 * MAX_ENTRY_BYTES
 
 // Open session log: path, session id and the derived log key.
@@ -50,7 +51,9 @@ struct SessionLog
   // Session identifier, bound into every entry as AAD.
   sessionId,
   // 32-byte HKDF subkey that seals the entries.
-  key
+  key,
+  written = 0,
+  limited = false
 end struct
 
 // One decrypted log entry: timestamp, event kind and text.
@@ -101,21 +104,41 @@ function open(v, sessionId, path)
   end if
   key = try(vault.subkey(v, _purpose(sessionId)))
   if typeof(key) == "error" then return key end if
-  return SessionLog(path, sessionId, key)
+  log = SessionLog(path, sessionId, key)
+  if fs.isFile(path) then
+    size = try(fs.fileSize(path))
+    if typeof(size) == "error" then
+      close(log)
+      return size
+    end if
+    log.written = size
+  end if
+  return log
 end function
 
 // Appends one entry. Only the text field may contain arbitrary user content.
 // @param log The open session log.
 // @param kind The control, status or event kind.
 // @param text The text to display or inspect.
-function append(log, kind, text)
+function append(log, kind, text, maxBytes = 0)
   if log == void or log.key == void then return _error(4802, "log is closed") end if
-  plaintext = "" + clock.datetime.nowUnixMillisUtc() + "|" + kind + "|" + text
+  if log.limited then return false end if
+  stamp = "" + clock.datetime.nowUnixMillisUtc()
+  plaintext = stamp + "|" + kind + "|" + text
   data = bytes(plaintext)
   if len(data) > MAX_ENTRY_BYTES then return _error(4804, "entry exceeds the frame size limit") end if
+  overhead = LENGTH_FIELD + NONCE_LENGTH + TAG_LENGTH
+  // Leave room for an authenticated end marker. Never split a frame or
+  // truncate an existing log if the user lowers the limit mid-session.
+  if maxBytes > 0 and log.written + len(data) + overhead + 128 > maxBytes then
+    log.limited = true
+    data = bytes(stamp + "|event|" + LIMIT_EVENT)
+    if log.written + len(data) + overhead > maxBytes then return false end if
+  end if
   frame = _sealFrame(log.key, bytes(_aad(log.sessionId)), data)
   fs.appendAllBytes(log.path, frame)
-  return true
+  log.written = log.written + len(frame)
+  return not log.limited
 end function
 
 function _sealFrame(key, aad, plaintext)

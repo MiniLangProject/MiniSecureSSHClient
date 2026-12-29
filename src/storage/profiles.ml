@@ -84,10 +84,47 @@ const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, not
 // @param authMethod The authentication method.
 function create(v, name, host, port, username, authMethod, keyId = void, agentFingerprint = "")
   timestamp = _now()
-  written = try(sqlite.run(v.db, "insert into profiles(name, host, port, username, auth_method, key_id, agent_fingerprint, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at) values(?, ?, ?, ?, ?, ?, ?, null, 'manual', '', 0, ?, ?)",
+  written = try(sqlite.run(v.db, "insert into profiles(id, name, host, port, username, auth_method, key_id, agent_fingerprint, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at) values((select last_id + 1 from profile_sequence where slot=1), ?, ?, ?, ?, ?, ?, ?, null, 'manual', '', 0, ?, ?)",
     [name, host, port, username, authMethod, keyId, agentFingerprint, timestamp, timestamp]))
   if typeof(written) == "error" then return written end if
   return sqlite.lastInsertId(v.db)
+end function
+
+function sameTarget(a, other)
+  if a is void or other is void then return false end if
+  return a.id == other.id and a.host == other.host and a.port == other.port and a.username == other.username
+end function
+
+function _store(v, id, name, host, port, user, method, keyId, fingerprint, mode, allowlist, seconds, password)
+  if id < 0 then
+    id = create(v, name, host, port, user, method, keyId, fingerprint)
+    setSudoPolicy(v, id, mode, allowlist, seconds)
+  else
+    profile = get(v, id)
+    if profile is void then return _error(4208, "profile no longer exists") end if
+    profile.name = name
+    profile.host = host
+    profile.port = port
+    profile.username = user
+    profile.authMethod = method
+    profile.keyId = keyId
+    profile.agentFingerprint = fingerprint
+    profile.sudoMode = mode
+    profile.sudoAllowlist = allowlist
+    profile.sudoWindowSeconds = seconds
+    if not update(v, profile) then return _error(4208, "profile update failed") end if
+  end if
+  if len(password) > 0 then vault.setProfileSecret(v, id, "password", password) end if
+  sqlite.exec(v.db, "commit")
+  return id
+end function
+
+// A failed secret write must also roll back changes to the target and policy.
+function save(v, id, name, host, port, user, method, keyId, fingerprint, mode, allowlist, seconds, password)
+  sqlite.exec(v.db, "begin immediate")
+  result = try(_store(v, id, name, host, port, user, method, keyId, fingerprint, mode, allowlist, seconds, password))
+  if typeof(result) == "error" then try(sqlite.exec(v.db, "rollback")) end if
+  return result
 end function
 
 // Loads one profile by id.

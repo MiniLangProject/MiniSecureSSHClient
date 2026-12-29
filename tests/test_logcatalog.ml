@@ -3,6 +3,8 @@
 // Use a fresh directory. All data is synthetic.
 import log.catalog as catalog
 import log.sessionlog as sessionlog
+import log.policy as policy
+import std.time as clock
 import std.fs as fs
 import std.io.file as file
 import std.string as str
@@ -49,6 +51,10 @@ function main(args)
   items = catalog.scan(v, dir)
   expect(len(items) == 3 and items[0].id == latest and items[2].profileId == 8, "sort by session milliseconds and include deleted profiles")
   expect(len(catalog.localTime(items[0].started, true)) == 19, "local display includes seconds")
+  matched = profiles.get(v, second)
+  expect(catalog.profileName(v, items[0], matched) == "Staging", "legacy identity matches the encrypted connection")
+  matched.host = "192.0.2.33"
+  expect(catalog.profileName(v, items[0], matched) is void, "reused ID cannot label an unrelated legacy log")
   start = catalog.Cursor(0, 0)
   page = catalog.readPage(v, items[0], start)
   expect(len(page.entries) == catalog.PAGE_ENTRIES and page.following.offset > 0, "bounded first page")
@@ -92,6 +98,38 @@ function main(args)
     if sorted[n].started != 1780149800099 - n then return error(1, "incorrect order") end if
   end for
   expect(len(sorted) == 100, "100 sessions ordered by millisecond")
+  privateDir = fs.joinPath(args[0], "policy")
+  file.createDirectory(privateDir)
+  settings = policy.load(v)
+  expect(settings.full and settings.days == 0 and settings.maxBytes == 0, "full encrypted logging and no automatic deletion by default")
+  policy.save(v, settings, false, 1048576, 30)
+  settings = policy.load(v)
+  expect(not settings.full and settings.days == 30 and settings.maxBytes == 1048576, "logging preferences roundtrip")
+  id = "1-1780149800000-private"
+  privatePath = fs.joinPath(privateDir, id + ".mslog")
+  limited = sessionlog.open(v, id, privatePath)
+  sessionlog.append(limited, "event", "connect build@192.0.2.9:22")
+  sessionlog.append(limited, "profile", "Historical server")
+  policy.record(settings, limited, "ai: console.read (max_lines=5)", "synthetic output")
+  policy.record(settings, limited, "ai: console.write (4 bytes)", "test")
+  history = sessionlog.read(v, id, privatePath)
+  expect(history[2].text == "[metadata only]" and history[3].text == "[metadata only]", "metadata mode omits both contents")
+  listing = catalog.scan(v, privateDir)
+  expect(catalog.profileName(v, listing[0], void) == "Historical server", "encrypted snapshot survives profile deletion")
+  now = clock.datetime.nowUnixMillisUtc()
+  later = now + 31 * 86400000
+  expect(policy.expire(v, privateDir, 30, later) == 0, "active log survives cleanup")
+  settings.maxBytes = limited.written + 170
+  expect(not policy.record(settings, limited, "event", "large entry reaches the cap"), "session size limit ends recording")
+  sessionlog.close(limited)
+  expect(fs.fileSize(privatePath) <= settings.maxBytes, "limit includes frame overhead")
+  history = sessionlog.read(v, id, privatePath)
+  expect(history[4].text == sessionlog.LIMIT_EVENT, "authenticated marker documents the recording limit")
+  expect(policy.expire(v, privateDir, 30, now) == 0, "retention uses authenticated time")
+  expect(policy.expire(v, privateDir, 0, later) == 0, "disabled retention never deletes")
+  fs.writeAllBytes(fs.joinPath(privateDir, "broken.mslog"), bytes(3))
+  expect(policy.expire(v, privateDir, 30, later) == 1 and not fs.exists(privatePath), "only a complete expired session is removed")
+  policy.save(v, settings, true, 0, 0)
   vault.lock(v)
   expect(typeof(try(catalog.readPage(v, old, start))) == "error" and typeof(try(catalog.scan(v, dir))) == "error", "locked vault refuses access")
   print "log catalogue: all checks passed"

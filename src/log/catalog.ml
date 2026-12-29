@@ -9,6 +9,7 @@ import std.fs as fs
 import std.io.file as file
 import std.sort as sort
 import std.string as str
+import std.threading as threading
 
 const PAGE_ENTRIES = 48
 const PAGE_BYTES = 16384
@@ -32,6 +33,22 @@ struct Page
   entries,
   following
 end struct
+
+// Only trust the encrypted identity. Old logs can share a numeric ID with
+// a later profile, so require a matching connection event for legacy names.
+function profileName(v, item, candidate)
+  reader = sessionlog.openReader(v, item.id, item.path)
+  defer sessionlog.closeReader(reader)
+  first = sessionlog.nextEntry(reader)
+  if first is void or first.kind != "event" or not str.startsWith(first.text, "connect ") then return void end if
+  second = sessionlog.nextEntry(reader)
+  if second is not void and second.kind == "profile" and second.text != "" then return second.text end if
+  if candidate is void or candidate.id != item.profileId then return void end if
+  expected = "connect " + candidate.username + "@" + candidate.host + ":" + candidate.port
+  if first.text != expected then return void end if
+  if typeof(candidate.createdAt) == "int" and candidate.createdAt > first.atMillis then return void end if
+  return candidate.name
+end function
 
 function _firstTime(v, id, path)
   reader = sessionlog.openReader(v, id, path)
@@ -69,12 +86,31 @@ function _newer(a, b)
   return a.started > b.started
 end function
 
-function scan(v, directory)
+struct ScanState
+  lock,
+  cancelled = false,
+  rows = [],
+  ready = 0
+end struct
+
+function newScan()
+  return ScanState(threading.Lock.new())
+end function
+
+function cancelled(state)
+  if state is void then return false end if
+  synchronized(state.lock)
+    return state.cancelled
+  end synchronized
+end function
+
+function scan(v, directory, state = void)
   if v is void or not v.unlocked then return error(4860, "Vault is locked") end if
   names = fs.listDir(directory)
   items = array(len(names))
   count = 0
   for each name in names
+    if cancelled(state) then return [] end if
     if len(name) <= 6 or not str.endsWith(name, ".mslog") then continue end if
     item = _describe(v, directory, name)
     if item is void then continue end if

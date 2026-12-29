@@ -130,15 +130,31 @@ process and every step stays visible in the tab. Each profile stores a sudo mode
 `assist` and `nopasswd` both give the AI root-equivalent power on that server.
 The profile dialog says so; use them only on hosts where that is intended.
 
+## Deadlines and console limits
+
+The UI rechecks the 180-second request deadline after approvals and before
+actions, including individual characters in typing mode. A timeout does
+not retract input already queued to SSH. Inspect the console before retrying.
+A partial typed write records the number of bytes accepted by the local
+queue without recording the partial command.
+
+Reads ignore blank rows below the last occupied line before applying
+`max_lines`. If the result would exceed 65,536 UTF-8 bytes the client
+rejects the request. Retry with fewer lines.
+
 ## Logging
 
 Open **Profiles → Logs** in the unlocked client to review encrypted
-session logs. Successful `console.write` calls record the original command
+session logs. In the default full mode successful `console.write` calls record the original command
 text and sent byte count. Successful `console.read` calls record the
 requested line limit after clamping and the exact text returned to the
 AI. Repeated reads produce separate entries, even for identical text.
 
-The approval prompt warns that these entries can include sensitive
+**Log settings** can omit console text, cap the encrypted size per session
+and opt into removal of completed logs at unlock. Recording stops when
+the cap is reached. The default is unlimited and keeps all logs.
+
+The approval prompt warns that full entries can include sensitive
 information. A read can include previously typed commands and server
 output visible in the terminal. The client never records raw keystrokes
 or injected passwords. Rejected calls do not add their arguments.

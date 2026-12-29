@@ -13,6 +13,7 @@ package ui.terminal
 
 import MiniGuiLib.surface as surface
 import std.bytes as b
+import std.string_builder as sb
 import terminal.vt as vt
 
 const VK_TAB = 9
@@ -357,58 +358,47 @@ function promptLine(state)
   return vt.line(screen, row)
 end function
 
-function visibleText(state, maxLines)
+function _rowEnd(screen, line)
+  endCol = screen.cols
+  while endCol > 0
+    if _absCell(screen, line, endCol - 1).cp > 32 then break end if
+    endCol = endCol - 1
+  end while
+  return endCol
+end function
+
+// Select the last occupied rows. A void result means the UTF-8 byte budget
+// was exhausted, never a successful truncated read.
+function visibleText(state, maxLines, maxBytes = 0)
   if state is void then return "" end if
   if typeof(maxLines) != "int" or maxLines <= 0 then maxLines = 200 end if
   if maxLines > 2000 then maxLines = 2000 end if
   screen = state.vt
   total = vt.historyCount(screen) + screen.rows
+  while total > 0 and _rowEnd(screen, total - 1) == 0
+    total = total - 1
+  end while
   first = total - maxLines
   if first < 0 then first = 0 end if
-  lines = []
+  text = sb.StringBuilder.withCapacity(1024)
   line = first
   while line < total
-    row = bytes(0)
+    if line > first then text.appendString("\n") end if
+    endCol = _rowEnd(screen, line)
     col = 0
-    while col < screen.cols
-      cell = _absCell(screen, line, col)
-      if cell.cp > 32 then
-        row = row + bytes(vt.glyphText(cell.cp))
-      else if cell.cp != vt.WIDE_TAIL then
-        row = row + bytes(1, 32)
+    while col < endCol
+      cp = _absCell(screen, line, col).cp
+      if cp > 32 then
+        text.appendString(vt.glyphText(cp))
+      else if cp != vt.WIDE_TAIL then
+        text.appendString(" ")
       end if
       col = col + 1
     end while
-    trim = len(row)
-    while trim > 0 and row[trim - 1] == 32
-      trim = trim - 1
-    end while
-    if trim < len(row) then
-      short = bytes(0)
-      i = 0
-      while i < trim
-        short = short + bytes(1, row[i])
-        i = i + 1
-      end while
-      row = short
-    end if
-    lines = lines + [b.decodeUtf8(row)]
+    if maxBytes > 0 and text.len() > maxBytes then return void end if
     line = line + 1
   end while
-  // The live screen is usually taller than the text; drop the blank tail so a
-  // console read ends at the prompt instead of dozens of empty lines.
-  count = len(lines)
-  while count > 0 and len(lines[count - 1]) == 0
-    count = count - 1
-  end while
-  text = ""
-  i = 0
-  while i < count
-    if i > 0 then text = text + "\n" end if
-    text = text + lines[i]
-    i = i + 1
-  end while
-  return text
+  return text.toString()
 end function
 
 function write(state, data)

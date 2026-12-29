@@ -7,6 +7,7 @@ import std.crypto as crypto
 import std.fs as fs
 import std.io.file as file
 import std.string as str
+import std.threading as threading
 import storage.keys as keys
 import storage.sqlite as sqlite
 import vault.vault as vault
@@ -34,10 +35,11 @@ end function
 
 // Once the journal is visible, the vault uses the new key. A missing stage
 // can only be cleared after the installed log opens under that key.
-function recover(v, directory)
-  while true
+function _recoverBatch(v, directory)
+  count = 0
+  while count < 64
     row = sqlite.queryRow(v.db, "select session_id from log_replacements limit 1", [])
-    if row is void then return true end if
+    if row is void then break end if
     id = row[0]
     path = _logPath(directory, id)
     staged = path + ".rekey"
@@ -48,13 +50,53 @@ function recover(v, directory)
       _checkLog(v, id, path)
     end if
     sqlite.run(v.db, "delete from log_replacements where session_id = ?", [id])
+    count = count + 1
   end while
+  sqlite.exec(v.db, "commit")
+  return count
+end function
+
+struct Progress
+  lock,
+  total = 0,
+  done = 0
+end struct
+
+function newProgress()
+  return Progress(threading.Lock.new())
+end function
+
+// A crash can replay an entire batch. Already moved files are verified
+// under the new key before the replay clears their journal entries.
+function recover(v, directory, progress = void)
+  count = sqlite.queryRow(v.db, "select count(*) from log_replacements", [])
+  if progress is not void then
+    synchronized(progress.lock)
+      progress.total = count[0]
+    end synchronized
+  end if
+  while count[0] > 0
+    sqlite.exec(v.db, "begin immediate")
+    result = try(_recoverBatch(v, directory))
+    if typeof(result) == "error" then
+      try(sqlite.exec(v.db, "rollback"))
+      return result
+    end if
+    if result == 0 then break end if
+    count[0] = count[0] - result
+    if progress is not void then
+      synchronized(progress.lock)
+        progress.done = progress.done + result
+      end synchronized
+    end if
+  end while
+  return true
 end function
 
 function _stage(v, directory, plan)
   if not file.directoryExists(directory) then return error(4850, "log directory is unavailable") end if
   for each name in fs.listDir(directory)
-    if str.endsWith(name, ".mslog") then
+    if str.endsWith(name, ".mslog") and fs.isFile(file.joinPath(directory, name)) then
       id = str.substr(name, 0, len(name) - 6)
       path = _logPath(directory, id)
       sessionlog.rekey(v, id, path, path + ".rekey", plan.newKey, plan.newSalt)

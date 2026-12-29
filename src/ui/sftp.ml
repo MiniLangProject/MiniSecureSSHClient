@@ -66,18 +66,20 @@ function _worker(job)
     path = sftp.realPath(job.connection, job.remotePath)
     return [path, sftp.list(job.connection, path, job.progress)]
   end if
-  if job.kind == "stat" then return sftp.stat(job.connection, job.remotePath) end if
+  if job.kind == "stat" then return sftp.prepareUpload(job.connection, job.remotePath, job.progress) end if
   if job.kind == "download" then
     return sftp.download(job.connection, job.remotePath, job.localPath, job.replace, job.progress)
   end if
   return sftp.upload(job.connection, job.localPath, job.remotePath, job.replace, job.progress)
 end function
 
-function _start(browser, kind, remote, local = "", replace = false)
+function _start(browser, kind, remote, local = "", replace = false, progress = void)
+  if progress is void then progress = sftp.newTransfer() end if
   worker = Thread(_worker, "sftp-operation")
-  job = Operation(kind, local, remote, replace, sftp.newTransfer(), worker, browser.client)
+  job = Operation(kind, local, remote, replace, progress, worker, browser.client)
   if not worker.Start(job) then
     worker.Close()
+    progress.lock.close()
     setStatus(browser, i18n.t("sftp.status.start_failed"))
     return false
   end if
@@ -124,7 +126,7 @@ function _confirmUpload(browser, job, info)
       return 0
     end if
   end if
-  _start(browser, "upload", job.remotePath, job.localPath, replace)
+  if not job.cancelling then _start(browser, "upload", job.remotePath, job.localPath, replace, job.progress) end if
   return 0
 end function
 
@@ -202,7 +204,9 @@ function _idle(_ui)
   result = try(job.thread.Result())
   job.thread.Close()
   browser.active = void
-  if typeof(result) == "error" then
+  if job.kind == "stat" and job.cancelling then
+    setStatus(browser, i18n.t("sftp.status.upload_cancelled"))
+  else if typeof(result) == "error" then
     setStatus(browser, result.message)
   else if job.kind == "list" then
     _showList(browser, result)
@@ -214,6 +218,8 @@ function _idle(_ui)
     amount = sftp.progress(job.progress)
     setStatus(browser, i18n.f1("sftp.status.download_done", amount[0]))
   end if
+  // Only stat -> upload hands the same token to another worker.
+  if browser.active is void or browser.active.progress != job.progress then job.progress.lock.close() end if
   return 0
 end function
 
@@ -327,6 +333,7 @@ function show(app, owner, label, connect, context, meter, pump)
     end if
     _measureTransfer(browser, job)
     job.thread.Close()
+    job.progress.lock.close()
   end if
   sftp.close(browser.client)
   _browser = void

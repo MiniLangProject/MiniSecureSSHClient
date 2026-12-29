@@ -45,6 +45,14 @@ function f10()
 end function
 
 function main(args)
+  screen = vt.new(80, 24)
+  state = term.Term(void, screen, 0, 0, 640, 480, 8, 20, 16, 80, 24)
+  expect(term.visibleText(state, 1) == "", "empty console has no visible text")
+  vt.feed(screen, bytes("hello\r\nworld\r\n$ "))
+  expect(term.visibleText(state, 3) == "hello\nworld\n$", "blank screen tail does not consume max_lines")
+  expect(term.visibleText(state, 1) == "$", "one line returns the last prompt")
+  expect(term.visibleText(state, 3, 12) is void, "oversize console text is rejected")
+  expect(term.visibleText(state, 3, 13) == "hello\nworld\n$", "exact byte limit is accepted")
   // Control characters are input, not text. Dropping them made Ctrl+C unable
   // to stop htop and Escape unable to leave an editor mode.
   expect(sameBytes(vt.inputBytes(3), bytes("\x03")), "Ctrl+C is forwarded as 0x03")
