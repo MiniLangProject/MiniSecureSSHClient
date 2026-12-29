@@ -3351,3 +3351,44 @@ Get-Content "$out/assets/SHA256SUMS.txt"
 $x=(wsl.exe --exec wslpath -a $out).Trim()
 wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-170-package.XXXXXX); echo "$root" > "$1/linux-test-dir"; tar -xzf "$1/assets/MiniSecureSSHClient-1.7.0-linux-x64.tar.gz" -C "$root"; cp -r "$1/linux-fixture" "$1/test-linux.py" "$1/test-linux-ai-logs.py" "$1/logdump-linux" "$root/"; cd "$root"; test "$(tr -d "\r\n" < MiniSecureSSHClient-1.7.0-linux-x64/VERSION)" = 1.7.0; file MiniSecureSSHClient-1.7.0-linux-x64/msssh; ldd MiniSecureSSHClient-1.7.0-linux-x64/msssh > linux-dependencies.log; ldd MiniSecureSSHClient-1.7.0-linux-x64/libminigui_gtk.so >> linux-dependencies.log; if grep -F "not found" linux-dependencies.log; then exit 1; fi; for script in test-linux.py test-linux-ai-logs.py; do xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 "$script"; done; cp linux-overview.png linux-ai-logs.png "$1/"' bash $x
 ```
+
+## 2026-12-29 — v1.7.0 public release checks
+
+The annotated tag resolves to `4d50d9281bdb5aabdff2b0a1e676d3f66bfffcaa`.
+The GitHub draft matched the local file lengths and SHA-256 digests.
+GitHub marked v1.7.0 as the latest stable release. Both public packages
+and the checksum file matched the tested files. The first Windows
+updater request still returned v1.6.2. On retry both live checks selected
+the v1.7.0 package for their platform with a 64-character digest.
+
+```powershell
+$out = Join-Path $env:TEMP 'msssh-release-170-bc47'
+$slug = 'MiniLangProject/MiniSecureSSHClient'
+$ErrorActionPreference = 'Stop'
+git ls-remote origin refs/heads/main refs/tags/v1.7.0 'refs/tags/v1.7.0^{}'
+$meta = gh release view v1.7.0 --repo $slug --json databaseId,isDraft,tagName | ConvertFrom-Json
+if (!$meta.isDraft -or $meta.tagName -ne 'v1.7.0') {throw 'Unexpected draft state'}
+$r = gh api "repos/$slug/releases/$($meta.databaseId)" | ConvertFrom-Json
+if ($r.assets.Count -ne 3 -or $r.tag_name -ne 'v1.7.0' -or $r.prerelease -or !$r.draft) {throw 'Unexpected release metadata'}
+foreach ($name in 'MiniSecureSSHClient-1.7.0-linux-x64.tar.gz','MiniSecureSSHClient-1.7.0-win-x64-setup.exe','SHA256SUMS.txt') {
+  $asset = $r.assets | Where-Object name -eq $name
+  $local = Get-Item "$out/assets/$name"
+  $hash=(Get-FileHash $local.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($asset.state -ne 'uploaded' -or $asset.size -ne $local.Length -or $asset.digest -ne ('sha256:'+$hash)) {throw "GitHub digest, state or size mismatch for $name"}
+  Write-Output "Verified $name $hash"
+}
+gh release edit v1.7.0 --repo $slug --draft=false --latest
+if ($LASTEXITCODE -ne 0) {throw 'Publish failed'}
+$latest=gh api "repos/$slug/releases/latest" | ConvertFrom-Json
+if ($latest.tag_name -ne 'v1.7.0' -or $latest.draft -or $latest.prerelease -or $latest.assets.Count -ne 3) {throw 'Not latest'}
+Write-Output "Latest release $($latest.html_url)"
+foreach ($name in 'MiniSecureSSHClient-1.7.0-win-x64-setup.exe','MiniSecureSSHClient-1.7.0-linux-x64.tar.gz','SHA256SUMS.txt') {
+  curl.exe --fail --silent --show-error --location --retry 2 --max-time 50 --output "$out/public-download/$name" "https://github.com/MiniLangProject/MiniSecureSSHClient/releases/download/v1.7.0/$name"
+  if ($LASTEXITCODE -ne 0 -or (Get-FileHash "$out/public-download/$name" -Algorithm SHA256).Hash -ne (Get-FileHash "$out/assets/$name" -Algorithm SHA256).Hash) {throw "Public download mismatch $name"}
+  Write-Output "PASS public download SHA-256 $name"
+}
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+& "$out/test-update-win.exe" --live *> "$out/updater-win.log"; $win=$LASTEXITCODE; Get-Content "$out/updater-win.log" -Tail 6
+wsl.exe --exec "$x/test-update-linux" --live *> "$out/updater-linux.log"; $linux=$LASTEXITCODE; Get-Content "$out/updater-linux.log" -Tail 6
+if ($win -ne 0 -or $linux -ne 0 -or !(Select-String -Quiet -SimpleMatch -Pattern 'live release 1.7.0 asset=MiniSecureSSHClient-1.7.0-win-x64-setup.exe digest=64' "$out/updater-win.log") -or !(Select-String -Quiet -SimpleMatch -Pattern 'live release 1.7.0 asset=MiniSecureSSHClient-1.7.0-linux-x64.tar.gz digest=64' "$out/updater-linux.log")) {throw 'Updater results not current'}
+```
