@@ -181,12 +181,12 @@ function tools()
   readProperties = hm.HashMap.new()
   readProperties.set("session_id", _prop("integer", "Granted session id from session.list."))
   readProperties.set("max_lines", _prop("integer", "Maximum number of trailing lines to return (default 200, at most 2000)."))
-  consoleRead = _tool("console.read", "Return the visible text of a session console, trailing lines first cut to max_lines. Logged to the session log. Never contains vault secrets.", readProperties, ["session_id"])
+  consoleRead = _tool("console.read", "Return the last max_lines of visible console text. The returned text is recorded in the encrypted session log.", readProperties, ["session_id"])
 
   writeProperties = hm.HashMap.new()
   writeProperties.set("session_id", _prop("integer", "Granted session id from session.list."))
   writeProperties.set("text", _prop("string", "Bytes to send to the remote shell, as if typed. A trailing newline runs the command."))
-  consoleWrite = _tool("console.write", "Type text into a session console and send it to the server. Requires a write grant. The text is visible in the tab and the accepted byte count is logged. Needs user confirmation unless the AI mode allows all actions.", writeProperties, ["session_id", "text"])
+  consoleWrite = _tool("console.write", "Type text into a session console and send it to the server. Requires a write grant. The accepted text and sent byte count are recorded in the encrypted session log. Needs user confirmation unless the AI mode allows all actions.", writeProperties, ["session_id", "text"])
 
   keysList = _tool("keys.list", "List stored SSH keys: id, label, algorithm, fingerprint and the public key in OpenSSH format. Private keys never leave the vault.", noProperties, [])
 

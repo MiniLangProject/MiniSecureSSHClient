@@ -34,8 +34,8 @@ German original of the user's requirement:
    reading passwords or private keys.
 8. Optional delegated sudo: the application authenticates on behalf of the AI so
    it can use `sudo` without knowing the password.
-9. Everything the user and the AI do is visible live in the tab, and everything
-   is recorded as audit metadata in the encrypted log where applicable.
+9. Session activity is visible in the tab. The encrypted log records audit
+   events and the contents of successful MCP console operations.
 
 ## 3. Non-goals
 
@@ -141,8 +141,10 @@ These are testable requirements, not aspirations:
 - **N2** No tool schema contains a field that could carry such a value.
 - **N3** No secret is written to disk in plain text (profiles, logs, exports are
   the only exception and exports are explicit, confirmed user actions).
-- **N4** New audit logs exclude terminal streams and tool arguments. Stored
-  credentials are supplied only in the intended authentication operation.
+- **N4** Record only fixed audit events and the text of successful MCP
+  console reads and writes. Do not log raw terminal streams, manual
+  keystrokes or stored credentials. Console text can itself contain
+  sensitive data. The local AI approval dialog discloses this recording.
 - **N5** Host key verification is mandatory. Unknown key: interactive confirmation
   with fingerprint (TOFU). Changed key: connection is refused, no bypass flag.
 - **N6** The master password is never stored, never logged and never sent to the
@@ -177,7 +179,7 @@ Implemented with `std.crypto` (CNG on Windows, OpenSSL elsewhere):
   and compare with `constantTimeEquals`; a wrong password fails before any data
   is exposed.
 - In-memory hygiene: `secureZero` after every use of MK, subkeys and decrypted
-  secrets; no secret is ever placed in a `string` that gets logged.
+  secrets. Never pass a decrypted vault secret into the logger.
 - Preferences are not secrets: terminal font face/size and the SSH connect
   timeout are stored in the plain `settings` table (key/value text). Reading a
   missing or out-of-range value returns the conservative default instead of
@@ -228,8 +230,9 @@ Implemented behaviour (v1, milestone M7):
   the person at the keyboard types are never filtered.
 - Password assistance is bound to the approved connection's profile revision,
   the user and the verified host key. Editing a profile or its credentials
-  revokes the existing session's delegation. Audit logs contain status events
-  and omit terminal input and output.
+  revokes the existing session's delegation. The log records status events
+  and accepted AI commands. It excludes the password injection. Console
+  reads are disabled for sessions with password assistance.
 - `assist` requires a stored profile password. A profile without one reports
   `sudo: kein gespeichertes Passwort` and injects nothing.
 - There is no `sudo.run` MCP tool. The AI types `sudo …` through
@@ -431,9 +434,25 @@ tab or status bar.
 ### 7.7 Logger
 
 The GUI appends encrypted session lifecycle, authentication and AI activity
-events. The event names, byte counts and line counts provide audit context
-without retaining terminal streams. The application marks a failed log write
-in the session status. `logdump` streams entries for the original frame format.
+events. Each successful MCP console operation adds one frame. A write stores
+the original text before line-ending conversion and the number of bytes
+sent. A read stores the effective line limit and the text returned to the
+caller. Earlier user input or server output may be visible in that snapshot.
+Rejected calls do not record their arguments. The application marks a failed
+log write in the session status. `logdump` streams the same frame format.
+
+The unlocked Profiles page opens a searchable session log list. It defaults
+to descending order by session start in milliseconds and displays local
+time to the second. The list maps the ID to the current profile name or
+retains the ID if the profile was deleted. An older filename without a
+timestamp uses the first authenticated entry where available.
+
+Double-click, Enter and Open log show read-only pages of up to 48 entries
+and 16 KiB of entry text. Longer legacy entries continue at a UTF-8
+boundary. Navigation stores file positions only. Each page closes the
+authenticated reader and clears its key before returning to the UI.
+The client clears the text control on exit and writes no plaintext log
+copy. The log viewer is local to the GUI and adds no MCP tools.
 
 ### 7.8 MCP endpoint and tool layer
 
@@ -463,8 +482,8 @@ Implemented tool catalogue (M6):
 | `session.list` | session id, profile id, title, connected, active, access, close diagnostic when available | granted tabs only; closed tabs retain technical metadata until removed |
 | `session.open` | session id, title, access | inherits the global tab permission; `allow-all` opens without another approval |
 | `session.close` | closed status | write grant and confirmation according to the AI mode |
-| `console.read` | visible console text, `max_lines` 1-2000 | logged as an AI event |
-| `console.write` | bytes sent | text is visible in the tab; the accepted byte count is logged. With "Tippmodus" on, the GUI sends it character by character with short, irregular pauses so the input can be watched; off, the text leaves in one write |
+| `console.read` | visible console text, `max_lines` 1-2000 | The encrypted log records the returned text and line limit. |
+| `console.write` | bytes sent | The encrypted log records the text and sent byte count. With typing mode on, the GUI sends the text character by character with short pauses. Otherwise it sends one write. |
 | `keys.list` | id, label, algorithm, fingerprint, public key | public data only |
 | `key.public.get` | one public key in OpenSSH format | |
 
@@ -678,6 +697,9 @@ terminal contents.
   the full rekey (profile secrets, key store, verifier, log file) and proves that
   the old password no longer opens the vault while secrets, keys, settings and
   logs are readable with the new one.
+- Log browser: `tests\test_logcatalog.ml` verifies session ordering,
+  timestamp fallback, UTF-8 pagination, MCP text round trips, concurrent
+  appends, malformed frames and the locked vault.
 - MCP: `tests\test_mcp.ml` checks request parsing, the JSON-RPC envelopes and a
   fixed nine-tool catalogue; it fails if a tool name suggests a secret getter.
   `tests\test_mcp_http.py` exercises the loopback HTTP transport, including
@@ -717,7 +739,7 @@ terminal contents.
 - Negative security tests (must always fail):
   - no tool schema or tool result contains a secret field;
   - a tool call cannot be coerced into returning a password or private key;
-  - logs and error messages contain no secret after a full user and AI workflow;
+  - logs and error messages omit stored credentials after a full user and AI workflow;
   - host key mismatch refuses the connection.
 - Integration tests: against a real `sshd` (Windows OpenSSH or a container),
   covering key auth, password auth, PTY interaction, resize, disconnect, and the
@@ -740,7 +762,8 @@ terminal contents.
    proven by automated tests.
 8. The sudo delegation modes behave as described in 5.4, including approval and
    masking.
-9. Every session is logged encrypted automatically; logs contain no secrets.
+9. Session logs are encrypted automatically and exclude vault credentials.
+   The local user can review AI console reads and writes after unlocking.
 10. A changed host key stops the connection and is reported to the user.
 11. Terminal font face/size and the connect timeout can be changed in the
     settings page, apply without a restart and persist across launches.

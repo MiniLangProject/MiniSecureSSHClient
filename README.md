@@ -67,14 +67,14 @@ terminal completeness:
 | Key manager | Generate ECDSA P-256 keys, import OpenSSH / PPK v2 / PKCS#1 / SEC1 / PKCS#8 (PEM and DER) / PKCS#12-PFX keys, name or rename every stored key (an import proposes the key comment or the file name), show/copy the OpenSSH public line, export OpenSSH / PPK v2 / PKCS#8 (each with the encrypted variants where the format has one), assign one key per profile, deletion guard while a profile uses it; the private key stays encrypted |
 | SSH agent | Ed25519 and ECDSA P-256 via one explicitly selected local agent fingerprint per profile |
 | SFTP | Browse remote directories, upload and download files with progress, cancel a transfer and confirm any replacement |
-| Session logs | Encrypted per-session audit events. `logdump` reads current and legacy logs with the master password |
+| Session logs | Browse encrypted logs by local start time, filter by profile, date or file name, and read current and legacy entries in the unlocked client |
 | Settings (M9) | Terminal font face/size (Consolas/Courier New, 11-22 px), connect timeout (10/15/20/30/45/60/120 s), `Tippmodus` for AI input, host-key removal, master-password change with full rekey |
 | Language (M11) | German and English, switchable at runtime; catalogues are plain JSON files in `lang`, so another language is one file and no rebuild |
 | AI over MCP | Fixed nine-tool catalogue over loopback HTTP, one local-client approval, global permissions inherited by every tab and optional per-tab overrides |
 | sudo delegation | `manual` (default), `assist` with approval per invocation or per window and restricted console access, `nopasswd` for server-side rules; AI-only command allowlist |
 
-SSH responds to peer-initiated rekeying. Port, agent and X11 forwarding,
-a full terminal emulator and a log browser remain outside the current feature
+SSH responds to peer-initiated rekeying. Port, agent and X11 forwarding
+and a full terminal emulator remain outside the current feature
 set, as do encrypted OpenSSH keys, PPK v3 and legacy encrypted PEM
 (`Proc-Type: 4,ENCRYPTED`), which are refused with a specific message.
 
@@ -97,8 +97,10 @@ testable invariants are:
 
 - No tool returns a password, private key, passphrase or derived key; no tool
   schema can carry one.
-- Audit logs contain fixed event metadata. Terminal streams and tool arguments
-  are excluded from new logs.
+- Encrypted session logs include the commands accepted by `console.write`
+  and the text returned by `console.read`. These can contain sensitive
+  information. Manual keystrokes and server output are recorded only if
+  they appear in a console snapshot read by the AI.
 - Host key verification is mandatory. Unknown key: explicit TOFU confirmation.
   Changed key: connection refused, no bypass.
 - The master password is never stored, logged or exposed through MCP.
@@ -231,16 +233,26 @@ newer than that constant.
    active. The `Trennen` action in the tab strip closes the current session, and
    the status line reports what the client is doing.
 
-5. Every session writes an encrypted log to
-   `%APPDATA%\MiniSecureSSHClient\logs\<profile>-<timestamp>-<suffix>.mslog`. Read one
-   with the bundled tool (the master password is typed at the prompt):
+5. On **Profiles**, click **Logs** (German **Protokolle**). The newest
+   sessions appear first. Use the filter to narrow the list by profile, date
+   or file name. Double-click a row or select it and press **Enter** or
+   **Open log**. **Overview** returns to the filtered list. Use **Refresh**
+   to see new entries from a running session.
+
+   The reader shows the selected log in read-only pages. It uses the
+   unlocked vault and writes no decrypted copy. Each session has a
+   `<profile>-<timestamp>-<suffix>.mslog` file in the application data
+   directory under `logs`. The command-line reader is also available
+   from a source build:
 
    ```
    build\logdump.exe %APPDATA%\MiniSecureSSHClient\vault.db <session>.mslog
    ```
 
-   The current log contains `connect`/`disconnect` and other audit events.
-   Older logs can also contain transcripts.
+   The reader shows connection events and each successful MCP console
+   operation with its timestamp and contents. Older files show only what
+   the original version recorded, which may include full transcripts or
+   only event names and counts.
 
 The settings page (`Einstellungen`, profile tab) sets the terminal font, the
 connect timeout for new sessions, the `Tippmodus` for AI input and the known host
@@ -297,6 +309,7 @@ build\test_probe.exe                                   # banner/MOTD system dete
 build\test_sudo.exe                                    # sudo policy
 build\test_scrollbar.exe                               # scrollbar geometry
 build\test_sessionlog.exe <temp>\sessionlog.db         # encrypted log format
+build\test_logcatalog.exe <new-test-directory>         # log overview and paging
 build\test_update.exe                                  # release parsing, versions, digest
 build\test_update.exe --live                           # check live release metadata
 build\test_i18n.exe                                    # catalogues, parity, fallback chain

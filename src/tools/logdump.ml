@@ -43,11 +43,13 @@ function main(args)
     // Piped stdin (scripts, CI) has no console handle; fall back to a plain line.
     password = input("Hauptpasswort: ")
   end if
-  if typeof(password) != "string" or len(password) == 0 then
+  if (typeof(password) != "bytes" and typeof(password) != "string") or len(password) == 0 then
     print "no password given"
     return 1
   end if
   v = try(vault.unlock(args[0], password))
+  if typeof(password) == "bytes" then console.wipe(password) end if
+  password = void
   if typeof(v) == "error" then
     print "unlock failed: " + v.message
     return 1
@@ -65,7 +67,7 @@ function main(args)
   count = 0
   entry = try(sessionlog.nextEntry(reader))
   while typeof(entry) == "struct"
-    print "" + entry.atMillis + " " + entry.kind + " " + entry.text
+    print "" + entry.atMillis + " " + entry.kind + " " + sessionlog.displayText(entry.text)
     count = count + 1
     entry = try(sessionlog.nextEntry(reader))
   end while

@@ -35,6 +35,8 @@ end function
 
 function create(app, parent, id, x, y, width, height, text, kind)
   control = gui.Button.create(app, parent, id, text, x, y, width, height)
+  // The shell already lays out and wraps its toolbar in client coordinates.
+  gui.Control.setLayout(control, "none", "", -1, -1, -1, -1)
   applyPalette(control, kind)
   state = ActionButton(control, false)
   gui.Events.bindClick(app, control, _onClick, state)

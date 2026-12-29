@@ -57,11 +57,20 @@ end struct
 struct Entry
   // Entry time as Unix milliseconds UTC.
   atMillis,
-  // Entry kind: "input", "output" or "event".
+  // Event, MCP console action with its limit/count, or legacy input/output.
   kind,
   // Logged text as it was shown on screen.
   text
 end struct
+
+// Keep the encrypted text intact. Render control bytes that could terminate
+// a native text box or introduce an escape sequence in the console reader.
+function displayText(text)
+  value = str.replaceAll(text, decode(bytes(1)), "␀")
+  value = str.replaceAll(value, "\x1b", "␛")
+  value = str.replaceAll(value, "\r\n", "\n")
+  return str.replaceAll(value, "\r", "\n")
+end function
 
 // @internal
 function _error(code, message)
@@ -95,7 +104,7 @@ function open(v, sessionId, path)
   return SessionLog(path, sessionId, key)
 end function
 
-// Appends one entry. The application supplies event metadata for new logs.
+// Appends one entry. Only the text field may contain arbitrary user content.
 // @param log The open session log.
 // @param kind The control, status or event kind.
 // @param text The text to display or inspect.

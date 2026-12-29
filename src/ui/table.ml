@@ -8,7 +8,7 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-// Shared profile table. The metrics, palette and row behavior are the same
+// Shared profile and session log table. Metrics, palette and row behavior match
 // across MiniGui surface backends.
 package ui.table
 
@@ -247,16 +247,7 @@ function _badge(state, x, y, os)
   return _text(state, x - 1, y, 20, 18, _badgeLabel(os), 0xffffff, 10, 700, true)
 end function
 
-function render(state)
-  if not state.visible then return 0 end if
-  width = state.width
-  height = state.height
-  surface.clip(state.window, state.x, state.y, width, height)
-
-  _fill(state, 0, 0, width, height, _rgb(22, 26, 32))
-  // The scrollbar sits on the right edge; keep the last column clear of it.
-  availWidth = width
-  if len(state.rows) > _visibleRows(height) then availWidth = width - SCROLLBAR_W end if
+function _profileHeader(state, availWidth)
   widths = _fitColumns(state, availWidth)
   nameW = widths[0]
   middleW = widths[1]
@@ -267,28 +258,67 @@ function render(state)
   osX = lastX + lastW
   fpX = osX + osW
 
-  // Header
-  _fill(state, 0, 0, width, HEADER_H, _rgb(20, 23, 28))
-  _fill(state, 0, HEADER_H - 1, width, 1, _rgb(38, 44, 54))
-
-
   _text(state, PAD_LEFT, 0, nameW - PAD_LEFT, HEADER_H, i18n.t("profiles.column.name"), _rgb(141, 149, 163), 12, 600)
   _text(state, nameW + PAD_COL, 0, middleW - PAD_COL, HEADER_H, i18n.t("profiles.column.address"), _rgb(141, 149, 163), 12, 600)
   _text(state, lastX + PAD_COL, 0, lastW - PAD_COL, HEADER_H, i18n.t("profiles.column.last"), _rgb(141, 149, 163), 12, 600)
   _text(state, osX + PAD_COL, 0, osW - PAD_COL, HEADER_H, i18n.t("profiles.column.system"), _rgb(141, 149, 163), 12, 600)
   _text(state, fpX + PAD_COL, 0, fpW - PAD_COL, HEADER_H, i18n.t("profiles.column.fingerprint"), _rgb(141, 149, 163), 12, 600)
+  return widths
+end function
 
+function _profileRow(state, row, y, widths, nameColor, middleColor, lastColor)
+  nameW = widths[0]
+  middleW = widths[1]
+  lastW = widths[2]
+  osW = widths[3]
+  fpW = widths[4]
+  lastX = nameW + middleW
+  osX = lastX + lastW
+  fpX = osX + osW
 
+  // The OS badge sits in front of the profile name, so the type of server
+  // is visible without reading the System column.
+  osId = row[3]
+  osName = row[4]
+  _badge(state, PAD_LEFT, y + (ROW_H - 18) div 2, osId)
+  _text(state, PAD_LEFT + 26, y, nameW - PAD_LEFT - 26, ROW_H, row[0], nameColor, 15)
+  address = row[1]
+  _text(state, nameW + PAD_COL, y, middleW - PAD_COL, ROW_H, address, middleColor, 15)
+  _text(state, lastX + PAD_COL, y, lastW - PAD_COL, ROW_H, row[2], lastColor, 15)
+  // The OS badge already sits in front of the profile name, so the System
+  // column carries the readable release and does not repeat the icon.
+  _text(state, osX + PAD_COL, y, osW - PAD_COL, ROW_H, _osLabel(osName, osId), middleColor, 15)
+  fingerprint = row[5]
+  if fingerprint == "" then
+    _text(state, fpX + PAD_COL, y, fpW - PAD_COL, ROW_H, "—", lastColor, 15)
+  else
+    _text(state, fpX + PAD_COL, y, fpW - PAD_COL, ROW_H, fingerprint, _rgb(140, 156, 176), 15)
+  end if
+  return 0
+end function
+
+function render(state, header = void, paintRow = void, emptyKey = "profiles.empty")
+  if not state.visible then return 0 end if
+  width = state.width
+  height = state.height
+  surface.clip(state.window, state.x, state.y, width, height)
+
+  _fill(state, 0, 0, width, height, _rgb(22, 26, 32))
+  // The scrollbar sits on the right edge; keep the last column clear of it.
+  availWidth = width
+  if len(state.rows) > _visibleRows(height) then availWidth = width - SCROLLBAR_W end if
+  // Header
+  _fill(state, 0, 0, width, HEADER_H, _rgb(20, 23, 28))
+  _fill(state, 0, HEADER_H - 1, width, 1, _rgb(38, 44, 54))
+  if header is void then header = _profileHeader end if
+  if paintRow is void then paintRow = _profileRow end if
+  widths = header(state, availWidth)
   _clampFirst(state, height)
   visible = _visibleRows(height)
   if len(state.rows) == 0 then
-
-
-    _text(state, PAD_LEFT, HEADER_H, width - PAD_LEFT, (height - HEADER_H), i18n.t("profiles.empty"), _rgb(120, 128, 142), 12, 600)
+    _text(state, PAD_LEFT, HEADER_H, width - PAD_LEFT, (height - HEADER_H), i18n.t(emptyKey), _rgb(120, 128, 142), 12, 600)
 
   else
-
-
     index = state.first
     drawn = 0
     while index < len(state.rows) and drawn < visible
@@ -308,24 +338,7 @@ function render(state)
         middleColor = _rgb(214, 224, 238)
         lastColor = _rgb(196, 208, 225)
       end if
-      // The OS badge sits in front of the profile name, so the type of server
-      // is visible without reading the System column.
-      osId = row[3]
-      osName = row[4]
-      _badge(state, PAD_LEFT, y + (ROW_H - 18) div 2, osId)
-      _text(state, PAD_LEFT + 26, y, nameW - PAD_LEFT - 26, ROW_H, row[0], nameColor, 15)
-      address = row[1]
-      _text(state, nameW + PAD_COL, y, middleW - PAD_COL, ROW_H, address, middleColor, 15)
-      _text(state, lastX + PAD_COL, y, lastW - PAD_COL, ROW_H, row[2], lastColor, 15)
-      // The OS badge already sits in front of the profile name, so the System
-      // column carries the readable release and does not repeat the icon.
-      _text(state, osX + PAD_COL, y, osW - PAD_COL, ROW_H, _osLabel(osName, osId), middleColor, 15)
-      fingerprint = row[5]
-      if fingerprint == "" then
-        _text(state, fpX + PAD_COL, y, fpW - PAD_COL, ROW_H, "—", lastColor, 15)
-      else
-        _text(state, fpX + PAD_COL, y, fpW - PAD_COL, ROW_H, fingerprint, _rgb(140, 156, 176), 15)
-      end if
+      paintRow(state, row, y, widths, nameColor, middleColor, lastColor)
       index = index + 1
       drawn = drawn + 1
     end while

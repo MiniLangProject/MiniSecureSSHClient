@@ -26,6 +26,17 @@ progress; the spec is authoritative for behaviour.
   one client approval, opened a new server tab with the global write grant, and
   handled repeated console writes without disconnecting the SSH session.
 
+## Encrypted session log browser (v1.7.0)
+
+- Add a Logs button on Profiles. Reuse the MiniGui table and navigation
+  for a searchable overview sorted by session start, newest first.
+- Open an individual log read-only in the unlocked client. Read bounded
+  pages through the existing authenticated reader, including legacy frames.
+  Keep the reader out of MCP and never write decrypted copies to disk.
+- Include the text of successful MCP console writes and reads. Inform the
+  user when approving the AI client. Do not record raw terminal streams,
+  manual keystrokes, authentication or sudo password payloads.
+
 ## MCP listener recovery (v1.6.2)
 
 - Isolate failed reads and writes to the accepted socket. A port check,
@@ -262,7 +273,7 @@ they decide M6.
 | MCP execution | one background HTTP listener accepts requests and queues them; the UI pump executes at most one tool call per pass, so output, typing and repaints are not starved. Requests during a modal dialog wait in the queue |
 | MCP catalogue | fixed allowlist in `src/mcp/protocol.ml` with JSON input schemas: `profiles.list`, `profile.get`, `session.list`, `session.open`, `session.close`, `console.read`, `console.write`, `keys.list`, `key.public.get`; `tests\test_mcp.ml` rejects secret-sounding names |
 | MCP permissions | the HTTP endpoint starts disabled, requires local approval and can be disabled again from the KI toolbar |
-| MCP logging | `console.read` writes an `ai: console.read` event, `console.write` records the accepted byte count; session open/close reuse the normal connect/disconnect audit path. Tool calls never receive vault secrets |
+| MCP logging | Successful `console.read` and `console.write` calls record the returned or accepted text in the encrypted log with the line limit or sent byte count. Session open/close reuse the normal connect/disconnect audit path. Tool calls never receive vault secrets |
 | Settings page | `Einstellungen` in the toolbar (only on the profile tab, where the toolbar is visible): font face (Consolas/Courier New) and size (11-22 px), connect timeout (10/15/20/30/45/60/120 s, default 15 s), typing mode for AI input (Aus/An, default Aus), known host keys with a removal button, master-password change. Values live in the plain `settings` table via `vault.getSetting`/`setSetting`; the dialog is a `darkform` popup (600x752) with four owner-drawn combos, one list box and painted buttons |
 | Typing mode | `ui.typing.mode` = `on`/`off` in the settings table, default `off`; it only affects `console.write`, never manual typing, paste or the sudo injection. Each UTF-8 character is sent after a 25-85 ms pause drawn from a small LCG (reproducible, not cryptographic) plus 220 ms after CR/LF, with the GUI pump and the SSH reader serviced between steps so the console repaints while it types; a tab that closes mid-run aborts with 4820 |
 | Terminal font | `terminal.setFont` recreates the HFONT from the stored face/size, recomputes the cell metrics and reflows the grid; saving applies it to every open tab and `_newSession` uses it for new tabs. A missing or out-of-range value falls back to Consolas 16 px |
@@ -305,7 +316,7 @@ browser. Authenticode signing requires a publisher signing identity.
 
 1. M6 follow-ups: profile create/update/delete tools, `console.resize`, live
    `console.watch`, `key.generate`, and a dedicated `tool` audit entry kind
-   (the current entries are `event`/`input` with an `ai:` prefix).
+   (current console entries use an `ai:` prefix).
 2. M2 follow-up: client-initiated rekeying.
 3. M7 follow-ups: a dedicated `sudo.run`-style tool that skips the terminal,
    keepass/agent-backed sudo secrets, and an allowlist editor with per-entry
@@ -314,7 +325,7 @@ browser. Authenticode signing requires a publisher signing identity.
    currently trusts the GitHub digest field), a manual "Nach Updates suchen"
    entry so a declined prompt can be repeated without a restart, and delta
    updates if the package grows.
-5. M5 follow-up: log rotation and a log browser in the GUI.
+5. M5 follow-up: log rotation.
 6. M9 follow-ups: a colour theme and scrollback size in the settings page, a
    font preview before saving, moving the settings button into the header so it
    is reachable from a session tab, and an Argon2id rekey once the KDF exists.

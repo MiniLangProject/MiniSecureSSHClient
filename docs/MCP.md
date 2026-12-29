@@ -132,10 +132,18 @@ The profile dialog says so; use them only on hosts where that is intended.
 
 ## Logging
 
-New encrypted logs contain audit events such as connect, disconnect,
-`console.read` and the byte count accepted for `console.write`.
-They omit command text and terminal streams. Logs created by earlier releases
-can still contain transcripts and are readable with `logdump`.
+Open **Profiles → Logs** in the unlocked client to review encrypted
+session logs. Successful `console.write` calls record the original command
+text and sent byte count. Successful `console.read` calls record the
+requested line limit after clamping and the exact text returned to the
+AI. Repeated reads produce separate entries, even for identical text.
+
+The approval prompt warns that these entries can include sensitive
+information. A read can include previously typed commands and server
+output visible in the terminal. The client never records raw keystrokes
+or injected passwords. Rejected calls do not add their arguments.
+The viewer does not expose a log-reading tool to MCP. Older files remain
+readable in the GUI and with `logdump`.
 
 ## Troubleshooting
 

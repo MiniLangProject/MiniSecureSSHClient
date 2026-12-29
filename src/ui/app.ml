@@ -54,6 +54,7 @@ import mcp.protocol as mcp
 import ui.terminal as terminal
 import ui.sftp as files
 import ui.stats as stats
+import ui.logs as logs
 import ui.table as table
 import ui.chrome as chrome
 import ui.button as button
@@ -303,6 +304,8 @@ _bKeys = void
 _bAi = void
 // Toolbar button that switches to the settings page.
 _bSettings = void
+_bLogs = void
+_logView = void
 _bFiles = void
 _bStats = void
 _bTabAi = void
@@ -582,6 +585,8 @@ end function
 // @internal
 function layoutShell()
   global _chrome
+  global _bLogs
+  global _logView
   global _profileList
   global _hint
   global _bConnect
@@ -602,7 +607,7 @@ function layoutShell()
   width = rect[2]
   right = left + width
   y = top
-  if width >= 1026 then
+  if width >= 1144 then
     button.move(_bConnect, left, top, 132, TOOLBAR_H)
     button.move(_bNew, left + 140, top, 142, TOOLBAR_H)
     button.move(_bEdit, left + 290, top, 128, TOOLBAR_H)
@@ -610,9 +615,10 @@ function layoutShell()
     button.move(_bKeys, right - 164, top, 164, TOOLBAR_H)
     button.move(_bAi, right - 324, top, 152, TOOLBAR_H)
     button.move(_bSettings, right - 484, top, 152, TOOLBAR_H)
+    button.move(_bLogs, right - 594, top, 102, TOOLBAR_H)
   else
     x = left
-    for each item in [[_bConnect, 132], [_bNew, 142], [_bEdit, 128], [_bDelete, 116], [_bSettings, 152], [_bAi, 152], [_bKeys, 164]]
+    for each item in [[_bConnect, 132], [_bNew, 142], [_bEdit, 128], [_bDelete, 116], [_bSettings, 152], [_bAi, 152], [_bKeys, 164], [_bLogs, 102]]
       if x > left and x + item[1] > right then
         x = left
         y = y + TOOLBAR_H + TOOLBAR_GAP
@@ -635,6 +641,7 @@ function layoutShell()
   listHeight = top + rect[3] - listTop - HINT_H - 8
   if listHeight < 60 then listHeight = 60 end if
   table.move(_profileList, left, listTop, width, listHeight)
+  if _logView is not void and _logView.visible then logs.layout(_logView, rect) end if
   MiniGui.Control.setBounds(_hint, left, listTop + listHeight + 8, width, HINT_H)
 
   terminalTop = tabAiY + TOOLBAR_H + TOOLBAR_GAP
@@ -1936,6 +1943,7 @@ end function
 // @internal
 function _retranslateShell()
   global _hint
+  global _bLogs
   global _bConnect
   global _bNew
   global _bEdit
@@ -1956,6 +1964,7 @@ function _retranslateShell()
   button.setText(_bKeys, i18n.t("toolbar.keys"))
   button.setText(_bAi, _aiModeLabel())
   button.setText(_bSettings, i18n.t("toolbar.settings"))
+  button.setText(_bLogs, i18n.t("toolbar.logs"))
   button.setText(_bFiles, i18n.t("toolbar.sftp"))
   button.setText(_bStats, i18n.t("stats.title"))
   refreshProfiles()
@@ -1972,6 +1981,8 @@ end function
 // @internal
 function _showProfilePage(visible)
   global _profileList
+  global _bLogs
+  global _logView
   global _hint
   global _bConnect
   global _bNew
@@ -1981,6 +1992,8 @@ function _showProfilePage(visible)
   global _bAi
   global _bSettings
   table.show(_profileList, visible)
+  if _logView is not void and _logView.visible then logs.hide(_logView) end if
+  button.show(_bLogs, visible)
   MiniGui.Control.setVisible(_hint, visible)
   button.show(_bConnect, visible)
   button.show(_bNew, visible)
@@ -2120,6 +2133,26 @@ function _logsDirectory()
   return paths.ensureDirectory(fs.joinPath(base, "logs"))
 end function
 
+function _openLogs()
+  global _logView
+  global _vault
+  global _profiles
+  global _app
+  global _win
+  global _surface
+  if _activeTab() is not void then return 0 end if
+  directory = _logsDirectory()
+  if _logView is void then _logView = logs.create(_app, _win, _surface) end if
+  _showProfilePage(false)
+  result = try(logs.open(_logView, _vault, directory, _profiles, _contentRect()))
+  if typeof(result) == "error" then
+    _showProfilePage(true)
+    return result
+  end if
+  _setStatus(i18n.t("logs.status"))
+  return 0
+end function
+
 // Opens one log file per session. The session id is the file name and is bound
 // into the AEAD, so a log cannot be renamed onto another session.
 // @internal
@@ -2133,17 +2166,21 @@ function _openLog(profileId)
   return log
 end function
 
-// Store fixed event metadata. Terminal streams and tool arguments can contain
-// secrets in arbitrary positions, so they never enter new log entries.
-function _logEvent(tab, text)
+// Only the two authorized MCP console handlers supply a content entry.
+// Never record raw SSH input, server streams or injected credentials here.
+function _logEntry(tab, kind, text)
   if tab.log is void or tab.logFailed then return false end if
-  written = try(sessionlog.append(tab.log, "event", text))
+  written = try(sessionlog.append(tab.log, kind, text))
   if typeof(written) == "error" then
     tab.logFailed = true
     _setStatus(i18n.t("status.log_write_failed"), "error")
     return false
   end if
   return true
+end function
+
+function _logEvent(tab, text)
+  return _logEntry(tab, "event", text)
 end function
 
 function _closeLog(tab)
@@ -3344,7 +3381,7 @@ function _aiConsoleRead(call)
   if tab.sudoPrivate then return mcp.textResult("Console reads are disabled for sessions with sudo password assistance.", true) end if
   text = terminal.visibleText(tab.term, maxLines)
   if len(bytes(text)) > 65536 then return mcp.textResult("Console response is too large. Request fewer lines.", true) end if
-  _logEvent(tab, "ai: console.read (" + maxLines + " lines)")
+  _logEntry(tab, "ai: console.read (max_lines=" + maxLines + ")", text)
   m = hm.HashMap.new()
   m.set("session_id", id)
   m.set("title", tab.title)
@@ -3448,7 +3485,7 @@ function _aiConsoleWrite(call)
   end if
   if typeof(sent) == "error" then return mcp.textResult("Sending failed: " + sent.message, true) end if
   _noteTypedInput(tab, data, "ai")
-  _logEvent(tab, "ai: console.write (" + len(data) + " bytes)")
+  _logEntry(tab, "ai: console.write (" + len(data) + " bytes)", text)
   if _typingMode then _setStatus(i18n.f1("ai.typed", tab.title), "ok") end if
   m = hm.HashMap.new()
   m.set("session_id", id)
@@ -3603,6 +3640,7 @@ end function
 
 function _pumpDesktop()
   global _shellOpen
+  global _logView
   global _surface
   global _chrome
   global _sessions
@@ -3628,6 +3666,8 @@ function _pumpDesktop()
       tab = _activeTab()
       if tab is not void and tab.term is not void then
         terminal.onEvent(tab.term, event)
+      else if _logView is not void and _logView.visible then
+        logs.onEvent(_logView, event)
       else
         table.onEvent(_profileList, event)
       end if
@@ -3636,9 +3676,12 @@ function _pumpDesktop()
   tab = _activeTab()
   term = void
   if tab is not void then term = tab.term end if
+  browsing = _logView is not void and _logView.visible
+  if browsing and (_logView.dirty or (_logView.list.visible and _logView.list.dirty)) then redraw = true end if
   if redraw or _chrome.dirty or (_profileList.visible and _profileList.dirty) or (term is not void and term.dirty) then
     chrome.render(_chrome)
     if _profileList.visible then table.render(_profileList) end if
+    if browsing then logs.render(_logView) end if
     if term is not void then terminal.render(term) end if
     surface.present(_surface)
   end if
@@ -3648,6 +3691,12 @@ end function
 // @internal
 function _pumpShell()
   global _chrome
+  global _logView
+  global _vault
+  global _profiles
+  if _logView is not void and _logView.visible then
+    if logs.tick(_logView, _vault, _profiles, _contentRect()) then activateTab(TAB_PROFILE) end if
+  end if
   _reapSftpDial()
   _pollUpdate()
   click = chrome.takeClick(_chrome)
@@ -3677,6 +3726,7 @@ end function
 // @internal
 function _buildProfilePage(app, win)
   global _profileList
+  global _bLogs
   global _hint
   global _bConnect
   global _bNew
@@ -3694,6 +3744,7 @@ function _buildProfilePage(app, win)
   _profileList = list
 
   hint = MiniGui.Label.create(app, win, "hint", i18n.t("toolbar.hint"), MARGIN, 560, 600, HINT_H)
+  MiniGui.Control.setLayout(hint, "none", "", -1, -1, -1, -1)
   MiniGui.Control.setBackground(hint, "#14171c")
   MiniGui.Control.setForeground(hint, "#8d95a3")
   MiniGui.Control.setFont(hint, "Segoe UI", 13, 400)
@@ -3713,6 +3764,7 @@ function _buildProfilePage(app, win)
   _bAi = ai
   settings = button.create(app, win, "settings", 0, 0, 152, TOOLBAR_H, i18n.t("toolbar.settings"), "normal")
   _bSettings = settings
+  _bLogs = button.create(app, win, "logs", 0, 0, 102, TOOLBAR_H, i18n.t("toolbar.logs"), "normal")
   _bFiles = button.create(app, win, "files", 0, 0, 120, TOOLBAR_H, i18n.t("toolbar.sftp"), "normal")
   _bStats = button.create(app, win, "stats", 0, 0, 120, TOOLBAR_H, i18n.t("stats.title"), "normal")
   _bTabAi = button.create(app, win, "tab-ai", 0, 0, TAB_AI_BUTTON_W, TOOLBAR_H, _tabAiCaption(void), "normal")
@@ -3814,13 +3866,14 @@ function _run(path)
     if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), i18n.t("action.keys")) end if
     if button.takeClick(_bAi) then _guard(try(_cycleAiMode()), i18n.t("action.ai_mode")) end if
     if button.takeClick(_bSettings) then _guard(try(onSettings(void, void)), i18n.t("action.settings")) end if
+    if button.takeClick(_bLogs) then _guard(try(_openLogs()), i18n.t("app.error.logs")) end if
     if button.takeClick(_bTabAi) then _guard(try(_showTabMcp(_activeTab())), i18n.t("action.tab_ai")) end if
     if button.takeClick(_bStats) then _guard(try(_showStatistics(_activeTab())), i18n.t("stats.title")) end if
     if button.takeClick(_bFiles) then
       tab = _activeTab()
       if tab is not void then _guard(try(_showSftpForTab(tab)), i18n.t("action.sftp")) end if
     end if
-    if table.takeActivated(_profileList) then _guard(try(onConnect(void, void)), i18n.t("action.connect")) end if
+    if table.takeActivated(_profileList) and _profileList.visible then _guard(try(onConnect(void, void)), i18n.t("action.connect")) end if
     syncClientSize()
     _guard(try(_pumpShell()), i18n.t("action.session"))
     time.sleep(15)
@@ -3834,6 +3887,7 @@ function _run(path)
     i = i + 1
   end while
   stats.close()
+  if _logView is not void and _logView.visible then logs.hide(_logView) end if
   mcpHttp.stop(_aiServer)
   _aiServer = void
   vault.lock(_vault)

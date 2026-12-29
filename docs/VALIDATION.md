@@ -3197,3 +3197,157 @@ $x=(wsl.exe --exec wslpath -a $out).Trim()
 wsl.exe --exec "$x/test-update-linux" --live *> "$out/updater-linux.log"; $linux=$LASTEXITCODE; Get-Content "$out/updater-linux.log" -Tail 6
 if ($win -ne 0 -or $linux -ne 0 -or -not (Select-String -Quiet -SimpleMatch -Pattern 'live release 1.6.2 asset=MiniSecureSSHClient-1.6.2-win-x64-setup.exe digest=64' "$out/updater-win.log") -or -not (Select-String -Quiet -SimpleMatch -Pattern 'live release 1.6.2 asset=MiniSecureSSHClient-1.6.2-linux-x64.tar.gz digest=64' "$out/updater-linux.log")) {throw 'Updater results not current'}
 ```
+
+## 2026-12-29 — Session log browser and MCP console contents
+
+Local builds used MiniLang 1.3.46 and MiniGui `7d242c4`. Both x64
+applications compiled. The fixtures used new, isolated vaults. No personal
+logs or remote accounts were used.
+
+```powershell
+$ccRoot = "$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc = "$ccRoot\mlc.exe"
+$gui = "K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$out = "$env:TEMP\msssh-log-view-b6c1"
+git -C "$gui" rev-parse --short HEAD
+Copy-Item lang/*.json "$out/lang"
+& $cc src/app/main.ml "$out/msssh.exe" -I src -I $gui -I $ccRoot --subsystem windows
+& $cc src/app/main.ml "$out/msssh-linux" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline
+& $cc src/tools/logdump.ml "$out/logdump-win.exe" -I src -I $ccRoot --no-object-pipeline
+& $cc src/tools/logdump.ml "$out/logdump-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+foreach ($test in 'test_logcatalog','test_sessionlog','test_i18n','test_mcp') {
+  $base = $test.Replace('_','-')
+  & $cc "tests/$test.ml" "$out/$base-win.exe" -I src -I $ccRoot --no-object-pipeline
+  & $cc "tests/$test.ml" "$out/$base-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+}
+& "$out/test-logcatalog-win.exe" "$out/win-c"
+wsl.exe --cd $out --exec ./test-logcatalog-linux ./linux-c
+Push-Location $out
+& ./test-sessionlog-win.exe check-win.db
+& ./test-i18n-win.exe
+& ./test-mcp-win.exe
+wsl.exe --cd $out --exec ./test-sessionlog-linux check-linux.db
+wsl.exe --cd $out --exec ./test-i18n-linux
+wsl.exe --cd $out --exec ./test-mcp-linux
+Pop-Location
+```
+
+All four suites passed on both platforms. The catalogue test checks an
+empty directory, 100 sessions sorted by millisecond, profiles that no
+longer exist, legacy timestamps, UTF-8 across page boundaries, appends,
+MCP command and result contents, malformed files and locked vaults.
+The translation check caught a missing comma during development. Both
+catalogues loaded and passed parity after correction.
+
+Additional local automation used the MiniGui desktop libraries next to
+the executables, temporary application data directories and loopback
+OpenSSH on port 2223. These UI scripts and screenshots are local test
+artifacts outside the repository. The Windows tests used German and
+Linux ran in English on WSL with Xvfb.
+
+```powershell
+powershell.exe -NoProfile -File "$out/test-win.ps1" -Exe "$out/msssh.exe" -Work "$out/ui-4"
+powershell.exe -NoProfile -File "$out/test-live.ps1" -Exe "$out/msssh.exe" -Work "$out/live-3"
+powershell.exe -NoProfile -File "$out/test-mcp-logs.ps1" -Exe "$out/msssh.exe" -Work "$out/mcp-3"
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 test-linux.py
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 test-linux-ai-logs.py
+# $testPassword is the throwaway vault password from the earlier mcp-2 run.
+Push-Location $out
+$data = "mcp-2/MiniSecureSSHClient"
+$name = (Get-ChildItem "$data/logs/*.mslog" | Select-Object -First 1).Name
+$dump = $testPassword | & ./logdump-win.exe "$data/vault.db" "$data/logs/$name"
+Pop-Location
+wsl.exe --cd $out --exec python3 test-dump.py
+git diff --check
+```
+
+- Both GUIs opened the overview, filtered by profile, opened a log,
+  displayed multiple pages and returned to the profile list. Windows
+  covered the open button, Enter, reverse order, a malformed file and a
+  narrow window. Linux covered double-click. The empty-list and narrow
+  layout failures found on the first Windows runs were fixed and retested.
+- The Windows MCP test denied a write under a read grant. After an
+  explicit write grant the log showed the accepted command and response.
+  It excluded the blocked command, the login password and manual input
+  typed after the read. Refresh displayed a second write while the viewer
+  was open. Switching to the terminal cleared the detail control.
+- On Linux, an accepted UTF-8 command and two identical reads produced
+  three distinct entries. The command and both results matched the
+  decrypted text. A separate CLI check read the same Windows test log
+  on both platforms. The CLI now accepts and wipes the byte buffer
+  returned by the compiler's console password reader.
+
+## 2026-12-29 — v1.7.0 release builds
+
+The packed Windows x64 build and the extracted Linux x64 package passed
+the isolated log viewer and SSH/MCP checks. Both used MiniLang 1.3.46
+and the unchanged MiniGui 7d242c4 runtime files from v1.6.2. All seven
+test suites below passed on both platforms. The Linux GUI ran in WSL
+under Xvfb. Its dependencies resolved and two identical reads produced
+two entries matching the returned console text.
+
+The Windows installer rehearsal passed launch from Finish, reinstall
+and uninstall. A separate disposable v1.6.2 installation upgraded to
+v1.7.0. The installed executable matched the new build and showed the
+unlock dialog on three launches. The interactive Settings test passed.
+The installer rehearsals use an isolated AppId and a per-user location.
+The local automation from the preceding log tests was updated for the
+release version, fixture directories and extracted package path.
+
+```powershell
+$ccRoot = "$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc = "$ccRoot\mlc.exe"
+$gui = "K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$prev = "$env:TEMP\msssh-mcp-161-753c"
+$out = "$env:TEMP\msssh-release-170-bc47"
+$iscc = Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+Copy-Item "$prev/win-build/minigui_desktop.dll","$prev/win-build/minigui_extra.dll" "$out/win-build"
+Copy-Item "$prev/linux-native/libminigui_gtk.so" "$out/linux-native"
+Copy-Item "$prev/package-linux.py" "$out"
+Copy-Item lang/*.json "$out/win-build/lang"
+Copy-Item lang/*.json "$out/lang"
+Copy-Item README.md,VERSION "$out/win-build"
+Copy-Item tests/test_mcp_http.py "$out"
+& $cc src/app/main.ml "$out/win-build/msssh.exe" -I src -I $gui -I $ccRoot --subsystem windows --pack
+& $cc src/app/main.ml "$out/linux-build/msssh" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline
+& $cc src/tools/logdump.ml "$out/logdump-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+& $iscc '/DAppVersion=1.7.0' '/DAppVersionInfo=1.7.0.0' "/DSourceDir=$out/win-build" "/DOutputDir=$out/assets" "$PWD/installer/MiniSecureSSHClient.iss"
+py -3.14 "$out/package-linux.py" $PWD.Path $gui $out
+foreach($test in 'test_logcatalog','test_sessionlog','test_i18n','test_mcp','test_mcp_http','test_update','test_storage') {
+  $base=$test.Replace('_','-')
+  foreach ($target in 'win','linux'){
+    $binary="$base-win.exe"; $extra=@()
+    if($target -eq 'linux'){$binary="$base-linux"; $extra=@('--target','linux-x64')}
+    & $cc "tests/$test.ml" "$out/$binary" -I src -I $ccRoot @extra --no-object-pipeline *> "$out/$binary.build.log"
+    if($LASTEXITCODE -ne 0){Get-Content "$out/$binary.build.log" -Tail 10; throw "Could not compile $binary"}
+    $params=@()
+    if($test -eq 'test_logcatalog'){$params=@("./$target-fixture")}
+    if($test -eq 'test_sessionlog' -or $test -eq 'test_storage'){$params=@("./$base-$target.db")}
+    Push-Location $out
+    try {
+      if($test -eq 'test_mcp_http'){
+        if ($target -eq 'win'){py -3.14 test_mcp_http.py "./$binary" *> "$binary.log"}
+        else {wsl.exe --cd $out --exec python3 test_mcp_http.py "./$binary" *> "$binary.log"}
+      } elseif($target -eq 'win'){& "./$binary" @params *> "$binary.log"}
+      else {wsl.exe --cd $out --exec "./$binary" @params *> "$binary.log"}
+      if($LASTEXITCODE -ne 0 -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$binary.log")){Get-Content "$binary.log" -Tail 10; throw "FAIL $binary"}
+      Write-Output "PASS $binary $(Get-Content "$binary.log" -Tail 1)"
+    } finally {Pop-Location}
+  }
+}
+powershell.exe -NoProfile -File "$out/test-win.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-gui"
+if ($LASTEXITCODE -ne 0) {throw 'Windows GUI check failed'}
+powershell.exe -NoProfile -File "$out/test-mcp-logs.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-mcp"
+if ($LASTEXITCODE -ne 0) {throw 'Windows MCP check failed'}
+powershell.exe -NoProfile -File tools/verify-installer.ps1 -PublishDir "$out/win-build" -WorkDir "$out/installer-check"
+if ($LASTEXITCODE -ne 0) {throw 'Windows setup rehearsal failed'}
+powershell.exe -NoProfile -File "$out/upgrade-test/tools/test-upgrade.ps1" -PublishDir "$out/win-build" -WorkDir "$out/upgrade-check"
+if ($LASTEXITCODE -ne 0) {throw 'Windows upgrade rehearsal failed'}
+$sha = foreach($name in 'MiniSecureSSHClient-1.7.0-linux-x64.tar.gz','MiniSecureSSHClient-1.7.0-win-x64-setup.exe'){
+  (Get-FileHash "$out/assets/$name" -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $name
+}
+[IO.File]::WriteAllText("$out/assets/SHA256SUMS.txt",($sha -join "`n")+"`n",[Text.Encoding]::ASCII)
+Get-Content "$out/assets/SHA256SUMS.txt"
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-170-package.XXXXXX); echo "$root" > "$1/linux-test-dir"; tar -xzf "$1/assets/MiniSecureSSHClient-1.7.0-linux-x64.tar.gz" -C "$root"; cp -r "$1/linux-fixture" "$1/test-linux.py" "$1/test-linux-ai-logs.py" "$1/logdump-linux" "$root/"; cd "$root"; test "$(tr -d "\r\n" < MiniSecureSSHClient-1.7.0-linux-x64/VERSION)" = 1.7.0; file MiniSecureSSHClient-1.7.0-linux-x64/msssh; ldd MiniSecureSSHClient-1.7.0-linux-x64/msssh > linux-dependencies.log; ldd MiniSecureSSHClient-1.7.0-linux-x64/libminigui_gtk.so >> linux-dependencies.log; if grep -F "not found" linux-dependencies.log; then exit 1; fi; for script in test-linux.py test-linux-ai-logs.py; do xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 "$script"; done; cp linux-overview.png linux-ai-logs.png "$1/"' bash $x
+```
