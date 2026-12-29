@@ -185,6 +185,7 @@ end function
 function open(owner, meter, subtitle)
   global _dashboard
   if _dashboard is not void and _dashboard.meter == meter then
+    gui.Window.centerOnScreen(form.window(_dashboard.state), owner)
     gui.Window.show(form.window(_dashboard.state))
     return 0
   end if
@@ -196,6 +197,7 @@ function open(owner, meter, subtitle)
     return result
   end if
   _dashboard = view
+  gui.Window.centerOnScreen(form.window(view.state), owner)
   gui.Window.show(form.window(view.state))
   return 0
 end function

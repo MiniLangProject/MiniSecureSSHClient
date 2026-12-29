@@ -3848,6 +3848,7 @@ function run(args)
   if typeof(acquired) == "error" then
     file.close(lock)
     app = MiniGui.Application.create()
+    MiniGui.Application.setCenterDialogsOnScreen(app, true)
     MiniGui.Dialog.showError(app, i18n.t("app.error.vault"), i18n.t("app.error.vault_locked"))
     MiniGui.Application.dispose(app)
     return 1
@@ -3870,12 +3871,13 @@ function _run(path)
   global _active
   global _aiServer
 
-  desktop = surface.open(i18n.f1("app.title", version.APP_VERSION), 1184, 741)
+  desktop = surface.open(i18n.f1("app.title", version.APP_VERSION), 1184, 741, true)
   defer surface.close(desktop)
   host = hosts.fromSurface(desktop, "main", presentation.Rect(0, 0, desktop.width, desktop.height))
   app = host.app
   win = host.parent
   MiniGui.Application.setStartupWindow(app, win)
+  MiniGui.Application.setCenterDialogsOnScreen(app, true)
   _app = app
   _win = win
   _surface = desktop

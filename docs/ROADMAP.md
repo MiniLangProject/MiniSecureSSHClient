@@ -3,6 +3,13 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## 1.7.3 window placement
+
+The main window opens on the monitor under the pointer. MiniGui centres
+dialogs, Statistics, messages and file choosers on the owner's monitor.
+It accounts for negative monitor coordinates and maximized window borders,
+and keeps windows inside the usable area when they fit.
+
 ## 1.7.2 tab permissions and unlock dialog
 
 The AI setting is now a default for tabs. Each tab can follow it or

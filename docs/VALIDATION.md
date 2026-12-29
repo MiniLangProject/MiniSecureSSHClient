@@ -4183,3 +4183,290 @@ if($LASTEXITCODE){throw 'GitHub Markdown check failed'}
 py -3.14 -X utf8 "$shots/check.py"
 git diff --check
 ```
+
+## 2026-12-29 — Monitor-centred windows (unreleased)
+
+Client working tree based on `7129931` and MiniGui based on `7d242c4`.
+On Windows, the v1.7.2 reference build opened the 600×668 profile form
+at (1960,724) with a maximized frame starting at (−8,−8). The new build
+placed it at (980,386) on the 2560×1440 monitor and (2860,626) on the
+1200×1920 monitor starting at (2560,0). The client tests checked startup,
+the profile editor, global AI access, settings, SSH keys, a nested key form
+and the import chooser. Moving the restored main window off centre kept the
+profile editor centred on the same monitor. The Windows unlock midpoint
+had zero offset.
+
+GTK tests under Xvfb at 2560×1440 and 1920×1080 passed for login,
+startup, the same dialogs and the file picker with a moved and a
+screen-sized parent. Separate MiniGui probes on both platforms measured
+a modeless window using the Statistics placement path, a question, an
+error, and Open and Save dialogs. These probes did not need a live SSH
+connection. Native Wayland and different per-monitor DPI settings were
+not tested. The Windows placement tests and modal recovery on both
+platforms passed. Local previews contain the tested executables and
+platform runtime files.
+
+Commands used PowerShell from the client root, MiniLang 1.3.46,
+temporary local UI drivers and disposable synthetic vault copies.
+The reference run intentionally reports placement errors. Each driver
+run uses its own working directory. The GTK driver uses xdotool and the
+Windows driver reads native bounds for the new process.
+
+```powershell
+$ccRoot="$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc="$ccRoot\mlc.exe"
+$gui="K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$rel="$env:TEMP\msssh-release-172-9f22"
+$out="$env:TEMP\msssh-center-172-24b1"
+powershell.exe -NoProfile -File "$out/measure.ps1" -Exe "$rel/win-build/msssh.exe" -Work "$out/original-win" -ExpectOffscreen
+
+$bin='msssh-b.exe'; & $cc src/app/main.ml "$out/$bin" -I src -I $gui -I $ccRoot --subsystem windows *> "$out/$bin.build.log"; $rc=$LASTEXITCODE; Get-Content "$out/$bin.build.log" -Tail 10; if ($rc) {throw "compile failed"}
+$bin='msssh-b-linux'; & $cc src/app/main.ml "$out/$bin" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline *> "$out/$bin.build.log"; $rc=$LASTEXITCODE; Get-Content "$out/$bin.build.log" -Tail 10; if ($rc) {throw "compile failed"}
+$g=(wsl.exe --exec wslpath -a $gui).Trim()
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+wsl.exe --exec bash -c 'set -euo pipefail; cd "$1"; bash native/linux/build.sh "$2"' bash $g $x
+if ($LASTEXITCODE){throw 'GTK build failed'}
+powershell.exe -NoProfile -File "$out/measure.ps1" -Exe "$out/msssh-b.exe" -Work "$out/windows-b" -IncludeAi
+powershell.exe -NoProfile -File "$out/measure.ps1" -Exe "$out/msssh-b.exe" -Work "$out/windows-c"
+powershell.exe -NoProfile -File "$out/measure-login.ps1" -Exe "$out/msssh-b.exe" -Work "$out/windows-login" -IncludeAi
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 2560x1440x24' dbus-run-session -- python3 measure.py
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1920x1080x24' dbus-run-session -- python3 measure.py
+
+& $cc "$out/native.ml" "$out/native.exe" -I $gui -I $ccRoot --no-object-pipeline
+powershell.exe -NoProfile -File "$out/native.ps1" -Exe "$out/native.exe" -Work "$out/native-g"
+& $cc "$out/native.ml" "$out/native-linux" -I $gui -I $ccRoot --no-object-pipeline --target linux-x64; if($LASTEXITCODE){throw 'build'}; wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 2560x1440x24' dbus-run-session -- python3 native.py
+
+$clientRoot = Get-Location
+Set-Location $gui
+foreach ($test in 'minigui/dialog_placement.ml','minigui/modal_recovery.ml','presentation/window_placement.ml2') {
+  $name=[IO.Path]::GetFileNameWithoutExtension($test)
+  & $cc "tests/$test" "$out/$name.exe" -I $gui -I $ccRoot --no-object-pipeline
+  if ($LASTEXITCODE) {throw "compile $name failed"}
+  & "$out/$name.exe"
+  if ($LASTEXITCODE) {throw "test $name failed $LASTEXITCODE"}
+}
+Set-Location $gui
+& $cc tests/minigui/modal_recovery.ml "$out/modal-linux" -I $gui -I $ccRoot --no-object-pipeline --target linux-x64
+if ($LASTEXITCODE) {throw "compile modal_recovery failed"}
+wsl.exe --cd $out --exec xvfb-run -a ./modal-linux
+if ($LASTEXITCODE) {throw "modal_recovery failed"}
+Set-Location $clientRoot
+$dest = "build/preview-centered"
+New-Item -ItemType Directory -Path "$dest/windows","$dest/linux" | Out-Null
+Copy-Item "$out/msssh-b.exe" "$dest/windows/msssh.exe"
+Copy-Item "$out/minigui_desktop.dll","$out/minigui_extra.dll" "$dest/windows"
+Copy-Item "$out/msssh-b-linux" "$dest/linux/msssh"
+Copy-Item "$out/libminigui_gtk.so" "$dest/linux"
+foreach ($folder in 'windows','linux') {Copy-Item "$out/lang" "$dest/$folder" -Recurse}
+if ((Get-FileHash "$dest/windows/msssh.exe").Hash -ne (Get-FileHash "$out/msssh-b.exe").Hash) {throw "Windows preview"}
+if ((Get-FileHash "$dest/linux/msssh").Hash -ne (Get-FileHash "$out/msssh-b-linux").Hash) {throw "Linux preview"}
+wsl.exe --cd (Resolve-Path "$dest/linux").Path --exec bash -c 'test -x ./msssh && test -f libminigui_gtk.so && test -f lang/english.json'
+if($LASTEXITCODE){throw 'Linux preview layout'}
+git -C "$gui" -c core.safecrlf=false diff --check
+git -c core.safecrlf=false diff --check
+```
+
+## 2026-12-29 to 2026-12-30 — v1.7.3 release builds
+
+MiniLang 1.3.46 built the packed Windows x64 client and Linux x64 ELF.
+The initial Windows chooser check with MiniGui 32d6910 intermittently
+observed (948,465) instead of (680,360). A local diagnostic probe saw a
+664-pixel frame before the visible 1200-pixel frame. MiniGui acd5722 waits
+for visibility. Both final builds use that commit. The Linux package
+includes the rebuilt GTK library.
+
+- MiniGui placement and modal recovery passed on Windows. Modal recovery
+  passed on Linux. Three packed Windows probe runs placed the modeless
+  window, question, error, Open and Save dialogs at the expected coordinates.
+- All eight client suites passed on both platforms. The packed Windows
+  client and an upgraded copy passed the positioning checks on 2560×1440
+  and 1200×1920 monitors. The profile form appeared at (980,386) and
+  (2860,626), respectively.
+- Inno Setup 6 produced version 1.7.3.0. Disposable per-user tests passed
+  fresh installation, Finish launch, shortcuts and an upgrade from v1.7.2.
+  The upgraded executable matched the release build and started three times.
+  The first upgrade driver force-stopped the GUI immediately before uninstall.
+  Two binaries remained. A repeat with a normal window close and process
+  exit passed all checks including complete removal. Repairing the original
+  disposable installation and uninstalling it left only its pre-existing
+  empty directory. No administrator installation was tested.
+- The archive check compared every Linux file and mode. The extracted
+  build passed dependency and placement checks at 2560×1440 and 1920×1080
+  using GTK under WSL and Xvfb. Native Wayland was not tested.
+
+Package SHA-256 values before upload
+
+```text
+12cdda0567f6b71b29dc8044ca994f9ee8f75ee5936fd0a8a1d732e0c58aa233  MiniSecureSSHClient-1.7.3-linux-x64.tar.gz
+43fb9cf6c26dd399dccc4b2f67b626c1b9dd4e704d5944a6b477f56fea43d127  MiniSecureSSHClient-1.7.3-win-x64-setup.exe
+```
+
+PowerShell commands from the client root, grouped by check. UI drivers
+and synthetic fixtures are local to the test environment. The initial
+candidate used the parent staging directory. Its temporary diagnostic
+copy of MiniGui recorded the chooser width on activation and timer delivery.
+
+```powershell
+$ErrorActionPreference='Stop'
+$gui="K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$ccRoot="$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc="$ccRoot\mlc.exe"
+$center="$env:TEMP\msssh-center-172-24b1"
+$rel="$env:TEMP\msssh-release-172-9f22"
+$iscc=Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+$v='1.7.3'
+$slug='MiniLangProject/MiniSecureSSHClient'
+$out="$env:TEMP\msssh-release-173-735a"
+$pilot=$out
+$out="$pilot/final"
+$final=$out
+$out=$pilot
+powershell.exe -NoProfile -File "$out/measure-login.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-gui" -IncludeAi
+if ($LASTEXITCODE -ne 0) {throw 'Windows GUI check failed'}
+& $cc "$out/picker.ml" "$out/pickera.exe" -I "$out/debug" -I $ccRoot --no-object-pipeline --pack; if ($LASTEXITCODE){throw "build"}; 1..2 | ForEach-Object {powershell.exe -NoProfile -File "$out/debug.ps1" -Exe "$out/pickera.exe" -Work "$out/picker-a-$_"}
+$out=$final
+if (Test-Path -LiteralPath $out){throw 'Stage not empty'}
+foreach($folder in 'win-build/lang','linux-native','linux-build','assets','public-download','lang'){New-Item -ItemType Directory -Path "$out/$folder" | Out-Null}
+git ls-remote --tags --refs origin > "$out/tags-before.txt"
+if($LASTEXITCODE -or (Select-String -Quiet -SimpleMatch "refs/tags/v$v" "$out/tags-before.txt")){throw 'Check remote tags'}
+gh api "repos/$slug/releases/latest" > "$out/previous-release.json"
+if($LASTEXITCODE -or (Get-Content "$out/previous-release.json" -Raw | ConvertFrom-Json).id -ne 502481629){throw 'Check previous release'}
+Copy-Item "$rel/win-build/minigui_desktop.dll","$rel/win-build/minigui_extra.dll" "$out/win-build"
+Copy-Item "$rel/package-linux.py" "$out"
+Copy-Item lang/*.json "$out/win-build/lang"
+Copy-Item lang/*.json "$out/lang"
+Copy-Item tests/test_mcp_http.py "$out"
+$g=(wsl.exe --exec wslpath -a $gui).Trim()
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+wsl.exe --exec bash -c 'set -euo pipefail; cd "$1"; bash native/linux/build.sh "$2/linux-native"' bash $g $x
+if ($LASTEXITCODE){throw 'GTK build failed'}
+if ((Get-Content VERSION -Raw).Trim() -ne $v -or !(Select-String -Quiet -SimpleMatch ('const APP_VERSION = "' + $v + '"') src/app/version.ml)) {throw 'App version mismatch'}
+Copy-Item README.md,VERSION "$out/win-build"
+foreach ($file in 'measure.py','measure-login.ps1') {
+  $driver=[IO.File]::ReadAllText("$center/$file").Replace('1.7.2',$v).Replace('msssh-b-linux',"MiniSecureSSHClient-$v-linux-x64/msssh")
+  [IO.File]::WriteAllText("$out/$file",$driver,[Text.UTF8Encoding]::new($file.EndsWith('.ps1')))
+}
+Copy-Item "$rel/upgrade-test" "$out" -Recurse
+Copy-Item VERSION "$out/upgrade-test" -Force
+Copy-Item installer/MiniSecureSSHClient.iss,installer/msssh.ico "$out/upgrade-test/installer" -Force
+Copy-Item "$out/measure-login.ps1" "$out/gui.ps1"
+$file="$out/upgrade-test/tools/test-upgrade.ps1"
+$script=[IO.File]::ReadAllText($file).Replace('1.7.2','1.7.3').Replace('1.7.1','1.7.2').Replace('msssh-release-171-c9ab','msssh-release-172-9f22')
+[IO.File]::WriteAllText($file,$script,[Text.UTF8Encoding]::new($true))
+Copy-Item "$out/win-build/*.dll" "$out"
+Push-Location $gui
+try {
+ foreach ($test in 'minigui/dialog_placement.ml','minigui/modal_recovery.ml','presentation/window_placement.ml2') {
+   $name=[IO.Path]::GetFileNameWithoutExtension($test)
+   & $cc "tests/$test" "$out/$name.exe" -I $gui -I $ccRoot --no-object-pipeline
+   if ($LASTEXITCODE) {throw "compile $name failed"}
+   & "$out/$name.exe"
+   if ($LASTEXITCODE) {throw "test $name failed $LASTEXITCODE"}
+ }
+ & $cc tests/minigui/modal_recovery.ml "$out/linux-native/modal-linux" -I $gui -I $ccRoot --no-object-pipeline --target linux-x64
+ if ($LASTEXITCODE) {throw 'compile modal_recovery failed'}
+ wsl.exe --cd "$out/linux-native" --exec xvfb-run -a ./modal-linux
+ if ($LASTEXITCODE) {throw 'modal_recovery failed'}
+} finally {Pop-Location}
+& $cc src/app/main.ml "$out/win-build/msssh.exe" -I src -I $gui -I $ccRoot --subsystem windows --pack *> "$out/build-win.log"
+Get-Content "$out/build-win.log" -Tail 4; if ($LASTEXITCODE){throw 'Windows compile failed'}
+& $iscc "/DAppVersion=$v" "/DAppVersionInfo=$v.0" "/DSourceDir=$out/win-build" "/DOutputDir=$out/assets" "$PWD/installer/MiniSecureSSHClient.iss" *> "$out/iscc.log"
+Get-Content "$out/iscc.log" -Tail 5; if ($LASTEXITCODE){throw 'ISCC failed'}
+(Get-Item "$out/assets/MiniSecureSSHClient-$v-win-x64-setup.exe").VersionInfo | Select-Object ProductVersion,FileVersion
+& $cc src/app/main.ml "$out/linux-build/msssh" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline *> "$out/build-linux.log"
+Get-Content "$out/build-linux.log" -Tail 4; if ($LASTEXITCODE){throw 'Linux compile failed'}
+py -3.14 "$out/package-linux.py" $PWD.Path $gui $out
+if ($LASTEXITCODE){throw 'Package failed'}
+foreach($test in 'test_logcatalog','test_update','test_mcp','test_mcp_http','test_i18n','test_storage','test_sessionlog','test_publishfile') {
+  $base=$test.Replace('_','-')
+  foreach ($target in 'win','linux'){
+    $binary="$base-win.exe"; $extra=@()
+    if($target -eq 'linux'){$binary="$base-linux"; $extra=@('--target','linux-x64')}
+    & $cc "tests/$test.ml" "$out/$binary" -I src -I $gui -I $ccRoot @extra --no-object-pipeline *> "$out/$binary.build.log"
+    if($LASTEXITCODE -ne 0){Get-Content "$out/$binary.build.log" -Tail 10; Write-Output "BUILD FAILED $binary"; throw 'test failed'}
+    $params=@()
+    if($test -eq 'test_logcatalog'){$params=@("./$target-fixture")}
+    if($test -eq 'test_publishfile'){New-Item -ItemType Directory -Path "$out/$target-pub" | Out-Null; $params=@("./$target-pub")}
+    if($test -in 'test_sessionlog','test_storage','test_vault','test_sqlite'){$params=@("./$base-$target.db")}
+    Push-Location $out
+    try {
+      if($test -eq 'test_mcp_http'){
+        if ($target -eq 'win'){py -3.14 test_mcp_http.py "./$binary" *> "$binary.log"}
+        else {wsl.exe --cd $out --exec python3 test_mcp_http.py "./$binary" *> "$binary.log"}
+      } elseif($target -eq 'win'){& "./$binary" @params *> "$binary.log"}
+      else {wsl.exe --cd $out --exec "./$binary" @params *> "$binary.log"}
+      if($LASTEXITCODE -ne 0 -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$binary.log")){Get-Content "$binary.log" -Tail 10; Write-Output "FAIL $binary"; throw 'test failed'}
+      Write-Output "PASS $binary $(Get-Content "$binary.log" -Tail 1)"
+    } finally {Pop-Location}
+  }
+}
+& $cc "$center/native.ml" "$out/native.exe" -I $gui -I $ccRoot --no-object-pipeline --pack
+if ($LASTEXITCODE){throw 'native check build failed'}
+foreach ($i in 1,2,3) {
+  powershell.exe -NoProfile -File "$center/native.ps1" -Exe "$out/native.exe" -Work "$out/native-$i"
+  if ($LASTEXITCODE){throw "native UI check $i failed"}
+}
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+wsl.exe --exec bash -c 'set -euo pipefail
+root=$(mktemp -d /tmp/msssh-173-package.XXXXXX)
+echo "$root" > "$1/linux-test-dir"
+name="MiniSecureSSHClient-$2-linux-x64"
+tar -xzf "$1/assets/$name.tar.gz" -C "$root"
+cp -r "$1/linux-fixture" "$1/measure.py" "$root/"
+cd "$root"
+test "$(tr -d "\r\n" < "$name/VERSION")" = "$2"
+file "$name/msssh"
+ldd "$name/msssh" > linux-dependencies.log
+ldd "$name/libminigui_gtk.so" >> linux-dependencies.log
+if grep -F "not found" linux-dependencies.log; then exit 1; fi
+for size in 2560x1440 1920x1080; do xvfb-run -a -s "-screen 0 $size"x24 dbus-run-session -- python3 measure.py; done' bash $x $v
+if ($LASTEXITCODE) {throw 'Linux package checks failed'}
+powershell.exe -NoProfile -File "$out/measure-login.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-gui" -IncludeAi
+if ($LASTEXITCODE -ne 0) {throw 'Windows GUI check failed'}
+powershell.exe -NoProfile -File tools/verify-installer.ps1 -PublishDir "$out/win-build" -WorkDir "$out/installer-check" *> "$out/install-check.log"
+Get-Content "$out/install-check.log" -Tail 10; if ($LASTEXITCODE -ne 0) {throw 'Windows setup rehearsal failed'}
+powershell.exe -NoProfile -File "$out/upgrade-test/tools/test-upgrade.ps1" -PublishDir "$out/win-build" -WorkDir "$out/upgrade-check" *> "$out/upgrade-check.log"
+Get-Content "$out/upgrade-check.log" -Tail 24; if ($LASTEXITCODE -ne 0) {throw 'Windows upgrade rehearsal failed'}
+$file="$out/gui.ps1"
+$close=@'
+  if ($proc -and -not $proc.HasExited) {
+    if ($main -and [S]::Pid($main) -eq $proc.Id) { [S]::Post($main,0x10,[IntPtr]::Zero,[IntPtr]::Zero) }
+    if (!$proc.WaitForExit(12000)) { Stop-Process -InputObject $proc -Force; throw 'Client did not close normally' }
+    if ($proc.ExitCode -ne 0) {throw 'Client shutdown failed'}
+    Write-Output 'Client exited normally before uninstall'
+  }
+'@
+$script=[IO.File]::ReadAllText($file).Replace('  if ($proc -and -not $proc.HasExited) { Stop-Process -InputObject $proc -Force }',$close)
+[IO.File]::WriteAllText($file,$script,[Text.UTF8Encoding]::new($true))
+powershell.exe -NoProfile -File "$out/upgrade-test/tools/test-upgrade.ps1" -PublishDir "$out/win-build" -WorkDir "$out/upgrade-clean" *> "$out/upgrade-clean.log"
+Get-Content "$out/upgrade-clean.log" -Tail 23; if ($LASTEXITCODE -ne 0) {throw 'Windows upgrade rehearsal failed'}
+$testId='55B69107-CA49-4C7F-84C6-F75F67F51945'
+$testDir=Join-Path $env:LOCALAPPDATA "MiniSecureSSHClientVerify-$testId"
+$testKey="HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$testId}_is1"
+$testSetup="$out/upgrade-check/MiniSecureSSHClient-verify-setup.exe"
+if (!(Select-String -Quiet -SimpleMatch "$testDir\msssh.exe" "$out/upgrade-check.log") -or (Test-Path $testKey)) {throw 'Expected isolated upgrade fixture'}
+if (@(Get-ChildItem -LiteralPath $testDir -Force).Count -ne 2) {throw 'Unexpected contents'}
+foreach($name in 'msssh.exe','minigui_extra.dll'){
+  if ((Get-FileHash -LiteralPath "$testDir/$name").Hash -ne (Get-FileHash -LiteralPath "$out/win-build/$name").Hash) {throw 'Unexpected test file'}
+}
+$env:APPDATA="$out\upgrade-check\appdata-$testId"
+$flags=@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-')
+$p=Start-Process -FilePath $testSetup -ArgumentList ($flags+@('/DIR="'+$testDir+'"')) -WindowStyle Hidden -Wait -PassThru
+if ($p.ExitCode -or (Get-ItemProperty $testKey).InstallLocation.TrimEnd('\') -ne $testDir -or (Get-ItemProperty $testKey).DisplayVersion -ne $v) {throw 'Verify repair install'}
+$p=Start-Process -FilePath "$testDir\unins000.exe" -ArgumentList $flags -WindowStyle Hidden -Wait -PassThru
+if ($p.ExitCode){throw 'Isolated repair uninstall failed'}
+for ($i=0; $i -lt 40 -and (Test-Path -LiteralPath $testDir); $i++){Start-Sleep -Milliseconds 250}
+if ((Test-Path -LiteralPath $testDir) -or (Test-Path $testKey)) {throw 'Repair fixture still present'}
+Write-Output 'Disposable repair and uninstall passed'
+$id='55B69107-CA49-4C7F-84C6-F75F67F51945'
+$dir=Join-Path $env:LOCALAPPDATA "MiniSecureSSHClientVerify-$id"
+if ((Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$id}_is1") -or @(Get-ChildItem -LiteralPath $dir -Force).Count) {throw 'Unexpected repair files'}
+Write-Output 'No files or uninstall registration left in the original fixture'
+$sha = foreach($name in 'MiniSecureSSHClient-1.7.3-linux-x64.tar.gz','MiniSecureSSHClient-1.7.3-win-x64-setup.exe'){
+  (Get-FileHash "$out/assets/$name" -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $name
+}
+[IO.File]::WriteAllText("$out/assets/SHA256SUMS.txt",($sha -join "`n")+"`n",[Text.Encoding]::ASCII)
+Get-Content "$out/assets/SHA256SUMS.txt"
+git -C "$gui" -c core.safecrlf=false diff --check; if ($LASTEXITCODE){throw 'GUI whitespace'}
+git -c core.safecrlf=false diff --check; if ($LASTEXITCODE){throw 'Client whitespace'}
+```

@@ -172,8 +172,8 @@ new Linux archive. The vault directory is separate from the application files.
 
 - Windows 10/11 x64 uses system SQLite and the MiniGui Windows runtime.
 - Linux x64 uses SQLite, OpenSSL, libcurl, and the MiniGui GTK 3 runtime.
-- The v1.7.2 builds use MiniLangCompilerML 1.3.46 and MiniGui
-  [`7d242c4`](https://github.com/MiniLangProject/MiniGui/commit/7d242c43cca7734eb088d02e8c4850833cb516ac).
+- The v1.7.3 builds use MiniLangCompilerML 1.3.46 and MiniGui
+  [`acd5722`](https://github.com/MiniLangProject/MiniGui/commit/acd57222c041940ece35044cd11cb567da59e696).
 - Use MiniDoc 0.4.7 to regenerate the [API reference](#documentation).
 - Building the Windows installer requires Inno Setup 6
   (`winget install --id JRSoftware.InnoSetup`).
