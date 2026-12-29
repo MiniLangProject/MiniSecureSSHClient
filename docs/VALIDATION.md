@@ -4132,3 +4132,54 @@ Write-Output "Unchanged tags: $($tagsBefore.Count)"
 git ls-remote origin refs/heads/main refs/tags/v1.7.2 'refs/tags/v1.7.2^{}'
 git status -sb
 ```
+
+## 2026-12-29 — GitHub overview for Windows and Linux
+
+The repository description names both platforms. Topics now include Linux
+and SFTP alongside Windows. The latest release listed both x64 packages
+and the checksum file. The English README links to the stable latest
+release page so the link stays current.
+
+Captured the Windows terminal, tab access, unlock, profiles and profile
+editor with the packed v1.7.2 build and the local loopback peer. Captured
+the Linux profile list and global permissions with the downloaded v1.7.2
+archive on Ubuntu 24.04 under WSL and Xvfb. Both runs used isolated
+application data. The Linux profiles use documentation addresses.
+The existing transfer statistics and host-key images were retained.
+
+GitHub's Markdown renderer returned twelve images including the logo and
+six tables. All local targets and section links resolved. The Linux MCP
+example compiled with MiniLang 1.3.46 and passed. The local gallery drivers
+are based on the Windows screenshot helper and the preceding GTK smoke
+test. The temporary markup checker validates PNG signatures and local links.
+
+```powershell
+$rel="$env:TEMP\msssh-release-172-9f22"
+$shots="$env:TEMP\msssh-home-172-24a4"
+$gui="K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$slug="MiniLangProject/MiniSecureSSHClient"
+$repo=gh api "repos/$slug" | ConvertFrom-Json
+if($repo.description -notlike '*Windows and Linux*' -or 'linux' -notin $repo.topics -or 'windows' -notin $repo.topics -or 'sftp' -notin $repo.topics){throw 'Metadata mismatch'}
+gh api "repos/$slug/releases/latest" --jq '[.tag_name, .assets[].name]'
+powershell.exe -NoProfile -File "$shots/demo.ps1" -Exe "$rel/win-build/msssh.exe" -OutDir "$shots/windows" -Port 2223
+if($LASTEXITCODE){throw 'Windows gallery failed'}
+$pkg=(wsl.exe --exec wslpath -a "$rel/public-download/MiniSecureSSHClient-1.7.2-linux-x64.tar.gz").Trim()
+wsl.exe --cd "$shots/linux" --exec tar -xzf $pkg
+if($LASTEXITCODE){throw 'Failed to extract'}
+wsl.exe --cd "$shots/linux" --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 demo.py
+if($LASTEXITCODE){throw 'Linux gallery failed'}
+foreach($name in 'terminal','profiles','unlock','profile','tab-access'){Copy-Item -LiteralPath "$shots/windows/$name.png" -Destination "docs/images/$name.png"}
+foreach($name in 'global-linux','profiles-linux'){Copy-Item -LiteralPath "$shots/linux/$name.png" -Destination "docs/images/$name.png"}
+$cRoot=Join-Path (Split-Path $gui -Parent) 'MiniLangCompilerML'
+New-Item -ItemType Directory -Path "$shots/example/tests","$shots/example/compiler/build" | Out-Null
+Copy-Item "$cRoot/build/mlc_linux_x64" "$shots/example/compiler/build"
+Copy-Item "$cRoot/std" "$shots/example/compiler" -Recurse
+Copy-Item -LiteralPath src -Recurse -Destination "$shots/example"
+Copy-Item "tests/test_mcp.ml" "$shots/example/tests"
+wsl.exe --cd "$shots/example" --exec bash -c 'set -eo pipefail; cc="$PWD/compiler"; "$cc/build/mlc_linux_x64" --version; mkdir -p build; "$cc/build/mlc_linux_x64" tests/test_mcp.ml build/test_mcp --target linux-x64 -I src -I "$cc" > build/compile.log; ./build/test_mcp | tail -n 2'
+if($LASTEXITCODE){throw 'Linux example failed'}
+gh api --method POST markdown -F text=@README.md -f mode=gfm -f "context=$slug" > "$shots/readme.html"
+if($LASTEXITCODE){throw 'GitHub Markdown check failed'}
+py -3.14 -X utf8 "$shots/check.py"
+git diff --check
+```

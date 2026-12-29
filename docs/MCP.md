@@ -2,17 +2,18 @@
 
 MiniSecureSSHClient exposes a small MCP server so an AI client can list stored
 servers, open and close sessions, read and type in the console, and read public
-SSH keys. The AI never receives a password, a passphrase, a private key, a key
-file or the master password - there is no tool that could return one.
+SSH keys. The tool catalogue does not expose vault credentials. Terminal
+text can still include sensitive information, so grant access only to
+the tabs a client needs.
 
 ## Architecture
 
 ```
-MCP client  --Streamable HTTP on 127.0.0.1:42871/mcp-->  msssh.exe
+MCP client  --Streamable HTTP on 127.0.0.1:42871/mcp-->  MiniSecureSSHClient
                                                           (UI thread, vault, logs)
 ```
 
-- `msssh.exe` binds the endpoint only to IPv4 loopback. The listener runs
+- The desktop client binds the endpoint only to IPv4 loopback. The listener runs
   while a global mode is enabled or a live tab has an explicit grant.
 - The endpoint accepts JSON-RPC POST requests and validates HTTP `Host` and
   `Origin` headers. Browser cross-origin requests are rejected.
@@ -27,7 +28,8 @@ MCP client  --Streamable HTTP on 127.0.0.1:42871/mcp-->  msssh.exe
 
 ## Start
 
-1. Start `build\msssh.exe` and unlock the vault.
+1. Launch MiniSecureSSHClient from the Windows Start menu or run `./msssh`
+   in the extracted Linux directory. Unlock the vault.
 2. Select **AI** on **Profiles** and choose a global default,
    or leave it **Off** and select **AI access** on one terminal tab.
    Close open dialogs so the approval prompt can appear.
@@ -43,7 +45,7 @@ The endpoint has no tool for unlocking the vault or reading credentials.
 
 Codex CLI:
 
-```powershell
+```sh
 codex mcp add mini_secure_ssh --url http://127.0.0.1:42871/mcp
 ```
 
