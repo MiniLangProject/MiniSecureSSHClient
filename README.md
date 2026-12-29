@@ -268,7 +268,10 @@ connection pinned to the same host key as the tab.
 The GUI hosts a Streamable HTTP MCP endpoint at
 `http://127.0.0.1:42871/mcp`. Configure Codex with
 `codex mcp add mini_secure_ssh --url http://127.0.0.1:42871/mcp`.
-Enable the KI toolbar mode after unlocking and approve the local client when prompted.
+After unlocking, select **AI: Read** on the **Profiles** tab. Connect your MCP
+client and approve its request in MiniSecureSSHClient. Close any open dialogs
+first so the approval prompt can appear. Each session's **AI access** button
+shows its current permission. It stays at **Denied** until you approve the client.
 The optional `Tippmodus` (settings page) types `console.write` input character by character
 with short, irregular pauses so the AI input can be watched; off, the text leaves
 in one write.

@@ -12,6 +12,7 @@ http://www.apache.org/licenses/LICENSE-2.0
 // catalogue is the security boundary: these checks fail if a secret-looking
 // tool ever appears or if the JSON-RPC envelopes drift from the spec.
 // Usage: test_mcp.exe
+import app.version as version
 import std.ds.hashmap as hm
 import std.json as json
 import std.string as str
@@ -93,6 +94,7 @@ function main(args)
 
   initResult = protocol.initializeResult()
   expect(initResult.get("serverInfo").get("name") == protocol.SERVER_NAME, "initialize names the server")
+  expect(initResult.get("serverInfo").get("version") == version.APP_VERSION, "initialize reports the app version")
   expect(typeof(initResult.get("capabilities").get("tools")) == "struct", "initialize advertises tools")
 
   // --- argument helpers -----------------------------------------------------

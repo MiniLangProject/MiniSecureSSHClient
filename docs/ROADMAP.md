@@ -26,6 +26,15 @@ progress; the spec is authoritative for behaviour.
   one client approval, opened a new server tab with the global write grant, and
   handled repeated console writes without disconnecting the SSH session.
 
+## MCP listener recovery (v1.6.2)
+
+- Isolate failed reads and writes to the accepted socket. A port check,
+  interrupted HTTP request or client timeout must leave the next connection
+  usable and preserve the current approved session.
+- Bound the time to receive a local HTTP request separately from interactive
+  approval. Keep the existing single-session policy and UI dispatch.
+- Explain the global switch and local approval in the per-tab AI dialog.
+
 ## Localization (requested 2026-12-22)
 
 - The UI language is data, not code: `lang\german.json` and `lang\english.json`

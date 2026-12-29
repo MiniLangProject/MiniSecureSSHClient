@@ -28,11 +28,12 @@ MCP client  --Streamable HTTP on 127.0.0.1:42871/mcp-->  msssh.exe
 ## Start
 
 1. Start `build\msssh.exe` and unlock the vault.
-2. Switch the toolbar from `KI: Aus` to a permission mode. Approve the
-   local connection when the first tool runs.
-3. Configure the MCP client with `http://127.0.0.1:42871/mcp`.
-4. Existing and new terminal tabs inherit the selected global KI permission.
-   Use `KI-Zugriff` only to override one tab.
+2. Select **AI: Read** on **Profiles** and close any open dialogs.
+3. Connect the MCP client to `http://127.0.0.1:42871/mcp`. Approve the
+   expected connection in MiniSecureSSHClient during `initialize`.
+4. Existing and new terminal tabs inherit the selected global permission.
+   The **AI access** button shows the effective permission and lets you
+   change it for one tab. Until approval, it shows **Denied**.
 
 The endpoint has no tool for unlocking the vault or reading credentials.
 
@@ -141,6 +142,8 @@ can still contain transcripts and are readable with `logdump`.
 | Symptom | Cause |
 | --- | --- |
 | Connection refused | start the GUI, unlock it and enable KI |
+| AI access shows Denied | Check the global mode on Profiles, close the tab dialog, reconnect the MCP client and approve its request. If already approved, check the tab override. |
+| Port open but no reply | Close pending dialogs. In v1.6.1 an interrupted request could stop the listener. Update to v1.6.2 or restart AI mode and reconnect. |
 | `The connection ... could not be opened` | server unreachable or host key changed; the status bar and dialog in the GUI show the reason |
 | `This tab has not granted the requested access` | the tab is closed or the grant is missing, insufficient or expired |
 | `The user denied ...` | the confirmation dialog was answered with No, or dismissed |
@@ -154,4 +157,7 @@ can still contain transcripts and are readable with `logdump`.
   than the cursor row, or a password prompt from `su`, is not served.
 - The console tools work on the visible screen and scrollback; there is no
   separate command channel.
-- Requests are served one at a time; a request waits while the GUI shows an approval dialog.
+- Requests are served one at a time. HTTP headers and body must arrive within
+  two seconds on loopback. A complete request can wait up to three minutes
+  for the GUI, including interactive approval. A port check or failed HTTP
+  transfer closes only the affected socket.

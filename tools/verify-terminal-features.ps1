@@ -511,7 +511,7 @@ function Session-Id($text) {
 }
 
 function Set-TabAccess($main, $caption) {
-  $button = Kid $main 'KI-Zugriff'
+  $button = Kid $main 'KI-Zugriff*'
   if ($button -eq [IntPtr]::Zero) { return $false }
   [T]::Press($button)
   $dialog = WaitForm 'KI-Zugriff*' 10000

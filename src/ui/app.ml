@@ -67,6 +67,7 @@ const MARGIN = 18
 const TOOLBAR_H = 36
 // @internal
 const TOOLBAR_GAP = 8
+const TAB_AI_BUTTON_W = 240
 // @internal
 const HINT_H = 22
 // @internal
@@ -622,7 +623,13 @@ function layoutShell()
   end if
   button.move(_bFiles, left, top, 120, TOOLBAR_H)
   button.move(_bStats, left + 128, top, 120, TOOLBAR_H)
-  button.move(_bTabAi, left + 256, top, 140, TOOLBAR_H)
+  tabAiX = left + 256
+  tabAiY = top
+  if tabAiX + TAB_AI_BUTTON_W > right then
+    tabAiX = left
+    tabAiY = top + TOOLBAR_H + TOOLBAR_GAP
+  end if
+  button.move(_bTabAi, tabAiX, tabAiY, TAB_AI_BUTTON_W, TOOLBAR_H)
 
   listTop = y + TOOLBAR_H + 14
   listHeight = top + rect[3] - listTop - HINT_H - 8
@@ -630,8 +637,8 @@ function layoutShell()
   table.move(_profileList, left, listTop, width, listHeight)
   MiniGui.Control.setBounds(_hint, left, listTop + listHeight + 8, width, HINT_H)
 
-  terminalTop = top + TOOLBAR_H + 8
-  terminalHeight = rect[3] - TOOLBAR_H - 8
+  terminalTop = tabAiY + TOOLBAR_H + TOOLBAR_GAP
+  terminalHeight = top + rect[3] - terminalTop
   if terminalHeight < 80 then terminalHeight = 80 end if
   for each tab in _sessions
     if typeof(tab.term) == "struct" then
@@ -1917,6 +1924,7 @@ function _syncChrome()
   visible = tab != void and not tab.closed
   button.show(_bFiles, visible)
   button.show(_bStats, tab != void)
+  if visible then _refreshTabAiCaption() end if
   button.show(_bTabAi, visible)
   return 0
 end function
@@ -1937,7 +1945,6 @@ function _retranslateShell()
   global _bSettings
   global _bFiles
   global _bStats
-  global _bTabAi
   global _statusKind
   global _win
   if _win is not void then surface.setTitle(_surface, i18n.f1("app.title", version.APP_VERSION)) end if
@@ -1951,7 +1958,6 @@ function _retranslateShell()
   button.setText(_bSettings, i18n.t("toolbar.settings"))
   button.setText(_bFiles, i18n.t("toolbar.sftp"))
   button.setText(_bStats, i18n.t("stats.title"))
-  button.setText(_bTabAi, i18n.t("toolbar.tab_ai"))
   refreshProfiles()
   _syncChrome()
   tab = _activeTab()
@@ -2677,7 +2683,20 @@ function _mcpTabAccess(tab, writing)
   return mcpHttp.active(_aiServer, _aiConnection)
 end function
 
-// The global KI choice is the default permission of every current and future
+function _effectiveTabMcpMode(tab)
+  if _mcpTabAccess(tab, false) then return tab.mcpMode end if
+  return "none"
+end function
+
+function _tabAiCaption(tab)
+  return i18n.f1("toolbar.tab_ai", i18n.t("ai.access." + _effectiveTabMcpMode(tab)))
+end function
+
+function _refreshTabAiCaption()
+  return button.setText(_bTabAi, _tabAiCaption(_activeTab()))
+end function
+
+// The global AI mode is the default permission of every current and future
 // tab. A tab-specific choice can override it until the global mode changes.
 function _globalTabMode()
   global _aiMode
@@ -2694,7 +2713,14 @@ function _applyGlobalTabAccess()
     tab.mcpMode = mode
     tab.mcpGeneration = _aiConnection
   end for
+  _refreshTabAiCaption()
   return 0
+end function
+
+function _tabMcpHint()
+  global _aiServer
+  if _aiServer is void then return i18n.t("ai.access.disabled") end if
+  return i18n.t("ai.access.need_connection")
 end function
 
 function _setTabMcp(tab, mode)
@@ -2703,16 +2729,18 @@ function _setTabMcp(tab, mode)
   if mode == "none" then
     tab.mcpMode = "none"
     tab.mcpGeneration = 0
+    _refreshTabAiCaption()
     _logEvent(tab, "mcp access revoked")
     _setStatus(i18n.t("ai.access.revoked"))
     return 0
   end if
   if tab.closed or not mcpHttp.active(_aiServer, _aiConnection) then
-    _setStatus(i18n.t("ai.access.need_connection"), "error")
+    _setStatus(_tabMcpHint(), "error")
     return 0
   end if
   tab.mcpMode = mode
   tab.mcpGeneration = _aiConnection
+  _refreshTabAiCaption()
   _logEvent(tab, "mcp access " + mode)
   if mode == "write" then
     _setStatus(i18n.t("ai.access.write_status"), "ok")
@@ -2729,17 +2757,19 @@ end function
 function _showTabMcp(tab)
   global _app
   global _win
+  global _aiServer
+  global _aiConnection
   if tab is void or tab.closed then return 0 end if
-  current = i18n.t("ai.access.none")
-  if _mcpTabAccess(tab, false) then
-    current = i18n.t("ai.access.read")
-    if tab.mcpMode == "write" then current = i18n.t("ai.access.write") end if
-  end if
+  current = i18n.t("ai.access." + _effectiveTabMcpMode(tab))
   state = darkform.create(_win, i18n.t("ai.access.title"), tab.title + " · " + current, 620, 233)
-  darkform.label(state, i18n.t("ai.access.note"), 24, 83, 570, 40, "message")
-  darkform.addButton(state, 24, 154, 96, 34, i18n.t("ai.access.revoke"), "danger", "none")
-  darkform.addButton(state, 130, 154, 124, 34, i18n.t("ai.access.read_button"), "normal", "read")
-  darkform.addButton(state, 264, 154, 196, 34, i18n.t("ai.access.write_button"), "primary", "write")
+  if mcpHttp.active(_aiServer, _aiConnection) then
+    darkform.label(state, i18n.t("ai.access.note"), 24, 83, 570, 56, "message")
+    darkform.addButton(state, 24, 154, 96, 34, i18n.t("ai.access.revoke"), "danger", "none")
+    darkform.addButton(state, 130, 154, 124, 34, i18n.t("ai.access.read_button"), "normal", "read")
+    darkform.addButton(state, 264, 154, 196, 34, i18n.t("ai.access.write_button"), "primary", "write")
+  else
+    darkform.label(state, i18n.f1("ai.access.setup", _tabMcpHint()), 24, 83, 570, 60, "message")
+  end if
   darkform.addButton(state, 472, 154, 124, 34, i18n.t("common.close"), "normal", "cancel")
   result = darkform.ask(_app, _win, state, _pickTabMcpAction)
   if result == "none" or result == "read" or result == "write" then return _setTabMcp(tab, result) end if
@@ -2759,8 +2789,7 @@ function _showTabMenu(tabIndex, accessOnly = false)
     end if
     actions = actions + [[0, "", false], [CMD_CLOSE_TAB, i18n.t("tabmenu.close"), false], [0, "", false]]
   end if
-  current = "none"
-  if _mcpTabAccess(tab, false) then current = tab.mcpMode end if
+  current = _effectiveTabMcpMode(tab)
   for each item in [[CMD_MCP_NONE, "none", i18n.t("tabmenu.mcp_none")], [CMD_MCP_READ, "read", i18n.t("tabmenu.mcp_read")], [CMD_MCP_WRITE, "write", i18n.t("tabmenu.mcp_write")]]
     actions = actions + [[item[0], item[2], current == item[1]]]
   end for
@@ -3528,10 +3557,11 @@ function _mcpPoll()
   if _aiServer is void then return 0 end if
   request = mcpHttp.take(_aiServer)
   if typeof(request) != "struct" then return 0 end if
+  if time.ticks() >= request.deadline then return 0 end if
   if request.generation != _aiConnection and request.generation != _aiDeniedConnection then
     message = i18n.f1("ai.connection.body", request.client)
     if MiniGui.Dialog.showMessage(_app, i18n.t("ai.connection.title"), message, "yesNo", "question") == "yes" then
-      if mcpHttp.authorize(_aiServer, request.generation) then
+      if time.ticks() < request.deadline and mcpHttp.authorize(_aiServer, request.generation) then
         _aiConnection = request.generation
         _applyGlobalTabAccess()
       else
@@ -3685,7 +3715,7 @@ function _buildProfilePage(app, win)
   _bSettings = settings
   _bFiles = button.create(app, win, "files", 0, 0, 120, TOOLBAR_H, i18n.t("toolbar.sftp"), "normal")
   _bStats = button.create(app, win, "stats", 0, 0, 120, TOOLBAR_H, i18n.t("stats.title"), "normal")
-  _bTabAi = button.create(app, win, "tab-ai", 0, 0, 140, TOOLBAR_H, i18n.t("toolbar.tab_ai"), "normal")
+  _bTabAi = button.create(app, win, "tab-ai", 0, 0, TAB_AI_BUTTON_W, TOOLBAR_H, _tabAiCaption(void), "normal")
   return 0
 end function
 

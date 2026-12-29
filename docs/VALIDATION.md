@@ -3040,3 +3040,120 @@ $out = Join-Path $env:TEMP 'msssh-gallery-161-2eb8c'
 $port = [int](Get-Content -LiteralPath "$out/relay/port")
 powershell.exe -NoProfile -File tools/capture-screenshots.ps1 -Exe "$release/win-build/msssh.exe" -OutDir "$out/gallery" -AppData "$out/appdata" -Port $port
 ```
+
+
+The eight public gallery PNGs at fa81bc597eac4704cb1f74b207b41dad05d28721
+matched the local captures. The public README linked the Statistics image.
+
+## 2026-12-28 — Session toolbar AI permission caption
+
+The Windows app test opened the session toolbar in an isolated vault against
+the disposable localhost SSH peer. The denied caption appeared immediately,
+the AI Access dialog still opened, and the button moved to a second toolbar
+row at a narrow window width. The Linux Xvfb app test opened a terminal,
+rendered Statistics, uploaded a file via SFTP and opened Settings.
+
+A probe built the same caption and permission-update functions with native
+MiniGui controls on Windows and Linux. It used in-memory MCP grant state
+without opening an MCP listener. Both builds showed all three German and
+English captions, updated the selected session after an override or
+revocation, and showed denied when the approval generation was stale.
+The catalogue parity test passed.
+
+```powershell
+$out = Join-Path $env:TEMP 'msssh-ai-caption-19fe'
+$compiler = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64'
+$gui = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+$cc = Join-Path $compiler 'mlc.exe'
+& $cc src/app/main.ml "$out/msssh.exe" -I src -I $gui -I $compiler --subsystem windows --no-object-pipeline
+& $cc src/app/main.ml "$out/msssh-linux" -I src -I $gui -I $compiler --target linux-x64 --no-object-pipeline
+powershell.exe -NoProfile -File "$out/verify-caption-windows.ps1" -Exe "$out/msssh.exe" -Work "$out/win-gui-b" -IncludeAi
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 test-caption-linux.py
+& $cc "$out/probe/caption-probe.ml" "$out/caption-probe.exe" -I "$out/probe/src" -I $gui -I $compiler --no-object-pipeline
+& $cc "$out/probe/caption-probe.ml" "$out/caption-probe-linux" -I "$out/probe/src" -I $gui -I $compiler --target linux-x64 --no-object-pipeline
+Push-Location $out
+& "$out/caption-probe.exe"
+Pop-Location
+wsl.exe --cd $out --exec xvfb-run -a ./caption-probe-linux
+& $cc tests/test_i18n.ml "$out/test-i18n.exe" -I src -I $compiler --no-object-pipeline
+& "$out/test-i18n.exe"
+```
+
+
+## 2026-12-29 — v1.6.2 MCP recovery and release packages
+
+An isolated instance of the installed Windows v1.6.1 binary returned HTTP
+404 for GET /, then timed out after a connect-and-close probe despite still
+owning the listening port. Cycling AI mode off and back to read restored
+HTTP 404. The same test with the packed v1.6.2 binary returned 404 at all
+three checkpoints. No production vault or remote server was used.
+
+The protocol, translation catalogue and updater tests passed on Windows
+and Linux x64. The HTTP regression passed repeatedly on both systems with
+an empty port probe, incomplete headers and body, malformed input, a split
+request, a stalled connection, and a reset during an authenticated reply.
+The next ping retained its grant. Token replacement and listener restart
+also passed.
+
+The Windows and Linux GUI tests used disposable vaults and a loopback
+OpenSSH test session. A local test client requested initialization after
+a port probe and received a session ID after the GUI approval. Both
+applications reported 1.6.2, accepted the initialized notification and
+returned the correct session.list results after granting read/write and
+revoking access. The Linux GUI test also rejected the old token after AI
+mode was cycled. The Windows test verified the three German button captions
+against the live session list. The earlier Settings and AI dialog tests
+passed, including a narrow terminal window.
+
+The packages use MiniLang 1.3.46 and unchanged MiniGui 7d242c4 runtime
+libraries from the v1.6.1 staging directory. The extracted Ubuntu 24.04
+WSL2 package resolved its dependencies, resized the SSH terminal, rendered
+the RTT and SFTP graphs, uploaded a file with byte-identical contents and
+opened Settings. The first Windows installer rehearsal failed its
+post-upgrade launch check. Two fresh rehearsals of the same binaries
+passed Finish, upgrade, launch and uninstall.
+A separate isolated upgrade from the v1.6.1 release binary to v1.6.2
+matched the packaged executable hash. The hidden shortcut launches did
+not expose MainWindowTitle, so the final rehearsal enumerated the test
+process's own windows. The unlock dialog was present on three consecutive
+launches. A separate interactive launch created a test vault, opened
+Settings three times and restored input after each dismissal.
+
+```powershell
+$out = Join-Path $env:TEMP 'msssh-mcp-161-753c'
+$last = Join-Path $env:TEMP 'msssh-ai-caption-19fe'
+$ccRoot = 'C:\Users\nilsk\AppData\Local\Temp\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64'
+$gui = 'K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui'
+$cc = "$ccRoot/mlc.exe"
+powershell.exe -NoProfile -File "$out/verify-mcp.ps1" -Exe "C:\Program Files\MiniSecureSSHClient\msssh.exe" -Work "$out/win-installed" -ExpectOld
+& $cc src/app/main.ml "$out/win-build/msssh.exe" -I src -I $gui -I $ccRoot --subsystem windows --pack
+& $cc src/app/main.ml "$out/linux-build/msssh" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline
+Copy-Item lang/*.json "$out/win-build/lang"
+Copy-Item lang/*.json "$out/lang"
+Copy-Item README.md,VERSION "$out/win-build"
+foreach ($test in 'test_mcp','test_mcp_http','test_update','test_i18n') {
+    $base = $test.Replace('_','-')
+    & $cc "tests/$test.ml" "$out/$base-win.exe" -I src -I $ccRoot --no-object-pipeline
+    & $cc "tests/$test.ml" "$out/$base-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+    if ($test -ne 'test_mcp_http') {
+        & "$out/$base-win.exe"
+        wsl.exe --cd $out --exec "./$base-linux"
+    }
+}
+Copy-Item tests/test_mcp_http.py "$out/test_mcp_http.py"
+foreach ($n in 1..3) { py -3.14 tests/test_mcp_http.py "$out/test-mcp-http-win.exe" }
+wsl.exe --cd $out --exec bash -c 'set -e; for iteration in 1 2 3; do python3 test_mcp_http.py ./test-mcp-http-linux; done'
+powershell.exe -NoProfile -File "$out/verify-mcp.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-fixed"
+powershell.exe -NoProfile -File "$last/verify-caption-windows.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-desktop" -IncludeAi
+powershell.exe -NoProfile -File "$out/verify-handshake.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-handshake"
+$iscc = Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+& $iscc '/DAppVersion=1.6.2' '/DAppVersionInfo=1.6.2.0' "/DSourceDir=$out/win-build" "/DOutputDir=$out/assets" "$PWD/installer/MiniSecureSSHClient.iss"
+foreach ($dir in 'installer-verify','installer-check2','installer-check3') {
+    powershell.exe -NoProfile -File tools/verify-installer.ps1 -PublishDir "$out/win-build" -WorkDir "$out/$dir"
+}
+powershell.exe -NoProfile -File "$out/upgrade-test/tools/test-upgrade.ps1" -PublishDir "$out/win-build" -WorkDir "$out/upgrade-check2"
+py -3.14 "$out/package-linux.py" $PWD.Path $gui $out
+$x = (wsl.exe --exec wslpath -a $out).Trim()
+wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-162-package.XXXXXX); printf "Extracted test directory %s\n" "$root"; echo "$root" > "$1/linux-test-dir"; tar -xzf "$1/assets/MiniSecureSSHClient-1.6.2-linux-x64.tar.gz" -C "$root"; cp "$1/test-linux-package.py" "$1/throttled-relay.py" "$root/"; cd "$root"; test "$(tr -d "\r\n" < MiniSecureSSHClient-1.6.2-linux-x64/VERSION)" = 1.6.2; file MiniSecureSSHClient-1.6.2-linux-x64/msssh; ldd MiniSecureSSHClient-1.6.2-linux-x64/msssh > linux-dependencies.log; ldd MiniSecureSSHClient-1.6.2-linux-x64/libminigui_gtk.so >> linux-dependencies.log; if grep -F "not found" linux-dependencies.log; then exit 1; fi; xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 test-linux-package.py' bash $x
+$root = (Get-Content "$out/linux-test-dir").Trim(); $x = (wsl.exe --exec wslpath -a $out).Trim(); wsl.exe --exec bash -c 'set -e; cd "$1"; cp "$2/test-linux-mcp.py" .; xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 test-linux-mcp.py' bash $root $x
+```

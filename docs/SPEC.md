@@ -442,7 +442,11 @@ Transport (O4 revised 2026-12-21): the running GUI hosts Streamable HTTP at
 `Host` and `Origin`, and accepts bounded JSON-RPC POST requests. Each newly
 initialized MCP client requires one GUI approval. The approved session receives
 a cryptographically random `Mcp-Session-Id` header that is required for later
-requests; approving another client replaces the previous session.
+requests. Approving another client replaces the previous session.
+An incomplete HTTP request has a two-second receive budget. A connection
+closed before the request arrives, a timeout or a failed response write must
+leave the listener available for the next client. Expired initialization
+requests cannot grant access.
 The GUI executes every tool call on its UI thread, so the action is visible in
 the tab. The operator enables the endpoint after unlock and approves local
 access. Requests are serialized. The global KI mode sets permissions for all
@@ -600,6 +604,10 @@ terminal contents.
 - Statistics display MCP tool call counts and request/reply sizes for the
   current application process. The external AI client supplies no model token
   usage data to the MCP endpoint, so model usage is shown as unavailable.
+- The session toolbar shows the selected tab's effective AI permission as
+  Denied, Read only or Read/Write. A tab with no approved MCP client displays
+  Denied. Global mode changes, per-tab choices and active tab changes update
+  the caption.
 - Visible AI indicator: when the MCP endpoint is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
 - Update prompt: name the installed and offered versions and ask whether to
@@ -673,7 +681,8 @@ terminal contents.
 - MCP: `tests\test_mcp.ml` checks request parsing, the JSON-RPC envelopes and a
   fixed nine-tool catalogue; it fails if a tool name suggests a secret getter.
   `tests\test_mcp_http.py` exercises the loopback HTTP transport, including
-  session-ID issuance, rejection and replacement (see `docs\VALIDATION.md`).
+  interrupted reads and writes, session-ID issuance, rejection and replacement
+  (see `docs\VALIDATION.md`).
 - Localization: `tests\test_i18n.ml` loads the shipped catalogues, proves that
   both languages carry the same keys and the same `{n}` placeholders, exercises
   the fallback chain (selected language, English, key) against throw-away

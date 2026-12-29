@@ -16,6 +16,7 @@ http://www.apache.org/licenses/LICENSE-2.0
 // a passphrase, a private key, a key file or the master password.
 package mcp.protocol
 
+import app.version as version
 import std.ds.hashmap as hm
 import std.json as json
 import std.string as str
@@ -24,8 +25,6 @@ import std.string as str
 const PROTOCOL_VERSION = "2025-11-25"
 // @internal
 const SERVER_NAME = "MiniSecureSSHClient"
-// @internal
-const SERVER_VERSION = "1.5.1"
 
 // JSON-RPC error code for a request body that is not valid JSON.
 const PARSE_ERROR = -32700
@@ -129,7 +128,7 @@ function initializeResult()
   m.set("capabilities", capabilities)
   info = hm.HashMap.new()
   info.set("name", SERVER_NAME)
-  info.set("version", SERVER_VERSION)
+  info.set("version", version.APP_VERSION)
   m.set("serverInfo", info)
   return m
 end function
