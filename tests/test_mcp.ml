@@ -110,6 +110,23 @@ function main(args)
   call.arguments = void
   expect(protocol.argumentInt(call, "id", -1) == -1, "void arguments fall back")
 
+  expect(protocol.tabMode("disabled", "inherit") == "none", "inherited access starts disabled")
+  expect(protocol.tabMode("allow-read", "inherit") == "read", "inherited tab follows read mode")
+  expect(protocol.tabMode("allow-all", "inherit") == "write", "inherited tab follows write mode")
+  expect(protocol.tabMode("ask-always", "inherit") == "write", "ask mode uses a write grant with confirmation")
+  for each mode in ["disabled", "allow-read", "allow-all", "ask-always"]
+    for each choice in ["none", "read", "write"]
+      expect(protocol.tabMode(mode, choice) == choice, "explicit tab choice wins over " + mode)
+    end for
+  end for
+  expect(protocol.tabMode("allow-all", "unknown") == "none", "invalid choice fails closed")
+  expect(protocol.tabMode("unknown", "inherit") == "none", "invalid default fails closed")
+  for each name in ["session.list", "session.close", "console.read", "console.write"]
+    expect(protocol.tabTool(name), "tab tool with global default off: " + name)
+  end for
+  for each name in ["session.open", "profiles.list", "profile.get", "keys.list", "key.public.get", "unknown"]
+    expect(not protocol.tabTool(name), "no general access via one tab: " + name)
+  end for
   expect(not protocol.tabAllows("none", 7, 7, false), "tabs start with no MCP access")
   expect(protocol.tabAllows("read", 7, 7, false), "read grant reveals only the assigned tab")
   expect(not protocol.tabAllows("read", 7, 7, true), "read grant cannot write or close")

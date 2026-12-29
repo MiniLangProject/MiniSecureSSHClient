@@ -10,7 +10,7 @@ password, the assigned ECDSA P-256 or RSA key, or an identity from a local SSH a
 A rejected key leads to a visible password prompt when the server offers
 password authentication. SFTP transfers use a second connection to the verified
 server. The local MCP endpoint gives an approved client access to tabs according
-to the global KI mode, without exposing passwords or private keys.
+to the global default and individual tab settings.
 
 > **Status:** early and actively developed. Milestones M1-M12 are implemented
 > and validated on Windows x64 against a local paramiko peer and WSL OpenSSH;
@@ -297,10 +297,17 @@ the client requests preservation of the destination DACL on replacement.
 The GUI hosts a Streamable HTTP MCP endpoint at
 `http://127.0.0.1:42871/mcp`. Configure Codex with
 `codex mcp add mini_secure_ssh --url http://127.0.0.1:42871/mcp`.
-After unlocking, select **AI: Read** on the **Profiles** tab. Connect your MCP
-client and approve its request in MiniSecureSSHClient. Close any open dialogs
-first so the approval prompt can appear. Each session's **AI access** button
-shows its current permission. It stays at **Denied** until you approve the client.
+After unlocking, use the **AI** button on **Profiles** to set the default.
+Each tab's **AI access** button shows its configured permission even before
+a client connects. Choose **Denied**, **Read only** or **Read/Write** on
+one tab to keep that choice across global changes. **Use global default**
+makes the tab follow the default again.
+
+For a single shared terminal, leave the default **Off** and grant access
+on that tab. Connect your MCP client and approve its request in the app.
+Only the shared tabs are accessible. Profiles, public keys and opening
+new sessions are unavailable in this mode.
+
 The optional `Tippmodus` (settings page) types `console.write` input character by character
 with short, irregular pauses so the AI input can be watched; off, the text leaves
 in one write.
@@ -309,13 +316,11 @@ Fixed catalogue: `profiles.list`, `profile.get`, `session.list`, `session.open`,
 `session.close`, `console.read`, `console.write`, `keys.list`,
 `key.public.get`.
 
-The toolbar starts in `KI: Aus`. Once enabled and the MCP session is approved,
-`KI: Lesen` grants read access to every tab and confirms session changes.
-`KI: Fragen` gives every tab write access but asks for each action.
-`KI: Alles` gives every tab write access and permits the agent to open server
-sessions without another prompt. Each newly initialized MCP client is approved
-once; its session ID protects subsequent requests. Every new tab inherits the
-global mode; `KI-Zugriff` can override an individual tab.
+The default starts **Off** at every launch. **Read only** asks before
+opening or closing sessions. **Always ask** requests confirmation for
+each tool call. **Read/Write** also allows opening and closing sessions
+without a prompt. **Block all** clears all tab choices, turns the default
+off and disconnects the AI client. See [MCP permissions](docs/MCP.md#permission-modes).
 
 ## Tests
 

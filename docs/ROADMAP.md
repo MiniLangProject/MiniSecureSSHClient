@@ -3,6 +3,14 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## 1.7.2 tab permissions and unlock dialog
+
+The AI setting is now a default for tabs. Each tab can follow it or
+explicitly select denied, read or read/write before a client connects.
+Local client approval is independent of tab settings. With the default
+off, only explicitly shared tabs are accessible and the listener stops
+with the last exception. The unlock dialog shows a MiniGui padlock.
+
 ## 1.7.1 maintenance
 
 Implemented after the December 29 audit. Profile IDs persist across

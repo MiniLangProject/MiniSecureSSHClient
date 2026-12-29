@@ -49,6 +49,22 @@ struct Call
   arguments
 end struct
 
+// The UI can configure tabs before any client connects. Only an explicit
+// inheritance choice follows subsequent changes of the global default.
+function tabMode(globalMode, choice)
+  if choice == "read" or choice == "write" then return choice end if
+  if choice != "inherit" then return "none" end if
+  if globalMode == "allow-read" then return "read" end if
+  if globalMode == "allow-all" or globalMode == "ask-always" then return "write" end if
+  return "none"
+end function
+
+// An exception with the default off shares only that terminal. Each of
+// these tools additionally checks the grant for the requested session.
+function tabTool(name)
+  return name == "session.list" or name == "console.read" or name == "console.write" or name == "session.close"
+end function
+
 // A grant belongs to one approved connection generation and one live tab.
 function tabAllows(mode, grantGeneration, activeGeneration, writing)
   if typeof(activeGeneration) != "int" or activeGeneration <= 0 or grantGeneration != activeGeneration then return false end if

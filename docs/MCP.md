@@ -12,8 +12,8 @@ MCP client  --Streamable HTTP on 127.0.0.1:42871/mcp-->  msssh.exe
                                                           (UI thread, vault, logs)
 ```
 
-- `msssh.exe` binds the endpoint only to IPv4 loopback. With the GUI closed or
-  KI access disabled, there is no listener.
+- `msssh.exe` binds the endpoint only to IPv4 loopback. The listener runs
+  while a global mode is enabled or a live tab has an explicit grant.
 - The endpoint accepts JSON-RPC POST requests and validates HTTP `Host` and
   `Origin` headers. Browser cross-origin requests are rejected.
 - After `initialize` is approved, the endpoint returns a random
@@ -23,17 +23,19 @@ MCP client  --Streamable HTTP on 127.0.0.1:42871/mcp-->  msssh.exe
 - The GUI executes every tool call on its UI thread. The action is visible in
   the tab. Session activity is recorded as encrypted audit events.
 - Requests are serialized through the GUI queue. Each local MCP session is
-  approved once; switching to `KI: Aus` revokes its token and all tab grants.
+  approved once. **Block all** revokes the token and resets all tabs.
 
 ## Start
 
 1. Start `build\msssh.exe` and unlock the vault.
-2. Select **AI: Read** on **Profiles** and close any open dialogs.
+2. Select **AI** on **Profiles** and choose a global default,
+   or leave it **Off** and select **AI access** on one terminal tab.
+   Close open dialogs so the approval prompt can appear.
 3. Connect the MCP client to `http://127.0.0.1:42871/mcp`. Approve the
    expected connection in MiniSecureSSHClient during `initialize`.
-4. Existing and new terminal tabs inherit the selected global permission.
-   The **AI access** button shows the effective permission and lets you
-   change it for one tab. Until approval, it shows **Denied**.
+4. New tabs and existing tabs without overrides follow the global default.
+   The **AI access** button displays the configured permission. The dialog
+   also shows whether a client has been approved.
 
 The endpoint has no tool for unlocking the vault or reading credentials.
 
@@ -54,7 +56,7 @@ Other clients should select Streamable HTTP and use the same URL.
 | `profiles.list` | all profiles with id, name, host, port, user, auth method, last connection, detected OS and verified host-key fingerprint |
 | `profile.get` | one profile summary by id |
 | `session.list` | granted tabs with session id, profile id, title, access level and connected and active flags |
-| `session.open` | connect a stored profile and open a tab that inherits the global permission; `KI: Alles` needs no extra approval |
+| `session.open` | connect a stored profile and open a tab that inherits the global permission; **Read/Write** needs no extra approval |
 | `session.close` | disconnect and remove a tab with a write grant |
 | `console.read` | visible text from a tab with a read or write grant, last `max_lines` (default 200, max 2000) |
 | `console.write` | type text into a tab with a write grant; a trailing newline runs the command |
@@ -68,35 +70,37 @@ tools as a JSON-RPC error.
 
 ## Permission modes
 
-The profile page has a `KI:` button. It cycles:
+The **AI** button on **Profiles** opens the global settings. Each launch
+starts with **Off**. The selected default applies to current and future
+tabs that have no individual setting.
 
-| Mode | Button | Behaviour |
+| Global default | Inherited access | Behaviour after client approval |
 | --- | --- | --- |
-| `allow-read` | `KI: Lesen` | existing and new tabs inherit read access; session changes ask; a tab-specific write grant permits `console.write` without another prompt |
-| `ask-always` | `KI: Fragen` | existing and new tabs inherit write access; every tool asks, including reads and writes |
-| `allow-all` | `KI: Alles` | existing and new tabs inherit write access; the agent can open sessions and type without another prompt |
+| Off | Denied | Only explicitly shared tabs are available. |
+| Read only | Read only | Session changes require confirmation. An explicit write grant permits console input. |
+| Read/Write | Read/Write | The client can type and open or close sessions without additional prompts. |
+| Always ask | Read/Write | Every tool call requires confirmation, including reads. |
 
-The global mode sets the permission of all current tabs and is inherited by
-new tabs. The local MCP connection asks for approval once per newly initialized
-client session, independent of the number of tabs or tool calls.
-Tab controls allow an exception for one tab:
+Select **AI access** on a live tab or use the tab's context menu. You can
+do this before the MCP client connects. **Read only** allows listing and
+reading the tab. **Read/Write** also permits console input and requesting
+a session close. **Denied** hides the tab and blocks console access.
+**Use global default** restores inheritance. An explicit choice survives
+changes to the global default and client approval, even when it matches the
+current default. A reopened SSH session starts with the global default.
 
-- `Lesen erlauben` exposes the tab in `session.list` and allows `console.read`.
-- `Lesen und Schreiben` also allows `console.write` and `session.close`.
-- `Entziehen` revokes the grant immediately.
+With the default **Off**, an explicit grant starts the endpoint in
+**AI: Tabs only** mode. Only `session.list`, `console.read`, `console.write`
+and `session.close` are available, subject to tab permissions. Closing
+a session asks for confirmation. Removing the last live grant stops the
+listener and invalidates the session token. To remove all exceptions at
+once, choose **Block all**. This switches the default off, resets each
+tab to inheritance and disconnects the client.
 
-The grant binds a live SSH tab to the current KI-on interval. A reopened
-session inherits the global permission. File transfers are
-available through the operator's SFTP window.
-If the SSH connection ends unexpectedly, `session.list` retains its granted
-tab entry with `connected: false` and a technical `diagnostic` string until
-the tab is removed. Console access remains disabled for that tab.
-
-The endpoint starts disabled on every launch. The toolbar also revokes a
-previous grant when switched back to `KI: Aus`. The status
-line names the running tool (`KI: console.write …`) and the completed action.
-A denied dialog is a normal tool error; the session and the vault stay
-untouched.
+A new MCP client still requires approval. Until approval, no tools can run.
+After an unexpected SSH disconnect the approved client can see the granted
+tab's `connected: false` flag and `diagnostic` while the grant and listener
+remain active. Console access ends immediately.
 
 ## Sudo delegation
 
@@ -165,8 +169,8 @@ readable in the GUI and with `logdump`.
 
 | Symptom | Cause |
 | --- | --- |
-| Connection refused | start the GUI, unlock it and enable KI |
-| AI access shows Denied | Check the global mode on Profiles, close the tab dialog, reconnect the MCP client and approve its request. If already approved, check the tab override. |
+| Connection refused | Unlock the GUI and set a global mode or grant access to a live tab. |
+| AI access shows Denied | Select a permission in the tab's AI access dialog or use the global default if it allows access. |
 | Port open but no reply | Close pending dialogs. In v1.6.1 an interrupted request could stop the listener. Update to v1.6.2 or restart AI mode and reconnect. |
 | `The connection ... could not be opened` | server unreachable or host key changed; the status bar and dialog in the GUI show the reason |
 | `This tab has not granted the requested access` | the tab is closed or the grant is missing, insufficient or expired |

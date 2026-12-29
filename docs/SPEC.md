@@ -490,18 +490,18 @@ confirmation cannot start an action. Already queued input may reach the
 server. Never blindly retry a timed-out write.
 The GUI executes every tool call on its UI thread, so the action is visible in
 the tab. The operator enables the endpoint after unlock and approves local
-access. Requests are serialized. The global KI mode sets permissions for all
-current tabs and is inherited by new tabs. Read access permits listing and
-console reads. Write access also permits console writes and close. A tab may
-be overridden individually. Disabling KI revokes all access.
-
-Implemented tool catalogue (M6):
+access. Requests are serialized. New tabs inherit the global default. An
+individual permission can be set before client approval. It survives global
+changes and replacement of the approved client until the user restores
+inheritance or the SSH tab is closed. Every actual operation requires
+a current approved session. Read access permits listing and console reads.
+Write access also permits console writes and requesting a session close.
 
 | Tool | Returns | Notes |
 | --- | --- | --- |
 | `profiles.list` | id, name, host, port, username, auth method, last connection, OS, fingerprint | **no secrets** |
 | `profile.get` | same fields for one profile | redacted view only |
-| `session.list` | session id, profile id, title, connected, active, access, close diagnostic when available | granted tabs only; closed tabs retain technical metadata until removed |
+| `session.list` | session id, profile id, title, connected, active, access, close diagnostic when available | granted tabs only, including diagnostics while the grant remains active |
 | `session.open` | session id, title, access | inherits the global tab permission; `allow-all` opens without another approval |
 | `session.close` | closed status | write grant and confirmation according to the AI mode |
 | `console.read` | last 1–2000 lines after trimming the blank screen tail, up to 64 KiB | Full logging records returned text and line limit. |
@@ -517,10 +517,16 @@ passphrase, a key file, a session token or the master password. The catalogue is
 a fixed allowlist in `src/mcp/protocol.ml`; `tests\test_mcp.ml` fails if a tool
 name suggests a secret getter or if the catalogue grows accidentally.
 
-The toolbar starts in `KI: Aus`. Once enabled and the connection is approved,
-`allow-read` allows normal console input after a tab write grant and confirms
-session changes, `ask-always` confirms every call and
-`allow-all` requires explicit opt-in. Returning to `KI: Aus` revokes the connection.
+The default starts off at every launch. With the default off, the listener
+runs only while live tabs have explicit grants. Only `session.list`,
+`session.close`, `console.read` and `console.write` can act on those tabs.
+Closing a session requires confirmation. Removing the last such grant
+invalidates the token and stops the listener. **Block all** switches the
+default off, resets all overrides and ends the approved connection.
+
+In `allow-read`, session changes require confirmation. In `ask-always`
+every call requires confirmation. The operator must explicitly select
+`allow-all` to allow session changes without another prompt.
 
 #### SFTP file browser
 
@@ -652,10 +658,10 @@ terminal contents.
 - Statistics display MCP tool call counts and request/reply sizes for the
   current application process. The external AI client supplies no model token
   usage data to the MCP endpoint, so model usage is shown as unavailable.
-- The session toolbar shows the selected tab's effective AI permission as
-  Denied, Read only or Read/Write. A tab with no approved MCP client displays
-  Denied. Global mode changes, per-tab choices and active tab changes update
-  the caption.
+- The session toolbar shows the tab's configured permission as Denied,
+  Read only or Read/Write, even without an approved client. The dialog
+  highlights the selected setting and shows the global default and client
+  approval separately.
 - Visible AI indicator: when the MCP endpoint is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
 - Update prompt: name the installed and offered versions and ask whether to

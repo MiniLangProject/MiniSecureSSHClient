@@ -3846,3 +3846,221 @@ Write-Output "Unchanged tags: $($tagsBefore.Count)"
 git ls-remote origin refs/heads/main refs/tags/v1.7.1 'refs/tags/v1.7.1^{}'
 git status -sb
 ```
+
+## 2026-12-29 — Unreleased tab defaults and unlock illustration
+
+MiniLang 1.3.46 and MiniGui 7d242c4 produced Windows x64 and Linux x64
+builds. Both targets passed the MCP protocol, HTTP and localization tests.
+The permission checks cover all four defaults, explicit choices, unknown
+values, tab-only tools and approved connection generations.
+
+The native GUI runs used temporary vaults, the local OpenSSH test peer and
+the temporary desktop scripts listed below. Windows used German. Linux
+used English on GTK under WSL and Xvfb. Both displayed the padlock between
+the heading and prompt and unlocked an existing test vault. The Linux run
+typed into the initial field without clicking it. Fresh vault creation
+worked in both SSH runs. The preview copies match the tested application
+binaries. No installed copy or release was updated.
+
+- Windows showed the inherited read caption and all four tab choices before
+  approval. After approval, the test verified read access, a rejected write,
+  an explicit write grant, console I/O and encrypted log display. The Windows
+  SSH/MCP run used a separate source copy with port 42769 because another
+  process owned 42871. The normal Windows build ran the unlock and GUI checks.
+- Linux used the regular listener on port 42871. A single write override
+  worked with the default off. Profile, key and session-open calls failed.
+  A second approved client kept the tab choice and invalidated the previous
+  token. A second SSH tab inherited read access alongside the write override.
+  A denied tab disappeared from the list and rejected direct I/O. Restoring
+  inheritance followed later changes, including read/write. Always ask
+  allowed rejecting a read. Removing the last grant, blocking all, closing
+  the last shared tab via MCP and disconnecting all retired the listener.
+  The close response arrived successfully. Logdump found one write and
+  two reads across the two logs.
+- Earlier probe runs missed the disconnect button and read only the first
+  file in the two-tab log directory. The final run corrected the click
+  coordinate and checked both files.
+
+Commands from the repository root in separate PowerShell processes. The
+scratch workspace held matching language resources, native libraries,
+synthetic fixtures and local probes. The probes are outside the repository.
+
+```powershell
+$ccRoot="$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc="$ccRoot\mlc.exe"
+$gui="K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$release="$env:TEMP\msssh-release-171-c9ab"
+$out="$env:TEMP\msssh-ui-171-d7bb"
+$bin='msssh-b.exe'; & $cc src/app/main.ml "$out/$bin" -I src -I $gui -I $ccRoot --subsystem windows *> "$out/$bin.build.log"; $rc=$LASTEXITCODE; Get-Content "$out/$bin.build.log" -Tail 10
+$bin='msssh-b-linux'; & $cc src/app/main.ml "$out/$bin" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline *> "$out/$bin.build.log"; $rc=$LASTEXITCODE; Get-Content "$out/$bin.build.log" -Tail 10
+$suiteDir="$out/units3"; New-Item -ItemType Directory "$suiteDir/lang" | Out-Null; Copy-Item lang/*.json "$suiteDir/lang"; Copy-Item "$out/*.dll","$out/*.so",tests/test_mcp_http.py "$suiteDir"; foreach($test in 'test_mcp','test_mcp_http','test_i18n') {
+  $base=$test.Replace('_','-')
+  foreach ($target in 'win','linux'){
+    $binary="$base-win.exe"; $extra=@()
+    if($target -eq 'linux'){$binary="$base-linux"; $extra=@('--target','linux-x64')}
+    & $cc "tests/$test.ml" "$suiteDir/$binary" -I src -I $gui -I $ccRoot @extra --no-object-pipeline *> "$suiteDir/$binary.build.log"
+    if($LASTEXITCODE -ne 0){Get-Content "$suiteDir/$binary.build.log" -Tail 10; Write-Output "BUILD FAILED $binary"; continue}
+    $params=@()
+    if($test -eq 'test_logcatalog'){$params=@("./$target-fixture")}
+    if($test -eq 'test_publishfile'){New-Item -ItemType Directory -Path "$suiteDir/$target-pub" | Out-Null; $params=@("./$target-pub")}
+    if($test -in 'test_sessionlog','test_storage','test_vault','test_sqlite'){$params=@("./$base-$target.db")}
+    Push-Location $suiteDir
+    try {
+      if($test -eq 'test_mcp_http'){
+        if ($target -eq 'win'){py -3.14 test_mcp_http.py "./$binary" *> "$binary.log"}
+        else {wsl.exe --cd $suiteDir --exec python3 test_mcp_http.py "./$binary" *> "$binary.log"}
+      } elseif($target -eq 'win'){& "./$binary" @params *> "$binary.log"}
+      else {wsl.exe --cd $suiteDir --exec "./$binary" @params *> "$binary.log"}
+      if($LASTEXITCODE -ne 0 -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$binary.log")){Get-Content "$binary.log" -Tail 10; Write-Output "FAIL $binary"; continue}
+      Write-Output "PASS $binary $(Get-Content "$binary.log" -Tail 1)"
+    } finally {Pop-Location}
+  }
+}
+# Temporary test source copied from src. The port substitution was applied
+# only there. Refresh the changed UI source for the final test build.
+Copy-Item -LiteralPath src/ui/app.ml -Destination "$out/src/ui/app.ml"
+$p="$out/src/mcp/http.ml"
+[IO.File]::WriteAllText($p,[IO.File]::ReadAllText($p).Replace('const PORT = 42871','const PORT = 42769'),[Text.UTF8Encoding]::new($false))
+Push-Location $out; try {& $cc src/app/main.ml "$out/msssh-test2.exe" -I src -I $gui -I $ccRoot --no-object-pipeline --subsystem windows *> "$out/msssh-test2.exe.build.log"; $rc=$LASTEXITCODE; Get-Content "$out/msssh-test2.exe.build.log" -Tail 6; if ($rc) {throw $rc}} finally {Pop-Location}
+powershell.exe -NoProfile -File "$out/test-mcp-logs.ps1" -Exe "$out/msssh-test2.exe" -Work "$out/winchecks3"
+powershell.exe -NoProfile -File "$out/gui.ps1" -Exe "$out/msssh-b.exe" -Work "$out/ui2"
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 gui-ai-c.py
+wsl.exe --cd $out --exec xvfb-run -a -s '-screen 0 1440x1100x24' dbus-run-session -- python3 gui-c.py
+$preview = "build/preview-ai-tabs"
+New-Item -ItemType Directory -Path "$preview/windows","$preview/linux","$preview/screens" | Out-Null
+Copy-Item "$out/msssh-b.exe" "$preview/windows/msssh.exe"
+Copy-Item "$out/msssh-b-linux" "$preview/linux/msssh"
+Copy-Item "$out/*.dll" "$preview/windows"
+Copy-Item "$out/libminigui_gtk.so" "$preview/linux"
+foreach ($target in 'windows','linux') {
+  Copy-Item lang "$preview/$target/lang" -Recurse
+  Copy-Item README.md,VERSION "$preview/$target"
+}
+Copy-Item "$out/ui2/login.png","$out/ui2/global.png" "$preview/screens"
+Copy-Item "$out/winchecks3/wait3.png" "$preview/screens/tab.png"
+if ((Get-FileHash "$preview/windows/msssh.exe").Hash -ne (Get-FileHash "$out/msssh-b.exe").Hash -or (Get-FileHash "$preview/linux/msssh").Hash -ne (Get-FileHash "$out/msssh-b-linux").Hash) { throw 'Preview mismatch' }
+git -c core.safecrlf=false diff --check
+git status --short
+```
+
+## 2026-12-29 — v1.7.2 release builds
+
+MiniLang 1.3.46 produced the packed Windows x64 executable and Linux x64
+ELF with MiniGui 7d242c4. Inno Setup 6 produced version 1.7.2.0. The archive
+check compared the bytes and modes of every Linux file. All eight test
+suites below passed on both platforms.
+
+- The Windows release build passed the German GUI walkthrough. The
+  disposable per-user installer tests passed fresh installation, Finish
+  launch, shortcut and uninstall checks. A separate upgrade from v1.7.1
+  preserved an unmanaged file, matched the packaged executable hash, started
+  the client three times and passed the GUI walkthrough. No admin install
+  was performed.
+- Another application occupied the default Windows MCP port. A separate
+  packed test executable using loopback port 42769 passed the SSH and MCP
+  checks for inherited read, denied writes, explicit write and encrypted logs.
+  The published build uses the original port.
+- The extracted Linux package passed dependency, unlock, log viewer and
+  two-tab OpenSSH/MCP checks under WSL and Xvfb on the default port. Tests
+  covered pre-approval grants, client replacement, profile and key isolation,
+  inheritance across default changes, denial, confirmation, revocation,
+  session close, disconnect and encrypted console contents.
+
+Package SHA-256 values before upload
+
+```text
+92af7bd73508c1645dd476fc48146203b734aac9fff09e52440fb73673d3b0d3  MiniSecureSSHClient-1.7.2-linux-x64.tar.gz
+6e7271315e378f3dcd4ed063728d37838eec63bd3ab205535b26df54e5d790c9  MiniSecureSSHClient-1.7.2-win-x64-setup.exe
+```
+
+The commands use local synthetic fixtures and the external GUI drivers
+from the preceding validation. Build, test and packaging commands are
+grouped by target.
+
+```powershell
+$ccRoot="$env:TEMP\msssh-release-152-b5e991\compiler\MiniLangCompilerML-1.3.46-windows-x64"
+$cc="$ccRoot\mlc.exe"
+$gui="K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization\MiniGui"
+$stage="$env:TEMP\msssh-release-171-c9ab"
+$fix="$env:TEMP\msssh-ui-171-d7bb"
+$out="$env:TEMP\msssh-release-172-9f22"
+$v='1.7.2'
+$iscc=Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+$ErrorActionPreference='Stop'
+if (Test-Path -LiteralPath $out){throw 'Stage not empty'}
+foreach($folder in 'win-build/lang','linux-native','linux-build','assets','public-download','lang'){New-Item -ItemType Directory -Path "$out/$folder" | Out-Null}
+if ((Get-Content VERSION -Raw).Trim() -ne $v -or !(Select-String -Quiet -SimpleMatch ('const APP_VERSION = "' + $v + '"') src/app/version.ml)) {throw 'App version mismatch'}
+Copy-Item "$stage/win-build/minigui_desktop.dll","$stage/win-build/minigui_extra.dll" "$out/win-build"
+Copy-Item "$stage/linux-native/libminigui_gtk.so" "$out/linux-native"
+Copy-Item "$stage/package-linux.py" "$out"
+Copy-Item lang/*.json "$out/win-build/lang"
+Copy-Item lang/*.json "$out/lang"
+Copy-Item README.md,VERSION "$out/win-build"
+Copy-Item tests/test_mcp_http.py "$out"
+foreach($file in 'gui.ps1','test-mcp-logs.ps1','gui-c.py','gui-ai-c.py'){
+ $script=[IO.File]::ReadAllText("$fix/$file").Replace('1.7.1','1.7.2').Replace('msssh-b-linux','MiniSecureSSHClient-1.7.2-linux-x64/msssh')
+ [IO.File]::WriteAllText("$out/$file",$script,[Text.UTF8Encoding]::new($file.EndsWith('.ps1')))
+}
+Copy-Item "$stage/upgrade-test" "$out" -Recurse
+Copy-Item VERSION "$out/upgrade-test" -Force
+Copy-Item installer/MiniSecureSSHClient.iss,installer/msssh.ico "$out/upgrade-test/installer" -Force
+$file="$out/upgrade-test/tools/test-upgrade.ps1"
+$text=[IO.File]::ReadAllText($file).Replace('1.7.1','1.7.2').Replace('1.7.0','1.7.1').Replace('msssh-release-170-bc47','msssh-release-171-c9ab')
+[IO.File]::WriteAllText($file,$text,[Text.UTF8Encoding]::new($true))
+& $cc src/app/main.ml "$out/win-build/msssh.exe" -I src -I $gui -I $ccRoot --subsystem windows --pack *> "$out/build-win.log"
+Get-Content "$out/build-win.log" -Tail 4; if ($LASTEXITCODE){throw 'Windows compile failed'}
+& $iscc '/DAppVersion=1.7.2' '/DAppVersionInfo=1.7.2.0' "/DSourceDir=$out/win-build" "/DOutputDir=$out/assets" "$PWD/installer/MiniSecureSSHClient.iss" *> "$out/iscc.log"
+Get-Content "$out/iscc.log" -Tail 5; if ($LASTEXITCODE){throw 'ISCC failed'}
+(Get-Item "$out/assets/MiniSecureSSHClient-1.7.2-win-x64-setup.exe").VersionInfo | Select-Object ProductVersion,FileVersion
+& $cc src/app/main.ml "$out/linux-build/msssh" -I src -I $gui -I $ccRoot --target linux-x64 --no-object-pipeline *> "$out/build-linux.log"
+Get-Content "$out/build-linux.log" -Tail 4; if ($LASTEXITCODE){throw 'Linux compile failed'}
+py -3.14 "$out/package-linux.py" $PWD.Path $gui $out
+if ($LASTEXITCODE){throw 'Package failed'}
+& $cc src/tools/logdump.ml "$out/logdump-linux" -I src -I $ccRoot --target linux-x64 --no-object-pipeline
+if ($LASTEXITCODE){throw 'Logdump compile failed'}
+foreach($test in 'test_logcatalog','test_update','test_mcp','test_mcp_http','test_i18n','test_storage','test_sessionlog','test_publishfile') {
+  $base=$test.Replace('_','-')
+  foreach ($target in 'win','linux'){
+    $binary="$base-win.exe"; $extra=@()
+    if($target -eq 'linux'){$binary="$base-linux"; $extra=@('--target','linux-x64')}
+    & $cc "tests/$test.ml" "$out/$binary" -I src -I $gui -I $ccRoot @extra --no-object-pipeline *> "$out/$binary.build.log"
+    if($LASTEXITCODE -ne 0){Get-Content "$out/$binary.build.log" -Tail 10; Write-Output "BUILD FAILED $binary"; throw 'test failed'}
+    $params=@()
+    if($test -eq 'test_logcatalog'){$params=@("./$target-fixture")}
+    if($test -eq 'test_publishfile'){New-Item -ItemType Directory -Path "$out/$target-pub" | Out-Null; $params=@("./$target-pub")}
+    if($test -in 'test_sessionlog','test_storage','test_vault','test_sqlite'){$params=@("./$base-$target.db")}
+    Push-Location $out
+    try {
+      if($test -eq 'test_mcp_http'){
+        if ($target -eq 'win'){py -3.14 test_mcp_http.py "./$binary" *> "$binary.log"}
+        else {wsl.exe --cd $out --exec python3 test_mcp_http.py "./$binary" *> "$binary.log"}
+      } elseif($target -eq 'win'){& "./$binary" @params *> "$binary.log"}
+      else {wsl.exe --cd $out --exec "./$binary" @params *> "$binary.log"}
+      if($LASTEXITCODE -ne 0 -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$binary.log")){Get-Content "$binary.log" -Tail 10; Write-Output "FAIL $binary"; throw 'test failed'}
+      Write-Output "PASS $binary $(Get-Content "$binary.log" -Tail 1)"
+    } finally {Pop-Location}
+  }
+}
+Copy-Item -LiteralPath src -Recurse -Destination "$out/src"
+$p="$out/src/mcp/http.ml"
+[IO.File]::WriteAllText($p,[IO.File]::ReadAllText($p).Replace('const PORT = 42871','const PORT = 42769'),[Text.UTF8Encoding]::new($false))
+Copy-Item "$out/win-build/*.dll" "$out"
+Push-Location $out
+try {& $cc src/app/main.ml "$out/msssh-test.exe" -I src -I $gui -I $ccRoot --subsystem windows --pack *> "$out/build-test.log"; if($LASTEXITCODE){throw 'Test copy failed'}} finally {Pop-Location}
+powershell.exe -NoProfile -File "$out/test-mcp-logs.ps1" -Exe "$out/msssh-test.exe" -Work "$out/win-mcp"
+if ($LASTEXITCODE -ne 0) {throw 'Windows MCP check failed'}
+powershell.exe -NoProfile -File "$out/gui.ps1" -Exe "$out/win-build/msssh.exe" -Work "$out/win-gui"
+if ($LASTEXITCODE -ne 0) {throw 'Windows GUI check failed'}
+powershell.exe -NoProfile -File tools/verify-installer.ps1 -PublishDir "$out/win-build" -WorkDir "$out/installer-check"
+if ($LASTEXITCODE -ne 0) {throw 'Windows setup rehearsal failed'}
+powershell.exe -NoProfile -File "$out/upgrade-test/tools/test-upgrade.ps1" -PublishDir "$out/win-build" -WorkDir "$out/upgrade-check"
+if ($LASTEXITCODE -ne 0) {throw 'Windows upgrade rehearsal failed'}
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-172-package.XXXXXX); echo "$root" > "$1/linux-test-dir"; tar -xzf "$1/assets/MiniSecureSSHClient-1.7.2-linux-x64.tar.gz" -C "$root"; cp -r "$1/linux-fixture" "$1/gui-c.py" "$1/gui-ai-c.py" "$1/logdump-linux" "$root/"; cd "$root"; test "$(tr -d "\r\n" < MiniSecureSSHClient-1.7.2-linux-x64/VERSION)" = 1.7.2; file MiniSecureSSHClient-1.7.2-linux-x64/msssh; ldd MiniSecureSSHClient-1.7.2-linux-x64/msssh > linux-dependencies.log; ldd MiniSecureSSHClient-1.7.2-linux-x64/libminigui_gtk.so >> linux-dependencies.log; if grep -F "not found" linux-dependencies.log; then exit 1; fi; for script in gui-c.py gui-ai-c.py; do xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 "$script"; done; cp linux-login.png linux-globalChoice.png linux-tabChoice.png "$1/"' bash $x
+if ($LASTEXITCODE) {throw 'Linux package checks failed'}
+$sha = foreach($name in 'MiniSecureSSHClient-1.7.2-linux-x64.tar.gz','MiniSecureSSHClient-1.7.2-win-x64-setup.exe'){
+  (Get-FileHash "$out/assets/$name" -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $name
+}
+[IO.File]::WriteAllText("$out/assets/SHA256SUMS.txt",($sha -join "`n")+"`n",[Text.Encoding]::ASCII)
+Get-Content "$out/assets/SHA256SUMS.txt"
+```

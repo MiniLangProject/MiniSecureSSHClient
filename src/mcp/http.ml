@@ -230,13 +230,16 @@ function _serveClient(server, sock)
   deadline = time.ticks() + DEADLINE_MS
   item = Request(request[2], reply, "Local HTTP client on 127.0.0.1", generation, deadline)
   if not server.requests.trySend(item) then return _respond(sock, 503, "Service Unavailable", "") end if
-  while _running(server) and time.ticks() < deadline
+  // Closing the last shared tab can stop the listener just after the UI
+  // queues its response. Deliver that response even during shutdown.
+  while time.ticks() < deadline
     answer = reply.receiveFor(25)
     if answer.received then
       sessionToken = _tokenFor(server, generation)
       if answer.value == "" then return _respond(sock, 202, "Accepted", "", "text/plain", sessionToken) end if
       return _respond(sock, 200, "OK", answer.value, "application/json", sessionToken)
     end if
+    if not _running(server) then break end if
   end while
   return _respond(sock, 504, "Gateway Timeout", "")
 end function

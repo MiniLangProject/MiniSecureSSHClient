@@ -96,6 +96,7 @@ const CMD_SFTP = 1005
 const CMD_MCP_NONE = 1006
 const CMD_MCP_READ = 1007
 const CMD_MCP_WRITE = 1008
+const CMD_MCP_INHERIT = 1009
 
 // One tab: title, session, terminal control, log handle and pending input.
 struct Tab
@@ -111,7 +112,8 @@ struct Tab
   index,
   // Stable process-local tool ID, independent of the tab strip's positions.
   sessionId,
-  mcpMode,
+  // "inherit" or an explicit tab choice, independent of client approval.
+  mcpChoice,
   mcpGeneration,
   // Technical close reason retained after the SSH handle is disposed.
   diagnostic,
@@ -340,8 +342,7 @@ _typingSeed = 1
 _statusKind = "idle"
 // Minute counter that triggers tab strip repaints.
 _clockTick = 0
-// AI permission mode: "ask-always", "allow-read" (default) or "allow-all".
-// The mode is deliberately session-scoped so a restart starts conservative.
+// Default for tabs without an explicit choice. Each launch starts with AI off.
 _aiMode = "disabled"
 // Loopback MCP HTTP server, void while AI access is not started.
 _aiServer = void
@@ -2039,8 +2040,7 @@ function _newTab(title, sess, term, profile)
   global _nextSessionId
   global _aiConnection
   index = len(_sessions) + 1
-  mode = _globalTabMode()
-  tab = Tab(title, sess, term, false, index, _nextSessionId, mode, _aiConnection, "", void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0, sess.channel.meter)
+  tab = Tab(title, sess, term, false, index, _nextSessionId, "inherit", _aiConnection, "", void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0, sess.channel.meter)
   _nextSessionId = _nextSessionId + 1
   _sessions = _sessions + [tab]
   return tab
@@ -2092,7 +2092,7 @@ function _connectedLine(tab, now)
   if tab.logFailed then line = line + i18n.t("status.connected.log_failed") end if
   if tab.log is not void and tab.log.limited then line = line + i18n.t("logs.limited") end if
   if _mcpTabAccess(tab, false) then
-    if tab.mcpMode == "write" then
+    if _tabMode(tab) == "write" then
       line = line + i18n.t("status.connected.ai_write")
     else
       line = line + i18n.t("status.connected.ai_read")
@@ -2733,100 +2733,104 @@ function _mcpTabAccess(tab, writing)
   global _aiConnection
   global _aiServer
   if tab is void or tab.closed then return false end if
-  if not mcp.tabAllows(tab.mcpMode, tab.mcpGeneration, _aiConnection, writing) then return false end if
+  if not mcp.tabAllows(_tabMode(tab), tab.mcpGeneration, _aiConnection, writing) then return false end if
   return mcpHttp.active(_aiServer, _aiConnection)
 end function
 
-function _effectiveTabMcpMode(tab)
-  if _mcpTabAccess(tab, false) then return tab.mcpMode end if
-  return "none"
+function _tabMode(tab)
+  global _aiMode
+  if tab is void then return "none" end if
+  return mcp.tabMode(_aiMode, tab.mcpChoice)
 end function
 
 function _tabAiCaption(tab)
-  return i18n.f1("toolbar.tab_ai", i18n.t("ai.access." + _effectiveTabMcpMode(tab)))
+  return i18n.f1("toolbar.tab_ai", i18n.t("ai.access." + _tabMode(tab)))
 end function
 
 function _refreshTabAiCaption()
   return button.setText(_bTabAi, _tabAiCaption(_activeTab()))
 end function
 
-// The global AI mode is the default permission of every current and future
-// tab. A tab-specific choice can override it until the global mode changes.
-function _globalTabMode()
-  global _aiMode
-  if _aiMode == "disabled" then return "none" end if
-  if _aiMode == "allow-read" then return "read" end if
-  return "write"
+function _ensureAiServer()
+  global _aiServer
+  if _aiServer is not void then return true end if
+  server = try(mcpHttp.start())
+  if typeof(server) == "error" then
+    _setStatus(i18n.f1("ai.server_unavailable", server.message), "error")
+    return false
+  end if
+  _aiServer = server
+  return true
 end function
 
-function _applyGlobalTabAccess()
-  global _sessions
+// Also called from the main pump after a disconnect or a closed tab.
+// Never tear down the server inside a running console.write or session.close.
+function _stopUnusedAiServer()
+  global _aiMode
+  global _aiServer
   global _aiConnection
-  mode = _globalTabMode()
+  global _aiDeniedConnection
+  global _sessions
+  global _bAi
+  if _aiServer is void or _aiMode != "disabled" then return 0 end if
   for each tab in _sessions
-    tab.mcpMode = mode
-    tab.mcpGeneration = _aiConnection
+    if not tab.closed and _tabMode(tab) != "none" then return 0 end if
   end for
-  _refreshTabAiCaption()
+  mcpHttp.stop(_aiServer)
+  _aiServer = void
+  _aiConnection = 0
+  _aiDeniedConnection = 0
+  for each tab in _sessions
+    tab.mcpGeneration = 0
+  end for
+  button.setText(_bAi, _aiModeLabel())
   return 0
 end function
 
-function _tabMcpHint()
-  global _aiServer
-  if _aiServer is void then return i18n.t("ai.access.disabled") end if
-  return i18n.t("ai.access.need_connection")
-end function
-
-function _setTabMcp(tab, mode)
-  global _aiServer
+function _setTabMcp(tab, choice)
+  global _aiMode
   global _aiConnection
-  if mode == "none" then
-    tab.mcpMode = "none"
-    tab.mcpGeneration = 0
-    _refreshTabAiCaption()
-    _logEvent(tab, "mcp access revoked")
-    _setStatus(i18n.t("ai.access.revoked"))
-    return 0
-  end if
-  if tab.closed or not mcpHttp.active(_aiServer, _aiConnection) then
-    _setStatus(_tabMcpHint(), "error")
-    return 0
-  end if
-  tab.mcpMode = mode
+  global _bAi
+  if tab is void or tab.closed then return 0 end if
+  mode = mcp.tabMode(_aiMode, choice)
+  if mode != "none" and not _ensureAiServer() then return 0 end if
+  tab.mcpChoice = choice
   tab.mcpGeneration = _aiConnection
   _refreshTabAiCaption()
-  _logEvent(tab, "mcp access " + mode)
-  if mode == "write" then
-    _setStatus(i18n.t("ai.access.write_status"), "ok")
-  else
-    _setStatus(i18n.t("ai.access.read_status"), "ok")
-  end if
+  button.setText(_bAi, _aiModeLabel())
+  _logEvent(tab, "mcp access " + mode + " (" + choice + ")")
+  _setStatus(_tabAiCaption(tab), "ok")
   return 0
 end function
 
-function _pickTabMcpAction(_ui, id)
+function _pickAiAction(_ui, id)
   return id
 end function
 
+function _aiChoice(state, current, choice, key, x, width)
+  kind = "normal"
+  if current == choice then kind = "primary" end if
+  return darkform.addButton(state, x, 114, width, 36, i18n.t(key), kind, choice)
+end function
+
 function _showTabMcp(tab)
-  global _app
-  global _win
   global _aiServer
   global _aiConnection
+  global _app
+  global _win
   if tab is void or tab.closed then return 0 end if
-  current = i18n.t("ai.access." + _effectiveTabMcpMode(tab))
-  state = darkform.create(_win, i18n.t("ai.access.title"), tab.title + " · " + current, 620, 233)
-  if mcpHttp.active(_aiServer, _aiConnection) then
-    darkform.label(state, i18n.t("ai.access.note"), 24, 83, 570, 56, "message")
-    darkform.addButton(state, 24, 154, 96, 34, i18n.t("ai.access.revoke"), "danger", "none")
-    darkform.addButton(state, 130, 154, 124, 34, i18n.t("ai.access.read_button"), "normal", "read")
-    darkform.addButton(state, 264, 154, 196, 34, i18n.t("ai.access.write_button"), "primary", "write")
-  else
-    darkform.label(state, i18n.f1("ai.access.setup", _tabMcpHint()), 24, 83, 570, 60, "message")
-  end if
-  darkform.addButton(state, 472, 154, 124, 34, i18n.t("common.close"), "normal", "cancel")
-  result = darkform.ask(_app, _win, state, _pickTabMcpAction)
-  if result == "none" or result == "read" or result == "write" then return _setTabMcp(tab, result) end if
+  state = darkform.create(_win, i18n.t("ai.access.title"), tab.title + " · " + _tabAiCaption(tab), 620, 232)
+  darkform.label(state, i18n.f1("ai.access.default", _aiModeText()), 24, 76, 572, 26, "message")
+  _aiChoice(state, tab.mcpChoice, "inherit", "ai.access.inherit", 24, 166)
+  _aiChoice(state, tab.mcpChoice, "none", "ai.access.none", 200, 104)
+  _aiChoice(state, tab.mcpChoice, "read", "ai.access.read", 314, 100)
+  _aiChoice(state, tab.mcpChoice, "write", "ai.access.write", 424, 172)
+  hint = "ai.access.note"
+  if mcpHttp.active(_aiServer, _aiConnection) then hint = "ai.access.connected" end if
+  darkform.label(state, i18n.t(hint), 24, 171, 422, 40, "note")
+  darkform.addButton(state, 472, 172, 124, 34, i18n.t("common.close"), "normal", "cancel")
+  result = darkform.ask(_app, _win, state, _pickAiAction)
+  if result == "inherit" or result == "none" or result == "read" or result == "write" then return _setTabMcp(tab, result) end if
   return 0
 end function
 
@@ -2841,13 +2845,17 @@ function _showTabMenu(tabIndex, accessOnly = false)
     if not tab.closed then
       actions = actions + [[CMD_SFTP, i18n.t("tabmenu.sftp"), false], [CMD_DISCONNECT, i18n.t("tabmenu.disconnect"), false]]
     end if
-    actions = actions + [[0, "", false], [CMD_CLOSE_TAB, i18n.t("tabmenu.close"), false], [0, "", false]]
+    actions = actions + [[0, "", false], [CMD_CLOSE_TAB, i18n.t("tabmenu.close"), false]]
+    if not tab.closed then actions = actions + [[0, "", false]] end if
   end if
-  current = _effectiveTabMcpMode(tab)
-  for each item in [[CMD_MCP_NONE, "none", i18n.t("tabmenu.mcp_none")], [CMD_MCP_READ, "read", i18n.t("tabmenu.mcp_read")], [CMD_MCP_WRITE, "write", i18n.t("tabmenu.mcp_write")]]
-    actions = actions + [[item[0], item[2], current == item[1]]]
-  end for
+  if not tab.closed then
+    for each item in [[CMD_MCP_INHERIT, "inherit", "tabmenu.mcp_inherit"], [CMD_MCP_NONE, "none", "tabmenu.mcp_none"], [CMD_MCP_READ, "read", "tabmenu.mcp_read"], [CMD_MCP_WRITE, "write", "tabmenu.mcp_write"]]
+      actions = actions + [[item[0], i18n.t(item[2]), tab.mcpChoice == item[1]]]
+    end for
+  end if
+  if len(actions) == 0 then return 0 end if
   choice = MiniGui.Dialog.chooseMenu(_win, actions)
+  if choice == CMD_MCP_INHERIT then return _setTabMcp(tab, "inherit") end if
   if choice == CMD_MCP_NONE then return _setTabMcp(tab, "none") end if
   if choice == CMD_MCP_READ then return _setTabMcp(tab, "read") end if
   if choice == CMD_MCP_WRITE then return _setTabMcp(tab, "write") end if
@@ -3159,14 +3167,16 @@ end function
 function _aiModeText()
   global _aiMode
   if _aiMode == "disabled" then return i18n.t("ai.mode.disabled") end if
-  if _aiMode == "allow-all" then return i18n.t("ai.mode.allow_all") end if
+  if _aiMode == "allow-all" then return i18n.t("ai.access.write") end if
   if _aiMode == "ask-always" then return i18n.t("ai.mode.ask") end if
-  return i18n.t("ai.mode.read_all")
+  return i18n.t("ai.access.read")
 end function
 
 // @internal
 function _aiModeLabel()
   global _aiMode
+  global _aiServer
+  if _aiMode == "disabled" and _aiServer is not void then return i18n.t("ai.mode.label.tabs") end if
   if _aiMode == "disabled" then return i18n.t("ai.mode.label.disabled") end if
   if _aiMode == "allow-all" then return i18n.t("ai.mode.label.all") end if
   if _aiMode == "ask-always" then return i18n.t("ai.mode.label.ask") end if
@@ -3174,36 +3184,44 @@ function _aiModeLabel()
 end function
 
 // @internal
-function _cycleAiMode()
+function _showAiMode()
   global _app
+  global _win
   global _aiMode
-  global _aiServer
-  global _aiConnection
-  global _aiDeniedConnection
   global _sessions
-  next = "disabled"
-  if _aiMode == "disabled" then
-    next = "allow-read"
-    server = try(mcpHttp.start())
-    if typeof(server) == "error" then
-      _setStatus(i18n.f1("ai.server_unavailable", server.message), "error")
-      return 0
-    end if
-    _aiServer = server
-  else if _aiMode == "allow-read" then
-    next = "ask-always"
-  else if _aiMode == "ask-always" then
-    next = "allow-all"
-  else
-    mcpHttp.stop(_aiServer)
-    _aiServer = void
-    _aiConnection = 0
-    _aiDeniedConnection = 0
+  global _bAi
+  state = darkform.create(_win, i18n.t("ai.mode.title"), i18n.f1("ai.access.default", _aiModeText()), 620, 294)
+  darkform.label(state, i18n.t("ai.mode.note"), 24, 73, 572, 40, "message")
+  _aiChoice(state, _aiMode, "disabled", "ai.mode.disabled", 24, 90)
+  _aiChoice(state, _aiMode, "allow-read", "ai.access.read", 124, 108)
+  _aiChoice(state, _aiMode, "allow-all", "ai.access.write", 242, 174)
+  _aiChoice(state, _aiMode, "ask-always", "ai.mode.ask", 426, 170)
+  darkform.label(state, i18n.t("ai.mode.details"), 24, 164, 572, 58, "note")
+  darkform.addButton(state, 24, 234, 212, 36, i18n.t("ai.mode.revoke_all"), "danger", "revoke")
+  darkform.addButton(state, 472, 234, 124, 36, i18n.t("common.close"), "normal", "cancel")
+  choice = darkform.ask(_app, _win, state, _pickAiAction)
+  if choice == "revoke" then
+    for each tab in _sessions
+      tab.mcpChoice = "inherit"
+    end for
+    choice = "disabled"
+  else if choice == "allow-read" or choice == "allow-all" or choice == "ask-always" then
+    if not _ensureAiServer() then return 0 end if
+  else if choice != "disabled" then
+    return 0
   end if
-  _aiMode = next
-  _applyGlobalTabAccess()
-  if typeof(_bAi) == "struct" then button.setText(_bAi, _aiModeLabel()) end if
-  _setStatus(i18n.f1("ai.mode.status", _aiModeText()), "ok")
+  // Closed tabs can report diagnostics to their current client, but
+  // changing defaults must never grant access to a previously hidden one.
+  for each tab in _sessions
+    if tab.closed and tab.mcpChoice == "inherit" then
+      if _aiMode == "disabled" or choice == "disabled" then tab.mcpGeneration = 0 end if
+    end if
+  end for
+  _aiMode = choice
+  _stopUnusedAiServer()
+  button.setText(_bAi, _aiModeLabel())
+  _refreshTabAiCaption()
+  _setStatus(i18n.f1("ai.access.default", _aiModeText()), "ok")
   return 0
 end function
 
@@ -3328,14 +3346,16 @@ function _aiSessionList()
   global _aiConnection
   global _aiServer
   items = []
+  if not mcpHttp.active(_aiServer, _aiConnection) then return mcp.textResult("[]", false) end if
   for each tab in _sessions
-    if not mcp.tabAllows(tab.mcpMode, tab.mcpGeneration, _aiConnection, false) or not mcpHttp.active(_aiServer, _aiConnection) then continue end if
+    mode = _tabMode(tab)
+    if not mcp.tabAllows(mode, tab.mcpGeneration, _aiConnection, false) then continue end if
     m = hm.HashMap.new()
     m.set("session_id", tab.sessionId)
     m.set("profile_id", tab.profileId)
     m.set("title", tab.title)
     m.set("connected", not tab.closed)
-    m.set("access", tab.mcpMode)
+    m.set("access", mode)
     m.set("active", tab.index == _active + 1)
     if tab.closed then m.set("diagnostic", tab.diagnostic) end if
     items = items + [m]
@@ -3365,7 +3385,7 @@ function _aiSessionOpen(call, deadline)
   tab = _sessions[len(_sessions) - 1]
   m = hm.HashMap.new()
   m.set("session_id", tab.sessionId)
-  m.set("access", tab.mcpMode)
+  m.set("access", _tabMode(tab))
   m.set("profile_id", profile.id)
   m.set("title", tab.title)
   m.set("connected", not tab.closed)
@@ -3580,6 +3600,9 @@ end function
 function _aiCall(call, deadline)
   global _aiMode
   name = call.name
+  if _aiMode == "disabled" and not mcp.tabTool(name) then
+    return mcp.textResult("Only explicitly shared tabs are accessible while global AI access is off.", true)
+  end if
   // `ask-always` covers read tools too; write tools ask inside their handler
   // because only there is the detail (profile name, exact console text) known.
   if _aiMode == "ask-always" and _aiIsReadTool(name) then
@@ -3626,6 +3649,8 @@ function _mcpPoll()
   global _aiServer
   global _aiConnection
   global _aiDeniedConnection
+  global _sessions
+  _stopUnusedAiServer()
   if _aiServer is void then return 0 end if
   request = mcpHttp.take(_aiServer)
   if typeof(request) != "struct" then return 0 end if
@@ -3636,7 +3661,9 @@ function _mcpPoll()
     if MiniGui.Dialog.showMessage(_app, i18n.t("ai.connection.title"), message, "yesNo", "question") == "yes" then
       if time.ticks() < request.deadline and mcpHttp.authorize(_aiServer, request.generation) then
         _aiConnection = request.generation
-        _applyGlobalTabAccess()
+        for each tab in _sessions
+          if not tab.closed then tab.mcpGeneration = _aiConnection end if
+        end for
       else
         _aiDeniedConnection = request.generation
         _setStatus(i18n.t("ai.connection.failed"), "error")
@@ -3908,7 +3935,7 @@ function _run(path)
     if button.takeClick(_bEdit) then _guard(try(onEditProfile(void, void)), i18n.t("action.edit")) end if
     if button.takeClick(_bDelete) then _guard(try(onDeleteProfile(void, void)), i18n.t("action.delete")) end if
     if button.takeClick(_bKeys) then _guard(try(onKeys(void, void)), i18n.t("action.keys")) end if
-    if button.takeClick(_bAi) then _guard(try(_cycleAiMode()), i18n.t("action.ai_mode")) end if
+    if button.takeClick(_bAi) then _guard(try(_showAiMode()), i18n.t("action.ai_mode")) end if
     if button.takeClick(_bSettings) then _guard(try(onSettings(void, void)), i18n.t("action.settings")) end if
     if button.takeClick(_bLogs) then _guard(try(_openLogs()), i18n.t("app.error.logs")) end if
     if button.takeClick(_bTabAi) then _guard(try(_showTabMcp(_activeTab())), i18n.t("action.tab_ai")) end if
