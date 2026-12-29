@@ -4064,3 +4064,71 @@ $sha = foreach($name in 'MiniSecureSSHClient-1.7.2-linux-x64.tar.gz','MiniSecure
 [IO.File]::WriteAllText("$out/assets/SHA256SUMS.txt",($sha -join "`n")+"`n",[Text.Encoding]::ASCII)
 Get-Content "$out/assets/SHA256SUMS.txt"
 ```
+
+## 2026-12-29 — v1.7.2 public release verification
+
+Annotated tag `v1.7.2` resolves to `04e06a18c2b8aa85360f516bae442f169c2a98b3`.
+The GitHub draft matched all three asset sizes and SHA-256 digests. After
+publication, each unauthenticated download matched the local file.
+The first Windows live update query returned v1.7.1. On retry both
+platforms selected their v1.7.2 package with a 64-character digest.
+
+After deleting the v1.7.1 release, the paginated inventory contained only
+v1.7.2. All nine earlier tag object IDs matched the pre-push snapshot.
+These commands record the checks and the one-time release transition.
+
+```powershell
+$out="$env:TEMP\msssh-release-172-9f22"
+$slug="MiniLangProject/MiniSecureSSHClient"
+$ErrorActionPreference='Stop'
+# Snapshot before pushing the new tag
+git ls-remote --tags --refs origin > "$out/tags-before.txt"
+# Checks before and after publication
+$meta = gh release view v1.7.2 --repo $slug --json databaseId,isDraft,tagName | ConvertFrom-Json
+if (!$meta.isDraft -or $meta.tagName -ne 'v1.7.2') {throw 'Unexpected draft state'}
+$r = gh api "repos/$slug/releases/$($meta.databaseId)" | ConvertFrom-Json
+if ($r.assets.Count -ne 3 -or $r.tag_name -ne 'v1.7.2' -or $r.prerelease -or !$r.draft) {throw 'Unexpected release metadata'}
+foreach ($name in 'MiniSecureSSHClient-1.7.2-linux-x64.tar.gz','MiniSecureSSHClient-1.7.2-win-x64-setup.exe','SHA256SUMS.txt') {
+  $asset = $r.assets | Where-Object name -eq $name
+  $local = Get-Item "$out/assets/$name"
+  $hash=(Get-FileHash $local.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($asset.state -ne 'uploaded' -or $asset.size -ne $local.Length -or $asset.digest -ne ('sha256:'+$hash)) {throw "GitHub digest, state or size mismatch for $name"}
+  Write-Output "Verified $name $hash"
+}
+$r.id | Set-Content "$out/new-release-id.txt"
+Write-Output "Verified draft $($r.id) [$($r.name)]"
+$rid=[int](Get-Content "$out/new-release-id.txt")
+$latest=gh api "repos/$slug/releases/latest" | ConvertFrom-Json
+if ($latest.id -ne $rid -or $latest.tag_name -ne 'v1.7.2' -or $latest.draft -or $latest.prerelease -or $latest.assets.Count -ne 3) {throw 'Not latest'}
+Write-Output "Latest release $($latest.html_url)"
+foreach ($name in 'MiniSecureSSHClient-1.7.2-win-x64-setup.exe','MiniSecureSSHClient-1.7.2-linux-x64.tar.gz','SHA256SUMS.txt') {
+  curl.exe --fail --silent --show-error --location --retry 2 --max-time 50 --output "$out/public-download/$name" "https://github.com/MiniLangProject/MiniSecureSSHClient/releases/download/v1.7.2/$name"
+  if ($LASTEXITCODE -ne 0 -or (Get-FileHash "$out/public-download/$name" -Algorithm SHA256).Hash -ne (Get-FileHash "$out/assets/$name" -Algorithm SHA256).Hash) {throw "Public download mismatch $name"}
+  Write-Output "PASS public download SHA-256 $name"
+}
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+& "$out/test-update-win.exe" --live *> "$out/updater-win.log"; $win=$LASTEXITCODE; Get-Content "$out/updater-win.log" -Tail 4
+wsl.exe --exec "$x/test-update-linux" --live *> "$out/updater-linux.log"; $linux=$LASTEXITCODE; Get-Content "$out/updater-linux.log" -Tail 4
+if ($win -ne 0 -or $linux -ne 0 -or !(Select-String -Quiet -SimpleMatch -Pattern 'live release 1.7.2 asset=MiniSecureSSHClient-1.7.2-win-x64-setup.exe digest=64' "$out/updater-win.log") -or !(Select-String -Quiet -SimpleMatch -Pattern 'live release 1.7.2 asset=MiniSecureSSHClient-1.7.2-linux-x64.tar.gz digest=64' "$out/updater-linux.log")) {throw 'Updater results not current'}
+# Remove only the previous release after successful checks
+$rid=[int](Get-Content "$out/new-release-id.txt")
+$latest = gh api "repos/$slug/releases/latest" | ConvertFrom-Json
+$previous = gh api "repos/$slug/releases/502342300" | ConvertFrom-Json
+if($latest.id -ne $rid -or $latest.tag_name -ne 'v1.7.2' -or $latest.assets.Count -ne 3 -or $previous.id -ne 502342300 -or $previous.tag_name -ne 'v1.7.1' -or $previous.draft){throw 'Wrong release identity'}
+foreach ($asset in $latest.assets) {
+ $path=Join-Path "$out/public-download" $asset.name
+ if(('sha256:'+(Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()) -ne $asset.digest){throw 'Download verification missing'}
+}
+gh api --method DELETE "repos/$slug/releases/502342300"
+if($LASTEXITCODE){throw 'Retiring previous release failed'}
+$remaining=@(gh api --paginate "repos/$slug/releases?per_page=100" --jq '.[].tag_name')
+if($LASTEXITCODE -ne 0 -or $remaining.Count -ne 1 -or $remaining[0] -cne 'v1.7.2'){throw "Unexpected release list $remaining"}
+Write-Output "Release list: $remaining"
+$tagsNow=git ls-remote --tags --refs origin
+if($LASTEXITCODE -ne 0){throw 'Cannot check tags'}
+$tagsBefore=Get-Content "$out/tags-before.txt"
+foreach ($t in $tagsBefore) {if ($tagsNow -cnotcontains $t){throw "Tag has changed: $t"}}
+Write-Output "Unchanged tags: $($tagsBefore.Count)"
+git ls-remote origin refs/heads/main refs/tags/v1.7.2 'refs/tags/v1.7.2^{}'
+git status -sb
+```
