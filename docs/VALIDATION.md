@@ -3157,3 +3157,43 @@ $x = (wsl.exe --exec wslpath -a $out).Trim()
 wsl.exe --exec bash -c 'set -euo pipefail; root=$(mktemp -d /tmp/msssh-162-package.XXXXXX); printf "Extracted test directory %s\n" "$root"; echo "$root" > "$1/linux-test-dir"; tar -xzf "$1/assets/MiniSecureSSHClient-1.6.2-linux-x64.tar.gz" -C "$root"; cp "$1/test-linux-package.py" "$1/throttled-relay.py" "$root/"; cd "$root"; test "$(tr -d "\r\n" < MiniSecureSSHClient-1.6.2-linux-x64/VERSION)" = 1.6.2; file MiniSecureSSHClient-1.6.2-linux-x64/msssh; ldd MiniSecureSSHClient-1.6.2-linux-x64/msssh > linux-dependencies.log; ldd MiniSecureSSHClient-1.6.2-linux-x64/libminigui_gtk.so >> linux-dependencies.log; if grep -F "not found" linux-dependencies.log; then exit 1; fi; xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 test-linux-package.py' bash $x
 $root = (Get-Content "$out/linux-test-dir").Trim(); $x = (wsl.exe --exec wslpath -a $out).Trim(); wsl.exe --exec bash -c 'set -e; cd "$1"; cp "$2/test-linux-mcp.py" .; xvfb-run -a -s "-screen 0 1440x1100x24" dbus-run-session -- python3 test-linux-mcp.py' bash $root $x
 ```
+
+
+## 2026-12-29 — v1.6.2 public release checks
+
+The annotated tag resolves to bfddb9d702a89799ecb949df8f81c1bd7afa95e6.
+All three draft assets matched their local sizes and SHA-256 digests.
+GitHub marked v1.6.2 as the latest stable release. Each public download
+matched the corresponding tested file. Both live updater tests selected
+the correct v1.6.2 platform asset and returned a 64-character digest.
+
+```powershell
+$out = Join-Path $env:TEMP 'msssh-mcp-161-753c'
+$slug = 'MiniLangProject/MiniSecureSSHClient'
+git ls-remote origin refs/heads/main refs/tags/v1.6.2 'refs/tags/v1.6.2^{}'
+$ErrorActionPreference='Stop'
+$meta=gh release view v1.6.2 --repo $slug --json databaseId,isDraft,tagName | ConvertFrom-Json
+if ($meta.tagName -ne 'v1.6.2') {throw 'Draft tag mismatch'}
+$r=gh api "repos/$slug/releases/$($meta.databaseId)" | ConvertFrom-Json
+if ($r.assets.Count -ne 3 -or $r.tag_name -ne 'v1.6.2' -or $r.prerelease) {throw 'Release metadata unexpected'}
+foreach ($filename in 'MiniSecureSSHClient-1.6.2-linux-x64.tar.gz','MiniSecureSSHClient-1.6.2-win-x64-setup.exe','SHA256SUMS.txt') {
+  $asset = $r.assets | Where-Object name -eq $filename
+  $expected=Get-Item "$out/assets/$filename"
+  $hash=(Get-FileHash $expected.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($asset.state -ne 'uploaded' -or $asset.size -ne $expected.Length -or $asset.digest -ne ('sha256:'+$hash)) {throw "GitHub digest, state or size mismatch for $filename"}
+  Write-Host "Verified $filename $hash"
+}
+$ErrorActionPreference='Stop'
+$latest=gh api "repos/$slug/releases/latest" | ConvertFrom-Json
+if ($latest.tag_name -ne 'v1.6.2' -or $latest.draft -or $latest.prerelease) {throw 'Not latest'}
+Write-Output "Latest release $($latest.html_url)"
+foreach ($name in 'MiniSecureSSHClient-1.6.2-win-x64-setup.exe','MiniSecureSSHClient-1.6.2-linux-x64.tar.gz','SHA256SUMS.txt') {
+    curl.exe --fail --silent --show-error --location --retry 2 --max-time 40 --output "$out/public-download/$name" "https://github.com/MiniLangProject/MiniSecureSSHClient/releases/download/v1.6.2/$name"
+    if ($LASTEXITCODE -ne 0 -or (Get-FileHash "$out/public-download/$name" -Algorithm SHA256).Hash -ne (Get-FileHash "$out/assets/$name" -Algorithm SHA256).Hash) {throw "Public download mismatch $name"}
+    Write-Output "PASS public download SHA-256 $name"
+}
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+& "$out/test-update-win.exe" --live *> "$out/updater-win.log"; $win=$LASTEXITCODE; Get-Content "$out/updater-win.log" -Tail 6
+wsl.exe --exec "$x/test-update-linux" --live *> "$out/updater-linux.log"; $linux=$LASTEXITCODE; Get-Content "$out/updater-linux.log" -Tail 6
+if ($win -ne 0 -or $linux -ne 0 -or -not (Select-String -Quiet -SimpleMatch -Pattern 'live release 1.6.2 asset=MiniSecureSSHClient-1.6.2-win-x64-setup.exe digest=64' "$out/updater-win.log") -or -not (Select-String -Quiet -SimpleMatch -Pattern 'live release 1.6.2 asset=MiniSecureSSHClient-1.6.2-linux-x64.tar.gz digest=64' "$out/updater-linux.log")) {throw 'Updater results not current'}
+```
