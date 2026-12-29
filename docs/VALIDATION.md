@@ -3788,3 +3788,61 @@ $sha = foreach($name in 'MiniSecureSSHClient-1.7.1-linux-x64.tar.gz','MiniSecure
 [IO.File]::WriteAllText("$out/assets/SHA256SUMS.txt",($sha -join "`n")+"`n",[Text.Encoding]::ASCII)
 Get-Content "$out/assets/SHA256SUMS.txt"
 ```
+
+## 2026-12-29 — v1.7.1 public release verification
+
+Annotated tag `v1.7.1` resolves to `f83e8aa633fc505a695e8de1bdb07c85253b68bb`.
+GitHub draft 502342300 had three matching SHA-256 digests and sizes. After
+publication all three public downloads matched the tested files. The first
+live updater checks still saw v1.7.0. On retry both clients selected their
+v1.7.1 asset and reported a 64-character digest.
+
+After retirement of the eight previous releases, the paginated GitHub list
+returned only v1.7.1. All eight earlier tag object IDs matched the snapshot
+taken before release. Verification commands are grouped by their run phase.
+
+```powershell
+$out="$env:TEMP\msssh-release-171-c9ab"
+$slug="MiniLangProject/MiniSecureSSHClient"
+$ErrorActionPreference='Stop'
+# Before pushing the release tag
+git ls-remote --tags --refs origin > "$out/tags-before.txt"
+# Draft verification
+$meta = gh release view v1.7.1 --repo $slug --json databaseId,isDraft,tagName | ConvertFrom-Json
+if (!$meta.isDraft -or $meta.tagName -ne 'v1.7.1') {throw 'Unexpected draft state'}
+$r = gh api "repos/$slug/releases/$($meta.databaseId)" | ConvertFrom-Json
+if ($r.assets.Count -ne 3 -or $r.tag_name -ne 'v1.7.1' -or $r.prerelease -or !$r.draft) {throw 'Unexpected release metadata'}
+foreach ($name in 'MiniSecureSSHClient-1.7.1-linux-x64.tar.gz','MiniSecureSSHClient-1.7.1-win-x64-setup.exe','SHA256SUMS.txt') {
+  $asset = $r.assets | Where-Object name -eq $name
+  $local = Get-Item "$out/assets/$name"
+  $hash=(Get-FileHash $local.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($asset.state -ne 'uploaded' -or $asset.size -ne $local.Length -or $asset.digest -ne ('sha256:'+$hash)) {throw "GitHub digest, state or size mismatch for $name"}
+  Write-Output "Verified $name $hash"
+}
+$r.id | Set-Content "$out/new-release-id.txt"
+Write-Output "Verified draft $($r.id) [$($r.name)]"
+# Public release verification
+$latest=gh api "repos/$slug/releases/latest" | ConvertFrom-Json
+if ($latest.id -ne 502342300 -or $latest.tag_name -ne 'v1.7.1' -or $latest.draft -or $latest.prerelease -or $latest.assets.Count -ne 3) {throw 'Not latest'}
+Write-Output "Latest release $($latest.html_url)"
+foreach ($name in 'MiniSecureSSHClient-1.7.1-win-x64-setup.exe','MiniSecureSSHClient-1.7.1-linux-x64.tar.gz','SHA256SUMS.txt') {
+  curl.exe --fail --silent --show-error --location --retry 2 --max-time 50 --output "$out/public-download/$name" "https://github.com/MiniLangProject/MiniSecureSSHClient/releases/download/v1.7.1/$name"
+  if ($LASTEXITCODE -ne 0 -or (Get-FileHash "$out/public-download/$name" -Algorithm SHA256).Hash -ne (Get-FileHash "$out/assets/$name" -Algorithm SHA256).Hash) {throw "Public download mismatch $name"}
+  Write-Output "PASS public download SHA-256 $name"
+}
+$x=(wsl.exe --exec wslpath -a $out).Trim()
+& "$out/test-update-win.exe" --live *> "$out/updater-win.log"; $win=$LASTEXITCODE; Get-Content "$out/updater-win.log" -Tail 4
+wsl.exe --exec "$x/test-update-linux" --live *> "$out/updater-linux.log"; $linux=$LASTEXITCODE; Get-Content "$out/updater-linux.log" -Tail 4
+if ($win -ne 0 -or $linux -ne 0 -or !(Select-String -Quiet -SimpleMatch -Pattern 'live release 1.7.1 asset=MiniSecureSSHClient-1.7.1-win-x64-setup.exe digest=64' "$out/updater-win.log") -or !(Select-String -Quiet -SimpleMatch -Pattern 'live release 1.7.1 asset=MiniSecureSSHClient-1.7.1-linux-x64.tar.gz digest=64' "$out/updater-linux.log")) {throw 'Updater results not current'}
+# Final release and tag checks
+$remaining=@(gh api --paginate "repos/$slug/releases?per_page=100" --jq '.[].tag_name')
+if($LASTEXITCODE -ne 0 -or $remaining.Count -ne 1 -or $remaining[0] -cne 'v1.7.1'){throw "Unexpected release list $remaining"}
+Write-Output "Release list: $remaining"
+$tagsNow=git ls-remote --tags --refs origin
+if($LASTEXITCODE -ne 0){throw 'Cannot check tags'}
+$tagsBefore=Get-Content "$out/tags-before.txt"
+foreach ($t in $tagsBefore) {if ($tagsNow -cnotcontains $t){throw "Tag has changed: $t"}}
+Write-Output "Unchanged tags: $($tagsBefore.Count)"
+git ls-remote origin refs/heads/main refs/tags/v1.7.1 'refs/tags/v1.7.1^{}'
+git status -sb
+```
