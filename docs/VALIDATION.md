@@ -4637,3 +4637,465 @@ restored after exit. SFTP downloaded a binary file, refused a second
 download to that path and uploaded the first file intact (66,307 bytes
 compared on the host). No external SSH server or production credentials
 were used. These checks cover the terminal build only.
+
+## 2026-12-31 - MinUX desktop, SSH tabs and SFTP
+
+The sibling workspace was
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniLangCompilerOptimization`.
+Commands below start in MiniSecureSSHClient. Both compilers reported
+1.3.49. The self-hosted build used
+`../MiniLangCompilerOptimization/MiniLangCompilerPy/build/minux-audit/checked.exe`
+and `../MiniLangCompilerOptimization/MiniLangCompilerML` as its standard
+library. The native MiniLang runtime came from the same audit directory.
+
+```sh
+(cd ../MiniLangCompilerOptimization/MiniGui && python3 tools/build_minux_native.py --minux-root ../../MinUX)
+```
+
+```powershell
+python tools/build-minux.py
+$base='../MiniLangCompilerOptimization'
+python tools/build-minux.py --compiler "$base/MiniLangCompilerPy/mlc_win64.py" --stdlib "$base/MiniLangCompilerPy" --out build/minux-x64/gui-bootstrap *> build/minux-x64/gui-bootstrap.log
+$base='../MiniLangCompilerOptimization'
+$out='build/minux-x64'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+& $cc src/app/main.ml "$out/windows-check.exe" -I src -I "$base/MiniGui" -I "$base/MiniLangCompilerML" --no-object-pipeline --subsystem windows --pack > "$out/windows-check.log"
+if($LASTEXITCODE){Get-Content "$out/windows-check.log" -Tail 6; throw 'Windows build failed'}
+Get-Content "$out/windows-check.log" -Tail 2
+& $cc src/app/main.ml "$out/linux-check" -I src -I "$base/MiniGui" -I "$base/MiniLangCompilerML" --no-object-pipeline --target linux-x64 --pack > "$out/linux-check.log"
+if($LASTEXITCODE){Get-Content "$out/linux-check.log" -Tail 6; throw 'Linux build failed'}
+Get-Content "$out/linux-check.log" -Tail 2
+```
+
+The Windows and Linux builds compiled and packed. They were not launched.
+The two MinUX compilers produced identical archives, SHA256
+`4d68e810de3671625687b7f3c105045b44cda207a4663c1727cd3de1452e48a1`.
+The packed GUI ELF was 2,960,551 bytes.
+
+```sh
+sha256sum build/minux-x64/{,gui-bootstrap/}*.tar.gz
+dest=$(mktemp -d /tmp/msssh-gui-package-XXXXXX) && echo "$dest" && tar -xzf build/minux-x64/MiniSecureSSHClient-minux-x64.tar.gz -C "$dest" && (cd "$dest" && sha256sum -c SHA256SUMS && test -x msssh && test -x msssh-gui && readelf -d msssh-gui | grep NEEDED && readelf -d libminigui_minux.so | grep NEEDED)
+dest=/tmp/msssh-gui-package-htkoL3 && /tmp/msssh-minux-tests-1231/bin/python -B tests/interop/minux_guest.py --work /tmp/msssh-checks-1231 --client "$dest/msssh" --native "$dest"
+python3 tools/stage-minux.py
+sha256sum build/minux-x64/MinUX-SSH.img
+```
+
+All eleven checksums and both executable flags passed. The desktop ELF
+depends on libc.so.1, libminilang_minux.so and libminigui_minux.so.
+MiniGui depends on libc.so.1. The extracted console client passed the
+guest regression including pin refusal, hidden input, PTY interaction,
+disconnect, SFTP round trip, existing destination protection and refused
+login. The log was `/tmp/msssh-checks-1231/msssh-5lnd2a25/guest/driver.log`.
+The staged image passed the installer readback and e2fsck. Its SHA256 was
+`6ee63fb79fed9d57404940d94f5ec197846a0e6581e4f567543e6d1eb082b465`.
+
+### Desktop test in WSL Ubuntu
+
+The QEMU guest used user-mode networking. The only SSH peer was a local
+Paramiko 4.0.0 fixture with an ephemeral host key, an echo-only shell and
+in-memory files. The first runs used a temporary wrapper around
+`tests/interop/minux_guest.py` and `paramiko_server.serve_shell`. No
+production credentials or network servers were involved.
+
+```sh
+# First test peer, run from MiniLangCompilerOptimization in a separate shell
+WS=$PWD
+cd /tmp/msssh-gui-SnNOrC
+/tmp/msssh-minux-tests-1231/bin/python -Bu peer.py "$WS" > peer.log 2>&1
+```
+
+```sh
+# Launch from MiniLangCompilerOptimization in a second shell
+WS=$PWD
+cd /tmp/msssh-gui-SnNOrC
+# Temporary 1280x800 test copy with four public connection fields
+cat head.py tail.py > stage.py
+python3 stage.py "$WS" msssh-gui && bash desk.sh gui
+# Fresh 1600x900 image from the package, after stopping the first VM
+cp "$WS/../MiniSecureSSHClient/build/minux-x64/MinUX-SSH.img" stock.img && bash desk.sh stock
+```
+
+The stock command expanded to
+
+```sh
+qemu-system-x86_64 -cpu qemu64,+rdrand -m 3072 -smp 4 -display none -monitor none -serial file:stock.log -qmp unix:stock.sock,server=on,wait=off -no-reboot -snapshot -drive file=stock.img,format=raw,if=ide -netdev user,id=net0 -device e1000,netdev=net0 -vga none -device virtio-vga,id=gpu0 -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0 -device usb-mouse,bus=xhci.0 -audiodev none,id=a0 -device sb16,audiodev=a0
+```
+
+QMP sent keyboard and pointer events and captured PNGs using screendump.
+The first desktop tests exercised the following interactions.
+
+- Open SSH and change one character in the host key fingerprint. The
+  mismatch ended the connection before prompting and the peer counted
+  zero login requests. Canceling a verified prompt also sent no password.
+  The password field displayed stars. A rejected login opened no shell.
+- Open a shell, download /sample.bin, upload to /copy.bin, open a second
+  shell using Recent Hosts and switch back. Each tab showed its own echo.
+  The peer compared the returned bytes with the original 66,307-byte file.
+- An early revision closed on window growth. After correcting the MinUX
+  shared paint release request, resize the form to 1112x666 and the active
+  shell to 1168x691. Both repainted and the shell echoed two more lines.
+  Disconnect closed the tab and returned to Connections.
+
+On the final stock image the SSH icon launched /bin/msssh-gui as the
+ordinary desktop user. The form was empty apart from port 22. With the
+stock German keyboard layout, Tab and Backspace, enter the public host,
+port, username and fingerprint, then sign in. The shell echoed
+`Hallo von MinUX`. With that tab open, download /sample.bin to
+/home/user/sample.bin, then upload it as /verified.bin. The peer verified
+all 66,307 bytes. The shell still echoed text after switching back.
+Sending `exit` showed the remote farewell and a closed tab.
+
+To repeat the desktop check without any temporary wrappers, use the
+QEMU example in MINUX.md and launch the following fixture in another
+terminal from the client checkout.
+
+```sh
+/tmp/msssh-minux-tests-1231/bin/python -Bu tests/interop/minux_desktop_peer.py
+```
+
+The test peer binds only to 127.0.0.1 and prints the guest-facing address,
+port and fresh fingerprint. Use tester and the synthetic test password
+from Peer in tests/interop/minux_guest.py. Enter it only into the verified
+prompt. Download /sample.bin once to a new path and upload the result as
+/returned.bin. Open SSH, send a line and disconnect. Change one character
+of the fingerprint and reconnect. Stop the fixture with Ctrl+C.
+
+I repeated the upload on the staged guest using the file already downloaded,
+then opened a shell, disconnected, and tried the modified fingerprint.
+The repository fixture reported an identical 66,307-byte upload, one
+password request for the shell and zero for the mismatched pin. Screenshots
+and the disk image are local build outputs, excluded from version control.
+
+Closing the window via its title bar returned to the desktop. On that
+last close the MinUX desktop logged one `paint-error` for the retired
+surface (pid 0) immediately after delivering CLOSE. No such entry appeared
+during the interactive session. The last screenshot showed the desktop
+with no residual client window. Check in the same WSL work directory with
+`grep -c 'paint-error' stock.log` and `tail -4 stock.log`.
+
+## 2026-12-31 - Shared MiniGui desktop on MinUX
+
+Supersedes the provisional MinUX-specific desktop described above.
+Client 1.7.3, client base 9eee14c, MiniGui base b549ad1 with the local
+changes. These checks used the self-hosted MiniLang compiler 1.3.49.
+The desktop builds src/app/main.ml without a target-specific UI switch.
+Only the console binary defines MSSSH_TERMINAL.
+
+From the client checkout on WSL Ubuntu, with the MinUX SDK built in
+../MinUX, python3-pil and fonts-roboto-unhinted installed, the native
+build used the following inputs. The temporary directory was local to
+this test. The SQLite script checks the archive digest before compilation.
+
+```sh
+T=/tmp/msssh-common-6Mk3mI
+curl -fsSL https://www.sqlite.org/2026/sqlite-amalgamation-3530400.zip -o "$T/sqlite.zip"
+python3 -B tools/build-minux-sqlite.py "$T/sqlite.zip"
+(cd ../MiniLangCompilerOptimization/MiniGui && python3 -B tools/build_minux_native.py --minux-root ../../MinUX --output /dev/shm/sshg-OeaIYk/bridge && cp /dev/shm/sshg-OeaIYk/bridge/libminigui_minux.so build/native/minux-x64/)
+```
+
+The notices in build/native/minux-x64 came from the same builder with
+its default output directory. SQLite 3.53.4 produced libsqlite3.so.0,
+SHA256 29b19fa36951b1242f6d81830ad04ef29715abae2cd2698fa4d68d3777f674cf.
+The default Unix VFS failed with an I/O error because MinUX libc rejects
+fcntl record locks. The stock unix-dotfile suffix collided with the
+desktop's already-open vault.db.lock. The packaged VFS uses .dblk and
+the application still holds its own exclusive lock.
+
+PowerShell from the client checkout:
+
+```powershell
+$base='../MiniLangCompilerOptimization'
+$out='build/minux-x64'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+python tools/build-minux.py
+& $cc tests/interop/minux_vault.ml "$out/vault-check" -I src -I "$base/MiniGui" -I "$base/MiniLangCompilerML" --target minux-x64 --no-object-pipeline --pack
+& $cc tests/test_vault.ml "$out/windows-vault.exe" -I src -I "$base/MiniLangCompilerML" --no-object-pipeline --pack
+& "$out/windows-vault.exe" "$out/vault-$([guid]::NewGuid()).db"
+& $cc src/app/main.ml "$out/windows-check.exe" -I src -I "$base/MiniGui" -I "$base/MiniLangCompilerML" --no-object-pipeline --subsystem windows --pack
+& $cc src/app/main.ml "$out/linux-check" -I src -I "$base/MiniGui" -I "$base/MiniLangCompilerML" --no-object-pipeline --target linux-x64 --pack
+```
+
+The Windows vault test passed all 14 checks including wrong-password
+rejection, secret persistence and refusal to recreate an existing vault.
+A separate MinUX test held the application lock while creating, closing
+and reopening the database. It read back the stored setting and verified
+that no .dblk directory remained. The compiler guest driver reported
+MINILANG_STATUS=0 EXPECTED=0 and MINILANG_GUEST_PROGRAM_PASSED.
+The driver used a private copy of the earlier MinUX-SSH.img as its base
+and replaced the native libraries in its working copy. From WSL:
+
+```sh
+T=/tmp/msssh-common-6Mk3mI
+W=../MiniLangCompilerOptimization
+mkdir -p "$T/ntest"
+cp "$W/MiniLangCompilerPy/build/minux-audit/native/libminilang_minux.so" "$W/MiniGui/build/native/minux-x64/libminigui_minux.so" build/minux-x64/native/libsqlite3.so.0 "$T/ntest/"
+python3 -B "$W/MiniLangCompilerPy/tests/run_minux_guest.py" --minux-root ../MinUX --image /tmp/msssh-gui-SnNOrC/stock.img --work "$T/probe6" --image-size-mib 128 --native-libraries "$T/ntest" --expected-exit 0 build/minux-x64/vault-check
+/tmp/msssh-minux-tests-1231/bin/python -B tests/interop/minux_guest.py --work "$T/cli-test"
+```
+
+The separate msssh console test passed pin and authentication rejection,
+hidden input, shell, disconnect and SFTP no-replace checks with a
+66,307-byte payload. During desktop testing the original echo fixture
+returned SFTP status 8 for OPENDIR. The desktop fixture now lists its
+in-memory root directory as well.
+
+The Windows and Linux GUI builds also completed successfully. The Linux
+vault test passed the same checks from WSL. In PowerShell:
+
+```powershell
+$base='../MiniLangCompilerOptimization'
+$out='build/minux-x64'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+& $cc tests/test_vault.ml "$out/linux-vault" -I src -I "$base/MiniLangCompilerML" --no-object-pipeline --target linux-x64 --pack
+if($LASTEXITCODE){throw 'Test build failed'}
+wsl.exe -d Ubuntu --exec ./build/minux-x64/linux-vault "/tmp/msssh-common-6Mk3mI/vault-$([guid]::NewGuid()).db"
+exit $LASTEXITCODE
+```
+
+Desktop acceptance used QEMU in WSL with the following options. Run from
+the client directory. The test scripts and captured screens were kept
+outside source control. The only server was the loopback test fixture.
+Use a fresh guest image, never an existing vault.
+
+```sh
+T=/tmp/msssh-common-6Mk3mI
+python3 -B tools/stage-minux.py --out build/minux-x64/MinUX-Desktop.img
+cp build/minux-x64/MinUX-Desktop.img "$T/end.img"
+# In a separate terminal, from the client directory
+/tmp/msssh-minux-tests-1231/bin/python -Bu tests/interop/minux_desktop_peer.py
+# In the first terminal
+cd "$T"
+mode=end
+qemu-system-x86_64 -cpu qemu64,+rdrand -m 3072 -smp 4 -display none -monitor none \
+  -serial file:$mode.log -qmp unix:$mode.sock,server=on,wait=off -no-reboot \
+  -snapshot -drive file=$mode.img,format=raw,if=ide -netdev user,id=net0 \
+  -device e1000,netdev=net0 -vga none -device virtio-vga,id=gpu0 \
+  -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0 -device usb-mouse,bus=xhci.0 \
+  -audiodev none,id=a0 -device sb16,audiodev=a0
+```
+
+QMP input and screendump on the first shared desktop archive
+(114e25cc4061e5ecc70bf4631f3e61f9baae7660452f522bdb05e089416db360)
+showed the actual guest desktop. Double-click SSH, submit the initial
+unlock form, create a test vault, save MinUX-Testserver with the printed
+host and port, user tester and an empty password field. Compare the full
+ECDSA SHA256 fingerprint in the confirmation dialog to the fixture output.
+After accepting, enter the fixture password in the masked prompt. The
+terminal returned `echo:Hallo von MinUX`. The SFTP dialog listed sample.bin.
+Download to /home/user/returned.bin, then upload it. The fixture reported
+`SFTP round trip 66307 bytes, identical True`. Statistics showed both
+transfer spikes and the live ping. Close Statistics, disconnect and exit.
+Opening the client again in the same VM and unlocking showed the saved
+profile, last connection time and fingerprint. The edit form had the same
+host, port and user. On one of two exits the MinUX desktop logged a single
+`paint-error` for pid 0 after retiring the window. No such error appeared
+during use. Inspect with `grep -nE 'CLOSE|paint-error' end.log`.
+
+The 880-pixel Settings form initially extended below the 741-pixel owner.
+The final MiniGui build fits oversized dialogs into the owner and uses
+the same bounds for painting and hit testing.
+
+The final build repeated the MiniGui native and package commands above.
+From WSL, in the client checkout, the test used a fresh image and a copy
+of it as build/minux-x64/MinUX-Desktop.img. QEMU used mode=ship with the
+same options and snapshot mode as above.
+
+```sh
+T=/tmp/msssh-common-6Mk3mI
+python3 -B tools/stage-minux.py --out "$T/ship.img"
+cp "$T/ship.img" build/minux-x64/MinUX-Desktop.img
+sha256sum build/minux-x64/MinUX-Desktop.img "$T/ship.img"
+mkdir -p "$T/vs"
+tar -xzf build/minux-x64/MiniSecureSSHClient-minux-x64.tar.gz -C "$T/vs"
+(cd "$T/vs" && sha256sum --check SHA256SUMS)
+```
+
+All 14 archive members passed verification. The two desktop packages
+contain identical executables. Only the MiniGui library, guide and
+manifest changed (compare the two extracted directories with
+`diff -qr "$T/verify" "$T/vs"`). Final SHA256 values:
+
+- MiniSecureSSHClient-minux-x64.tar.gz: ccc310e77f7747035886417004188f30ef75b8111aec7961f0769b38f2253b42
+- MinUX-Desktop.img: 46174ba4f8b2d038d5b08951e1070e9bbd588049f3ba127e4d98be0dce76394c
+- msssh-gui: 6d52e5a1f408d1a353695bb2dd47d439bc47900c796f320e9bc18bc4f00a6c59
+
+On the final image, launch SSH as the standard desktop user and create
+a new vault. The full Settings form, language dropdown, Save and Cancel
+buttons fit at the original 1184 by 741 content size. Selecting English
+and clicking Save translated the shell. Repeating the profile and host
+verification check gave a working terminal (echo:MiniGui on MinUX).
+With the same in-memory server, download sample.bin to /home/user/verify.bin
+and upload that path. The directory then contained verify.bin with 66,307
+bytes. Statistics showed the ping and both SFTP transfers. Cancel in
+Settings dismissed the dialog. After disconnect and a relaunch, English
+persisted. An empty password was rejected. The test password unlocked the
+saved server, fingerprint, last connection time and read-only session log.
+Opening the log showed connect, SFTP open/close and disconnect entries.
+
+Both closes returned to the desktop. As in the previous test,
+`grep -nE 'CLOSE|paint-error' "$T/ship.log"` showed one paint-error with
+pid 0 after the first CLOSE and none during use. The MinUX compositor
+still occasionally attempts to paint an already retired surface.
+Local QEMU screen captures are in build/minux-x64/screenshots under
+minux-desktop-*. The additional *-de.png captures of profile, terminal
+and statistics views come from the earlier German end.img run.
+
+No external SSH host or existing user data was used. This is a functional
+and visual guest check, not a pixel comparison of every screen. MinUX uses
+a different outer frame, font rasterization, inline dialogs and text-based
+file prompts. The shared agent option has no MinUX transport. Tray and
+automatic updates are unavailable. The commands above used checked.exe.
+An exploratory Python compiler build stopped on the vault import alias in
+src/log/passwordchange.ml. It was not used for the desktop package.
+
+## 2026-12-31 - 1.8.0 packages for Windows, Linux and MinUX
+
+The native bridges were rebuilt for MiniGui 0.7.0 (b062091). The commands
+below start in MiniLangCompilerOptimization. Each block uses a fresh shell.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File MiniGui/native/windows/build.ps1
+```
+
+```bash
+cd MiniGui && bash native/linux/build.sh && python3 -B tools/build_minux_native.py --minux-root ../../MinUX && sha256sum build/native/{minux-x64/libminigui_minux.so,linux-x64/libminigui_gtk.so}
+```
+
+```powershell
+Set-Location MiniGui; $mlc=(Resolve-Path ../MiniLangCompilerPy/build/minux-audit/checked.exe).Path; ./tools/package-release.ps1 -Compiler $mlc -IncludeLinux -IncludeMinux
+@'
+from pathlib import Path
+import hashlib,json,zipfile,subprocess
+path=Path("dist/MiniGui-0.7.0.zip")
+assert hashlib.sha256(path.read_bytes()).hexdigest()==path.with_suffix(".zip.sha256").read_text().split()[0]
+tracked=set(subprocess.check_output(["git","ls-files"],text=True).splitlines())
+with zipfile.ZipFile(path) as z:
+ assert not z.testzip()
+ names={n.replace(chr(92),"/"):n for n in z.namelist() if not n.endswith(("/",chr(92)))}
+ data=lambda f:z.read(names[f])
+ info=json.loads(data("BUILD_INFO.json"))
+ assert info["version"]=="0.7.0" and info["sourceRevision"]==subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+ for name,digest in info["runtimeSha256"].items():
+  assert hashlib.sha256(data(name)).hexdigest()==digest,name
+ for tool in ["tools/minigui","tools/minigui-minux","tools/minigui.exe","tools/minux_font.py","tools/build_minux_native.py","MiniGuiLib/surface_minux.ml2"]:
+  assert data(tool)
+ extra=set(names)-tracked-set(info["runtimeSha256"])-{"BUILD_INFO.json","tools/minigui","tools/minigui-minux","tools/minigui.exe"}
+ print("files",len(names),"native hashes",len(info["runtimeSha256"]),"unexpected",list(extra)[:10])
+ assert not extra
+ assert not set(f for f in tracked if f.startswith(("native/","MiniGuiLib/")))-set(names)
+'@ | python -
+Set-Location dist/MiniGui-0.7.0
+./tools/minigui.exe validate examples/hello-gui/app.mson
+```
+
+```bash
+cd MiniGui/dist/MiniGui-0.7.0 && ./tools/minigui validate examples/hello-gui/app.mson
+```
+
+The ZIP contained 517 files. Its revision and six native runtime hashes
+matched. Both host CLIs validated the hello-gui example. The guest SDK CLI
+printed usage and returned 2 as expected (guest command below).
+
+The application used self-hosted compiler 1.3.49 and the MinUX-enabled
+standard library at MiniLangCompilerML 57ccf4a. From MiniSecureSSHClient
+in PowerShell, with the local Linux packager from 1.7.3 and the SQLite
+bridge built in the previous check, the release commands were
+
+```powershell
+$ErrorActionPreference='Stop'
+$root=(Resolve-Path ../MiniLangCompilerOptimization).Path
+$cc="$root/MiniLangCompilerPy/build/minux-audit/checked.exe"
+$gui="$root/MiniGui"
+$std="$root/MiniLangCompilerML"
+$out="$PWD/build/release-180"
+$v=(Get-Content VERSION -Raw).Trim()
+if ($v -ne '1.8.0' -or !(Select-String -Quiet -SimpleMatch ('const APP_VERSION = "'+$v+'"') src/app/version.ml)) {throw 'App version mismatch'}
+foreach($dir in @('assets','win-build/lang','linux-build','linux-native','checks','minux','public')){ New-Item -ItemType Directory -Path "$out/$dir" | Out-Null }
+Copy-Item lang/*.json "$out/win-build/lang"
+Copy-Item README.md,VERSION "$out/win-build"
+Copy-Item "$env:TEMP/msssh-release-173-735a/final/package-linux.py" "$out"
+Copy-Item "$gui/build/native/linux-x64/libminigui_gtk.so" "$out/linux-native"
+& $cc src/app/main.ml "$out/win-build/msssh.exe" -I src -I $gui -I $std --subsystem windows --no-object-pipeline --pack *> "$out/build-win.log"
+Get-Content "$out/build-win.log" -Tail 4; if ($LASTEXITCODE){throw 'Windows compile failed'}
+Copy-Item "$gui/build/native/windows-x64/*.dll" "$out/win-build"
+$iscc=Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+& $iscc "/DAppVersion=$v" "/DAppVersionInfo=$v.0" "/DSourceDir=$out/win-build" "/DOutputDir=$out/assets" "$PWD/installer/MiniSecureSSHClient.iss" *> "$out/iscc.log"
+Get-Content "$out/iscc.log" -Tail 6; if ($LASTEXITCODE){throw 'Installer failed'}
+(Get-Item "$out/assets/MiniSecureSSHClient-$v-win-x64-setup.exe").VersionInfo | Select-Object ProductVersion,FileVersion
+& $cc src/app/main.ml "$out/linux-build/msssh" -I src -I $gui -I $std --target linux-x64 --no-object-pipeline *> "$out/build-linux.log"
+Get-Content "$out/build-linux.log" -Tail 4; if ($LASTEXITCODE){throw 'Linux compile failed'}
+python -B "$out/package-linux.py" $PWD.Path $gui $out
+if ($LASTEXITCODE){throw 'Package failed'}
+python -B tools/build-minux.py --out "$out/minux" *> "$out/build-minux.log"
+Get-Content "$out/build-minux.log" -Tail 6; if ($LASTEXITCODE){throw 'MinUX compile failed'}
+Copy-Item "$out/minux/MiniSecureSSHClient-minux-x64.tar.gz" "$out/assets/MiniSecureSSHClient-$v-minux-x64.tar.gz"
+foreach($target in 'win','linux'){
+  $file="$out/checks/update-$target"
+  $extra=@()
+  if($target -eq 'win'){$file+='.exe'}else{$extra=@('--target','linux-x64')}
+  & $cc tests/test_update.ml $file -I src -I $gui -I $std --no-object-pipeline @extra
+  if($LASTEXITCODE){throw 'build failed'}
+  if($target -eq 'win'){& $file > "$file.log"}else{wsl.exe -d Ubuntu --exec ./build/release-180/checks/update-linux > "$file.log"}
+  if($LASTEXITCODE -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$file.log")){Get-Content "$file.log" -Tail 4; throw 'updater test'}
+  Get-Content "$file.log" -Tail 1
+}
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/verify-installer.ps1 -PublishDir "$out/win-build" -WorkDir "$out/checks/installer" *> "$out/checks/installer.log"
+$result=$LASTEXITCODE; Get-Content "$out/checks/installer.log" -Tail 24;exit $result
+```
+
+The unsigned Inno Setup build reported product version 1.8.0 and file
+version 1.8.0.0. The isolated test installer passed install, launch,
+upgrade, relaunch and uninstall. Both offline updater suites passed.
+The Linux packager checked each file and its mode.
+
+These WSL commands start in MiniLangCompilerOptimization. They use the
+same temporary QEMU workspace and desktop launcher as the previous check.
+
+```bash
+(cd ../MiniSecureSSHClient/build/release-180/assets && sha256sum MiniSecureSSHClient-1.8.0-* > SHA256SUMS.txt && sha256sum --check SHA256SUMS.txt && cat SHA256SUMS.txt)
+WS=$PWD
+T=/tmp/msssh-common-6Mk3mI
+cd "$T"
+(
+set -e
+mkdir -p "$T/linux180"
+cd "$T/linux180"
+tar -xzf "$WS/../MiniSecureSSHClient/build/release-180/assets/MiniSecureSSHClient-1.8.0-linux-x64.tar.gz"
+cd MiniSecureSSHClient-1.8.0-linux-x64
+XDG_DATA_HOME="$T/linux180/appdata" GDK_BACKEND=x11 GSETTINGS_BACKEND=memory xvfb-run -a bash -c '
+ ./msssh > ../launch.log 2>&1 &
+ app=$!
+ trap "kill $app 2>/dev/null || true" EXIT
+ for i in {1..100}; do
+   if xdotool search --onlyvisible --name "MiniSecureSSHClient 1\.8\.0" getwindowname; then
+     xdotool search --onlyvisible --name "MiniSecureSSHClient" getwindowname %@
+     exit 0
+   fi
+   kill -0 "$app" || break
+   sleep 0.15
+ done
+ tail -5 ../launch.log
+ exit 1'
+)
+(set -e; dir="$WS/../MiniSecureSSHClient/build/release-180"; mkdir -p minux180; cd minux180; bundle="$dir/assets/MiniSecureSSHClient-1.8.0-minux-x64.tar.gz"; tar -xzf "$bundle"; sha256sum --check SHA256SUMS; test "$(cat VERSION)" = 1.8.0; python3 -B stage-minux.py --base "$WS/../MinUX/MinUX_disk.img" --bundle "$bundle" --out "$T/rel.img"; cp "$T/rel.img" "$dir/MinUX-Desktop-1.8.0.img")
+mkdir -p n180 && cp minux180/libminilang_minux.so n180/ && python3 -B "$WS/MiniLangCompilerPy/tests/run_minux_guest.py" --minux-root "$WS/../MinUX" --work "$T/sdk-guest-070" --native-libraries "$T/n180" --expected-exit 2 "$WS/MiniGui/dist/MiniGui-0.7.0/tools/minigui-minux"
+bash desk.sh rel
+```
+
+All three outer hashes and the MinUX archive's inner manifest passed.
+The extracted Linux application displayed MiniSecureSSHClient 1.8.0
+in Xvfb. The bundled MinUX installer staged both programs on a disk copy.
+In the QEMU snapshot, desktop login and double-clicking SSH opened
+MiniSecureSSHClient 1.8.0. Creating a disposable vault opened the profile
+dialog. Local captures are in build/release-180/checks/rel180.png and
+rel180-profile.png. The disk is kept local because it inherits account
+data from the input disk.
+
+In the same WSL workspace after closing the desktop, the extracted
+console executable passed the local guest suite, including host pin and
+authentication rejection, echo-free login, PTY shell, disconnect, SFTP
+no-replace and a 66,307-byte transfer.
+
+```bash
+(cd "$WS/../MiniSecureSSHClient" && /tmp/msssh-minux-tests-1231/bin/python -B tests/interop/minux_guest.py --client "$T/minux180/msssh" --work "$T/cli180" > "$T/cli180.log" 2>&1); rc=$?; tail -4 cli180.log; exit $rc
+```

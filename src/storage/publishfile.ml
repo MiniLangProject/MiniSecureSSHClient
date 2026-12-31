@@ -15,20 +15,32 @@ extern function _fchmod(fd as i32, mode as u32) from "libc.so.6" symbol "fchmod"
 extern function _userId() from "libc.so.6" symbol "geteuid" returns u32
 const AT_FDCWD = -100
 const RENAME_NOREPLACE = 1
+const STAT_MODE = 24
+const STAT_UID = 28
+const STAT_LINKS = 16
+#elif TARGET_OS == "minux"
+extern function _linkFile(source as cstr, destination as cstr) from "libc.so.1" symbol "link" returns i32
+extern function _fchmod(fd as i32, mode as u32) from "libc.so.1" symbol "fchmod" returns i32
+extern function _userId() from "libc.so.1" symbol "geteuid" returns u32
+// MinUX sdk/include/sys/stat.h
+const STAT_MODE = 8
+const STAT_UID = 16
+const STAT_LINKS = 80
+#endif
+#if TARGET_OS == "linux" or TARGET_OS == "minux"
 const NOFOLLOW_NONBLOCK = 0x20000 | 0x800
 
-// Linux x86-64 stat has st_mode at 24 and st_uid at 28. Never follow a
-// symlink or change ownership. Only narrow modes of application-owned data.
+// Never follow a symlink or change ownership. Only narrow modes of application-owned data.
 function _ownerMode(fd, directory, restrictAccess)
   info = bytes(256)
   if file._fstat(fd, info) != 0 then return file._nativeFailure("inspect permissions") end if
   kind = 0x8000
   if directory then kind = 0x4000 end if
-  mode = b.readU32LE(info, 24)
-  if (mode & 0xF000) != kind or b.readU32LE(info, 28) != _userId() then
+  mode = b.readU32LE(info, STAT_MODE)
+  if (mode & 0xF000) != kind or b.readU32LE(info, STAT_UID) != _userId() then
     return error(4571, "Expected a user-owned file or directory")
   end if
-  if not directory and restrictAccess and b.readU64LE(info, 16) != 1 then
+  if not directory and restrictAccess and b.readU64LE(info, STAT_LINKS) != 1 then
     return error(4571, "Cannot change permissions on a shared file")
   end if
   allowed = mode & 0x1C0
@@ -46,8 +58,6 @@ function ownerMode(path, directory, restrictAccess)
   file._close(fd)
   return result
 end function
-#elif TARGET_OS == "minux"
-extern function _linkFile(source as cstr, destination as cstr) from "libc.so.1" symbol "link" returns i32
 #else
 extern function _descriptor(value as wstr, revision as u32, output as bytes, size as ptr) from "advapi32.dll" symbol "ConvertStringSecurityDescriptorToSecurityDescriptorW" returns bool
 extern function _localFree(data as ptr) from "kernel32.dll" symbol "LocalFree" returns ptr

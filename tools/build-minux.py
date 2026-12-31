@@ -1,6 +1,6 @@
 # Copyright 2026 Nils Kopal
 # SPDX-License-Identifier: Apache-2.0
-"""Build a MinUX x64 terminal client and bundle its matching native runtime."""
+"""Build the MinUX x64 clients and bundle their native libraries."""
 import argparse
 import gzip
 import hashlib
@@ -23,7 +23,7 @@ def bundle(path, files):
                 data = source.read_bytes()
                 checksums.append(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
                 info = tarfile.TarInfo(name)
-                info.mode = 0o755 if name == "msssh" else 0o644
+                info.mode = 0o755 if name in ("msssh", "msssh-gui") else 0o644
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
             data = "".join(checksums).encode()
@@ -38,26 +38,48 @@ def main():
     parser.add_argument("--compiler", type=Path, default=AUDIT / "checked.exe")
     parser.add_argument("--stdlib", type=Path, default=TOOLS / "MiniLangCompilerML")
     parser.add_argument("--native", type=Path, default=AUDIT / "native")
+    parser.add_argument("--minigui", type=Path, default=TOOLS / "MiniGui")
+    parser.add_argument("--terminal-only", action="store_true", help="Build without MiniGui")
+    parser.add_argument("--sqlite", type=Path, default=ROOT / "build/minux-x64/native/libsqlite3.so.0")
     parser.add_argument("--out", type=Path, default=ROOT / "build/minux-x64")
     parser.add_argument("--object-pipeline", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    client = args.out / "msssh"
     command = [args.compiler.resolve()]
     if args.compiler.suffix == ".py":
         command.insert(0, sys.executable)
-    subprocess.run([*command, ROOT / "src/app/main.ml", client, "-I", ROOT / "src",
-                    "-I", args.stdlib, "--target", "minux-x64",
-                    "--object-pipeline" if args.object_pipeline else "--no-object-pipeline",
-                    "--pack"], check=True)
-    bundle(args.out / "MiniSecureSSHClient-minux-x64.tar.gz", {
-        "msssh": client,
+
+    def compile_client(entry, name, includes=()):
+        target = args.out / name
+        subprocess.run([*command, ROOT / "src/app" / entry, target, "-I", ROOT / "src",
+                        *includes, "-I", args.stdlib, "--target", "minux-x64",
+                        "--object-pipeline" if args.object_pipeline else "--no-object-pipeline",
+                        "--pack"], check=True)
+        return target
+
+    files = {
+        "msssh": compile_client("main.ml", "msssh", ["-DMSSSH_TERMINAL"]),
         "libminilang_minux.so": args.native / "libminilang_minux.so",
         "README.md": ROOT / "docs/MINUX.md",
+        "VERSION": ROOT / "VERSION",
         "LICENSE": ROOT / "LICENSE",
         "MiniLang-NOTICES.md": args.stdlib / "THIRD_PARTY_NOTICES.md",
         "Mbed-TLS-3.6.5-LICENSE": args.native / "licenses/Mbed-TLS-3.6.5-LICENSE",
-    })
+    }
+    if not args.terminal_only:
+        native = args.minigui / "build/native/minux-x64"
+        files.update({
+            "stage-minux.py": ROOT / "tools/stage-minux.py",
+            "msssh-gui": compile_client("main.ml", "msssh-gui", ["-I", args.minigui]),
+            "libminigui_minux.so": native / "libminigui_minux.so",
+            "libsqlite3.so.0": args.sqlite,
+            "german.json": ROOT / "lang/german.json",
+            "Roboto-NOTICE.txt": native / "Roboto-NOTICE.txt",
+            "english.json": ROOT / "lang/english.json",
+            "MiniGui-LICENSE": args.minigui / "LICENSE",
+            "LICENSE-MinUX-Interface.txt": native / "LICENSE-MinUX-Interface.txt",
+        })
+    bundle(args.out / "MiniSecureSSHClient-minux-x64.tar.gz", files)
 
 
 if __name__ == "__main__":

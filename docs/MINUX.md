@@ -1,27 +1,87 @@
 # MiniSecureSSHClient for MinUX x64
 
-This terminal build uses the desktop client's SSH-2 transport, host signature
-verification, session, channel and SFTP v3 code. It offers an interactive
-shell and single-file transfers using password authentication. It does not
-use profiles, a vault, saved credentials, an agent, session logs, MCP or
-the desktop GUI. The target needs IPv4 and an interactive MinUX terminal.
+The desktop client (msssh-gui) builds the same MiniGui application as
+Windows and Linux. It uses the same views, event handlers, SQLite profile
+store, encrypted vault, terminal and SFTP code. The optional console client
+(msssh) uses the SSH and SFTP modules without a GUI or saved credentials.
 
-## Install
+## Start with a MinUX disk copy
 
-Extract the archive into an empty directory. Check the files against
-SHA256SUMS. The ELF needs MinUX's /lib/ld-minux.so, libc.so.1 and the
-included libminilang_minux.so. Have the administrator install the matching
-library into /lib if it is missing. Check compatibility before updating an
-existing shared runtime. Copy msssh to an executable location and ensure
-its executable bit is set.
+On Linux or WSL with e2fsprogs, create a local bootable copy of a stock
+graphical MinUX x64 disk. For a release download, verify the archive
+against the release SHA256SUMS.txt. Extract the archive in an empty
+directory and run the bundled installer with explicit paths, for example
+
+    sha256sum --check SHA256SUMS
+    python3 stage-minux.py --base /path/to/MinUX_disk.img \
+      --bundle ../MiniSecureSSHClient-1.8.0-minux-x64.tar.gz --out MinUX-SSH.img
+
+From the source checkout, after building the package, run
+
+    python3 tools/stage-minux.py
+
+The default base is ../MinUX/MinUX_disk.img. The script checks the bundle
+members, grows the single ext2 partition in a temporary directory, installs
+both executables and libraries and adds an SSH launcher. It writes a new
+build/minux-x64/MinUX-SSH.img and refuses to replace an existing output.
+Use --base, --bundle and --out to change the paths. The disk inherits the
+accounts and settings of the input image. Keep the disk local.
+
+Boot that copy with the normal MinUX GUI configuration. Log in to the desktop
+and double-click **SSH**. For a test with QEMU on Linux, run
+the following, adjusting the disk path to the output file above.
+
+    qemu-system-x86_64 -cpu qemu64,+rdrand -m 3072 -smp 4 -snapshot \
+      -drive file=build/minux-x64/MinUX-SSH.img,format=raw,if=ide \
+      -netdev user,id=net0 -device e1000,netdev=net0 -vga none -device virtio-vga \
+      -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0 -device usb-mouse,bus=xhci.0
+
+Snapshot mode discards guest changes, including downloads, on shutdown.
+
+## Manual installation
+
+Extract the archive into an empty directory and check SHA256SUMS. The ELF
+files use /lib/ld-minux.so and libc.so.1. Install msssh and msssh-gui into
+/bin with execute permission and all three shared libraries into /lib. Check
+compatibility before updating existing libraries. Install english.json and german.json in
+/usr/share/msssh/lang and keep the license files with the distribution. A terminal-only
+package needs just msssh and libminilang_minux.so.
+
+Register /bin/msssh-gui as a desktop launcher in /etc/minux.ini with the
+console icon and no arguments. See launcher() in tools/stage-minux.py for
+the complete desktop entry. The graphical program needs the MinUX desktop
+channel on stdin and stdout. Use msssh for a text console.
 
 ## Connect
 
-Get the server's SHA256 host key fingerprint from a trusted source, such as
-the server administrator. Replace HOST, PORT, USER and SHA256:PIN below.
-Use the full OpenSSH SHA256 fingerprint without trailing equals signs.
-Use the fingerprint of the host key type the client negotiates. The client
-fails closed on mismatch. It never learns a pin from the network.
+### Desktop
+
+Create a master password for a new vault or unlock an existing one.
+Add a connection profile with a host, port and username. Before accepting
+a new server key, compare its full SHA256 fingerprint with one obtained
+independently from the server administrator. A changed key stops the login.
+Profile metadata is readable in SQLite. The master password protects
+secrets, not hostnames. The default private data directory is
+~/.local/share/MiniSecureSSHClient. SQLite uses its unix-dotfile backend
+with an exclusive vault.db.dblk directory for transactions. This is separate
+from the desktop's lifetime lock vault.db.lock. A hard shutdown during a
+transaction can leave a stale .dblk directory. Never remove a lock while a
+client is running.
+
+MinUX supplies the outer window frame. MiniGui draws dialogs inside the
+application window and uses Roboto for proportional text. Glyph metrics
+differ slightly from Windows. Clipboard text is local to the window.
+Enter an absolute path in the file prompts. Some system prompts use English.
+The terminal uses the MinUX fixed-width font and accepts printable ASCII.
+The local SSH agent, automatic updates and the system tray are unavailable
+on this target.
+
+### Terminal
+
+Obtain the server's SHA256 host key fingerprint from a trusted source.
+Replace HOST, PORT, USER and SHA256:PIN below. Use the full OpenSSH
+fingerprint without trailing equals signs. The console client refuses
+a mismatch before prompting for a password.
 
     ./msssh HOST PORT USER SHA256:PIN
     ./msssh HOST PORT USER SHA256:PIN get /remote/file local-file
@@ -41,11 +101,21 @@ fix in std/net.ml and a matching native runtime. From the client checkout
 run the following with the sibling MiniLangCompilerOptimization workspace
 and its MiniLangCompilerPy/build/minux-audit/{checked.exe,native} build.
 
+First build the MiniGui bridge and SQLite in Linux or WSL. Install
+python3-pil and fonts-roboto-unhinted for the bridge. The SQLite build
+verifies the upstream archive against a pinned SHA256 digest.
+
+    curl -fsSLo /tmp/sqlite.zip https://www.sqlite.org/2026/sqlite-amalgamation-3530400.zip
+    python3 tools/build-minux-sqlite.py /tmp/sqlite.zip
+
+    (cd ../MiniLangCompilerOptimization/MiniGui && python3 tools/build_minux_native.py --minux-root ../../MinUX)
+
+Then build the package on the host running the compiler.
+
     python tools/build-minux.py
 
-The archive and packed ELF are in build/minux-x64. Use --compiler, --stdlib
-and --native for other paths. The Python compiler entry mlc_win64.py is
-also accepted. MiniGui and SQLite are unnecessary for this target.
+The archive and packed executables are in build/minux-x64. Use --compiler, --stdlib,
+--minigui and --native for other paths. Use --terminal-only to build without MiniGui or SQLite.
 
 With a built MinUX sibling checkout, the compiler's QEMU guest test
 dependencies and Paramiko 4 in Linux or WSL, run the following command.

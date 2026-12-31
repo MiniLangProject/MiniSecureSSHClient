@@ -8,7 +8,7 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-#if TARGET_OS == "minux"
+#if TARGET_OS == "minux" and defined(MSSSH_TERMINAL)
 import app.minux as client
 #else
 import ui.app as shell
@@ -17,7 +17,7 @@ import app.paths as paths
 
 // @internal
 function main(args)
-#if TARGET_OS == "minux"
+#if TARGET_OS == "minux" and defined(MSSSH_TERMINAL)
   return client.run(args)
 #else
   paths.privateDefaults()

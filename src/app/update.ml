@@ -19,7 +19,9 @@ const API_URL = "https://api.github.com" + API_PATH
 const RELEASE_ROOT = "https://github.com/" + version.REPOSITORY + "/releases"
 const MAX_JSON_BYTES = 1048576
 const TIMEOUT_MS = 8000
-#if TARGET_OS == "linux"
+#if TARGET_OS == "minux"
+const ASSET_SUFFIX = "-minux-x64.tar.gz"
+#elif TARGET_OS == "linux"
 const ASSET_SUFFIX = "-linux-x64.tar.gz"
 #elif TARGET_OS == "windows"
 const ASSET_SUFFIX = "-win-x64-setup.exe"
@@ -228,6 +230,10 @@ function fetchLatest()
   if info.digest == "" then return void end if
   return info
 end function
+#else
+function fetchLatest()
+  return void
+end function
 #endif
 
 function _checkWorker(delayMs)
@@ -242,6 +248,9 @@ end function
 
 function startCheck(delayMs = 2500)
   global _started
+#if TARGET_OS == "minux"
+  return 0
+#endif
   if _started then return 0 end if
   _started = true
   worker = Thread(_checkWorker, "update-check")

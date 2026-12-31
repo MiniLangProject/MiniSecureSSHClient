@@ -8,10 +8,10 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-// Thin binding for the system SQLite library on Windows and Linux.
+// Shared SQLite binding for Windows, Linux and MinUX.
 //
-// Windows and Linux expose the normal sqlite3 C API. No import library or
-// C toolchain are needed. Only what this project uses is declared here.
+// The MinUX package includes its own build of SQLite with the Unix VFS.
+// All three targets use the standard sqlite3 C API.
 //
 // Rules for callers:
 //   - every prepared statement must be finalized (use the helpers below or
@@ -65,7 +65,7 @@ extern function sqlite3_changes(db as ptr) from "winsqlite3.dll" returns int
 extern function sqlite3_last_insert_rowid(db as ptr) from "winsqlite3.dll" returns i64
 // @internal
 extern function _copyMemory(dst as ptr, src as ptr, n as u64) from "kernel32.dll" symbol "RtlCopyMemory" returns void
-#elif TARGET_OS == "linux"
+#elif TARGET_OS == "linux" or TARGET_OS == "minux"
 extern function sqlite3_open(filename as cstr, dbOut as ptr) from "libsqlite3.so.0" returns int
 extern function sqlite3_close(db as ptr) from "libsqlite3.so.0" returns int
 extern function sqlite3_errmsg(db as ptr) from "libsqlite3.so.0" returns cstr
@@ -86,7 +86,11 @@ extern function sqlite3_column_bytes(stmt as ptr, index as int) from "libsqlite3
 extern function sqlite3_column_count(stmt as ptr) from "libsqlite3.so.0" returns int
 extern function sqlite3_changes(db as ptr) from "libsqlite3.so.0" returns int
 extern function sqlite3_last_insert_rowid(db as ptr) from "libsqlite3.so.0" returns i64
+#if TARGET_OS == "minux"
+extern function _copyMemory(dst as ptr, src as ptr, n as u64) from "libc.so.1" symbol "memcpy" returns ptr
+#else
 extern function _copyMemory(dst as ptr, src as ptr, n as u64) from "libc.so.6" symbol "memcpy" returns ptr
+#endif
 #endif
 
 // @internal

@@ -3,6 +3,26 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## 1.8.0 release (2026-12-31)
+
+Ship the desktop on Windows, Linux and MinUX x64 from the same sources
+with MiniGui 0.7.0. Publish the Windows setup, Linux archive and MinUX
+archive with checksums. The MinUX distribution includes the console client
+and an offline installer for a local disk copy. Disk images stay local.
+
+## Shared MiniGui desktop on MinUX (2026-12-31)
+
+The desktop now uses the Windows and Linux entry point, views and event
+handlers. The provisional MinUX form has been removed. MiniGui handles the
+MinUX surface, controls, text and modal windows. The SQLite port supports
+the existing vault, profiles and settings. The terminal build remains
+available on headless systems. See [the port guide](MINUX.md) and
+[guest checks](VALIDATION.md).
+
+Remaining platform work includes a local agent transport, tray support,
+native file picking, the system clipboard and an update channel. The MinUX
+title bar, bundled fonts and in-window dialogs still differ from Windows.
+
 ## MinUX x64 port (2026-12-31)
 
 The [terminal client](MINUX.md) uses the existing SSH-2, channel and SFTP
@@ -10,8 +30,6 @@ modules. It requires an independently obtained SHA256 fingerprint before
 requesting a password and keeps login state in memory. The packaged binary
 passed the guest tests for host pinning, password login and rejection,
 interactive PTY and single-file transfers (see VALIDATION.md).
-The buffered MiniGui surface, SQLite vault and loopback MCP endpoint
-remain desktop features pending suitable MinUX backends.
 
 ## 1.7.3 window placement
 

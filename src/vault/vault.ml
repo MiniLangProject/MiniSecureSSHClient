@@ -100,6 +100,20 @@ end function
 
 // @internal
 function _ensureSchema(db)
+  // Migrate atomically. A single transaction also avoids a filesystem
+  // lock and journal sync for every statement on MinUX.
+  sqlite.exec(db, "begin immediate")
+  migrated = try(_applySchema(db))
+  if typeof(migrated) != "error" then migrated = try(sqlite.exec(db, "commit")) end if
+  if typeof(migrated) == "error" then
+    try(sqlite.exec(db, "rollback"))
+    return migrated
+  end if
+  return 0
+end function
+
+// @internal
+function _applySchema(db)
   statements = [
     "create table if not exists vault_meta (" +
       "id integer primary key check (id = 1), " +
@@ -215,7 +229,7 @@ function create(path, password)
     sqlite.close(db)
     return _error(4201, "a vault already exists in " + path)
   end if
-  schema = _ensureSchema(db)
+  schema = try(_ensureSchema(db))
   if typeof(schema) == "error" then
     sqlite.close(db)
     return schema
@@ -277,7 +291,7 @@ function unlock(path, password)
     return _error(4205, "wrong master password")
   end if
   // Apply idempotent column migrations to vaults created by older builds.
-  schema = _ensureSchema(db)
+  schema = try(_ensureSchema(db))
   if typeof(schema) == "error" then
     crypto.secureZero(masterKey)
     sqlite.close(db)

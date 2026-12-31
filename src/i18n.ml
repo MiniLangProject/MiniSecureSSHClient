@@ -101,6 +101,9 @@ end function
 // @internal
 function _candidates()
   items = []
+#if TARGET_OS == "minux"
+  items = ["/usr/share/msssh/lang"]
+#endif
   exe = proc.executablePath()
   if typeof(exe) == "string" and exe != "" then
     base = _parent(exe)

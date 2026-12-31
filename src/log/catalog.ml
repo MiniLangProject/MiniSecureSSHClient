@@ -124,6 +124,8 @@ end function
 // offset. Both x64 runtimes start struct tm with the same six integers.
 #if TARGET_OS == "windows"
 extern function _localTime(result as bytes, stamp as bytes) from "ucrtbase.dll" symbol "_localtime64_s" returns i32
+#elif TARGET_OS == "minux"
+extern function _localTime(stamp as bytes, result as bytes) from "libc.so.1" symbol "localtime_r" returns ptr
 #else
 extern function _localTime(stamp as bytes, result as bytes) from "libc.so.6" symbol "localtime_r" returns ptr
 #endif

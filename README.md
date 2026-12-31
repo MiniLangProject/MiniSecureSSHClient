@@ -1,8 +1,8 @@
 # <img src="docs/images/client-logo.png" alt="" width="48" height="48" align="middle"> MiniSecureSSHClient
 
-MiniSecureSSHClient is a desktop **SSH and SFTP client for Windows and Linux**.
+MiniSecureSSHClient is a desktop **SSH and SFTP client for Windows, Linux and MinUX**.
 Connect to multiple servers in tabs, transfer files and monitor latency and
-throughput. Both x64 builds use the same MiniGui interface and SSH implementation
+throughput. All three x64 builds use the same MiniGui interface and SSH implementation
 written in MiniLang.
 
 **[Download the latest release](https://github.com/MiniLangProject/MiniSecureSSHClient/releases/latest)** · [Installation](#install) · [Quick start](#quick-start) · [AI permissions](#ai-over-mcp)
@@ -11,14 +11,16 @@ written in MiniLang.
 | --- | --- | --- |
 | [Windows 10/11 x64](#windows-x64) | Installer (`-win-x64-setup.exe`) | Open MiniSecureSSHClient from the Start menu |
 | [Linux x64 · GTK 3](#linux-x64) | Archive (`-linux-x64.tar.gz`) | Extract the archive and run `./msssh` |
+| [MinUX x64](docs/MINUX.md) | Archive (`-minux-x64.tar.gz`) | Install on a disk copy, then double-click SSH |
 
 A master password protects saved passwords, private keys and encrypted session
 logs. Profile metadata such as hostnames and usernames stays readable in SQLite.
-Sign in with a password, a stored key or a local SSH agent. AI access over MCP
+Sign in with a password or stored key. Windows and Linux also support a local SSH agent. AI access over MCP
 is off by default. You can enable it for individual tabs.
 
-A separate [MinUX x64 terminal build](docs/MINUX.md) supports a pinned SSH
-connection and single-file SFTP transfers.
+The [MinUX x64 port](docs/MINUX.md) builds the same MiniGui desktop from
+`src/app/main.ml`, including the SQLite vault, profiles and terminal tabs.
+The separate text console client uses a pinned host fingerprint.
 
 ## Screenshots
 
@@ -167,7 +169,7 @@ Use a filesystem that enforces POSIX permissions.
 
 ## Updates
 
-A background check offers to open the GitHub release page when a newer build
+On Windows and Linux a background check offers to open the GitHub release page when a newer build
 for your platform is available. Run the new Windows installer or extract the
 new Linux archive. The vault directory is separate from the application files.
 
@@ -175,8 +177,11 @@ new Linux archive. The vault directory is separate from the application files.
 
 - Windows 10/11 x64 uses system SQLite and the MiniGui Windows runtime.
 - Linux x64 uses SQLite, OpenSSL, libcurl, and the MiniGui GTK 3 runtime.
-- The v1.7.3 builds use MiniLangCompilerML 1.3.46 and MiniGui
-  [`acd5722`](https://github.com/MiniLangProject/MiniGui/commit/acd57222c041940ece35044cd11cb567da59e696).
+- MinUX x64 requires the graphical desktop for msssh-gui. The archive
+  includes SQLite, the MiniGui bridge and the MiniLang runtime.
+- The v1.8.0 builds use MiniLangCompilerML 1.3.49
+  ([source revision](https://github.com/MiniLangProject/MiniLangCompilerML/commit/57ccf4a))
+  and [MiniGui 0.7.0](https://github.com/MiniLangProject/MiniGui/releases/tag/v0.7.0).
 - Use MiniDoc 0.4.7 to regenerate the [API reference](#documentation).
 - Building the Windows installer requires Inno Setup 6
   (`winget install --id JRSoftware.InnoSetup`).
