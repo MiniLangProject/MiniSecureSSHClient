@@ -8,12 +8,19 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-// Entry point of the desktop client.
+#if TARGET_OS == "minux"
+import app.minux as client
+#else
 import ui.app as shell
 import app.paths as paths
+#endif
 
 // @internal
 function main(args)
+#if TARGET_OS == "minux"
+  return client.run(args)
+#else
   paths.privateDefaults()
   return shell.run(args)
+#endif
 end function

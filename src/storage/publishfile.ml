@@ -46,6 +46,8 @@ function ownerMode(path, directory, restrictAccess)
   file._close(fd)
   return result
 end function
+#elif TARGET_OS == "minux"
+extern function _linkFile(source as cstr, destination as cstr) from "libc.so.1" symbol "link" returns i32
 #else
 extern function _descriptor(value as wstr, revision as u32, output as bytes, size as ptr) from "advapi32.dll" symbol "ConvertStringSecurityDescriptorToSecurityDescriptorW" returns bool
 extern function _localFree(data as ptr) from "kernel32.dll" symbol "LocalFree" returns ptr
@@ -72,6 +74,11 @@ function install(staged, destination, replace)
     return true
   end if
   return file.atomicMove(staged, destination, true)
+#elif TARGET_OS == "minux"
+  if replace then return file.atomicMove(staged, destination, true) end if
+  if _linkFile(staged, destination) != 0 then return file._nativeFailure("install without replacement") end if
+  file.deletePath(staged)
+  return true
 #else
   if replace and file.fileExists(destination) then
     // Do not ignore DACL merge errors when replacing an existing target.
@@ -83,7 +90,7 @@ function install(staged, destination, replace)
 end function
 
 function createPrivate(path, permissions = 0x180)
-#if TARGET_OS == "linux"
+#if TARGET_OS == "linux" or TARGET_OS == "minux"
   // Set owner-only permissions at creation, before writing any key material.
   handle = file._open(path, file.O_WRONLY | file.O_CREAT | file.O_EXCL | file.O_CLOEXEC, permissions & 0x1C0)
   if handle < 0 then return file._nativeFailure("create private file") end if

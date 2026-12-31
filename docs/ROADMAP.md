@@ -3,6 +3,16 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## MinUX x64 port (2026-12-31)
+
+The [terminal client](MINUX.md) uses the existing SSH-2, channel and SFTP
+modules. It requires an independently obtained SHA256 fingerprint before
+requesting a password and keeps login state in memory. The packaged binary
+passed the guest tests for host pinning, password login and rejection,
+interactive PTY and single-file transfers (see VALIDATION.md).
+The buffered MiniGui surface, SQLite vault and loopback MCP endpoint
+remain desktop features pending suitable MinUX backends.
+
 ## 1.7.3 window placement
 
 The main window opens on the monitor under the pointer. MiniGui centres

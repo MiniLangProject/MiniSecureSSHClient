@@ -17,7 +17,7 @@ http://www.apache.org/licenses/LICENSE-2.0
 package ssh.rsakey
 
 import std.bytes as b
-import std.crypto as crypto
+import std.crypto as crypt
 import std.crypto.rsa as rsa
 import std.math.bigint as bigint
 import crypto.cngfile as cngfile
@@ -220,12 +220,12 @@ end function
 // once after import, so a key that CNG cannot use never enters the store.
 // @param key RSA key.
 function selfTest(key)
-  digest = crypto.sha256(bytes("MiniSecureSSHClient RSA key self-test"))
+  digest = crypt.sha256(bytes("MiniSecureSSHClient RSA key self-test"))
   if typeof(digest) == "error" then return digest end if
   signature = sign(key, digest, "SHA256")
   if typeof(signature) == "error" then return signature end if
   ok = rsa.verifyPkcs1Digest(key.n, key.e, digest, signature, "SHA256")
-  crypto.secureZero(signature)
+  crypt.secureZero(signature)
   if not ok then return _error("RSA key self-test failed") end if
   return true
 end function
@@ -234,13 +234,13 @@ end function
 // @param key RSA key.
 function wipe(key)
   if key == void then return 0 end if
-  if typeof(key.n) == "bytes" then crypto.secureZero(key.n) end if
-  if typeof(key.e) == "bytes" then crypto.secureZero(key.e) end if
-  if typeof(key.d) == "bytes" then crypto.secureZero(key.d) end if
-  if typeof(key.p) == "bytes" then crypto.secureZero(key.p) end if
-  if typeof(key.q) == "bytes" then crypto.secureZero(key.q) end if
-  if typeof(key.dp) == "bytes" then crypto.secureZero(key.dp) end if
-  if typeof(key.dq) == "bytes" then crypto.secureZero(key.dq) end if
-  if typeof(key.qinv) == "bytes" then crypto.secureZero(key.qinv) end if
+  if typeof(key.n) == "bytes" then crypt.secureZero(key.n) end if
+  if typeof(key.e) == "bytes" then crypt.secureZero(key.e) end if
+  if typeof(key.d) == "bytes" then crypt.secureZero(key.d) end if
+  if typeof(key.p) == "bytes" then crypt.secureZero(key.p) end if
+  if typeof(key.q) == "bytes" then crypt.secureZero(key.q) end if
+  if typeof(key.dp) == "bytes" then crypt.secureZero(key.dp) end if
+  if typeof(key.dq) == "bytes" then crypt.secureZero(key.dq) end if
+  if typeof(key.qinv) == "bytes" then crypt.secureZero(key.qinv) end if
   return 0
 end function

@@ -4544,3 +4544,96 @@ $tag = (git rev-list -n 1 v1.7.3).Trim()
 if ((gh api "repos/$slug/commits/v1.7.3" --jq .sha) -ne $tag) {throw 'Unexpected remote tag commit'}
 Write-Output "Checked v1.7.3 commit $tag"
 ```
+
+## 2026-12-31 - MinUX x64 terminal client
+
+Windows checkout `K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniSecureSSHClient`,
+sibling `MiniLangCompilerOptimization` with MiniLang 1.3.49 (ML 7ad62d3f,
+Py f04dcf5f, MiniGui b549ad1f). Both local std/net.ml copies include the
+subsecond timeval fix (SHA256 e3273addb8084a4e0bac1925dee690d964a1faf4effc6e822e9a69f44e70a914).
+The original desktop entry failed to link for MinUX due to conflicting
+localtime_r imports. MiniGui surface and SQLite also lack a MinUX backend.
+MinUX now selects the terminal entry in src/app/main.ml.
+
+The previous timeval calculation passed fractional seconds to the integer
+encoder and intermittently produced error 1200 on a live SSH deadline.
+Both libraries now split the milliseconds before division. The client also
+avoids an import alias collision between std.crypto and local crypto.*
+modules in the Python compiler.
+
+### Builds from the client directory in PowerShell
+
+```powershell
+$base='../MiniLangCompilerOptimization'
+$out='build/minux-x64'
+New-Item -ItemType Directory -Force $out | Out-Null
+# Initial attempt with the desktop entry, before introducing the terminal port
+& "$base/MiniLangCompilerPy/build/minux-audit/checked.exe" src/app/main.ml "$out/msssh" -I src -I "$base/MiniGui" -I "$base/MiniLangCompilerML" --target minux-x64 --no-object-pipeline --pack > "$out/msssh.compile.log"
+# Current port
+python tools/build-minux.py --compiler "$base/MiniLangCompilerPy/mlc_win64.py" --stdlib "$base/MiniLangCompilerPy" --out build/minux-x64/bootstrap *> build/minux-x64/bootstrap.log
+Get-Content build/minux-x64/bootstrap.log -TotalCount 10
+$base='../MiniLangCompilerOptimization'
+python tools/build-minux.py
+if ($LASTEXITCODE) {throw 'packaging failed'}
+python tools/build-minux.py --object-pipeline --out build/minux-x64/mlo *> build/minux-x64/mlo.log
+if ($LASTEXITCODE) {throw 'object build failed'}
+Get-FileHash build/minux-x64/msssh,build/minux-x64/mlo/msssh,build/minux-x64/bootstrap/msssh | Format-Table -Property Hash
+$base='../MiniLangCompilerOptimization'
+$out='build/minux-x64'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+& $cc src/app/main.ml "$out/windows-check.exe" -I src -I "$base/MiniGui" -I "$base/MiniLangCompilerML" --no-object-pipeline --subsystem windows --pack > "$out/windows-check.log"
+if($LASTEXITCODE){Get-Content "$out/windows-check.log" -Tail 6; throw 'Windows build failed'}
+Get-Content "$out/windows-check.log" -Tail 2
+& $cc src/app/main.ml "$out/linux-check" -I src -I "$base/MiniGui" -I "$base/MiniLangCompilerML" --no-object-pipeline --target linux-x64 --pack > "$out/linux-check.log"
+if($LASTEXITCODE){Get-Content "$out/linux-check.log" -Tail 6; throw 'Linux build failed'}
+Get-Content "$out/linux-check.log" -Tail 2
+```
+
+All three MinUX builds produced the same 1,912,943-byte packed ELF
+(SHA256 fbae46db0af5ee4ba993fa35f84b323255a45d2e5e0831c71eac9234382a67bd).
+The default compiler was MiniLangCompilerOptimization/MiniLangCompilerPy/build/minux-audit/checked.exe
+(SHA256 0d49d5a4d25ac26510165a89f9135dc22a2ac2a05130130835f69bf8622916b8).
+Windows and Linux desktop builds were checked for compilation only.
+
+### Runtime checks in WSL Ubuntu
+
+From the MiniLangCompilerOptimization directory, using the sibling MinUX
+checkout with its built SDK and MinUX_disk.img. The guest runner stages a
+copy. The local virtual environment contained Paramiko 4.0.0.
+
+```sh
+python3 -m venv --system-site-packages /tmp/msssh-minux-tests-1231
+/tmp/msssh-minux-tests-1231/bin/pip install --disable-pip-version-check "paramiko>=3.5,<5"
+(cd MiniLangCompilerPy && python3 tests/check_minux_network.py --minux-root ../../MinUX --native-libraries build/minux-audit/native --work /tmp/msssh-netcheck-1231)
+cd ../MiniSecureSSHClient
+sha256sum build/minux-x64/{,mlo/,bootstrap/}*.tar.gz
+dest=$(mktemp -d /tmp/msssh-package-XXXXXX) && \
+    echo "$dest" && \
+    tar -xzf build/minux-x64/bootstrap/MiniSecureSSHClient-minux-x64.tar.gz -C "$dest" && \
+    (cd "$dest" && \
+    sha256sum -c SHA256SUMS && \
+    test -x msssh && \
+    readelf -d msssh | grep NEEDED) && \
+    /tmp/msssh-minux-tests-1231/bin/python -B tests/interop/minux_guest.py --work /tmp/msssh-checks-1231 --client "$dest/msssh" --native "$dest"
+```
+
+The three archives had SHA256
+40b58d31c3a2d4a2b79ceb9a762da9b68bb553438c936080277f6c80ebc07bca.
+All six packaged checksums passed. The executable bit was set and the
+ELF needed libc.so.1 and libminilang_minux.so. The compiler network
+suite passed TCP, HTTP, UDP and TLS checks including send and receive
+timeouts of 14,999 and 14,997 ms.
+
+The extracted client and its bundled shared library passed in QEMU
+(MinUX x64, ordinary user, guest log
+`/tmp/msssh-checks-1231/msssh-19xn2eap/guest/driver.log`).
+The driver exited 37 as expected. The loopback peer used a new ECDSA
+P-256 host key and an echo-only test shell. A mismatched SHA256 pin
+caused no password prompt and zero authentication attempts. A correct
+pin allowed hidden password input, interactive PTY traffic and normal
+exit. A separate refusal reported authentication failure and opened no
+channel. Ctrl+] disconnected a second shell. Terminal attributes were
+restored after exit. SFTP downloaded a binary file, refused a second
+download to that path and uploaded the first file intact (66,307 bytes
+compared on the host). No external SSH server or production credentials
+were used. These checks cover the terminal build only.

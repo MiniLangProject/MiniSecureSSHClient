@@ -17,6 +17,9 @@ logs. Profile metadata such as hostnames and usernames stays readable in SQLite.
 Sign in with a password, a stored key or a local SSH agent. AI access over MCP
 is off by default. You can enable it for individual tabs.
 
+A separate [MinUX x64 terminal build](docs/MINUX.md) supports a pinned SSH
+connection and single-file SFTP transfers.
+
 ## Screenshots
 
 The Windows and Linux desktop views below show v1.7.2 in English with sample

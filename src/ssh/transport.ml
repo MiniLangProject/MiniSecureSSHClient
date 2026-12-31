@@ -16,7 +16,7 @@ http://www.apache.org/licenses/LICENSE-2.0
 package ssh.transport
 
 import std.bytes as b
-import std.crypto as crypto
+import std.crypto as crypt
 import crypto.gcm as gcm
 import std.net as net
 import std.string as strings
@@ -104,6 +104,13 @@ function _readExact(t, count)
       remaining = t.deadline - time.ticks()
       if remaining <= 0 then return _error(4331, "SSH operation timed out") end if
       _receiveTimeout(t.sock, remaining)
+#if TARGET_OS == "minux"
+    else
+      watch = bytes(8, 0)
+      b.writeU32LE(watch, 0, t.sock)
+      watch[4] = 1
+      if _waitInput(watch, 1, -1) <= 0 then return _error(4331, "socket poll failed") end if
+#endif
     end if
     n = net.tcpRecvInto(t.sock, buf, got, count - got)
     if typeof(n) == "error" then return n end if
@@ -191,7 +198,7 @@ function _sendPacket(t, payload)
   for i = 0 to len(payload) - 1
     plain[1 + i] = payload[i]
   end for
-  noise = crypto.secureRandom(padding)
+  noise = crypt.secureRandom(padding)
   if typeof(noise) == "error" then return noise end if
   for i = 0 to padding - 1
     plain[1 + len(payload) + i] = noise[i]
@@ -239,7 +246,7 @@ end function
 
 // @internal
 function _kexInitPayload()
-  cookie = crypto.secureRandom(16)
+  cookie = crypt.secureRandom(16)
   if typeof(cookie) == "error" then return cookie end if
   payload = wire.byte(20) + cookie
   payload = payload + wire.nameList(["curve25519-sha256", "curve25519-sha256@libssh.org"])
@@ -320,10 +327,10 @@ end function
 // @internal
 function _derive(t, shared, exchangeHash, letter, length)
   seed = wire.mpint(shared) + exchangeHash + wire.byte(letter) + t.sessionId
-  material = crypto.sha256(seed)
+  material = crypt.sha256(seed)
   if typeof(material) == "error" then return material end if
   while len(material) < length
-    more = crypto.sha256(wire.mpint(shared) + exchangeHash + material)
+    more = crypt.sha256(wire.mpint(shared) + exchangeHash + material)
     if typeof(more) == "error" then return more end if
     material = material + more
   end while
@@ -340,7 +347,7 @@ function _exchangeHash(t, hostKeyBlob, clientPublic, serverPublic, shared)
   data = data + wire.string(clientPublic)
   data = data + wire.string(serverPublic)
   data = data + wire.mpint(shared)
-  return crypto.sha256(data)
+  return crypt.sha256(data)
 end function
 
 #if TARGET_OS == "linux"
@@ -371,6 +378,19 @@ end function
 function _readConnectOption(sock, data, size)
   return _getSockOpt(sock, net.SOL_SOCKET, SO_ERROR, data, size)
 end function
+#elif TARGET_OS == "minux"
+extern function _waitInput(fds as bytes, count as u64, timeout as i32) from "libc.so.1" symbol "poll" returns i32
+
+function _receiveTimeout(sock, milliseconds)
+  // MinUX only accepts finite socket timeouts. Wait for readability first
+  // during an interactive session, which can be idle indefinitely.
+  if milliseconds == 0 then milliseconds = 30000 end if
+  return net.setReceiveTimeout(sock, milliseconds)
+end function
+
+function _sendTimeout(sock, milliseconds)
+  return net.setSendTimeout(sock, milliseconds)
+end function
 #else
 const CONNECT_PENDING = 10035 // WSAEWOULDBLOCK
 const SO_ERROR = 0x1007
@@ -389,6 +409,15 @@ end function
 #endif
 
 function _finishConnect(sock, address, deadline)
+#if TARGET_OS == "minux"
+  // MinUX uses SO_SNDTIMEO for blocking connect.
+  remaining = deadline - time.ticks()
+  if remaining <= 0 then return _error(4343, "TCP connect timed out") end if
+  _sendTimeout(sock, remaining)
+  if net.connect(sock, address, len(address)) != 0 then
+    return _error(4343, "TCP connect failed (" + net.lastError() + ")")
+  end if
+#else
   net.setNonBlocking(sock, true)
   rc = net.connect(sock, address, len(address))
   if rc != 0 then
@@ -411,6 +440,7 @@ function _finishConnect(sock, address, deadline)
   net.setNonBlocking(sock, false)
   net.setNoDelay(sock, true)
   net.setKeepAlive(sock, true)
+#endif
   return true
 end function
 
@@ -536,30 +566,30 @@ function _exchange(t, serverKex)
     _readPacket(t)
   end if
 
-  privateKey = crypto.secureRandom(32)
+  privateKey = crypt.secureRandom(32)
   keys = try(_exchangeKeys(t, privateKey, initial, selectedHost))
-  crypto.secureZero(privateKey)
+  crypt.secureZero(privateKey)
   if typeof(keys) == "error" then return keys end if
   sent = try(_sendPacket(t, wire.byte(21)))
   if typeof(sent) == "error" then
     for each part in keys
-      crypto.secureZero(part)
+      crypt.secureZero(part)
     end for
     return sent
   end if
-  crypto.secureZero(t.encryptKey)
-  crypto.secureZero(t.encryptIv)
+  crypt.secureZero(t.encryptKey)
+  crypt.secureZero(t.encryptIv)
   t.encryptKey = keys[0]
   t.encryptIv = keys[2]
   t.outEncrypted = true
   reply = try(_kexRead(t, 21))
   if typeof(reply) == "error" or len(reply) != 1 then
-    crypto.secureZero(keys[1])
-    crypto.secureZero(keys[3])
+    crypt.secureZero(keys[1])
+    crypt.secureZero(keys[3])
     return _error(4350, "expected NEWKEYS from server")
   end if
-  crypto.secureZero(t.decryptKey)
-  crypto.secureZero(t.decryptIv)
+  crypt.secureZero(t.decryptKey)
+  crypt.secureZero(t.decryptIv)
   t.decryptKey = keys[1]
   t.decryptIv = keys[3]
   t.inEncrypted = true
@@ -567,7 +597,7 @@ function _exchange(t, serverKex)
 end function
 
 function _exchangeKeys(t, privateKey, initial, selectedHost)
-  clientPublic = crypto.x25519PublicKey(privateKey)
+  clientPublic = crypt.x25519PublicKey(privateKey)
   _sendPacket(t, wire.byte(30) + wire.string(clientPublic))
   reply = _kexRead(t, 31)
   rr = wire.reader(_slice(reply, 1, len(reply) - 1))
@@ -579,15 +609,15 @@ function _exchangeKeys(t, privateKey, initial, selectedHost)
   end if
   if len(serverPublic) != 32 then return _error(4348, "server ephemeral key has the wrong length") end if
 
-  if not initial and not crypto.constantTimeEquals(t.hostKeyBlob, hostKeyBlob) then
+  if not initial and not crypt.constantTimeEquals(t.hostKeyBlob, hostKeyBlob) then
     return _error(4351, "host key changed during key exchange")
   end if
   if wire.readText(wire.reader(signature)) != selectedHost then
     return _error(4351, "unexpected host signature algorithm")
   end if
-  shared = crypto.x25519(privateKey, serverPublic)
+  shared = crypt.x25519(privateKey, serverPublic)
   keys = try(_verifiedKeys(t, hostKeyBlob, signature, clientPublic, serverPublic, shared, initial))
-  crypto.secureZero(shared)
+  crypt.secureZero(shared)
   return keys
 end function
 
@@ -625,10 +655,10 @@ end function
 function close(t)
   if t == void or t.closed then return 0 end if
   t.closed = true
-  if typeof(t.encryptKey) == "bytes" then crypto.secureZero(t.encryptKey) end if
-  if typeof(t.decryptKey) == "bytes" then crypto.secureZero(t.decryptKey) end if
-  if typeof(t.encryptIv) == "bytes" then crypto.secureZero(t.encryptIv) end if
-  if typeof(t.decryptIv) == "bytes" then crypto.secureZero(t.decryptIv) end if
+  if typeof(t.encryptKey) == "bytes" then crypt.secureZero(t.encryptKey) end if
+  if typeof(t.decryptKey) == "bytes" then crypt.secureZero(t.decryptKey) end if
+  if typeof(t.encryptIv) == "bytes" then crypt.secureZero(t.encryptIv) end if
+  if typeof(t.decryptIv) == "bytes" then crypt.secureZero(t.decryptIv) end if
   net.close(t.sock)
   return 0
 end function

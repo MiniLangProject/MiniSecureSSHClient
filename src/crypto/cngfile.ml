@@ -16,8 +16,6 @@ http://www.apache.org/licenses/LICENSE-2.0
 // portable, timing-variable implementation.
 package crypto.cngfile
 
-import std.crypto as crypto
-
 #if TARGET_OS == "windows"
 
 // @internal

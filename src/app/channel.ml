@@ -27,6 +27,8 @@ const QUEUE_LIMIT = 1048576
 extern function _copy(dest as ptr, source as ptr, count as i64) from "kernel32.dll" symbol "RtlMoveMemory" returns void
 #elif TARGET_OS == "linux"
 extern function _copy(dest as ptr, source as ptr, count as i64) from "libc.so.6" symbol "memmove" returns ptr
+#elif TARGET_OS == "minux"
+extern function _copy(dest as ptr, source as ptr, count as i64) from "libc.so.1" symbol "memmove" returns ptr
 #endif
 
 struct ByteRing
@@ -114,6 +116,8 @@ function readerLoop(sess)
     if typeof(result) == "error" then
 #if TARGET_OS == "linux"
       dropped = str.endsWith(result.message, "recv failed (103)") or str.endsWith(result.message, "recv failed (104)")
+#elif TARGET_OS == "minux"
+      dropped = false
 #else
       dropped = str.contains(result.message, "10053") or str.contains(result.message, "10054")
 #endif
