@@ -5099,3 +5099,44 @@ no-replace and a 66,307-byte transfer.
 ```bash
 (cd "$WS/../MiniSecureSSHClient" && /tmp/msssh-minux-tests-1231/bin/python -B tests/interop/minux_guest.py --client "$T/minux180/msssh" --work "$T/cli180" > "$T/cli180.log" 2>&1); rc=$?; tail -4 cli180.log; exit $rc
 ```
+
+## 2026-12-31 - Public downloads and live update checks for 1.8.0
+
+GitHub reported v1.8.0 (c146096) and MiniGui v0.7.0 (b062091) as the latest
+releases. The Windows and Linux updater tests each selected the matching
+1.8.0 asset and read a 64-character digest. From MiniSecureSSHClient in
+PowerShell, the checks were
+
+```powershell
+gh release view v1.8.0 --json name,url,isDraft,isPrerelease,assets --jq '{name,url,isDraft,isPrerelease,assets:[.assets[]|{name,size,state,digest}]}'
+gh api repos/MiniLangProject/MiniSecureSSHClient/releases/latest --jq .html_url
+gh api repos/MiniLangProject/MiniGui/releases/latest --jq .html_url
+gh release download v0.7.0 -R MiniLangProject/MiniGui --dir build/release-180/public/sdk
+gh release download v1.8.0 --dir build/release-180/public
+& ./build/release-180/checks/update-win.exe --live
+if($LASTEXITCODE){exit $LASTEXITCODE}
+wsl.exe -d Ubuntu --exec ./build/release-180/checks/update-linux --live
+```
+
+All three downloaded application packages matched the original manifest.
+The MiniGui ZIP matched the published checksum and the local build
+(a945110f9bc75930cceabf54d204cc196cba706fb30f5c8d8356bbc9df583fbc).
+Unauthenticated downloads of all six files matched the GitHub CLI copies
+byte for byte. Run each WSL block from MiniLangCompilerOptimization.
+
+```bash
+cd ../MiniSecureSSHClient/build/release-180/public && cmp SHA256SUMS.txt ../assets/SHA256SUMS.txt && sha256sum --check SHA256SUMS.txt && cd sdk && sha256sum --check MiniGui-0.7.0.zip.sha256 && sha256sum MiniGui-0.7.0.zip
+```
+
+```bash
+set -euo pipefail
+cd ../MiniSecureSSHClient/build/release-180/public
+for file in MiniSecureSSHClient-1.8.0-* SHA256SUMS.txt; do
+  curl -fsSL --retry 2 "https://github.com/MiniLangProject/MiniSecureSSHClient/releases/download/v1.8.0/$file" | cmp - "$file"
+  echo "$file OK"
+done
+for file in MiniGui-0.7.0.zip MiniGui-0.7.0.zip.sha256; do
+  curl -fsSL --retry 2 "https://github.com/MiniLangProject/MiniGui/releases/download/v0.7.0/$file" | cmp - "sdk/$file"
+  echo "$file OK"
+done
+```
