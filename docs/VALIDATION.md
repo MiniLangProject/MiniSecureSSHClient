@@ -5657,7 +5657,7 @@ Get-Content "$preview/SHA256SUMS"
 ```bash
 set -eu
 # From the client checkout with the pinned archives in a local cache.
-winwork=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' | tr -d '\r')")/msssh19-c859
+winwork=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' </dev/null | tr -d '\r')")/msssh19-c859
 d=/tmp/msssh19-c859
 for target in windows linux minux; do
   python3 tools/build-keyformats.py "$target" --cache "$d"
@@ -5916,4 +5916,75 @@ mkdir -p "$d/expanded"
 tar -xzf "$bundle" -C "$d/expanded"
 (cd "$d/expanded" && sha256sum --check SHA256SUMS)
 python3 -B "$d/expanded/stage-minux.py" --base ../MinUX/MinUX_disk.img --bundle "$bundle" --out "$d/release.img"
+```
+
+## 2027-01-01 — Public 1.9.0 downloads and update discovery
+
+The [v1.9.0 release](https://github.com/MiniLangProject/MiniSecureSSHClient/releases/tag/v1.9.0)
+points to `d2dc3fe1d14e7c19373b96d29b96b5a3752b4c47`. GitHub returned
+it as the latest stable release. The published asset digests matched
+the four local files. Anonymous downloads of all three packages and
+`SHA256SUMS.txt` matched the local files, and each package passed the
+downloaded checksum list. The Windows, Linux and MinUX QEMU guest
+updater tests each discovered 1.9.0, the correct platform filename and
+a 64-character digest. These checks cover release discovery and file
+integrity. Users install updates manually.
+
+The following verification commands use the release staging directories
+and test binaries from the preceding section.
+
+```powershell
+$ErrorActionPreference='Stop'
+$base=Join-Path (Split-Path -Parent $PWD) 'MiniLangCompilerOptimization'
+$gui=Join-Path $base 'MiniGui'
+$std=Join-Path $base 'MiniLangCompilerML'
+$work=Join-Path $env:TEMP 'msssh19-c859'
+$stage=Join-Path $work 'release-190'
+$out=Join-Path $PWD 'build/release-190'
+$slug='MiniLangProject/MiniSecureSSHClient'
+$tag='v1.9.0'
+git ls-remote origin refs/heads/main 'refs/tags/v1.9.0^{}'
+$latest=gh api "repos/$slug/releases/latest" | ConvertFrom-Json
+if($LASTEXITCODE -or $latest.draft -or $latest.prerelease -or $latest.tag_name -ne $tag -or $latest.assets.Count -ne 4){throw 'Latest release metadata mismatch'}
+Write-Output $latest.html_url
+foreach($a in $latest.assets){
+  $file=Get-Item -LiteralPath (Join-Path $out $a.name)
+  if($a.state -ne 'uploaded' -or $a.size -ne $file.Length -or $a.digest -ne ('sha256:'+(Get-FileHash $file.FullName).Hash)){throw "Published check failed for $($a.name)"}
+  Write-Output $a.browser_download_url
+}
+
+$public=Join-Path $stage 'public'
+New-Item -ItemType Directory -Path $public -Force | Out-Null
+foreach ($file in Get-ChildItem -LiteralPath $out -File) {
+  $url="https://github.com/$slug/releases/download/$tag/$($file.Name)"
+  curl.exe -fsSL --retry 3 --max-time 100 -o "$public/$($file.Name)" $url
+  if ($LASTEXITCODE -or (Get-FileHash "$public/$($file.Name)").Hash -ne (Get-FileHash $file.FullName).Hash) {throw $file.Name}
+  Write-Output "Verified public download $($file.Name)"
+}
+foreach ($line in Get-Content "$public/SHA256SUMS.txt") {
+  $sha,$name=$line -split '  '
+  if ((Get-FileHash "$public/$name").Hash -ne $sha){throw $name}
+}
+
+$linuxStage=(wsl.exe -d Ubuntu --exec wslpath -a ($stage -replace '\\','/')).Trim()
+& "$stage/update-windows.exe" --live *> "$stage/windows-public.log"
+$winExit=$LASTEXITCODE
+wsl.exe -d Ubuntu --exec "$linuxStage/update-linux" --live *> "$stage/linux-public.log"
+$linuxExit=$LASTEXITCODE
+foreach($os in 'windows','linux'){Get-Content "$stage/$os-public.log" -Tail 5}
+if($winExit -or $linuxExit){throw 'Live check failed'}
+foreach ($os in 'windows','linux') {
+  if ((Select-String -Quiet -SimpleMatch '[FAIL]' "$stage/$os-public.log") -or !(Select-String -Quiet -SimpleMatch 'live release 1.9.0 asset=MiniSecureSSHClient-1.9.0-' "$stage/$os-public.log")){throw $os}
+}
+```
+
+```bash
+set -eu
+d=/tmp/msssh19-c859/release-190
+py=../MiniLangCompilerOptimization/MiniLangCompilerPy
+winwork=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' </dev/null | tr -d '\r')")/msssh19-c859
+cp "$winwork/release-190/update-minux" "$d/update-minux"
+python3 -B "$py/tests/run_minux_guest.py" --minux-root ../MinUX --work "$d/live" --image "$d/release.img" --expected-exit 0 "$d/update-minux" > "$d/test-live.log" 2>&1 || { tail -18 "$d/test-live.log"; exit 1; }
+tail -13 "$d/test-live.log"
+grep -Fq 'live release 1.9.0 asset=MiniSecureSSHClient-1.9.0-minux-x64.tar.gz digest=64 chars' "$d/test-live.log"
 ```
