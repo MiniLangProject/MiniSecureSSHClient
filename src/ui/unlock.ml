@@ -14,14 +14,24 @@ import i18n
 import MiniGuiLib.minigui as gui
 import ui.form as form
 
+// Input controls and result for the vault unlock or creation form.
 struct Credentials
+  // Primary master password input field.
   first,
+  // Confirmation field present only while creating a vault.
   second,
+  // Submission flag and password values returned to the caller.
   answer
 end struct
 
 // Rounded shapes on the shared, rectangle-only canvas. Each inset is one
 // row of the curve, mirrored around the centre of the 64 px canvas.
+// @param canvas MiniGui canvas for the lock illustration.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
+// @param insets Per-row margins forming the curved edges.
+// @param color Fill color of the rounded shape.
 function _rounded(canvas, y, width, height, insets, color)
   x = (64 - width) div 2
   row = 0
@@ -33,6 +43,9 @@ function _rounded(canvas, y, width, height, insets, color)
   return gui.DrawingCanvas.fillRect(canvas, x, y + row, width, height - 2 * row, color)
 end function
 
+// Create the padlock illustration between the unlock title and password prompt.
+// @param app MiniGui application owning the controls and dialogs.
+// @param state Vault unlock or creation form.
 function _padlock(app, state)
   canvas = gui.DrawingCanvas.create(app, form.window(state), "padlock", "", 228, 54, 64, 64)
   gui.DrawingCanvas.fillRect(canvas, 0, 0, 64, 64, "#171b21")
@@ -46,6 +59,14 @@ function _padlock(app, state)
   return 0
 end function
 
+// Collect the master password and optional confirmation in a modal dialog.
+// @param app MiniGui application owning the controls and dialogs.
+// @param owner Window that owns the dialog.
+// @param createMode Whether to request a second password for confirmation.
+// @param title Localized dialog title.
+// @param hint Instructions displayed above the password field.
+// @param errorText Validation feedback from the previous submission.
+// @param okText Caption of the primary form action.
 function ask(app, owner, createMode, title, hint, errorText, okText)
   state = form.create(owner, title, "", 520, 276, false)
   form.label(state, title, 24, 22, 472, 30, "title")
@@ -70,6 +91,9 @@ function ask(app, owner, createMode, title, hint, errorText, okText)
   return credentials.answer
 end function
 
+// Capture both input values before the form clears its secret controls.
+// @param state Vault unlock or creation form.
+// @param id Identifier of the submitted action.
 function _confirm(state, id)
   credentials = state.context
   repeated = ""

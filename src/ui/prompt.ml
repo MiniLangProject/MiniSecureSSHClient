@@ -13,17 +13,29 @@ package ui.prompt
 import i18n
 import ui.form as form
 
+// Input field and submitted result of a single-value prompt.
 struct Answer
+  // Text or password control holding the current input.
   field,
+  // Result retained after the prompt closes.
   value
 end struct
 
+// Collect the prompt value for the selected action.
+// @param state Prompt form containing the answer context.
+// @param id Identifier of the selected prompt action.
 function _confirm(state, id)
   answer = state.context
   answer.value = form.text(answer.field)
   return id
 end function
 
+// Open a single-field prompt with optional password masking.
+// @param app MiniGui application owning the controls and dialogs.
+// @param owner Window that owns the dialog.
+// @param title Localized dialog title.
+// @param message Prompt displayed above the entry field.
+// @param password Whether the text field must mask its input.
 function ask(app, owner, title, message, password = true)
   state = form.create(owner, title, "", 440, 196, false)
   form.label(state, title, 24, 18, 392, 30, "title")

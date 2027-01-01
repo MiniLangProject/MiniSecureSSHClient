@@ -51,6 +51,8 @@ end struct
 
 // The UI can configure tabs before any client connects. Only an explicit
 // inheritance choice follows subsequent changes of the global default.
+// @param globalMode Application-wide default console access.
+// @param choice Explicit tab setting or the inheritance option.
 function tabMode(globalMode, choice)
   if choice == "read" or choice == "write" then return choice end if
   if choice != "inherit" then return "none" end if
@@ -61,11 +63,16 @@ end function
 
 // An exception with the default off shares only that terminal. Each of
 // these tools additionally checks the grant for the requested session.
+// @param name MCP tool name to classify.
 function tabTool(name)
   return name == "session.list" or name == "console.read" or name == "console.write" or name == "session.close"
 end function
 
 // A grant belongs to one approved connection generation and one live tab.
+// @param mode Effective console access after resolving inheritance.
+// @param grantGeneration Generation associated with the tab's authorization.
+// @param activeGeneration Generation of the currently approved AI client.
+// @param writing True if the requested operation changes console input.
 function tabAllows(mode, grantGeneration, activeGeneration, writing)
   if typeof(activeGeneration) != "int" or activeGeneration <= 0 or grantGeneration != activeGeneration then return false end if
   if mode == "write" then return true end if

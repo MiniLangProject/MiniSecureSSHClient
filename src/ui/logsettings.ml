@@ -6,8 +6,12 @@ import log.policy as policy
 import ui.form as form
 import i18n
 
+// Controls and selections of the current log settings dialog.
 _dialog = void
 
+// Validate a settings action and persist the selected logging policy.
+// @param ui Form hosting the log settings controls.
+// @param id Identifier of the selected settings action.
 function _action(ui, id)
   global _dialog
   if id != "ok" then return "cancel" end if
@@ -22,6 +26,11 @@ function _action(ui, id)
   return "ok"
 end function
 
+// Present the content, size limit and retention choices for session logs.
+// @param app MiniGui application owning the controls and dialogs.
+// @param owner Window that owns the dialog.
+// @param v Unlocked vault providing the database and session key material.
+// @param settings In-memory logging policy to display and update.
 function show(app, owner, v, settings)
   global _dialog
   state = form.create(owner, i18n.t("logs.settings"), i18n.t("logs.settings.subtitle"), 560, 426)

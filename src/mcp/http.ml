@@ -22,45 +22,73 @@ import std.string as str
 import std.threading as threading
 import std.time as time
 
+// Default loopback port for the local MCP listener.
 const PORT = 42871
+// HTTP request path accepted by the MCP endpoint.
 const PATH = "/mcp"
+// Upper bound in bytes for the HTTP header section.
 const MAX_HEADER = 8192
+// Maximum JSON request body length in bytes.
 const MAX_BODY = 65536
 // A loopback client has a short budget for the complete HTTP frame. The
 // separate, longer deadline below allows time for interactive approval.
 const IO_TIMEOUT_MS = 2000
+// Time budget in milliseconds for the UI to answer a queued request.
 const DEADLINE_MS = 180000
 
+// One local MCP invocation awaiting a decision on the UI thread.
 struct Request
+  // JSON request body passed to the protocol dispatcher.
   line,
+  // One-shot channel for the UI's response.
   reply,
+  // Display label for the local caller in approval prompts.
   client,
+  // Client generation associated with this invocation.
   generation,
+  // Monotonic time in milliseconds after which the request expires.
   deadline
 end struct
 
+// Loopback listener and the approval state shared with the UI.
 struct Server
+  // Listening socket bound to the IPv4 loopback address.
   listener,
+  // TCP port used when validating the incoming Host header.
   port,
+  // Queue carrying parsed requests to the UI thread.
   requests,
+  // Whether the accept loop should continue serving connections.
   running,
+  // Generation number of the currently approved client.
   generation,
+  // Next identifier to reserve for a new client handshake.
   nextGeneration,
+  // Session token issued to the currently approved client.
   token,
+  // Guards updates to listener state, client identity and token.
   lock,
+  // Worker responsible for accepting HTTP connections.
   thread
 end struct
 
+// Wrap a local transport failure in an MCP HTTP error.
+// @param message Diagnostic describing the failure.
 function _error(message)
   return error(492, "mcp.http: " + message)
 end function
 
+// Read the listener's running flag under its lock.
+// @param server Local MCP server whose state is shared with the UI.
 function _running(server)
   synchronized(server.lock)
     return server.running
   end synchronized
 end function
 
+// Update the flag controlling the accept loop.
+// @param server Local MCP server whose state is shared with the UI.
+// @param value New value of the running flag.
 function _setRunning(server, value)
   synchronized(server.lock)
     server.running = value
@@ -68,12 +96,16 @@ function _setRunning(server, value)
   return 0
 end function
 
+// Snapshot the current generation and session token together.
+// @param server Local MCP server whose state is shared with the UI.
 function _session(server)
   synchronized(server.lock)
     return [server.generation, server.token]
   end synchronized
 end function
 
+// Allocate a distinct generation number for a pending initialization.
+// @param server Local MCP server whose state is shared with the UI.
 function _reserveGeneration(server)
   synchronized(server.lock)
     generation = server.nextGeneration
@@ -82,6 +114,9 @@ function _reserveGeneration(server)
   end synchronized
 end function
 
+// Look up the token only if the caller still owns the active generation.
+// @param server Local MCP server whose state is shared with the UI.
+// @param generation Client generation assigned during initialization.
 function _tokenFor(server, generation)
   synchronized(server.lock)
     if generation == server.generation then return server.token end if
@@ -91,6 +126,8 @@ end function
 
 // Called only after the user accepts a GUI connection prompt. A new approved
 // client replaces the old token; tab grants follow its new generation.
+// @param server Local MCP server whose state is shared with the UI.
+// @param generation Client generation assigned during initialization.
 function authorize(server, generation)
   if server is void then return false end if
   entropy = crypto.secureRandom(32)
@@ -103,6 +140,8 @@ function authorize(server, generation)
   return true
 end function
 
+// Parse a bounded request length or return minus one for an invalid value.
+// @param value Candidate HTTP content length.
 function _decimal(value)
   if len(value) == 0 then return -1 end if
   n = try(json.parse(value))
@@ -110,6 +149,13 @@ function _decimal(value)
   return n
 end function
 
+// Write an HTTP status, optional session header and response body.
+// @param sock Connected loopback client socket.
+// @param code HTTP response status code.
+// @param reason Short reason phrase accompanying the status.
+// @param body Serialized response content.
+// @param contentType Media type of the response body.
+// @param sessionToken Optional session identifier for the response header.
 function _respond(sock, code, reason, body, contentType = "application/json", sessionToken = "")
   payload = body
   if typeof(payload) != "string" then payload = "" end if
@@ -133,6 +179,9 @@ function _respond(sock, code, reason, body, contentType = "application/json", se
   return 0
 end function
 
+// Look up a request header by name in the parsed header lines.
+// @param lines Parsed HTTP request lines.
+// @param name Header name to retrieve.
 function _header(lines, name)
   prefix = name + ":"
   for each line in lines
@@ -143,6 +192,10 @@ function _header(lines, name)
   return ""
 end function
 
+// Receive a bounded chunk within the remaining request time budget.
+// @param sock Connected loopback client socket.
+// @param count Maximum bytes to receive in this read.
+// @param deadline Absolute monotonic read deadline in milliseconds.
 function _receive(sock, count, deadline)
   remaining = deadline - time.ticks()
   if remaining <= 0 then return _error("request timed out") end if
@@ -164,6 +217,9 @@ function _receive(sock, count, deadline)
   return chunk
 end function
 
+// Parse a loopback HTTP request and validate its destination and size.
+// @param sock Connected loopback client socket.
+// @param port TCP port of the loopback MCP endpoint.
 function _readRequest(sock, port)
   deadline = time.ticks() + IO_TIMEOUT_MS
   data = bytes(0)
@@ -208,6 +264,9 @@ function _readRequest(sock, port)
   return [200, "OK", b.decodeUtf8(body), true, sessionToken]
 end function
 
+// Route one local request through the approval queue and wait for its response.
+// @param server Local MCP server whose state is shared with the UI.
+// @param sock Connected loopback client socket.
 function _serveClient(server, sock)
   net.setSendTimeout(sock, IO_TIMEOUT_MS)
   request = _readRequest(sock, server.port)
@@ -244,6 +303,8 @@ function _serveClient(server, sock)
   return _respond(sock, 504, "Gateway Timeout", "")
 end function
 
+// Accept loopback clients and isolate individual connection failures.
+// @param server Local MCP server whose state is shared with the UI.
 function serveLoop(server)
   while _running(server)
     accepted = try(net.tcpAcceptPeer(server.listener))
@@ -263,6 +324,8 @@ function serveLoop(server)
   return 0
 end function
 
+// Bind the local endpoint and start its request worker.
+// @param port TCP port of the loopback MCP endpoint.
 function start(port = PORT)
   // MiniLang 1.3.37 uses SO_EXCLUSIVEADDRUSE for TCP listeners on Windows.
   listener = net.tcpListenAddress("127.0.0.1", port, 8)
@@ -280,6 +343,8 @@ function start(port = PORT)
   return server
 end function
 
+// Take a pending invocation without blocking the UI, or return void.
+// @param server Local MCP server whose state is shared with the UI.
 function take(server)
   if server is void then return void end if
   item = server.requests.tryReceive()
@@ -287,18 +352,26 @@ function take(server)
   return item.value
 end function
 
+// Offer the UI's answer to the waiting worker without blocking.
+// @param request Pending invocation carrying the reply channel.
+// @param answer Serialized protocol response for the caller.
 function respond(request, answer)
   if request is void then return 0 end if
   request.reply.trySend(answer)
   return 0
 end function
 
+// Check that a generation still has a token on a running listener.
+// @param server Local MCP server whose state is shared with the UI.
+// @param generation Client generation assigned during initialization.
 function active(server, generation)
   if server is void then return false end if
   session = _session(server)
   return generation > 0 and generation == session[0] and session[1] != "" and _running(server)
 end function
 
+// Stop accepting connections and shut down the loopback socket.
+// @param server Local MCP server whose state is shared with the UI.
 function stop(server)
   if server is void then return 0 end if
   _setRunning(server, false)

@@ -76,7 +76,9 @@ struct Transport
   hostKeyFingerprint,
   // True after close() released the socket and wiped the key material.
   closed,
+  // Absolute deadline for the current transport operation in monotonic milliseconds.
   deadline,
+  // Serializes writes to the SSH packet stream.
   sendLock
 end struct
 
@@ -298,6 +300,7 @@ struct KexInit
   compressionClientToServer,
   // Compression algorithms offered for server-to-client packets.
   compressionServerToClient,
+  // Whether the peer included a speculative first key exchange packet.
   follows
 end struct
 
@@ -351,10 +354,23 @@ function _exchangeHash(t, hostKeyBlob, clientPublic, serverPublic, shared)
 end function
 
 #if TARGET_OS == "linux"
+// Read a Linux socket option into a caller-provided buffer.
+// @param sock TCP socket used for the SSH connection.
+// @param level Protocol level owning the socket option.
+// @param option Socket option identifier.
+// @param data Output buffer for the numeric socket error.
+// @param size In-out buffer holding the option size in bytes.
+// @returns Zero on success or a negative error.
 extern function _getSockOpt(sock as i32, level as i32, option as i32, data as bytes, size as bytes) from "libc.so.6" symbol "getsockopt" returns i32
+// Linux connect status indicating that completion is pending.
 const CONNECT_PENDING = 115 // EINPROGRESS
+// Linux socket option reporting the asynchronous connect result.
 const SO_ERROR = 4
 
+// Set a Linux socket timeout using an integral seconds and microseconds pair.
+// @param sock TCP socket used for the SSH connection.
+// @param option Socket option identifier.
+// @param milliseconds Timeout to apply in milliseconds.
 function _socketTimeout(sock, option, milliseconds)
   // Linux x86-64 uses two 64-bit fields in struct timeval.
   value = bytes(16)
@@ -367,20 +383,38 @@ function _socketTimeout(sock, option, milliseconds)
   return true
 end function
 
+// Configure the Linux blocking receive timeout.
+// @param sock TCP socket used for the SSH connection.
+// @param milliseconds Timeout to apply in milliseconds.
 function _receiveTimeout(sock, milliseconds)
   return _socketTimeout(sock, net.SO_RCVTIMEO, milliseconds)
 end function
 
+// Configure the Linux blocking send timeout.
+// @param sock TCP socket used for the SSH connection.
+// @param milliseconds Timeout to apply in milliseconds.
 function _sendTimeout(sock, milliseconds)
   return _socketTimeout(sock, net.SO_SNDTIMEO, milliseconds)
 end function
 
+// Read the pending Linux connection error from the socket.
+// @param sock TCP socket used for the SSH connection.
+// @param data Output buffer for the numeric socket error.
+// @param size In-out buffer holding the option size in bytes.
 function _readConnectOption(sock, data, size)
   return _getSockOpt(sock, net.SOL_SOCKET, SO_ERROR, data, size)
 end function
 #elif TARGET_OS == "minux"
+// Wait for inbound socket activity using MinUX poll.
+// @param fds Array of poll descriptors and their requested events.
+// @param count Number of descriptors in the poll array.
+// @param timeout Maximum poll wait in milliseconds.
+// @returns Ready descriptor count, zero on timeout or a negative error.
 extern function _waitInput(fds as bytes, count as u64, timeout as i32) from "libc.so.1" symbol "poll" returns i32
 
+// Map an unlimited receive wait to a finite MinUX socket timeout after polling.
+// @param sock TCP socket used for the SSH connection.
+// @param milliseconds Timeout to apply in milliseconds.
 function _receiveTimeout(sock, milliseconds)
   // MinUX only accepts finite socket timeouts. Wait for readability first
   // during an interactive session, which can be idle indefinitely.
@@ -388,26 +422,45 @@ function _receiveTimeout(sock, milliseconds)
   return net.setReceiveTimeout(sock, milliseconds)
 end function
 
+// Configure the MinUX transmission timeout.
+// @param sock TCP socket used for the SSH connection.
+// @param milliseconds Timeout to apply in milliseconds.
 function _sendTimeout(sock, milliseconds)
   return net.setSendTimeout(sock, milliseconds)
 end function
 #else
+// Windows socket status indicating an unfinished nonblocking connection.
 const CONNECT_PENDING = 10035 // WSAEWOULDBLOCK
+// Winsock option that reports the pending connection error.
 const SO_ERROR = 0x1007
 
+// Apply the receive deadline to a Windows socket.
+// @param sock TCP socket used for the SSH connection.
+// @param milliseconds Timeout to apply in milliseconds.
 function _receiveTimeout(sock, milliseconds)
   return net.setReceiveTimeout(sock, milliseconds)
 end function
 
+// Apply the send deadline to a Windows socket.
+// @param sock TCP socket used for the SSH connection.
+// @param milliseconds Timeout to apply in milliseconds.
 function _sendTimeout(sock, milliseconds)
   return net.setSendTimeout(sock, milliseconds)
 end function
 
+// Query Winsock for the outcome of an asynchronous connect.
+// @param sock TCP socket used for the SSH connection.
+// @param data Output buffer for the numeric socket error.
+// @param size In-out buffer holding the option size in bytes.
 function _readConnectOption(sock, data, size)
   return net.getsockopt(sock, net.SOL_SOCKET, SO_ERROR, data, size)
 end function
 #endif
 
+// Complete a nonblocking connection within the remaining time budget.
+// @param sock TCP socket used for the SSH connection.
+// @param address Resolved socket address for the remote endpoint.
+// @param deadline Absolute connection deadline in monotonic milliseconds.
 function _finishConnect(sock, address, deadline)
 #if TARGET_OS == "minux"
   // MinUX uses SO_SNDTIMEO for blocking connect.
@@ -444,18 +497,24 @@ function _finishConnect(sock, address, deadline)
   return true
 end function
 
+// Shared state for cancelling a connection attempt from another thread.
 struct Dial
+  // Serializes socket registration, cancellation and release.
   lock,
+  // Socket currently owned by the connection attempt, if any.
   socket = void,
+  // Whether cancellation was requested before the handshake completed.
   cancelled = false
 end struct
 
+// Create an independent cancellation handle for a new connection.
 function newDial()
   return Dial(threading.Lock.new())
 end function
 
 // Shutdown only while the worker still owns this socket. A canceled DNS
 // lookup can finish in the background without creating a connection.
+// @param dial Optional connection attempt state shared with the cancelling thread.
 function cancelDial(dial)
   synchronized(dial.lock)
     dial.cancelled = true
@@ -464,6 +523,9 @@ function cancelDial(dial)
   return 0
 end function
 
+// Register the pending socket unless cancellation has already been requested.
+// @param dial Optional connection attempt state shared with the cancelling thread.
+// @param sock TCP socket used for the SSH connection.
 function _trackDial(dial, sock)
   if dial is void then return true end if
   synchronized(dial.lock)
@@ -473,6 +535,8 @@ function _trackDial(dial, sock)
   end synchronized
 end function
 
+// Clear the tracked socket when the connection attempt finishes.
+// @param dial Optional connection attempt state shared with the cancelling thread.
 function _releaseDial(dial)
   if dial is void then return true end if
   synchronized(dial.lock)
@@ -481,11 +545,19 @@ function _releaseDial(dial)
   end synchronized
 end function
 
+// Complete TCP connection setup and begin the SSH handshake.
+// @param t SSH transport for the connection.
+// @param address Resolved socket address for the remote endpoint.
 function _dialHandshake(t, address)
   _finishConnect(t.sock, address, t.deadline)
   return _handshake(t)
 end function
 
+// Open an SSH transport with a configurable timeout and optional cancellation handle.
+// @param host SSH server hostname or IP address.
+// @param port TCP port of the SSH service.
+// @param timeoutMs Time budget for connection setup in milliseconds.
+// @param dial Optional connection attempt state shared with the cancelling thread.
 function connect(host, port, timeoutMs = 15000, dial = void)
   if typeof(port) != "int" or port < 1 or port > 65535 then return _error(4343, "invalid port") end if
   if not net.init() then return _error(4343, "Socket initialization failed") end if
@@ -510,6 +582,8 @@ function connect(host, port, timeoutMs = 15000, dial = void)
   return t
 end function
 
+// Exchange SSH version strings and begin initial key negotiation.
+// @param t SSH transport for the connection.
 function _handshake(t)
   sent = net.tcpSendAll(t.sock, bytes(CLIENT_VERSION + "\r\n"))
   if typeof(sent) == "error" then return sent end if
@@ -532,6 +606,9 @@ function _handshake(t)
   return _exchange(t, void)
 end function
 
+// Read the expected key exchange message while handling transport control packets.
+// @param t SSH transport for the connection.
+// @param expected SSH packet type required at this step.
 function _kexRead(t, expected)
   while true
     packet = _readPacket(t)
@@ -541,6 +618,9 @@ function _kexRead(t, expected)
   end while
 end function
 
+// Negotiate transport algorithms and activate the agreed packet keys.
+// @param t SSH transport for the connection.
+// @param serverKex Server negotiation payload, or void when initiating the exchange.
 function _exchange(t, serverKex)
   initial = not t.outEncrypted
 
@@ -596,6 +676,11 @@ function _exchange(t, serverKex)
   return true
 end function
 
+// Process the peer's key exchange reply and return verified transport keys.
+// @param t SSH transport for the connection.
+// @param privateKey Ephemeral client key for this exchange.
+// @param initial True for the first exchange and false for a later rekey.
+// @param selectedHost Negotiated host key algorithm name.
 function _exchangeKeys(t, privateKey, initial, selectedHost)
   clientPublic = crypt.x25519PublicKey(privateKey)
   _sendPacket(t, wire.byte(30) + wire.string(clientPublic))
@@ -621,6 +706,14 @@ function _exchangeKeys(t, privateKey, initial, selectedHost)
   return keys
 end function
 
+// Verify the host signature over the exchange transcript before deriving session keys.
+// @param t SSH transport for the connection.
+// @param hostKeyBlob Server host public key in SSH wire format.
+// @param signature Server signature over the exchange hash.
+// @param clientPublic Client's ephemeral public value.
+// @param serverPublic Server's ephemeral public value.
+// @param shared Shared value supplied by the negotiated exchange.
+// @param initial True for the first exchange and false for a later rekey.
 function _verifiedKeys(t, hostKeyBlob, signature, clientPublic, serverPublic, shared, initial)
   exchangeHash = _exchangeHash(t, hostKeyBlob, clientPublic, serverPublic, shared)
   hostkey.verify(hostKeyBlob, signature, exchangeHash)
@@ -636,6 +729,8 @@ function _verifiedKeys(t, hostKeyBlob, signature, clientPublic, serverPublic, sh
 end function
 
 // Reset the phase timer after a local dialog. A live session has idle reads.
+// @param t SSH transport for the connection.
+// @param timeoutMs New phase timeout in milliseconds, zero to clear the deadline.
 function setDeadline(t, timeoutMs)
   t.deadline = 0
   if timeoutMs > 0 then t.deadline = time.ticks() + timeoutMs end if
@@ -645,6 +740,8 @@ function setDeadline(t, timeoutMs)
   return true
 end function
 
+// Interrupt blocked transport operations by shutting down the socket.
+// @param t SSH transport for the connection.
 function interrupt(t)
   if t is not void and not t.closed then net.shutdown(t.sock, net.SD_BOTH) end if
   return 0
@@ -665,6 +762,7 @@ end function
 
 // Handle peer-initiated re-exchange in the read path. Application writes wait
 // on this transport's send lock until both directions have switched keys.
+// @param t SSH transport for the connection.
 function receive(t)
   while true
     packet = _readPacket(t)
@@ -680,6 +778,9 @@ function receive(t)
   end while
 end function
 
+// Serialize an outgoing SSH payload with other transport writes.
+// @param t SSH transport for the connection.
+// @param payload Encoded SSH message before packet framing.
 function send(t, payload)
   result = void
   synchronized(t.sendLock)

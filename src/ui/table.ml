@@ -16,43 +16,90 @@ import MiniGuiLib.surface as surface
 import std.string as str
 import i18n
 
+// Width reserved for the table scrollbar in pixels.
 const SCROLLBAR_W = 10
+// Smallest draggable table thumb height in pixels.
 const SCROLLBAR_MIN_THUMB = 24
+// Height of the shared table heading in pixels.
 const HEADER_H = 30
+// Height allocated to each visible item in pixels.
 const ROW_H = 34
+// Inset between the left edge and the first table cell.
 const PAD_LEFT = 16
+// Horizontal padding between adjacent table columns.
 const PAD_COL = 12
 
+// Selection, scrolling and rendering state for the desktop's row lists.
 struct ProfileTable
+  // Surface used to draw the table.
   window,
+  // Left edge of the table in window pixels.
   x,
+  // Top edge of the table in window pixels.
   y,
+  // Available table width including the scrollbar.
   width,
+  // Available height including the column header.
   height,
+  // Items in the current display order.
   rows = [],
+  // Selected row index or a sentinel when no row is selected.
   selected = -1,
+  // Index of the first row visible below the header.
   first = 0,
+  // Row currently under the pointer.
   hover = -1,
+  // Whether the user is dragging the scrollbar thumb.
   dragging = false,
+  // Pointer offset from the top of the grabbed thumb.
   grab = 0,
+  // Whether the table needs to be repainted.
   dirty = true,
+  // Whether the table receives keyboard navigation.
   focused = false,
+  // Pending request to open the selected row.
   activated = false,
+  // Whether the table participates in painting and pointer input.
   visible = true
 end struct
 
+// Combine red, green and blue components for the table renderer.
+// @param r Red intensity from 0 to 255.
+// @param g Green intensity from 0 to 255.
+// @param b Blue intensity from 0 to 255.
 function _rgb(r, g, b)
   return (r << 16) | (g << 8) | b
 end function
 
+// Paint a solid rectangle on the table surface.
+// @param state Table state including its surface, rows and scroll offset.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
+// @param color Fill color of the rectangle.
 function _fill(state, x, y, width, height, color)
   return surface.rect(state.window, state.x + x, state.y + y, width, height, color)
 end function
 
+// Draw clipped table text with the requested font and alignment.
+// @param state Table state including its surface, rows and scroll offset.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
+// @param text Cell text to draw.
+// @param color Foreground color of the cell text.
+// @param size Text size in pixels.
+// @param weight Font weight for the drawn text.
+// @param center Whether to center the text horizontally.
 function _text(state, x, y, width, height, text, color, size, weight = 400, center = false)
   return surface.textBox(state.window, state.x + x, state.y + y, width, height, text, color, size, weight, center, true)
 end function
 
+// Allocate available width among the profile columns.
+// @param state Table state including its surface, rows and scroll offset.
+// @param width Available width in pixels.
 function _fitColumns(state, width)
   name = surface.measureText(state.window, i18n.t("profiles.column.name"), 12, true) + PAD_LEFT + 26
   address = surface.measureText(state.window, i18n.t("profiles.column.address"), 12, true) + PAD_COL
@@ -138,6 +185,8 @@ function _fitColumns(state, width)
   return [name, address, last, os, fingerprint]
 end function
 
+// Choose the badge color for a remote operating system identifier.
+// @param osId Operating system identifier obtained from the server.
 function _badgeColor(osId)
   if osId == "ubuntu" then return _rgb(233, 84, 32) end if
   if osId == "debian" then return _rgb(168, 29, 51) end if
@@ -152,6 +201,8 @@ function _badgeColor(osId)
   return _rgb(58, 65, 80)
 end function
 
+// Select the short text shown inside an operating system badge.
+// @param osId Operating system identifier obtained from the server.
 function _badgeLabel(osId)
   if osId == "ubuntu" then return "UB" end if
   if osId == "debian" then return "DE" end if
@@ -166,6 +217,9 @@ function _badgeLabel(osId)
   return "?"
 end function
 
+// Choose an operating system display name using the available identification.
+// @param osName Human-readable name reported by the remote system.
+// @param osId Operating system identifier obtained from the server.
 function _osLabel(osName, osId)
   if osName != "" then
     label = osName
@@ -188,12 +242,17 @@ function _osLabel(osName, osId)
   return osId
 end function
 
+// Compute how many complete item rows fit beneath the header.
+// @param height Available height in pixels.
 function _visibleRows(height)
   rows = (height - HEADER_H) div ROW_H
   if rows < 1 then rows = 1 end if
   return rows
 end function
 
+// Find the last valid scroll position for this table height.
+// @param state Table state including its surface, rows and scroll offset.
+// @param height Available height in pixels.
 function _maxFirst(state, height)
   visible = _visibleRows(height)
   max = len(state.rows) - visible
@@ -201,6 +260,9 @@ function _maxFirst(state, height)
   return max
 end function
 
+// Keep the first visible row inside the scrollable range.
+// @param state Table state including its surface, rows and scroll offset.
+// @param height Available height in pixels.
 function _clampFirst(state, height)
   max = _maxFirst(state, height)
   if state.first < 0 then state.first = 0 end if
@@ -208,6 +270,11 @@ function _clampFirst(state, height)
   return 0
 end function
 
+// Compute scrollbar visibility, thumb offset and thumb height for a row list.
+// @param rows Total number of rows in the dataset.
+// @param visible Number of rows that fit in the viewport.
+// @param first Index of the first row in the viewport.
+// @param trackHeight Usable scrollbar track height in pixels.
 function scrollbarGeometry(rows, visible, first, trackHeight)
   if rows <= visible or visible <= 0 or trackHeight <= 0 then return [false, 0, 0] end if
   maxFirst = rows - visible
@@ -222,6 +289,9 @@ function scrollbarGeometry(rows, visible, first, trackHeight)
   return [true, y, thumb]
 end function
 
+// Update the selected row and bring it into view.
+// @param state Table state including its surface, rows and scroll offset.
+// @param index Zero-based row to select.
 function _select(state, index)
   if index < 0 or index >= len(state.rows) then return 0 end if
   state.selected = index
@@ -234,6 +304,10 @@ function _select(state, index)
   return 0
 end function
 
+// Scroll the table by a signed number of rows within its bounds.
+// @param state Table state including its surface, rows and scroll offset.
+// @param lines Number of rows to move, negative to scroll upward.
+// @param height Available height in pixels.
 function _scrollBy(state, lines, height)
   state.first = state.first + lines
   _clampFirst(state, height)
@@ -241,12 +315,20 @@ function _scrollBy(state, lines, height)
   return 0
 end function
 
+// Paint the compact system badge next to a profile.
+// @param state Table state including its surface, rows and scroll offset.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param os Remote operating system information used for the badge.
 function _badge(state, x, y, os)
   surface.ellipse(state.window, state.x + x, state.y + y, 18, 18, 0)
   surface.ellipse(state.window, state.x + x + 1, state.y + y + 1, 16, 16, _badgeColor(os))
   return _text(state, x - 1, y, 20, 18, _badgeLabel(os), 0xffffff, 10, 700, true)
 end function
 
+// Draw the profile headings and return the fitted column widths.
+// @param state Table state including its surface, rows and scroll offset.
+// @param availWidth Width in pixels available for all columns.
 function _profileHeader(state, availWidth)
   widths = _fitColumns(state, availWidth)
   nameW = widths[0]
@@ -266,6 +348,14 @@ function _profileHeader(state, availWidth)
   return widths
 end function
 
+// Draw one profile using the current column layout and row colors.
+// @param state Table state including its surface, rows and scroll offset.
+// @param row Profile record to display.
+// @param y Vertical position in parent pixels.
+// @param widths Column widths in display order.
+// @param nameColor Color for the profile name.
+// @param middleColor Color for the central detail columns.
+// @param lastColor Color for the rightmost column.
 function _profileRow(state, row, y, widths, nameColor, middleColor, lastColor)
   nameW = widths[0]
   middleW = widths[1]
@@ -297,6 +387,11 @@ function _profileRow(state, row, y, widths, nameColor, middleColor, lastColor)
   return 0
 end function
 
+// Render a scrollable table with optional custom header and row painters.
+// @param state Table state including its surface, rows and scroll offset.
+// @param header Optional callback drawing column titles and returning widths.
+// @param paintRow Optional callback drawing each visible row.
+// @param emptyKey Translation key for the empty table message.
 function render(state, header = void, paintRow = void, emptyKey = "profiles.empty")
   if not state.visible then return 0 end if
   width = state.width
@@ -369,10 +464,19 @@ function render(state, header = void, paintRow = void, emptyKey = "profiles.empt
   return 0
 end function
 
+// Initialize an empty table at the given surface coordinates.
+// @param window MiniGui presentation surface used for drawing.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
 function create(window, x, y, width, height)
   return ProfileTable(window, x, y, width, height)
 end function
 
+// Replace the visible dataset and reconcile selection and scrolling.
+// @param state Table state including its surface, rows and scroll offset.
+// @param rows New array of rows in display order.
 function setRows(state, rows)
   state.rows = rows
   if len(rows) == 0 then
@@ -385,16 +489,26 @@ function setRows(state, rows)
   return 0
 end function
 
+// Return the current table selection.
+// @param state Table state including its surface, rows and scroll offset.
 function selected(state)
   return state.selected
 end function
 
+// Read and clear the pending row activation flag.
+// @param state Table state including its surface, rows and scroll offset.
 function takeActivated(state)
   activated = state.activated
   state.activated = false
   return activated
 end function
 
+// Resize or reposition the table and recompute its scroll bounds.
+// @param state Table state including its surface, rows and scroll offset.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
 function move(state, x, y, width, height)
   state.x = x
   state.y = y
@@ -405,6 +519,9 @@ function move(state, x, y, width, height)
   return 0
 end function
 
+// Toggle table visibility and request a redraw.
+// @param state Table state including its surface, rows and scroll offset.
+// @param visible True to display the control and false to hide it.
 function show(state, visible)
   if state.visible == visible then return 0 end if
   state.visible = visible
@@ -413,10 +530,17 @@ function show(state, visible)
   return 0
 end function
 
+// Map a pointer position to the row beneath it.
+// @param state Table state including its surface, rows and scroll offset.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
 function _hit(state, x, y)
   return x >= 0 and x < state.width and y >= 0 and y < state.height
 end function
 
+// Handle table pointer, scrolling and keyboard navigation events.
+// @param state Table state including its surface, rows and scroll offset.
+// @param event Pointer or keyboard event received from the surface.
 function onEvent(state, event)
   if not state.visible then return 0 end if
   x = event.x - state.x

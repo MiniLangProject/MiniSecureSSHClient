@@ -276,10 +276,14 @@ end function
 #else
 
 // Non-Windows builds refuse PFX.
+// @param data Encoded key container bytes.
 function isPfx(data)
   return false
 end function
 
+// Report that PKCS#12 import needs the Windows certificate store on this target.
+// @param data Encoded key container bytes.
+// @param password Passphrase for the key container.
 function importKey(data, password)
   return error(4905, "pfx: PKCS#12 import needs the Windows certificate store")
 end function

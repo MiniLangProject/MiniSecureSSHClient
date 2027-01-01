@@ -69,6 +69,7 @@ const MARGIN = 18
 const TOOLBAR_H = 36
 // @internal
 const TOOLBAR_GAP = 8
+// Width reserved for the tab's localized AI permission label.
 const TAB_AI_BUTTON_W = 240
 // @internal
 const HINT_H = 22
@@ -92,10 +93,15 @@ const CMD_DISCONNECT = 1002
 const CMD_CLOSE_TAB = 1003
 // @internal
 const CMD_RECONNECT = 1004
+// Tab command that opens the SFTP browser.
 const CMD_SFTP = 1005
+// Tab command denying AI access on this session.
 const CMD_MCP_NONE = 1006
+// Tab command granting read-only console access.
 const CMD_MCP_READ = 1007
+// Tab command granting console reads and writes.
 const CMD_MCP_WRITE = 1008
+// Tab command restoring the global AI permission default.
 const CMD_MCP_INHERIT = 1009
 
 // One tab: title, session, terminal control, log handle and pending input.
@@ -114,11 +120,13 @@ struct Tab
   sessionId,
   // "inherit" or an explicit tab choice, independent of client approval.
   mcpChoice,
+  // Approved client generation associated with the tab's AI grant.
   mcpGeneration,
   // Technical close reason retained after the SSH handle is disposed.
   diagnostic,
   // Encrypted audit event log and write failure state.
   log,
+  // Whether a session log write has already failed.
   logFailed,
   // Database id of the profile this session was opened from.
   profileId,
@@ -126,6 +134,7 @@ struct Tab
   connectionProfile,
   // Revocable profile binding for sudo assistance.
   sudoProfile,
+  // Keeps console output private from MCP when sudo password assistance is enabled.
   sudoPrivate,
   // Unix time in ms when the shell request succeeded; 0 before that.
   connectedAt,
@@ -151,7 +160,9 @@ struct Tab
   sudoSendCommand,
   // Deadline in unix ms to refine the OS badge from the MOTD; 0 disables it.
   osDeadline,
+  // Latency and throughput counters shared with this tab's file transfers.
   meter,
+  // Number of bytes queued so far during a simulated AI typing operation.
   typingBytes = 0
 end struct
 
@@ -272,7 +283,9 @@ end struct
 _app = void
 // Handle of the main window.
 _win = void
+// MiniGui drawing surface for the main desktop window.
 _surface = void
+// Whether the desktop can still process events and accept completed operations.
 _shellOpen = false
 // Chrome control that paints the header, tabs and status line.
 _chrome = void
@@ -308,11 +321,17 @@ _bKeys = void
 _bAi = void
 // Toolbar button that switches to the settings page.
 _bSettings = void
+// Profiles toolbar button that opens the session log browser.
 _bLogs = void
+// Embedded session log browser, created on demand.
 _logView = void
+// Current console recording, size and retention preferences.
 _logSettings = void
+// Active session button for remote file transfers.
 _bFiles = void
+// Active session button for the statistics window.
 _bStats = void
+// Session toolbar button displaying the effective AI permission.
 _bTabAi = void
 // Open profile editor dialog, void when closed.
 _profileForm = void
@@ -346,8 +365,11 @@ _clockTick = 0
 _aiMode = "disabled"
 // Loopback MCP HTTP server, void while AI access is not started.
 _aiServer = void
+// Next session identifier allocated independently of the visible tab index.
 _nextSessionId = 1
+// Generation of the currently approved local AI client.
 _aiConnection = 0
+// Previously rejected generation for which approval should not be requested again.
 _aiDeniedConnection = 0
 // True once the offer dialog for an available update was shown this run.
 _updatePrompted = false
@@ -840,10 +862,13 @@ function _onProfileAction(ui, id)
   return "ok"
 end function
 
+// Read public identities from the local SSH agent on a background thread.
+// @param _ignored Unused argument required by the worker entry point.
 function _agentKeysWorker(_ignored)
   return agent.identities()
 end function
 
+// Load the agent identities offered by the profile editor.
 function _profileAgentKeys()
   worker = Thread(_agentKeysWorker, "agent-identities")
   if not worker.Start(void) then
@@ -1557,6 +1582,12 @@ function _passwordStatus(form, text, kind)
   return 0
 end function
 
+// Wait for a worker while processing desktop events, cancellation and progress updates.
+// @param worker Background thread whose result is awaited.
+// @param pumpTerminals Whether to service terminal output during the wait.
+// @param browser Optional SFTP browser whose cancellation requests should be monitored.
+// @param request Optional setup request carrying cancellation information.
+// @param progress Optional log recovery counters to display.
 function _waitWorker(worker, pumpTerminals, browser = void, request = void, progress = void)
   global _cancelledSftpDial
   interrupted = false
@@ -1595,6 +1626,7 @@ function _waitWorker(worker, pumpTerminals, browser = void, request = void, prog
   return result
 end function
 
+// Finish cleanup of a cancelled SFTP connection attempt once its worker stops.
 function _reapSftpDial()
   global _cancelledSftpDial
   worker = _cancelledSftpDial
@@ -1607,10 +1639,14 @@ function _reapSftpDial()
   return true
 end function
 
+// Rotate the master password and protected records outside the UI thread.
+// @param request Vault, log directory, current password and replacement password.
 function _changePasswordWorker(request)
   return passwordchange.change(request[0], request[1], request[2], request[3])
 end function
 
+// Resume interrupted log replacements on a background worker.
+// @param request Vault, log directory, retention period and recovery progress.
 function _recoverLogWorker(request)
   paths.protectLogs(request[1])
   passwordchange.recover(request[0], request[1], request[3])
@@ -1621,6 +1657,9 @@ function _recoverLogWorker(request)
   return true
 end function
 
+// Complete pending log recovery and apply the configured retention period.
+// @param directory Directory containing pending and completed session logs.
+// @param days Retention period in days, zero to keep all logs.
 function _recoverLogs(directory, days = 0)
   global _vault
   worker = Thread(_recoverLogWorker, "vault-log-recovery")
@@ -1633,6 +1672,8 @@ function _recoverLogs(directory, days = 0)
   return _waitWorker(worker, false, void, void, progress)
 end function
 
+// Collect the password change inputs and track the background vault update.
+// @param form Password change form containing the submitted fields.
 function _changeMasterPassword(form)
   global _vault
   global _sessions
@@ -2128,6 +2169,7 @@ function _logsDirectory()
   return paths.privateDirectory(fs.joinPath(base, "logs"))
 end function
 
+// Open the encrypted log browser within the main client area.
 function _openLogs()
   global _logView
   global _vault
@@ -2163,6 +2205,9 @@ end function
 
 // Only the two authorized MCP console handlers supply a content entry.
 // Never record raw SSH input, server streams or injected credentials here.
+// @param tab Terminal tab whose session and permissions are in scope.
+// @param kind Event category used by the session logging policy.
+// @param text Text to record in the session log.
 function _logEntry(tab, kind, text)
   global _logSettings
   if tab.log is void or tab.logFailed then return false end if
@@ -2176,10 +2221,15 @@ function _logEntry(tab, kind, text)
   return true
 end function
 
+// Record a session lifecycle event using the tab's current log policy.
+// @param tab Terminal tab whose session and permissions are in scope.
+// @param text Text to record in the session log.
 function _logEvent(tab, text)
   return _logEntry(tab, "event", text)
 end function
 
+// Log how many bytes reached the queue before simulated typing was interrupted.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _logInterruptedTyping(tab)
   if tab.typingBytes > 0 then
     _logEvent(tab, "ai: console.write interrupted (" + tab.typingBytes + " bytes queued)")
@@ -2188,6 +2238,8 @@ function _logInterruptedTyping(tab)
   return 0
 end function
 
+// Finish and release the session's encrypted log.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _closeLog(tab)
   if tab is void then return 0 end if
   _logInterruptedTyping(tab)
@@ -2215,6 +2267,12 @@ function _expired(deadline)
   return deadline > 0 and time.ticks() >= deadline
 end function
 
+// Ask the user to confirm the presented host key within the connection deadline.
+// @param app MiniGui application owning the controls and dialogs.
+// @param transportHandle SSH connection presenting the server's host key.
+// @param host SSH server hostname or IP address.
+// @param port TCP port of the SSH service.
+// @param deadline Absolute monotonic request deadline, or zero without a deadline.
 function _confirmHostKey(app, transportHandle, host, port, deadline)
   global _vault
   known = try(hostkeys.lookup(_vault, host, port))
@@ -2298,6 +2356,7 @@ end function
 // Opens a session for a stored profile. Used by "Verbinden" and by the tab
 // context menu ("Selbe Verbindung im neuen Tab"); both take the same path so a
 // duplicate tab cannot bypass host-key verification or the credential handling.
+// @param request Connection phase name followed by its transport or login arguments.
 function _connectionWorker(request)
   phase = request[0]
   if phase == "connect" then return transport.connect(request[1], request[2], request[3], request[4]) end if
@@ -2313,6 +2372,10 @@ function _connectionWorker(request)
   return channel
 end function
 
+// Run one connection phase while monitoring its deadline and browser cancellation.
+// @param request Connection phase name followed by its transport or login arguments.
+// @param browser File browser coordinating the connection or transfer.
+// @param deadline Absolute monotonic request deadline, or zero without a deadline.
 function _connectionPhase(request, browser = void, deadline = 0)
   if _expired(deadline) then return _error(4821, "Request expired.") end if
   if files.openingCancelled(browser) then return void end if
@@ -2324,11 +2387,20 @@ function _connectionPhase(request, browser = void, deadline = 0)
   return _waitWorker(worker, true, browser, request)
 end function
 
+// Connection result pairing an authenticated transport with the login method used.
 struct Authenticated
+  // Live transport ready to open SSH channels.
   transport,
+  // Authentication method that succeeded for this connection.
   method
 end struct
 
+// Authenticate the profile while honoring cancellation and the connection deadline.
+// @param t SSH transport for the connection.
+// @param profile Saved server profile selected for the connection.
+// @param remember Whether this login may save a successfully used password in the vault.
+// @param browser File browser coordinating the connection or transfer.
+// @param deadline Absolute monotonic request deadline, or zero without a deadline.
 function _authenticate(t, profile, remember, browser, deadline)
   global _vault
   global _settingsTimeoutSeconds
@@ -2388,6 +2460,11 @@ function _authenticate(t, profile, remember, browser, deadline)
   return Authenticated(t, usedMethod)
 end function
 
+// Check the negotiated host identity against the profile and any expected fingerprint.
+// @param t SSH transport for the connection.
+// @param profile Saved server profile selected for the connection.
+// @param expected Required host key fingerprint, empty for normal profile verification.
+// @param deadline Absolute monotonic request deadline, or zero without a deadline.
 function _connectionHost(t, profile, expected, deadline)
   if _expired(deadline) then return false end if
   global _app
@@ -2400,6 +2477,11 @@ function _connectionHost(t, profile, expected, deadline)
   return true
 end function
 
+// Establish and authenticate a transport for an interactive tab or SFTP browser.
+// @param profile Saved server profile selected for the connection.
+// @param expected Required host key fingerprint, empty for normal profile verification.
+// @param browser File browser coordinating the connection or transfer.
+// @param deadline Absolute monotonic request deadline, or zero without a deadline.
 function _openAuthenticated(profile, expected = "", browser = void, deadline = 0)
   global _settingsTimeoutSeconds
   if browser is void then _setStatus(i18n.f2("status.connecting", profile.host, profile.port), "busy") end if
@@ -2419,6 +2501,9 @@ function _openAuthenticated(profile, expected = "", browser = void, deadline = 0
   return result
 end function
 
+// Connect a saved profile and add its terminal session to the desktop.
+// @param profile Saved server profile selected for the connection.
+// @param deadline Absolute monotonic request deadline, or zero without a deadline.
 function _connectProfile(profile, deadline = 0)
   global _app
   global _settingsFontFace
@@ -2684,6 +2769,9 @@ function _closeTab(index)
   return _removeTab(index)
 end function
 
+// Create a separate SFTP connection for the browser bound to the selected tab.
+// @param browser File browser coordinating the connection or transfer.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _openSftpForBrowser(browser, tab)
   if tab.closed or typeof(tab.sess) != "struct" then return void end if
   expected = tab.sess.channel.transport.hostKeyFingerprint
@@ -2713,6 +2801,8 @@ function _openSftpForBrowser(browser, tab)
   return client
 end function
 
+// Open the file browser and keep terminal and statistics updates running.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _showSftpForTab(tab)
   global _app
   global _win
@@ -2723,12 +2813,17 @@ function _showSftpForTab(tab)
   return 0
 end function
 
+// Display the metrics collected by the selected session.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _showStatistics(tab)
   global _win
   if tab is void then return 0 end if
   return stats.open(_win, tab.meter, tab.title + " · " + tab.summary)
 end function
 
+// Check the effective tab permission and whether its client generation is active.
+// @param tab Terminal tab whose session and permissions are in scope.
+// @param writing True for a console write and false for a read.
 function _mcpTabAccess(tab, writing)
   global _aiConnection
   global _aiServer
@@ -2737,20 +2832,26 @@ function _mcpTabAccess(tab, writing)
   return mcpHttp.active(_aiServer, _aiConnection)
 end function
 
+// Resolve the tab's explicit AI choice against the global default.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _tabMode(tab)
   global _aiMode
   if tab is void then return "none" end if
   return mcp.tabMode(_aiMode, tab.mcpChoice)
 end function
 
+// Build the localized caption for the effective AI access level.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _tabAiCaption(tab)
   return i18n.f1("toolbar.tab_ai", i18n.t("ai.access." + _tabMode(tab)))
 end function
 
+// Refresh the AI access button for the active terminal.
 function _refreshTabAiCaption()
   return button.setText(_bTabAi, _tabAiCaption(_activeTab()))
 end function
 
+// Start the local MCP listener on demand or reuse the running server.
 function _ensureAiServer()
   global _aiServer
   if _aiServer is not void then return true end if
@@ -2787,6 +2888,9 @@ function _stopUnusedAiServer()
   return 0
 end function
 
+// Apply a per-session permission choice and refresh the listener and tab indicator.
+// @param tab Terminal tab whose session and permissions are in scope.
+// @param choice Explicit AI permission or the option to inherit the global default.
 function _setTabMcp(tab, choice)
   global _aiMode
   global _aiConnection
@@ -2803,16 +2907,28 @@ function _setTabMcp(tab, choice)
   return 0
 end function
 
+// Return the permission action chosen in the dialog.
+// @param _ui Form supplied by the dialog callback.
+// @param id Identifier of the selected AI permission.
 function _pickAiAction(_ui, id)
   return id
 end function
 
+// Add one permission choice and highlight the current selection.
+// @param state Form containing the permission buttons.
+// @param current Identifier of the currently selected permission.
+// @param choice Permission identifier returned by this button.
+// @param key Translation key for the button label.
+// @param x Horizontal position in parent pixels.
+// @param width Available width in pixels.
 function _aiChoice(state, current, choice, key, x, width)
   kind = "normal"
   if current == choice then kind = "primary" end if
   return darkform.addButton(state, x, 114, width, 36, i18n.t(key), kind, choice)
 end function
 
+// Show the AI access choices for one terminal tab.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _showTabMcp(tab)
   global _aiServer
   global _aiConnection
@@ -2834,6 +2950,9 @@ function _showTabMcp(tab)
   return 0
 end function
 
+// Present actions for a valid session tab or just its access controls.
+// @param tabIndex Session tab number with the Profiles tab at zero.
+// @param accessOnly True to open the permission controls directly.
 function _showTabMenu(tabIndex, accessOnly = false)
   global _win
   global _sessions
@@ -2907,6 +3026,8 @@ end function
 // the password. The password is sent straight to the PTY, never logged, never
 // written into the terminal and masked out of AI console reads.
 
+// Clear pending sudo assistance and remembered approvals in every tab for a profile.
+// @param profileId Identifier of the profile whose cached approval must be cleared.
 function _revokeSudo(profileId)
   global _sessions
   for each tab in _sessions
@@ -2920,6 +3041,8 @@ function _revokeSudo(profileId)
   end for
 end function
 
+// Resolve the profile still eligible for sudo assistance on this live tab.
+// @param tab Terminal tab whose session and permissions are in scope.
 function _sudoProfile(tab)
   global _vault
   snapshot = tab.sudoProfile
@@ -3369,6 +3492,9 @@ function _checkDeadline(deadline)
   return true
 end function
 
+// Handle an AI request to open a saved session before the request expires.
+// @param call Parsed MCP session request.
+// @param deadline Absolute monotonic request deadline, or zero without a deadline.
 function _aiSessionOpen(call, deadline)
   global _sessions
   id = mcp.argumentInt(call, "profile_id", -1)
@@ -3707,6 +3833,7 @@ function _pollUpdate()
   return 0
 end function
 
+// Dispatch desktop events and redraw changed tabs, log views and terminal content.
 function _pumpDesktop()
   global _shellOpen
   global _logView
@@ -3864,6 +3991,8 @@ function run(args)
   return result
 end function
 
+// Run the MiniGui desktop against the selected vault and release resources on exit.
+// @param path Path of the local vault database.
 function _run(path)
   global _logSettings
   global _app

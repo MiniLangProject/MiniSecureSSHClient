@@ -3,6 +3,13 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## API reference coverage (2027-01-01)
+
+Document functions, native bindings, parameters, constants, fields and
+globals in English. Keep the existing public API and the full source list
+for each desktop target. Generate and check Windows, Linux and MinUX
+references separately because MiniDoc preprocesses one target per run.
+
 ## MinUX release discovery (2027-01-01)
 
 Version 1.8.1 uses the shared background worker and stable-release parser

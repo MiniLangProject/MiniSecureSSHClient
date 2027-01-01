@@ -16,8 +16,15 @@ package crypto.gcm
 import std.crypto.aes_gcm as native
 import std.threading as threading
 
+// Serializes access to the shared authenticated encryption backend.
 _lock = threading.Lock.new()
 
+// Seal plaintext with associated data and append the authentication tag.
+// @param key Symmetric key for this protected value.
+// @param nonce Nonce associated with this ciphertext.
+// @param plaintext Plaintext bytes to protect.
+// @param aad Additional data authenticated with the payload.
+// @param tagLength Authentication tag length in bytes.
 function seal(key, nonce, plaintext, aad, tagLength)
   result = void
   synchronized(_lock)
@@ -26,6 +33,12 @@ function seal(key, nonce, plaintext, aad, tagLength)
   return result
 end function
 
+// Authenticate the sealed bytes and return the recovered plaintext on success.
+// @param key Symmetric key for this protected value.
+// @param nonce Nonce associated with this ciphertext.
+// @param sealed Ciphertext and accompanying authentication tag.
+// @param aad Additional data authenticated with the payload.
+// @param tagLength Authentication tag length in bytes.
 function open(key, nonce, sealed, aad, tagLength)
   result = void
   synchronized(_lock)

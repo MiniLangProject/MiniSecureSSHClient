@@ -15,21 +15,77 @@ import ui.button as button
 import ui.stats as stats
 import i18n
 
+// Searchable presentation of a session log in the overview.
 struct Row
+  // Encrypted file metadata used when opening the selected log.
   file,
+  // Profile label associated with the session.
   profile,
+  // Formatted local date and time shown in the list.
   date,
+  // Human-readable file size shown in the size column.
   size,
+  // Combined search text used to filter this row.
   search
 end struct
 
+// Controls, background scan and page navigation state of the encrypted log viewer.
 struct Browser
-  list, back, refresh, sortButton, openButton, previous, nextButton, search, content,
-  app, parent, settingsButton, worker = void, scan = void,
-  visible = false, dirty = false, directory = "", allRows = [], filter = "",
-  newest = true, current = void, pages = [], following = void, warning = ""
+  // Table of files matching the current search.
+  list,
+  // Button returning to the overview or leaving the log viewer.
+  back,
+  // Button requesting a fresh directory scan.
+  refresh,
+  // Control that switches the chronological sort direction.
+  sortButton,
+  // Button opening the selected log file.
+  openButton,
+  // Button returning to an earlier page.
+  previous,
+  // Button advancing to the next page of entries.
+  nextButton,
+  // Input field containing the overview search query.
+  search,
+  // Read-only area holding the displayed log page.
+  content,
+  // MiniGui application that owns the browser controls.
+  app,
+  // Host window for the embedded log viewer.
+  parent,
+  // Button opening the logging and retention preferences.
+  settingsButton,
+  // Thread preparing the overview away from the UI.
+  worker = void,
+  // Shared state for the current directory scan.
+  scan = void,
+  // Whether the browser currently occupies the desktop content area.
+  visible = false,
+  // Whether the browser needs another paint pass.
+  dirty = false,
+  // Directory containing encrypted session logs.
+  directory = "",
+  // Unfiltered list of log rows available to the browser.
+  allRows = [],
+  // Last search string applied to the row list.
+  filter = "",
+  // Whether the overview lists the most recent session first.
+  newest = true,
+  // Selected log in detail mode, or void in the overview.
+  current = void,
+  // Navigation history of page cursors rather than decrypted log contents.
+  pages = [],
+  // Continuation cursor for the next page, if one exists.
+  following = void,
+  // Diagnostic to display when browsing or reading a log fails.
+  warning = ""
 end struct
 
+// Create a single-line search field or a multiline log display.
+// @param app MiniGui application owning the controls and dialogs.
+// @param parent Host window for the native MiniGui controls.
+// @param id Control identifier for the search or content field.
+// @param multiline True for the log page display and false for the search box.
 function _field(app, parent, id, multiline)
   control = void
   if multiline then
@@ -47,6 +103,10 @@ function _field(app, parent, id, multiline)
   return control
 end function
 
+// Build the embedded log table, navigation actions and text controls.
+// @param app MiniGui application owning the controls and dialogs.
+// @param parent Host window for the native MiniGui controls.
+// @param window MiniGui presentation surface used for drawing.
 function create(app, parent, window)
   list = table.create(window, 0, 0, 200, 200)
   back = button.create(app, parent, "logs-back", 0, 0, 118, 36, "", "normal")
@@ -63,6 +123,8 @@ function create(app, parent, window)
   return view
 end function
 
+// Switch controls between the overview and the selected log's detail view.
+// @param view Log browser with its current selection and controls.
 function _visibility(view)
   overview = view.visible and view.current is void
   detail = view.visible and view.current is not void
@@ -79,6 +141,8 @@ function _visibility(view)
   view.dirty = true
 end function
 
+// Hide log controls and release the current viewing state.
+// @param view Log browser with its current selection and controls.
 function hide(view)
   if view is void then return 0 end if
   if view.worker is not void then
@@ -108,6 +172,9 @@ function hide(view)
   return 0
 end function
 
+// Fit the browser controls into the desktop content rectangle.
+// @param view Log browser with its current selection and controls.
+// @param rect Content rectangle available below the toolbar.
 function layout(view, rect)
   if view is void then return 0 end if
   x = rect[0]
@@ -148,6 +215,8 @@ function layout(view, rect)
   view.dirty = true
 end function
 
+// Apply the search query and chronological sort to the overview rows.
+// @param view Log browser with its current selection and controls.
 function _filter(view)
   query = str.toLowerAscii(str.trim(view.filter))
   rows = array(len(view.allRows))
@@ -175,6 +244,7 @@ end function
 
 // Only immutable display data crosses to the UI. No controls or SQLite
 // statements are used on this worker. Hide cancels and joins before lock.
+// @param request Vault, scan state, directory, profiles, date format flag and fallback profile label.
 function _scanRows(request)
   v = request[0]
   state = request[1]
@@ -208,6 +278,10 @@ function _scanRows(request)
   return rows
 end function
 
+// Start an asynchronous index refresh using the current profile list.
+// @param view Log browser with its current selection and controls.
+// @param v Unlocked vault providing the database and session key material.
+// @param profiles Saved profiles available for matching log identities.
 function _load(view, v, profiles)
   if view.worker is not void then return 0 end if
   view.warning = ""
@@ -226,6 +300,8 @@ function _load(view, v, profiles)
   return 0
 end function
 
+// Collect a completed directory scan without blocking the desktop.
+// @param view Log browser with its current selection and controls.
 function _pollIndex(view)
   if view.worker is void or view.current is not void then return 0 end if
   rows = []
@@ -264,6 +340,12 @@ function _pollIndex(view)
   return 0
 end function
 
+// Display the session log overview and request its initial index.
+// @param view Log browser with its current selection and controls.
+// @param v Unlocked vault providing the database and session key material.
+// @param directory Path containing encrypted session logs.
+// @param profiles Saved profiles available for matching log identities.
+// @param rect Content rectangle available below the toolbar.
 function open(view, v, directory, profiles, rect)
   view.directory = directory
   view.newest = true
@@ -282,6 +364,8 @@ function open(view, v, directory, profiles, rect)
   view.list.focused = true
 end function
 
+// Format one decoded log entry for the multiline display.
+// @param entry Decoded event with timestamp, category and text.
 function _entryText(entry)
   date = catalog.localTime(entry.atMillis, i18n.language() == "de")
   kind = entry.kind
@@ -296,6 +380,9 @@ function _entryText(entry)
   return date + "   " + kind + "   " + text
 end function
 
+// Load the page at the current cursor and update the continuation state.
+// @param view Log browser with its current selection and controls.
+// @param v Unlocked vault providing the database and session key material.
 function _read(view, v)
   view.warning = ""
   view.following = void
@@ -319,6 +406,12 @@ function _read(view, v)
   view.dirty = true
 end function
 
+// Handle log browser actions and report when the user requests the Profiles view.
+// @param view Log browser with its current selection and controls.
+// @param v Unlocked vault providing the database and session key material.
+// @param profiles Saved profiles available for matching log identities.
+// @param rect Content rectangle available below the toolbar.
+// @param settings Current session logging preferences.
 function tick(view, v, profiles, rect, settings)
   if view is void or not view.visible then return false end if
   if button.takeClick(view.back) then
@@ -375,16 +468,32 @@ function tick(view, v, profiles, rect, settings)
   return false
 end function
 
+// Forward desktop input to the visible log table.
+// @param view Log browser with its current selection and controls.
+// @param event Desktop input event for the visible table.
 function onEvent(view, event)
   if event.kind == "key" and event.key == 27 then view.back.pending = true end if
   if view.current is void then table.onEvent(view.list, event) end if
 end function
 
+// Draw one log table cell using the supplied font and color.
+// @param list Table used to draw the log overview.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
+// @param text Display value of the log field.
+// @param color Foreground color of the cell text.
+// @param size Font size in pixels.
+// @param weight Font weight for the drawn text.
 function _cell(list, x, y, width, height, text, color, size, weight)
   if width < 8 then return 0 end if
   return surface.textBox(list.window, list.x + x, list.y + y, width, height, text, color, size, weight, false, true)
 end function
 
+// Draw the log overview headings and return the column layout.
+// @param list Table used to draw the log overview.
+// @param width Available width in pixels.
 function _header(list, width)
   timeW = 212
   if width < 640 then timeW = 195 end if
@@ -400,6 +509,14 @@ function _header(list, width)
   return [timeW, profileW, fileX, width]
 end function
 
+// Paint one session's metadata into the overview columns.
+// @param list Table used to draw the log overview.
+// @param row Session log row to draw.
+// @param y Vertical position in parent pixels.
+// @param widths Column widths in display order.
+// @param primary Main text color for the row.
+// @param secondary Color for secondary log metadata.
+// @param muted Color for less prominent values.
 function _row(list, row, y, widths, primary, secondary, muted)
   height = table.ROW_H
   _cell(list, 16, y, widths[0] - 20, height, row.date, 0x9ac4ff, 14, 500)
@@ -410,6 +527,8 @@ function _row(list, row, y, widths, primary, secondary, muted)
   end if
 end function
 
+// Paint the visible log overview using the shared table renderer.
+// @param view Log browser with its current selection and controls.
 function render(view)
   list = view.list
   title = i18n.f2("logs.count", len(list.rows), len(view.allRows))

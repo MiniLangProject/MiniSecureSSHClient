@@ -66,29 +66,124 @@ extern function sqlite3_last_insert_rowid(db as ptr) from "winsqlite3.dll" retur
 // @internal
 extern function _copyMemory(dst as ptr, src as ptr, n as u64) from "kernel32.dll" symbol "RtlCopyMemory" returns void
 #elif TARGET_OS == "linux" or TARGET_OS == "minux"
+// Open or create the SQLite database at the given path.
+// @param filename SQLite database filename.
+// @param dbOut Storage receiving the database connection pointer.
+// @returns SQLite status code for the open attempt.
 extern function sqlite3_open(filename as cstr, dbOut as ptr) from "libsqlite3.so.0" returns int
+// Close a database connection after its statements have been released.
+// @param db SQLite database connection handle.
+// @returns SQLite status, including busy if resources remain open.
 extern function sqlite3_close(db as ptr) from "libsqlite3.so.0" returns int
+// Read the connection's most recent SQLite diagnostic.
+// @param db SQLite database connection handle.
+// @returns A connection-owned error message.
 extern function sqlite3_errmsg(db as ptr) from "libsqlite3.so.0" returns cstr
+// Run SQL directly with an optional callback for result rows.
+// @param db SQLite database connection handle.
+// @param sql SQL text to execute or prepare.
+// @param cb Optional row callback.
+// @param arg User data passed to the row callback.
+// @param errOut Optional output location for the SQLite error message.
+// @returns SQLite status for the executed SQL.
 extern function sqlite3_exec(db as ptr, sql as cstr, cb as ptr, arg as ptr, errOut as ptr) from "libsqlite3.so.0" returns int
+// Compile the next SQL statement into a reusable handle.
+// @param db SQLite database connection handle.
+// @param sql SQL text to execute or prepare.
+// @param nByte SQL byte length, or a negative value for a terminated string.
+// @param stmtOut Address receiving the prepared statement handle.
+// @param tailOut Optional output for the uncompiled portion of the SQL string.
+// @returns SQLite preparation status.
 extern function sqlite3_prepare_v2(db as ptr, sql as cstr, nByte as int, stmtOut as ptr, tailOut as ptr) from "libsqlite3.so.0" returns int
+// Bind SQL NULL to a statement parameter.
+// @param stmt Prepared SQLite statement handle.
+// @param index One-based SQL parameter index.
+// @returns SQLite binding status.
 extern function sqlite3_bind_null(stmt as ptr, index as int) from "libsqlite3.so.0" returns int
+// Bind a signed 64-bit integer to a statement parameter.
+// @param stmt Prepared SQLite statement handle.
+// @param index One-based SQL parameter index.
+// @param value Signed integer value to bind.
+// @returns SQLite binding status.
 extern function sqlite3_bind_int64(stmt as ptr, index as int, value as i64) from "libsqlite3.so.0" returns int
+// Bind UTF-8 text with an explicit length and ownership policy.
+// @param stmt Prepared SQLite statement handle.
+// @param index One-based SQL parameter index.
+// @param value UTF-8 bytes of the text value.
+// @param n Length of the text in bytes.
+// @param destructor SQLite lifetime policy for the supplied bytes.
+// @returns SQLite binding status.
 extern function sqlite3_bind_text(stmt as ptr, index as int, value as cstr, n as int, destructor as ptr) from "libsqlite3.so.0" returns int
+// Bind a binary value with an explicit length and ownership policy.
+// @param stmt Prepared SQLite statement handle.
+// @param index One-based SQL parameter index.
+// @param data Address of the binary value to bind.
+// @param n Number of binary bytes to bind.
+// @param destructor SQLite lifetime policy for the supplied bytes.
+// @returns SQLite binding status.
 extern function sqlite3_bind_blob(stmt as ptr, index as int, data as bytes, n as int, destructor as ptr) from "libsqlite3.so.0" returns int
+// Advance a prepared statement by one result row.
+// @param stmt Prepared SQLite statement handle.
+// @returns A row, completion or error status from SQLite.
 extern function sqlite3_step(stmt as ptr) from "libsqlite3.so.0" returns int
+// Rewind a prepared statement for another execution.
+// @param stmt Prepared SQLite statement handle.
+// @returns SQLite status of the preceding execution.
 extern function sqlite3_reset(stmt as ptr) from "libsqlite3.so.0" returns int
+// Release a prepared statement and its resources.
+// @param stmt Prepared SQLite statement handle.
+// @returns SQLite finalization status.
 extern function sqlite3_finalize(stmt as ptr) from "libsqlite3.so.0" returns int
+// Inspect the storage class of the current column.
+// @param stmt Prepared SQLite statement handle.
+// @param index Zero-based result column index.
+// @returns The SQLite type code.
 extern function sqlite3_column_type(stmt as ptr, index as int) from "libsqlite3.so.0" returns int
+// Read an integer column from the current row.
+// @param stmt Prepared SQLite statement handle.
+// @param index Zero-based result column index.
+// @returns The value as a signed 64-bit integer.
 extern function sqlite3_column_int64(stmt as ptr, index as int) from "libsqlite3.so.0" returns i64
+// Access the UTF-8 representation of a result column.
+// @param stmt Prepared SQLite statement handle.
+// @param index Zero-based result column index.
+// @returns A borrowed text pointer or zero for SQL NULL.
 extern function sqlite3_column_text(stmt as ptr, index as int) from "libsqlite3.so.0" returns ptr
+// Access the binary representation of a result column.
+// @param stmt Prepared SQLite statement handle.
+// @param index Zero-based result column index.
+// @returns A borrowed byte pointer, possibly zero for empty data.
 extern function sqlite3_column_blob(stmt as ptr, index as int) from "libsqlite3.so.0" returns ptr
+// Measure the current column's text or binary representation.
+// @param stmt Prepared SQLite statement handle.
+// @param index Zero-based result column index.
+// @returns Number of bytes excluding any text terminator.
 extern function sqlite3_column_bytes(stmt as ptr, index as int) from "libsqlite3.so.0" returns int
+// Inspect the width of the statement result.
+// @param stmt Prepared SQLite statement handle.
+// @returns Number of columns in each result row.
 extern function sqlite3_column_count(stmt as ptr) from "libsqlite3.so.0" returns int
+// Count rows affected by the connection's most recent modifying statement.
+// @param db SQLite database connection handle.
+// @returns Number of directly modified rows.
 extern function sqlite3_changes(db as ptr) from "libsqlite3.so.0" returns int
+// Look up the row ID from the last successful insert on this connection.
+// @param db SQLite database connection handle.
+// @returns The signed SQLite row identifier.
 extern function sqlite3_last_insert_rowid(db as ptr) from "libsqlite3.so.0" returns i64
 #if TARGET_OS == "minux"
+// Copy SQLite result bytes to a managed buffer on MinUX.
+// @param dst Destination address with room for the requested byte count.
+// @param src Address of the first byte to copy.
+// @param n Number of bytes to copy.
+// @returns The destination address.
 extern function _copyMemory(dst as ptr, src as ptr, n as u64) from "libc.so.1" symbol "memcpy" returns ptr
 #else
+// Copy SQLite result bytes to a managed buffer on Linux.
+// @param dst Destination address with room for the requested byte count.
+// @param src Address of the first byte to copy.
+// @param n Number of bytes to copy.
+// @returns The destination address.
 extern function _copyMemory(dst as ptr, src as ptr, n as u64) from "libc.so.6" symbol "memcpy" returns ptr
 #endif
 #endif

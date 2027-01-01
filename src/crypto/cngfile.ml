@@ -319,22 +319,49 @@ function _unsupported()
   return error(2401, "cngfile: key file cryptography needs the Windows CNG provider")
 end function
 
+// Report that the CNG file hash provider is unavailable on this target.
+// @param data Bytes supplied to the file hash operation.
 function sha1(data)
   return _unsupported()
 end function
 
+// Report that the CNG file authentication provider is unavailable on this target.
+// @param key Authentication key bytes.
+// @param data Bytes supplied to the file hash operation.
 function hmacSha1(key, data)
   return _unsupported()
 end function
 
+// Reject CNG password derivation on targets without the Windows provider.
+// @param hashName Digest algorithm requested by the caller.
+// @param password Password bytes for the key file.
+// @param salt Salt bytes stored with the encrypted key.
+// @param iterations Requested derivation round count.
+// @param length Requested output length in bytes.
 function pbkdf2(hashName, password, salt, iterations, length)
   return _unsupported()
 end function
 
+// Report that CNG file encryption is unavailable on this platform.
+// @param encrypting True for encryption and false for decryption.
+// @param key AES key bytes for the file operation.
+// @param iv Initialization vector for the cipher.
+// @param input Input block sequence.
 function aesCbc(encrypting, key, iv, input)
   return _unsupported()
 end function
 
+// Return the provider error for a CNG signing request outside Windows.
+// @param n RSA modulus.
+// @param e Public exponent.
+// @param d Private exponent.
+// @param p First RSA prime factor.
+// @param q Second RSA prime factor.
+// @param dp Reduced exponent for the first prime.
+// @param dq Reduced exponent for the second prime.
+// @param qinv CRT coefficient for the second prime.
+// @param digest Precomputed message digest.
+// @param hashName Digest algorithm requested by the caller.
 function rsaSignPkcs1(n, e, d, p, q, dp, dq, qinv, digest, hashName)
   return _unsupported()
 end function

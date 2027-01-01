@@ -82,6 +82,8 @@ const SELECT_COLUMNS = "id, name, host, port, username, auth_method, key_id, not
 // @param port TCP port number.
 // @param username The login user name.
 // @param authMethod The authentication method.
+// @param keyId Identifier of the stored login key, or void without a vault key.
+// @param agentFingerprint Fingerprint of the selected agent key, empty for other methods.
 function create(v, name, host, port, username, authMethod, keyId = void, agentFingerprint = "")
   timestamp = _now()
   written = try(sqlite.run(v.db, "insert into profiles(id, name, host, port, username, auth_method, key_id, agent_fingerprint, notes, sudo_mode, sudo_allowlist, sudo_window_seconds, created_at, updated_at) values((select last_id + 1 from profile_sequence where slot=1), ?, ?, ?, ?, ?, ?, ?, null, 'manual', '', 0, ?, ?)",
@@ -90,11 +92,28 @@ function create(v, name, host, port, username, authMethod, keyId = void, agentFi
   return sqlite.lastInsertId(v.db)
 end function
 
+// Compare profile ID, host, port and user to determine whether saved credentials still apply.
+// @param a Original server profile.
+// @param other Candidate profile to compare with the original.
 function sameTarget(a, other)
   if a is void or other is void then return false end if
   return a.id == other.id and a.host == other.host and a.port == other.port and a.username == other.username
 end function
 
+// Persist connection details, authentication choices and delegation settings together.
+// @param v Unlocked vault providing the database and session key material.
+// @param id Profile identifier, negative to create a new profile.
+// @param name Profile display name.
+// @param host SSH server hostname or IP address.
+// @param port TCP port of the SSH service.
+// @param user Remote login name.
+// @param method Authentication method selected for this profile.
+// @param keyId Identifier of the stored login key, or void without a vault key.
+// @param fingerprint Fingerprint of the selected agent key, empty for other methods.
+// @param mode Sudo delegation mode for the saved connection.
+// @param allowlist Commands permitted by the profile's sudo policy.
+// @param seconds Sudo confirmation reuse interval in seconds.
+// @param password Password supplied for the profile update.
 function _store(v, id, name, host, port, user, method, keyId, fingerprint, mode, allowlist, seconds, password)
   if id < 0 then
     id = create(v, name, host, port, user, method, keyId, fingerprint)
@@ -120,6 +139,19 @@ function _store(v, id, name, host, port, user, method, keyId, fingerprint, mode,
 end function
 
 // A failed secret write must also roll back changes to the target and policy.
+// @param v Unlocked vault providing the database and session key material.
+// @param id Profile identifier, negative to create a new profile.
+// @param name Profile display name.
+// @param host SSH server hostname or IP address.
+// @param port TCP port of the SSH service.
+// @param user Remote login name.
+// @param method Authentication method selected for this profile.
+// @param keyId Identifier of the stored login key, or void without a vault key.
+// @param fingerprint Fingerprint of the selected agent key, empty for other methods.
+// @param mode Sudo delegation mode for the saved connection.
+// @param allowlist Commands permitted by the profile's sudo policy.
+// @param seconds Sudo confirmation reuse interval in seconds.
+// @param password Password supplied for the profile update.
 function save(v, id, name, host, port, user, method, keyId, fingerprint, mode, allowlist, seconds, password)
   sqlite.exec(v.db, "begin immediate")
   result = try(_store(v, id, name, host, port, user, method, keyId, fingerprint, mode, allowlist, seconds, password))
@@ -204,6 +236,7 @@ end function
 // @param id The record or request identifier.
 // @param authMethod The authentication method.
 // @param keyId The key identifier or void.
+// @param agentFingerprint Fingerprint of the selected agent key, empty for other methods.
 function setAuth(v, id, authMethod, keyId, agentFingerprint = "")
   written = try(sqlite.run(v.db, "update profiles set auth_method = ?, key_id = ?, agent_fingerprint = ?, updated_at = ? where id = ?",
     [authMethod, keyId, agentFingerprint, _now(), id]))

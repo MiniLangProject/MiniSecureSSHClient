@@ -12,16 +12,25 @@ package ui.button
 
 import MiniGuiLib.minigui as gui
 
+// Button control with a click flag consumed by the application loop.
 struct ActionButton
+  // MiniGui button hosted in the parent window.
   control,
+  // Whether a click has arrived since the last poll.
   pending
 end struct
 
+// Mark a button click for handling on the next desktop iteration.
+// @param state Toolbar button and its pending click flag.
+// @param event Click notification from MiniGui.
 function _onClick(state, event)
   state.pending = true
   return 0
 end function
 
+// Apply the application's button colors for the requested visual role.
+// @param control Button control to style.
+// @param kind Visual role determining the button palette.
 function applyPalette(control, kind)
   colors = ["#14171c", "#1f232b", "#262c37", "#2f3746", "#333a46", "#d5dae4", "#1b1f26", "#262c36", "#5c6472"]
   if kind == "primary" then
@@ -33,6 +42,16 @@ function applyPalette(control, kind)
   return gui.Control.setButtonPalette(control, colors)
 end function
 
+// Create a styled button and wire its click callback to the pending flag.
+// @param app MiniGui application owning the controls and dialogs.
+// @param parent Host window for the native MiniGui controls.
+// @param id Identifier unique among the parent window's controls.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
+// @param text Localized button caption.
+// @param kind Visual role determining the button palette.
 function create(app, parent, id, x, y, width, height, text, kind)
   control = gui.Button.create(app, parent, id, text, x, y, width, height)
   // The shell already lays out and wraps its toolbar in client coordinates.
@@ -43,20 +62,34 @@ function create(app, parent, id, x, y, width, height, text, kind)
   return state
 end function
 
+// Update the caption of a hosted action button.
+// @param state Toolbar button and its pending click flag.
+// @param text Localized button caption.
 function setText(state, text)
   return gui.Control.setText(state.control, text)
 end function
 
+// Return the pending click flag and clear it for the next poll.
+// @param state Toolbar button and its pending click flag.
 function takeClick(state)
   clicked = state.pending
   state.pending = false
   return clicked
 end function
 
+// Set the button bounds in parent coordinates.
+// @param state Toolbar button and its pending click flag.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
 function move(state, x, y, width, height)
   return gui.Control.setBounds(state.control, x, y, width, height)
 end function
 
+// Show or hide a toolbar action without recreating its control.
+// @param state Toolbar button and its pending click flag.
+// @param visible True to display the control and false to hide it.
 function show(state, visible)
   return gui.Control.setVisible(state.control, visible)
 end function

@@ -233,6 +233,7 @@ function languages()
 end function
 
 // Display name of a catalogue, the code when the metadata key is missing.
+// @param code Language identifier used by the translation catalog.
 function languageName(code)
   global _catalogues
   if _catalogues is void or not _catalogues.has(code) then return code end if
@@ -244,6 +245,7 @@ end function
 
 // Translation of `key` in the selected language. Falls back to English, then to
 // the key itself, so a missing entry is obvious without breaking the window.
+// @param key Translation key to look up.
 function t(key)
   global _strings
   global _fallback
@@ -260,6 +262,7 @@ function t(key)
 end function
 
 // True when the selected catalogue or the fallback defines `key`.
+// @param key Translation key to look up.
 function has(key)
   global _strings
   global _fallback
@@ -269,6 +272,8 @@ function has(key)
 end function
 
 // Replaces `{0}`..`{9}` in `template` with the matching array entry.
+// @param template Localized format string with numbered placeholders.
+// @param values Substitutions in placeholder order.
 function fill(template, values)
   text = template
   if typeof(values) != "array" then return text end if
@@ -281,27 +286,42 @@ function fill(template, values)
 end function
 
 // Translation with one placeholder.
+// @param key Translation key to look up.
+// @param a First substitution.
 function f1(key, a)
   return fill(t(key), [a])
 end function
 
 // Translation with two placeholders.
+// @param key Translation key to look up.
+// @param a First substitution.
+// @param b Second substitution.
 function f2(key, a, b)
   return fill(t(key), [a, b])
 end function
 
 // Translation with three placeholders.
+// @param key Translation key to look up.
+// @param a First substitution.
+// @param b Second substitution.
+// @param c Third substitution.
 function f3(key, a, b, c)
   return fill(t(key), [a, b, c])
 end function
 
 // Translation with four placeholders, used by the host-key dialogs.
+// @param key Translation key to look up.
+// @param a First substitution.
+// @param b Second substitution.
+// @param c Third substitution.
+// @param d Fourth substitution.
 function f4(key, a, b, c, d)
   return fill(t(key), [a, b, c, d])
 end function
 
 // Sorted user keys of a loaded catalogue, without the "__" metadata entries.
 // Used by the catalogue test to compare the languages.
+// @param code Language identifier used by the translation catalog.
 function keysOf(code)
   global _catalogues
   if _catalogues is void or not _catalogues.has(code) then return [] end if
@@ -336,6 +356,7 @@ function storedCode()
 end function
 
 // Stores the selected code so the next start can use it before unlock.
+// @param code Language identifier used by the translation catalog.
 function saveCode(code)
   global _language
   path = _preferencePath()
@@ -349,6 +370,7 @@ end function
 
 // Startup entry point: loads the catalogues and selects the stored language,
 // falling back to DEFAULT_LANGUAGE, then to the first available catalogue.
+// @param directory Optional language catalog directory, resolved automatically when empty.
 function init(directory = "")
   loaded = try(load(directory))
   if typeof(loaded) == "error" then return loaded end if

@@ -22,6 +22,7 @@ import ssh.metrics as metrics
 const ERR = 436
 // @internal
 const CHANNEL_WINDOW = 262144
+// Maximum unsent channel payload buffered locally in bytes.
 const MAX_OUTGOING = 1048576
 // @internal
 const MAX_PACKET = 32768
@@ -50,9 +51,13 @@ struct Channel
   outgoing,
   // True after the server sent CHANNEL_EOF.
   eofSeen,
+  // Remaining receive window advertised to the peer.
   localWindow,
+  // Guards shared window credit and pending channel data.
   flowLock,
+  // Orders concurrent sends on this SSH channel.
   sendLock,
+  // Session statistics shared by the shell and file transfers.
   meter = void
 end struct
 
@@ -233,6 +238,9 @@ function requestShell(ch)
   return _request(ch, "shell")
 end function
 
+// Request a named SSH subsystem on the open channel.
+// @param ch Open SSH session channel.
+// @param name Server subsystem name, such as sftp.
 function requestSubsystem(ch, name)
   return _request(ch, "subsystem", wire.text(name))
 end function
@@ -279,6 +287,8 @@ function _dataEvent(ch, payload)
 end function
 
 // Grant back only the bytes the consumer has processed.
+// @param ch Open SSH session channel.
+// @param count Number of bytes consumed by the application.
 function consume(ch, count)
   if count <= 0 or ch.closed then return 0 end if
   updated = 0
@@ -340,6 +350,8 @@ function _grantWindow(ch, amount)
 end function
 
 // Queue terminal input until the peer grants enough window credit.
+// @param ch Open SSH session channel.
+// @param data Application payload to queue for the remote channel.
 function write(ch, data)
   if typeof(data) == "string" then data = bytes(data) end if
   if typeof(data) != "bytes" then return _error("write expects bytes") end if
@@ -363,12 +375,16 @@ function pendingBytes(ch)
 end function
 
 // Ask for a reply on the established SSH transport without running a command.
+// @param ch Open SSH session channel.
 function sendProbe(ch)
   return transport.send(ch.transport, wire.byte(80) + wire.text("keepalive@openssh.com") + wire.bool(true))
 end function
 
 // Blocks until one channel event arrives. A "close" event is final. A caller
 // that sends global RTT probes can opt in to observing their replies.
+// @param ch Open SSH session channel.
+// @param autoCredit Whether to replenish the channel receive window automatically.
+// @param observeProbe Whether to expose latency probe replies as channel events.
 function read(ch, autoCredit = true, observeProbe = false)
   if len(ch.pending) > 0 then
     event = ch.pending[0]

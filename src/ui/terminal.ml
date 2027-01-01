@@ -16,54 +16,101 @@ import std.bytes as b
 import std.string_builder as sb
 import terminal.vt as vt
 
+// Key code for tab completion and reverse tab navigation.
 const VK_TAB = 9
+// Key code for moving the cursor up.
 const VK_UP = 38
+// Key code for moving the cursor down.
 const VK_DOWN = 40
+// Key code for moving the cursor left.
 const VK_LEFT = 37
+// Key code for moving the cursor right.
 const VK_RIGHT = 39
+// Key code for the Home navigation key.
 const VK_HOME = 36
+// Key code for the End navigation key.
 const VK_END = 35
+// Key code for Page Up.
 const VK_PRIOR = 33
+// Key code for Page Down.
 const VK_NEXT = 34
+// Key code for inserting at the cursor.
 const VK_INSERT = 45
+// Key code for deleting at the cursor.
 const VK_DELETE = 46
+// Base key code for translating the function key range.
 const VK_F1 = 112
+// Width of the terminal scrollback strip in pixels.
 const SCROLLBAR_W = 10
+// Minimum height of the draggable scrollback thumb in pixels.
 const SCROLLBAR_MIN_THUMB = 24
 
+// Terminal viewport, keyboard queue and selection state of a session tab.
 struct Term
+  // MiniGui drawing surface shared with the host window.
   window,
+  // Virtual terminal model containing the screen, cursor and scrollback.
   vt,
+  // Horizontal origin of the terminal area in surface pixels.
   x,
+  // Vertical origin of the terminal area in surface pixels.
   y,
+  // Width of the terminal area including its scrollbar.
   width,
+  // Pixel height available for displaying terminal rows.
   height,
+  // Measured advance of one monospaced character in pixels.
   cellW,
+  // Vertical pitch of a terminal row in pixels.
   cellH,
+  // DPI-adjusted font size used to paint terminal glyphs.
   glyphSize,
+  // Number of character columns that fit the current viewport.
   cols,
+  // Number of full lines that fit the current viewport.
   rows,
+  // Queued byte sequences awaiting delivery to the SSH channel.
   input = [],
+  // Lines scrolled back from the live display, zero at the bottom.
   scrollOffset = 0,
+  // Whether the remote terminal size needs to be updated.
   sizeDirty = true,
+  // Whether the terminal surface needs repainting.
   dirty = true,
+  // Whether this terminal can receive input and be painted.
   visible = false,
+  // Whether a text range is selected.
   selActive = false,
+  // Absolute line where the current selection began.
   selAnchorLine = 0,
+  // Character column where the current selection began.
   selAnchorCol = 0,
+  // Absolute line at the moving end of the selection.
   selLine = 0,
+  // Character column at the moving end of the selection.
   selCol = 0,
+  // Whether pointer motion currently extends a text selection.
   dragging = false,
+  // Whether the pointer is dragging the scrollback thumb.
   sbDragging = false,
+  // Offset of the pointer within the grabbed scrollback thumb.
   sbGrab = 0,
+  // Configured font height before display scaling.
   fontHeight = 16,
+  // Selected terminal typeface.
   face = "monospace"
 end struct
 
+// Pack three color channels into a single RGB value.
+// @param r Red intensity from 0 to 255.
+// @param g Green intensity from 0 to 255.
+// @param bl Blue intensity from 0 to 255.
 function _colorRef(r, g, bl)
   return (r << 16) | (g << 8) | bl
 end function
 
+// Resolve a standard terminal palette entry to its display color.
+// @param index Standard terminal color index.
 function _palette(index)
   if index == 0 then return _colorRef(0, 0, 0) end if
   if index == 1 then return _colorRef(205, 0, 0) end if
@@ -83,12 +130,16 @@ function _palette(index)
   return _colorRef(255, 255, 255)
 end function
 
+// Map a six-level color cube component to an intensity.
+// @param n Component index in the six-level color cube.
 function _level(n)
   if n <= 0 then return 0 end if
   if n >= 5 then return 255 end if
   return 55 + n * 40
 end function
 
+// Resolve a 256-color terminal index including the cube and grayscale ramp.
+// @param index Terminal palette index from 0 to 255.
 function _indexedColor(index)
   if index < 16 then return _palette(index) end if
   if index < 232 then
@@ -102,6 +153,8 @@ function _indexedColor(index)
   return _colorRef(229, 229, 229)
 end function
 
+// Choose the foreground color for the cell's current rendition.
+// @param cell Terminal cell carrying color and rendition attributes.
 function _fgColor(cell)
   fg = cell.fg
   if (cell.flags & vt.F_BOLD) != 0 and fg < 8 then fg = fg + 8 end if
@@ -119,17 +172,26 @@ function _fgColor(cell)
   return color
 end function
 
+// Choose the background color for the cell's current rendition.
+// @param cell Terminal cell carrying color and rendition attributes.
 function _bgColor(cell)
   if cell.bg == vt.DEFAULT_BG then return _colorRef(0, 0, 0) end if
   return _indexedColor(cell.bg)
 end function
 
+// Append a nonempty byte sequence to the pending keyboard input.
+// @param state Terminal view and its emulator state.
+// @param data Byte sequence generated by the input handler.
 function _appendInput(state, data)
   if typeof(data) != "bytes" or len(data) == 0 then return 0 end if
   state.input = state.input + [data]
   return 0
 end function
 
+// Encode Shift, Control and Alt as a terminal modifier parameter.
+// @param shift Whether Shift is held.
+// @param ctrl Whether Control is held.
+// @param alt Whether Alt is held.
 function _modifier(shift, ctrl, alt)
   code = 1
   if shift then code = code + 1 end if
@@ -138,6 +200,11 @@ function _modifier(shift, ctrl, alt)
   return code
 end function
 
+// Translate a special key and modifiers into the corresponding terminal sequence.
+// @param key Virtual key code supplied by the surface.
+// @param shift Whether Shift is held.
+// @param ctrl Whether Control is held.
+// @param alt Whether Alt is held.
 function keyText(key, shift, ctrl, alt)
   m = _modifier(shift, ctrl, alt)
   if m == 1 then
@@ -190,6 +257,11 @@ function keyText(key, shift, ctrl, alt)
   return ""
 end function
 
+// Calculate the scrollback thumb size and position relative to the live screen.
+// @param history Number of retained lines above the live screen.
+// @param rows Visible height of the terminal in rows.
+// @param offset Lines scrolled back from the live display.
+// @param trackHeight Usable scrollbar track height in pixels.
 function scrollbarGeometry(history, rows, offset, trackHeight)
   if history <= 0 or rows <= 0 or trackHeight <= 0 then return [false, 0, 0] end if
   back = offset
@@ -204,6 +276,11 @@ function scrollbarGeometry(history, rows, offset, trackHeight)
   return [true, top, thumb]
 end function
 
+// Resolve a visible cell across saved history and the current screen.
+// @param screen Virtual terminal screen with its scrollback history.
+// @param back Number of lines above the live viewport.
+// @param row Zero-based viewport row.
+// @param col Zero-based cell column.
 function _cellFor(screen, back, row, col)
   history = vt.historyCount(screen)
   line = history + row - back
@@ -216,10 +293,17 @@ function _cellFor(screen, back, row, col)
   return vt.historyCell(screen, line, col)
 end function
 
+// Map a viewport row to an absolute line in the combined terminal history.
+// @param state Terminal view and its emulator state.
+// @param row Zero-based viewport row.
 function _lineAt(state, row)
   return vt.historyCount(state.vt) + row - state.scrollOffset
 end function
 
+// Read a character cell by absolute line and column across both buffers.
+// @param screen Virtual terminal screen with its scrollback history.
+// @param line Absolute line index counting from the oldest retained row.
+// @param col Zero-based cell column.
 function _absCell(screen, line, col)
   history = vt.historyCount(screen)
   if line < 0 then return vt.blankCell() end if
@@ -229,6 +313,8 @@ function _absCell(screen, line, col)
   return screen.cells[live * screen.cols + col]
 end function
 
+// Classify a code point for double-click word selection.
+// @param cp Unicode code point under consideration.
 function _cellClass(cp)
   if cp <= 32 then return 0 end if
   if cp >= 128 then return 1 end if
@@ -239,6 +325,10 @@ function _cellClass(cp)
   return 2
 end function
 
+// Find the contiguous word or punctuation span containing a selected cell.
+// @param state Terminal view and its emulator state.
+// @param line Absolute line index counting from the oldest retained row.
+// @param col Zero-based cell column.
 function _wordBounds(state, line, col)
   klass = _cellClass(_absCell(state.vt, line, col).cp)
   if klass == 0 then return [-1, -1] end if
@@ -253,6 +343,8 @@ function _wordBounds(state, line, col)
   return [first, last]
 end function
 
+// Order the selection endpoints independently of the drag direction.
+// @param state Terminal view and its emulator state.
 function _selBounds(state)
   firstLine = state.selAnchorLine
   firstCol = state.selAnchorCol
@@ -267,6 +359,9 @@ function _selBounds(state)
   return [firstLine, firstCol, lastLine, lastCol]
 end function
 
+// Determine the selected column range on one absolute line.
+// @param state Terminal view and its emulator state.
+// @param line Absolute line index counting from the oldest retained row.
 function _selectionColumns(state, line)
   if not state.selActive then return [-1, -1] end if
   bounds = _selBounds(state)
@@ -280,6 +375,8 @@ function _selectionColumns(state, line)
   return [colFrom, colTo]
 end function
 
+// Collect the selected terminal text as bytes for clipboard export.
+// @param state Terminal view and its emulator state.
 function _selectionText(state)
   if not state.selActive then return bytes(0) end if
   bounds = _selBounds(state)
@@ -324,6 +421,8 @@ function _selectionText(state)
   return buffer
 end function
 
+// Normalize clipboard line endings for terminal input.
+// @param text Clipboard text before newline conversion.
 function _pasteText(text)
   data = bytes(text)
   buffer = bytes(0)
@@ -344,11 +443,15 @@ function _pasteText(text)
   return buffer
 end function
 
+// Return the virtual terminal model or void for an absent view.
+// @param state Terminal view and its emulator state.
 function screen(state)
   if state is void then return void end if
   return state.vt
 end function
 
+// Read the current cursor line for prompt detection.
+// @param state Terminal view and its emulator state.
 function promptLine(state)
   if state is void then return "" end if
   screen = state.vt
@@ -358,6 +461,9 @@ function promptLine(state)
   return vt.line(screen, row)
 end function
 
+// Find the column immediately after the last nonblank character.
+// @param screen Virtual terminal screen with its scrollback history.
+// @param line Absolute line index counting from the oldest retained row.
 function _rowEnd(screen, line)
   endCol = screen.cols
   while endCol > 0
@@ -369,6 +475,9 @@ end function
 
 // Select the last occupied rows. A void result means the UTF-8 byte budget
 // was exhausted, never a successful truncated read.
+// @param state Terminal view and its emulator state.
+// @param maxLines Upper bound on the number of terminal lines to return.
+// @param maxBytes Maximum encoded size of the terminal excerpt.
 function visibleText(state, maxLines, maxBytes = 0)
   if state is void then return "" end if
   if typeof(maxLines) != "int" or maxLines <= 0 then maxLines = 200 end if
@@ -401,6 +510,9 @@ function visibleText(state, maxLines, maxBytes = 0)
   return text.toString()
 end function
 
+// Feed remote output to the virtual terminal while maintaining the scrollback view.
+// @param state Terminal view and its emulator state.
+// @param data Output bytes received from the remote shell.
 function write(state, data)
   if state is void then return 0 end if
   before = vt.historyCount(state.vt)
@@ -428,6 +540,8 @@ function write(state, data)
   return 0
 end function
 
+// Drain pending keyboard and paste input for the session writer.
+// @param state Terminal view and its emulator state.
 function takeInput(state)
   if state is void then return bytes(0) end if
   if len(state.input) == 0 then return bytes(0) end if
@@ -441,6 +555,8 @@ function takeInput(state)
   return result
 end function
 
+// Read and reset the pending terminal size change flag.
+// @param state Terminal view and its emulator state.
 function takeSizeDirty(state)
   if state is void then return false end if
   was = state.sizeDirty
@@ -449,12 +565,18 @@ function takeSizeDirty(state)
 end function
 
 
+// Limit a numeric value to the inclusive interval.
+// @param value Numeric input to constrain.
+// @param first Inclusive lower bound.
+// @param last Inclusive upper bound.
 function _clamp(value, first, last)
   if value < first then return first end if
   if value > last then return last end if
   return value
 end function
 
+// Recompute the cell grid from the viewport and current font measurements.
+// @param state Terminal view and its emulator state.
 function _layout(state)
   cols = _clamp((state.width - SCROLLBAR_W) div state.cellW, 1, 512)
   rows = _clamp(state.height div state.cellH, 1, 256)
@@ -472,12 +594,22 @@ function _layout(state)
   return 0
 end function
 
+// Create a terminal view and initialize its grid on the shared surface.
+// @param window MiniGui presentation surface used for drawing.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
 function create(window, x, y, width, height)
   state = Term(window, vt.new(80, 24), x, y, width, height, 8, 18, 16, 80, 24)
   setFont(state, "", 16)
   return state
 end function
 
+// Change the configured terminal font and recalculate cell dimensions.
+// @param state Terminal view and its emulator state.
+// @param face Monospaced font family requested by the user.
+// @param size Font height at the reference display scale.
 function setFont(state, face, size)
   if state is void then return 0 end if
   if face == "" then face = "monospace" end if
@@ -488,6 +620,8 @@ function setFont(state, face, size)
   return updateDpi(state)
 end function
 
+// Remeasure the selected font at the surface's current display scale.
+// @param state Terminal view and its emulator state.
 function updateDpi(state)
   state.glyphSize = _clamp((state.fontHeight * surface.dpi(state.window) + 48) div 96, 8, 96)
   state.cellW = _clamp(surface.measureText(state.window, "M", state.glyphSize, false, state.face), 1, 96)
@@ -495,6 +629,12 @@ function updateDpi(state)
   return _layout(state)
 end function
 
+// Move and resize the terminal viewport and update its grid.
+// @param state Terminal view and its emulator state.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
+// @param width Available width in pixels.
+// @param height Available height in pixels.
 function move(state, x, y, width, height)
   if state is void then return 0 end if
   if state.x == x and state.y == y and state.width == width and state.height == height then return 0 end if
@@ -505,6 +645,8 @@ function move(state, x, y, width, height)
   return _layout(state)
 end function
 
+// Direct keyboard input to the terminal's drawing surface.
+// @param state Terminal view and its emulator state.
 function focus(state)
   if state is void then return 0 end if
   surface.focus(state.window)
@@ -512,6 +654,9 @@ function focus(state)
   return 0
 end function
 
+// Update terminal visibility and schedule the next repaint.
+// @param state Terminal view and its emulator state.
+// @param visible True to display the control and false to hide it.
 function show(state, visible)
   if state is void then return 0 end if
   if state.visible == visible then return 0 end if
@@ -522,6 +667,8 @@ function show(state, visible)
   return 0
 end function
 
+// Hide the terminal and discard queued input when the session is disposed.
+// @param state Terminal view and its emulator state.
 function destroy(state)
   if state is void then return 0 end if
   state.visible = false
@@ -530,6 +677,10 @@ function destroy(state)
   return 0
 end function
 
+// Convert a surface pointer position to a terminal row and column.
+// @param state Terminal view and its emulator state.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
 function _cellFromPoint(state, x, y)
   col = _clamp((x - state.x) div state.cellW, 0, state.cols - 1)
   row = _clamp((y - state.y) div state.cellH, 0, state.rows - 1)
@@ -537,12 +688,17 @@ function _cellFromPoint(state, x, y)
   return [_lineAt(state, row), col]
 end function
 
+// Copy the current text selection to the system clipboard.
+// @param state Terminal view and its emulator state.
 function _copy(state)
   data = _selectionText(state)
   if len(data) > 0 then surface.setClipboardText(state.window, b.decodeUtf8(data)) end if
   return 0
 end function
 
+// Return to live output and enqueue the supplied input bytes.
+// @param state Terminal view and its emulator state.
+// @param data Nonempty terminal input to add to the send queue.
 function _queue(state, data)
   if len(data) == 0 then return 0 end if
   if state.scrollOffset != 0 then
@@ -552,12 +708,17 @@ function _queue(state, data)
   return _appendInput(state, data)
 end function
 
+// Read the clipboard and enqueue normalized terminal input.
+// @param state Terminal view and its emulator state.
 function _paste(state)
   text = try(surface.getClipboardText(state.window))
   if typeof(text) != "string" or text == "" then return 0 end if
   return _queue(state, _pasteText(text))
 end function
 
+// Set the scrollback position within the retained history.
+// @param state Terminal view and its emulator state.
+// @param offset Requested number of lines above the live viewport.
 function _scroll(state, offset)
   next = _clamp(offset, 0, vt.historyCount(state.vt))
   if state.scrollOffset == next then return 0 end if
@@ -566,6 +727,9 @@ function _scroll(state, offset)
   return 0
 end function
 
+// Handle local shortcuts and translate navigation keys for the remote terminal.
+// @param state Terminal view and its emulator state.
+// @param event Keyboard event with key and modifier state.
 function _key(state, event)
   key = event.key
   if event.text != "" then return _queue(state, bytes(event.text)) end if
@@ -599,10 +763,17 @@ function _key(state, event)
   return 0
 end function
 
+// Test whether a surface coordinate lies inside the visible terminal.
+// @param state Terminal view and its emulator state.
+// @param x Horizontal position in parent pixels.
+// @param y Vertical position in parent pixels.
 function contains(state, x, y)
   return state is void == false and state.visible and x >= state.x and y >= state.y and x < state.x + state.width and y < state.y + state.height
 end function
 
+// Process terminal keyboard, text input, selection and scrolling events.
+// @param state Terminal view and its emulator state.
+// @param event Desktop input event routed to this terminal.
 function onEvent(state, event)
   if state is void or not state.visible then return 0 end if
   if event.kind == "key" then return _key(state, event) end if
@@ -669,6 +840,8 @@ function onEvent(state, event)
   return 0
 end function
 
+// Resolve a cell's color pair and apply reverse video when enabled.
+// @param cell Terminal cell carrying color and rendition attributes.
 function _colors(cell)
   foreground = _fgColor(cell)
   background = _bgColor(cell)
@@ -676,6 +849,8 @@ function _colors(cell)
   return [foreground, background]
 end function
 
+// Paint the visible terminal grid, selection, cursor and scrollback indicator.
+// @param state Terminal view and its emulator state.
 function render(state)
   if state is void or not state.visible then return 0 end if
   window = state.window

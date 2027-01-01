@@ -20,45 +20,86 @@ import ssh.metrics as metrics
 import ssh.session as sshsess
 import ssh.transport as transport
 
+// Maximum bytes delivered to the terminal in one feed call.
 const FEED_BYTES = 16384
+// Capacity in bytes of the outgoing terminal queue.
 const QUEUE_LIMIT = 1048576
 
 #if TARGET_OS == "windows"
+// Move a contiguous slice between the Windows ring buffer and a byte array.
+// @param dest Destination address with room for the requested byte count.
+// @param source Address of the first byte to copy.
+// @param count Number of bytes to copy.
 extern function _copy(dest as ptr, source as ptr, count as i64) from "kernel32.dll" symbol "RtlMoveMemory" returns void
 #elif TARGET_OS == "linux"
+// Copy a possibly overlapping span of bytes with the Linux C library.
+// @param dest Destination address with room for the requested byte count.
+// @param source Address of the first byte to copy.
+// @param count Number of bytes to copy.
+// @returns The destination address.
 extern function _copy(dest as ptr, source as ptr, count as i64) from "libc.so.6" symbol "memmove" returns ptr
 #elif TARGET_OS == "minux"
+// Move a contiguous ring segment using the MinUX C library.
+// @param dest Destination address with room for the requested byte count.
+// @param source Address of the first byte to copy.
+// @param count Number of bytes to copy.
+// @returns The destination address.
 extern function _copy(dest as ptr, source as ptr, count as i64) from "libc.so.1" symbol "memmove" returns ptr
 #endif
 
+// Fixed-capacity FIFO with wraparound reads and writes.
 struct ByteRing
+  // Backing storage whose length determines the capacity.
   data,
+  // Offset of the first unread byte.
   start,
+  // Number of queued bytes, including any wrapped segment.
   used
 end struct
 
+// Worker threads and shared queues for one interactive SSH tab.
 struct SshSession
+  // SSH channel carrying the pseudo-terminal traffic.
   channel,
+  // Serializes access to buffers, state and pending control messages.
   lock,
+  // Signals the writer when data or control work becomes available.
   wake,
+  // Server output waiting for the terminal to drain it.
   incoming,
+  // Local input waiting for the writer to send it.
   outgoing,
+  // Pending exit status and end-of-stream notifications.
   events,
+  // Lifecycle state shared by the reader, writer and UI.
   state,
+  // Diagnostic recorded when a worker fails.
   errorText,
+  // Thread that receives and dispatches remote channel events.
   reader,
+  // Thread that sends queued input and window updates.
   writer,
+  // Most recently requested terminal width in cells.
   columns,
+  // Most recently requested terminal height in cells.
   rows,
+  // Whether the writer still needs to send a window change.
   resizePending,
+  // Consumed receive bytes awaiting a window credit update.
   credit,
+  // Whether an exit or EOF event has already been queued.
   sawEnd
 end struct
 
+// Build a session error with the channel subsystem prefix.
+// @param message Diagnostic describing the failure.
 function _error(message)
   return error(470, "app.session: " + message)
 end function
 
+// Append the entire byte slice or return false without modifying the queue.
+// @param ring Circular queue whose read or write cursor will advance.
+// @param data Bytes to append as a single unit.
 function _ringWrite(ring, data)
   if len(data) > len(ring.data) - ring.used then return false end if
   position = (ring.start + ring.used) % len(ring.data)
@@ -71,6 +112,9 @@ function _ringWrite(ring, data)
   return true
 end function
 
+// Remove up to the requested byte count in FIFO order.
+// @param ring Circular queue whose read or write cursor will advance.
+// @param limit Maximum bytes to remove from the ring.
 function _ringTake(ring, limit)
   n = ring.used
   if n > limit then n = limit end if
@@ -85,6 +129,8 @@ function _ringTake(ring, limit)
   return data
 end function
 
+// Receive channel events and buffer terminal data until the peer closes.
+// @param sess Interactive SSH session shared by the reader and writer.
 function _readLoop(sess)
   while true
     event = sshsess.read(sess.channel, false, true)
@@ -110,6 +156,8 @@ function _readLoop(sess)
   end while
 end function
 
+// Run the receive worker and report termination to the tab.
+// @param sess Interactive SSH session shared by the reader and writer.
 function readerLoop(sess)
   result = try(_readLoop(sess))
   synchronized(sess.lock)
@@ -149,6 +197,8 @@ function readerLoop(sess)
   return 0
 end function
 
+// Drain pending input, resize requests and receive credits on the transport.
+// @param sess Interactive SSH session shared by the reader and writer.
 function _writeLoop(sess)
   nextProbe = time.ticks()
   while true
@@ -186,6 +236,8 @@ function _writeLoop(sess)
   end while
 end function
 
+// Run the send worker and propagate failures to the session.
+// @param sess Interactive SSH session shared by the reader and writer.
 function writerLoop(sess)
   result = try(_writeLoop(sess))
   if typeof(result) == "error" then
@@ -197,6 +249,8 @@ function writerLoop(sess)
   return 0
 end function
 
+// Wrap an open SSH channel in bounded queues and start both workers.
+// @param channel Open SSH session channel to manage.
 function start(channel)
   if channel is void then return _error("start needs an open channel") end if
   // Keep the thread constructors in this module so their entry names resolve.
@@ -230,6 +284,9 @@ function start(channel)
   return sess
 end function
 
+// Drain a batch of server output and optionally restore receive credit.
+// @param sess Interactive SSH session shared by the reader and writer.
+// @param autoCredit Whether to replenish the channel receive window automatically.
 function feed(sess, autoCredit = true)
   if sess is void then return bytes(0) end if
   data = bytes(0)
@@ -240,6 +297,9 @@ function feed(sess, autoCredit = true)
   return data
 end function
 
+// Schedule a receive window adjustment after processing buffered bytes.
+// @param sess Interactive SSH session shared by the reader and writer.
+// @param count Number of bytes consumed by the application.
 function consume(sess, count)
   if sess is void or count <= 0 then return 0 end if
   synchronized(sess.lock)
@@ -251,6 +311,8 @@ function consume(sess, count)
   return 0
 end function
 
+// Check whether the terminal has unread server output.
+// @param sess Interactive SSH session shared by the reader and writer.
 function hasOutput(sess)
   if sess is void then return false end if
   synchronized(sess.lock)
@@ -258,6 +320,8 @@ function hasOutput(sess)
   end synchronized
 end function
 
+// Return the queued status events and clear the session event list.
+// @param sess Interactive SSH session shared by the reader and writer.
 function takeEvents(sess)
   if sess is void then return [] end if
   events = []
@@ -268,6 +332,8 @@ function takeEvents(sess)
   return events
 end function
 
+// Read the synchronized lifecycle state, treating an absent session as closed.
+// @param sess Interactive SSH session shared by the reader and writer.
 function state(sess)
   if sess is void then return "closed" end if
   synchronized(sess.lock)
@@ -275,6 +341,8 @@ function state(sess)
   end synchronized
 end function
 
+// Return the last worker diagnostic or an empty string.
+// @param sess Interactive SSH session shared by the reader and writer.
 function errorMessage(sess)
   if sess is void then return "" end if
   synchronized(sess.lock)
@@ -282,10 +350,14 @@ function errorMessage(sess)
   end synchronized
 end function
 
+// Test whether the tab still accepts terminal input.
+// @param sess Interactive SSH session shared by the reader and writer.
 function isOpen(sess)
   return state(sess) == "open"
 end function
 
+// Return the requested column and row counts as a pair.
+// @param sess Interactive SSH session shared by the reader and writer.
 function dimensions(sess)
   if sess is void then return [0, 0] end if
   synchronized(sess.lock)
@@ -293,6 +365,9 @@ function dimensions(sess)
   end synchronized
 end function
 
+// Enqueue terminal input and return the number of bytes accepted.
+// @param sess Interactive SSH session shared by the reader and writer.
+// @param data UTF-8 input or raw terminal bytes for the remote shell.
 function send(sess, data)
   if sess is void then return _error("session is not open") end if
   if typeof(data) == "string" then data = bytes(data) end if
@@ -305,6 +380,8 @@ function send(sess, data)
   return len(data)
 end function
 
+// Count unsent bytes in both the local queue and the SSH channel.
+// @param sess Interactive SSH session shared by the reader and writer.
 function pending(sess)
   if sess is void then return 0 end if
   synchronized(sess.lock)
@@ -312,6 +389,10 @@ function pending(sess)
   end synchronized
 end function
 
+// Coalesce a terminal size change for the send worker.
+// @param sess Interactive SSH session shared by the reader and writer.
+// @param columns New terminal width in cells.
+// @param rows New terminal height in cells.
 function resize(sess, columns, rows)
   if sess is void then return 0 end if
   synchronized(sess.lock)
@@ -324,6 +405,8 @@ function resize(sess, columns, rows)
   return 0
 end function
 
+// Request shutdown, interrupt transport I/O and wake the writer.
+// @param sess Interactive SSH session shared by the reader and writer.
 function close(sess)
   if sess is void then return 0 end if
   synchronized(sess.lock)
@@ -336,6 +419,8 @@ function close(sess)
   return 0
 end function
 
+// Request closure and release the reader thread handle.
+// @param sess Interactive SSH session shared by the reader and writer.
 function dispose(sess)
   if sess is void then return 0 end if
   close(sess)

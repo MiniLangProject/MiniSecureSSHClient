@@ -12,6 +12,9 @@ import storage.keys as keys
 import storage.sqlite as sqlite
 import vault.vault as vault
 
+// Resolve the encrypted session filename in the log directory.
+// @param directory Directory containing the session log files.
+// @param id Session identifier used to derive the log key.
 function _logPath(directory, id)
   if typeof(id) != "string" or len(id) == 0 then return error(4850, "missing log id") end if
   for each c in bytes(id)
@@ -25,6 +28,10 @@ function _logPath(directory, id)
   return file.joinPath(directory, id + ".mslog")
 end function
 
+// Read through an encrypted log to check that its entries can be opened.
+// @param v Unlocked vault providing the database and session key material.
+// @param id Session identifier used to derive the log key.
+// @param path Path to the encrypted session log.
 function _checkLog(v, id, path)
   reader = sessionlog.openReader(v, id, path)
   result = try(sessionlog.nextEntry(reader))
@@ -35,6 +42,8 @@ end function
 
 // Once the journal is visible, the vault uses the new key. A missing stage
 // can only be cleared after the installed log opens under that key.
+// @param v Unlocked vault providing the database and session key material.
+// @param directory Directory containing the session log files.
 function _recoverBatch(v, directory)
   count = 0
   while count < 64
@@ -56,18 +65,26 @@ function _recoverBatch(v, directory)
   return count
 end function
 
+// Tracks completion of pending log replacements after a password change.
 struct Progress
+  // Protects the progress counters shared with the UI.
   lock,
+  // Number of replacements to complete.
   total = 0,
+  // Number of replacements already processed.
   done = 0
 end struct
 
+// Allocate synchronized recovery counters initialized to zero.
 function newProgress()
   return Progress(threading.Lock.new())
 end function
 
 // A crash can replay an entire batch. Already moved files are verified
 // under the new key before the replay clears their journal entries.
+// @param v Unlocked vault providing the database and session key material.
+// @param directory Directory containing the session log files.
+// @param progress Optional counters updated as pending files are installed.
 function recover(v, directory, progress = void)
   count = sqlite.queryRow(v.db, "select count(*) from log_replacements", [])
   if progress is not void then
@@ -93,6 +110,10 @@ function recover(v, directory, progress = void)
   return true
 end function
 
+// Write re-encrypted log copies and register pending replacements in SQLite.
+// @param v Unlocked vault providing the database and session key material.
+// @param directory Directory containing the session log files.
+// @param plan Vault password change plan containing the replacement key and salt.
 function _stage(v, directory, plan)
   if not file.directoryExists(directory) then return error(4850, "log directory is unavailable") end if
   for each name in fs.listDir(directory)
@@ -106,6 +127,10 @@ function _stage(v, directory, plan)
   return true
 end function
 
+// Stage logs and rotate stored secrets before committing the new vault key.
+// @param v Unlocked vault providing the database and session key material.
+// @param directory Directory containing the session log files.
+// @param plan Vault password change plan containing the replacement key and salt.
 function _commit(v, directory, plan)
   _stage(v, directory, plan)
   vault.rekeyProfileSecrets(v, plan)
@@ -116,6 +141,10 @@ end function
 
 // The encrypted replacements are flushed before SQLite commits the verifier
 // and journal. The caller then invokes recover, also safe on the next launch.
+// @param v Unlocked vault providing the database and session key material.
+// @param directory Directory containing the session log files.
+// @param current Existing master password to verify.
+// @param fresh New master password to apply.
 function change(v, directory, current, fresh)
   recover(v, directory)
   plan = vault.planPasswordChange(v, current, fresh)

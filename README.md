@@ -466,19 +466,23 @@ entry point locally after cloning the repository.
 | Linux x64 | [Linux API](docs/api/linux/markdown/README.md) | [docs/api/linux/html/index.html](docs/api/linux/html/index.html) |
 | MinUX x64 | [MinUX API](docs/api/minux/markdown/README.md) | [docs/api/minux/html/index.html](docs/api/minux/html/index.html) |
 
-Each reference includes a **Diagnostics** page listing missing summaries,
-parameter descriptions and return documentation. Declarations marked
-`@internal` are excluded from the public index.
+The **Metrics** page breaks down documentation coverage by declaration,
+parameter, field, constant and global. **Diagnostics** lists any contract
+warnings. Declarations marked `@internal` stay out of the public index.
 
-To regenerate all three references, run these commands from the repository
-root with `C` and `M` set as in the [Windows build](#windows-x64-client).
-The shared settings are in [minidoc.toml](minidoc.toml).
+[MiniDoc 0.5.0](https://github.com/MiniLangProject/MiniDoc/releases/tag/v0.5.0)
+processes one target at a time. To rebuild all six outputs from the repository
+root, run the [generator](tools/generate-minidoc.ps1) with PowerShell 7
+and your local checkout paths. It applies the shared [MiniDoc settings](minidoc.toml)
+to each desktop and checks that every counted item is documented.
 
-```bat
-minidoc.exe --config minidoc.toml -I "%C%" -I "%M%" --target windows-x64
-minidoc.exe --config minidoc.toml -I "%C%" -I "%M%" --target linux-x64 --html-out docs/api/linux/html --md-out docs/api/linux/markdown
-minidoc.exe --config minidoc.toml -I "%C%" -I "%M%" --target minux-x64 --html-out docs/api/minux/html --md-out docs/api/minux/markdown
+```powershell
+pwsh -File tools/generate-minidoc.ps1 -MiniDoc C:\tools\minidoc.exe -CompilerRoot C:\src\MiniLangCompilerML -MiniGuiRoot C:\src\MiniGui
 ```
+
+For a single target, use the MiniDoc CLI with `--target windows-x64`,
+`--target linux-x64` or `--target minux-x64`. Set `--html-out` and
+`--md-out` to the corresponding directories in the table.
 
 ## License
 

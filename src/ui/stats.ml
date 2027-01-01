@@ -15,32 +15,57 @@ import ssh.metrics as metrics
 import ui.form as form
 import i18n
 
+// Horizontal extent of a statistics plot in pixels.
 const GRAPH_WIDTH = 328
+// Vertical extent of a statistics plot in pixels.
 const GRAPH_HEIGHT = 96
+// Color used for graph reference lines.
 const GRID = "#2b3441"
+// Stroke color for round-trip latency samples.
 const PING_COLOR = "#a9b5ff"
+// Stroke color for aggregate traffic rates.
 const TOTAL_COLOR = "#6b9fff"
+// Overlay color distinguishing file transfers from total traffic.
 const SFTP_COLOR = "#7addad"
 
+// Controls and live data for one statistics window.
 struct Dashboard
+  // Form that owns the statistics labels and canvases.
   state,
+  // Session meter supplying history and cumulative byte counts.
   meter,
+  // Caption showing the latest SSH round-trip measurement.
   pingText,
+  // Canvas for latency over time.
   pingGraph,
+  // Label showing the current upload rate.
   uploadText,
+  // Canvas comparing total and SFTP upload rates.
   uploadGraph,
+  // Label showing the current download rate.
   downloadText,
+  // Canvas comparing total and SFTP download rates.
   downloadGraph,
+  // Label reporting accumulated terminal and SFTP traffic.
   totalsText,
+  // Label reporting tool calls and request and response volumes.
   mcpText,
+  // Sample time most recently rendered in the dashboard.
   displayedAt = -1
 end struct
 
+// Open modeless statistics window, if any.
 _dashboard = void
+// Number of MCP tool calls counted by this client process.
 _toolCalls = 0
+// Total incoming MCP request bytes counted for tool calls.
 _requestBytes = 0
+// Total outgoing MCP response bytes counted for tool calls.
 _responseBytes = 0
 
+// Accumulate the request and response byte counts for one tool call.
+// @param incoming Size of the incoming tool request in bytes.
+// @param outgoing Size of the tool response in bytes.
 function recordToolCall(incoming, outgoing)
   global _toolCalls
   global _requestBytes
@@ -51,6 +76,8 @@ function recordToolCall(incoming, outgoing)
   return 0
 end function
 
+// Format a byte count with an appropriate size unit.
+// @param amount Number of bytes to format.
 function volume(amount)
   unitSize = 1
   for each unit in ["B", "KiB", "MiB", "GiB", "TiB"]
@@ -62,10 +89,15 @@ function volume(amount)
   return ""
 end function
 
+// Format a byte rate as a volume per second.
+// @param amount Transfer speed in bytes per second.
 function rate(amount)
   return volume(amount) + "/s"
 end function
 
+// Select latency or one of the recorded rates from a sample.
+// @param sample One historical measurement from the session meter.
+// @param series Name of the latency or throughput metric to display.
 function _value(sample, series)
   if series == "ping" then return sample.ping end if
   if series == "up" then return sample.up end if
@@ -74,6 +106,12 @@ function _value(sample, series)
   return sample.sftpDown
 end function
 
+// Plot one metric series against the chosen vertical scale.
+// @param graph Plot canvas receiving the drawing commands.
+// @param meter Session meter shared by the terminal and file transfers.
+// @param series Name of the latency or throughput metric to display.
+// @param limit Upper bound of the vertical axis.
+// @param color Stroke color for the primary series.
 function _plot(graph, meter, series, limit, color)
   if meter.count == 0 then return 0 end if
   lastX = -1
@@ -98,6 +136,13 @@ function _plot(graph, meter, series, limit, color)
   end for
 end function
 
+// Draw the grid and scale a primary series and optional overlay together.
+// @param graph Plot canvas receiving the drawing commands.
+// @param meter Session meter shared by the terminal and file transfers.
+// @param series Name of the latency or throughput metric to display.
+// @param overlay Optional SFTP series to draw over aggregate throughput.
+// @param color Stroke color for the primary series.
+// @param minimum Lower bound for the graph's vertical scale.
 function _graph(graph, meter, series, overlay, color, minimum)
   limit = minimum
   oldest = meter.sampledAt - metrics.HISTORY_MS
@@ -123,6 +168,8 @@ function _graph(graph, meter, series, overlay, color, minimum)
   return limit
 end function
 
+// Refresh statistics labels and graphs for the current measurement.
+// @param view Statistics dashboard to refresh.
 function _update(view)
   meter = view.meter
   if view.displayedAt == meter.sampledAt then return 0 end if
@@ -143,6 +190,10 @@ function _update(view)
   return 0
 end function
 
+// Build the three plots and their labels for a session.
+// @param owner Window that owns the dialog.
+// @param meter Session meter shared by the terminal and file transfers.
+// @param subtitle Supporting text below the title.
 function _create(owner, meter, subtitle)
   state = form.create(owner, i18n.t("stats.title"), subtitle, 728, 515)
   app = state.dialog.app
@@ -168,6 +219,7 @@ function _create(owner, meter, subtitle)
   return Dashboard(state, meter, ping, pingGraph, upload, upGraph, download, downGraph, totals, mcp)
 end function
 
+// Dispose of the active modeless statistics window.
 function close()
   global _dashboard
   if _dashboard is void then return 0 end if
@@ -177,11 +229,17 @@ function close()
   return 0
 end function
 
+// Close the statistics view if it belongs to the specified session.
+// @param meter Session meter shared by the terminal and file transfers.
 function closeFor(meter)
   if _dashboard is not void and _dashboard.meter == meter then close() end if
   return 0
 end function
 
+// Show or reuse a statistics window on the session owner's monitor.
+// @param owner Window that owns the dialog.
+// @param meter Session meter shared by the terminal and file transfers.
+// @param subtitle Supporting text below the title.
 function open(owner, meter, subtitle)
   global _dashboard
   if _dashboard is not void and _dashboard.meter == meter then
@@ -202,6 +260,7 @@ function open(owner, meter, subtitle)
   return 0
 end function
 
+// Refresh the modeless dashboard while it remains open.
 function tick()
   view = _dashboard
   if view is void then return 0 end if
@@ -209,6 +268,8 @@ function tick()
   return _update(view)
 end function
 
+// Keep the transfer callback and statistics plots updating together.
+// @param state Modal statistics form and transfer callback context.
 function _modalIdle(state)
   context = state.context
   idle = context[1]
@@ -216,6 +277,12 @@ function _modalIdle(state)
   return _update(context[0])
 end function
 
+// Display statistics modally while allowing an SFTP job to progress.
+// @param owner Window that owns the dialog.
+// @param meter Session meter shared by the terminal and file transfers.
+// @param subtitle Supporting text below the title.
+// @param idle Transfer progress callback to run between redraws.
+// @param context Browser state passed to the transfer callback.
 function showDuringTransfer(owner, meter, subtitle, idle, context)
   close()
   view = _create(owner, meter, subtitle)

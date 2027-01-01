@@ -13,11 +13,32 @@ import std.console as console
 import std.crypto as crypto
 import std.string as str
 
+// Read or update the MinUX terminal settings through a device request.
+// @param fd Local terminal file descriptor.
+// @param request Terminal operation code.
+// @param data Buffer containing the device settings to read or change.
+// @returns The driver result, negative on failure.
 extern function _ioctl(fd as i32, request as u64, data as bytes) from "libc.so.1" symbol "ioctl" returns i32
+// Wait for activity on MinUX file descriptors.
+// @param items Array of poll descriptors and their readiness flags.
+// @param count Number of descriptors in the poll array.
+// @param timeout Maximum poll wait in milliseconds.
+// @returns The number of ready descriptors, zero on timeout or a negative error.
 extern function _poll(items as bytes, count as u64, timeout as i32) from "libc.so.1" symbol "poll" returns i32
+// Read a block of terminal input from a MinUX descriptor.
+// @param fd Local terminal file descriptor.
+// @param data Destination address for terminal input.
+// @param count Maximum number of bytes to transfer.
+// @returns Bytes read, zero at EOF or a negative error.
 extern function _read(fd as i32, data as bytes, count as u64) from "libc.so.1" symbol "read" returns i64
+// Write a block of terminal output to a MinUX descriptor.
+// @param fd Local terminal file descriptor.
+// @param data Address of the terminal output bytes.
+// @param count Maximum number of bytes to transfer.
+// @returns Bytes written or a negative error.
 extern function _write(fd as i32, data as ptr, count as u64) from "libc.so.1" symbol "write" returns i64
 
+// Query the local terminal size and fall back to a usable default.
 function _dimensions()
   size = bytes(8)
   if _ioctl(0, 0x5413, size) == 0 then
@@ -28,6 +49,8 @@ function _dimensions()
   return [80, 24]
 end function
 
+// Write remote output to the local terminal, handling partial writes.
+// @param data Output bytes received from the SSH channel.
 function _output(data)
   sent = 0
   while sent < len(data)
@@ -38,6 +61,9 @@ function _output(data)
   return true
 end function
 
+// Relay terminal input and SSH output while tracking size changes.
+// @param sess Interactive SSH session shared by the reader and writer.
+// @param size Current terminal dimensions used to detect a resize.
 function _pump(sess, size)
   watch = bytes(8, 0)
   watch[4] = 1 // POLLIN on stdin
@@ -70,6 +96,8 @@ function _pump(sess, size)
   return 0
 end function
 
+// Start an interactive shell and restore the local terminal mode on exit.
+// @param t SSH transport for the connection.
 function _shell(t)
   original = bytes(8)
   if _ioctl(0, 0x5401, original) != 0 then return error(4600, "Terminal required") end if
@@ -89,6 +117,9 @@ function _shell(t)
   return result
 end function
 
+// Prompt for the user's password and authenticate the MinUX session.
+// @param t SSH transport for the connection.
+// @param user Remote login name.
 function _authenticate(t, user)
   secret = try(console.readPassword("Password: "))
   if typeof(secret) == "error" then return error(4603, "Password input failed") end if
@@ -99,6 +130,9 @@ function _authenticate(t, user)
   return true
 end function
 
+// Connect to a pinned host and run the requested shell or file transfer.
+// @param args Command arguments starting with host, port, user and pinned fingerprint.
+// @param port Validated TCP port for the SSH server.
 function _run(args, port)
   t = transport.connect(args[0], port)
   defer transport.close(t)
@@ -116,6 +150,8 @@ function _run(args, port)
   return 0
 end function
 
+// Parse a decimal TCP port and return zero for invalid input.
+// @param text Port argument supplied on the command line.
 function _port(text)
   value = 0
   if len(text) > 5 then return 0 end if
@@ -127,6 +163,7 @@ function _port(text)
   return value
 end function
 
+// Print the accepted command forms and return the usage exit code.
 function _usage()
   print "MiniSecureSSHClient for MinUX"
   print "msssh HOST PORT USER SHA256:PIN [get REMOTE LOCAL | put LOCAL REMOTE]"
@@ -135,6 +172,8 @@ function _usage()
   return 2
 end function
 
+// Validate MinUX console arguments and return the command exit status.
+// @param args Command arguments starting with host, port, user and pinned fingerprint.
 function run(args)
   if len(args) == 1 and args[0] == "--help" then
     _usage()

@@ -5,12 +5,17 @@ entry = "src/app/main.ml"
 source_roots = ["src"]
 include = ["src"]
 exclude = ["build", "docs/api"]
-target = "windows-x64"
+
+# MiniDoc selects one desktop per run. tools/generate-minidoc.ps1 passes
+# --target explicitly and writes both HTML and Markdown for each target.
+# windows-x64  docs/api/           (default for a direct MiniDoc invocation)
+# linux-x64    docs/api/linux/
+# minux-x64    docs/api/minux/
 
 [documentation]
 include_internal = false
 reachable_only = false
-strict = false
+strict = true
 dependencies = "summary"
 contract_warnings = "public"
 summary_quality_warnings = "public"

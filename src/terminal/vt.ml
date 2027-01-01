@@ -21,6 +21,7 @@ const DEFAULT_FG = 256
 const DEFAULT_BG = 257
 // @internal
 const MAX_SCROLLBACK = 2000
+// Maximum parameter count accepted for a terminal control sequence.
 const MAX_CSI_PARAMS = 32
 // Occupied by the preceding double-width glyph.
 const WIDE_TAIL = 0
@@ -111,7 +112,9 @@ struct Screen
   utf8Code,
   // Ring of rows pushed off the top. Each entry is a list of Cells.
   scrollback,
+  // Ring index of the oldest retained scrollback row.
   historyStart,
+  // Number of scrollback rows currently available.
   historySize,
   // Total rows pushed since creation, including rows evicted from the ring.
   rowsScrolled,
@@ -123,6 +126,7 @@ struct Screen
   mainRow,
   // Main-buffer cursor column restored when the alternate screen is left.
   mainCol,
+  // Pending line wrap saved when switching away from the main screen.
   mainWrap,
   // Cursor visibility set by DEC private mode 25.
   cursorVisible,
@@ -348,6 +352,9 @@ function _wide(cp)
 end function
 
 // Clear both cells of an overwritten wide glyph.
+// @param s Terminal emulator state to update.
+// @param row Row containing the glyph to clear.
+// @param col Column occupied by either half of the glyph.
 function _clearGlyph(s, row, col)
   if _cellAt(s, row, col).cp == WIDE_TAIL then
     _setCell(s, row, col - 1, _blankCell())
@@ -357,6 +364,9 @@ function _clearGlyph(s, row, col)
   end if
 end function
 
+// Write a Unicode code point at the cursor with the active rendition and wrapping rules.
+// @param s Terminal emulator state to update.
+// @param cp Unicode code point to place at the cursor.
 function _putChar(s, cp)
   wide = _wide(cp)
   if s.autoWrap and (s.wrapPending or (wide and s.cursorCol == s.cols - 1)) then
@@ -903,6 +913,12 @@ function feed(s, data)
   return 0
 end function
 
+// Resize a terminal cell grid, preserving the overlapping rectangle and filling blanks.
+// @param cells Existing row-major terminal grid.
+// @param oldCols Width of the old grid in cells.
+// @param oldRows Height of the old grid in cells.
+// @param cols New terminal grid width.
+// @param rows New terminal grid height.
 function _resizeCells(cells, oldCols, oldRows, cols, rows)
   resized = array(cols * rows, _blankCell())
   limitRows = oldRows

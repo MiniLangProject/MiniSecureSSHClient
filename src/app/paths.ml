@@ -10,12 +10,27 @@ import storage.publishfile as publishfile
 
 #if TARGET_OS == "minux"
 // MinUX desktop launches supply display settings but may omit HOME.
+// @returns Home directory reported by the MinUX desktop.
 extern function _desktopHome() from "libminigui_minux.so" symbol "mgs_user_home" returns cstr
 
+// Create a MinUX directory with the requested permission bits.
+// @param path Directory path to create.
+// @param mode Requested directory permissions before applying the process mask.
+// @returns Zero on success or a negative error.
 extern function _mkdir(path as cstr, mode as u32) from "libc.so.1" symbol "mkdir" returns i32
+// Set the process file creation mask on MinUX.
+// @param mask Permission bits to clear on newly created filesystem entries.
+// @returns The previous permission mask.
 extern function _umask(mask as u32) from "libc.so.1" symbol "umask" returns u32
 #elif TARGET_OS == "linux"
+// Create a directory using Linux filesystem permissions.
+// @param path Directory path to create.
+// @param mode Requested directory permissions before applying the process mask.
+// @returns Zero on success or a negative error.
 extern function _mkdir(path as cstr, mode as u32) from "libc.so.6" symbol "mkdir" returns i32
+// Set the Linux process mask for newly created files.
+// @param mask Permission bits to clear on newly created filesystem entries.
+// @returns The previous file creation mask.
 extern function _umask(mask as u32) from "libc.so.6" symbol "umask" returns u32
 #endif
 
@@ -27,6 +42,8 @@ function privateDefaults()
   return true
 end function
 
+// Ensure the application's private directory exists and apply owner access where supported.
+// @param directory Private application directory to prepare.
 function privateDirectory(directory)
   ensureDirectory(directory)
 #if TARGET_OS == "linux" or TARGET_OS == "minux"
@@ -35,6 +52,8 @@ function privateDirectory(directory)
   return directory
 end function
 
+// Apply owner-only file permissions to an existing path on supported systems.
+// @param path Existing application file to protect.
 function protectExisting(path)
 #if TARGET_OS == "linux" or TARGET_OS == "minux"
   if fs.exists(path) then publishfile.ownerMode(path, false, true) end if
@@ -44,6 +63,7 @@ end function
 
 // Do not change arbitrary parent directories or follow links. The private
 // directory itself protects entries that cannot be tightened individually.
+// @param directory Directory containing encrypted logs and pending replacements.
 function protectLogs(directory)
 #if TARGET_OS == "linux" or TARGET_OS == "minux"
   for each name in fs.listDir(directory)
@@ -77,6 +97,8 @@ function dataDirectory()
 #endif
 end function
 
+// Create a missing directory and report any failure to make it available.
+// @param directory Directory to create along with missing parents.
 function ensureDirectory(directory)
   if fs.isDir(directory) then return directory end if
   parent = path.directoryName(directory)

@@ -290,6 +290,10 @@ end function
 
 // PK_OK echoes the exact algorithm and key. A refusal keeps the server's
 // offered methods so the UI can decide whether to offer a password.
+// @param t SSH transport for the connection.
+// @param user Remote login name.
+// @param algorithm SSH authentication algorithm name.
+// @param keyBlob Encoded SSH public key used for the login attempt.
 function _publicKeyProbe(t, user, algorithm, keyBlob)
   probe = _baseRequest(user, "publickey") + wire.bool(false) + wire.text(algorithm) + wire.string(keyBlob)
   transport.send(t, probe)
@@ -312,6 +316,12 @@ function _publicKeyProbe(t, user, algorithm, keyBlob)
   end while
 end function
 
+// Submit a signed SSH public-key authentication request.
+// @param t SSH transport for the connection.
+// @param user Remote login name.
+// @param algorithm SSH authentication algorithm name.
+// @param keyBlob Encoded SSH public key used for the login attempt.
+// @param signatureBlob Encoded signature returned for this authentication request.
 function _sendSigned(t, user, algorithm, keyBlob, signatureBlob)
   request = _baseRequest(user, "publickey") + wire.bool(true) + wire.text(algorithm) + wire.string(keyBlob) + wire.string(signatureBlob)
   transport.send(t, request)
@@ -320,6 +330,9 @@ end function
 
 // Call only after the application's mandatory host-key decision. The local
 // agent is asked to sign only when the server accepts the selected identity.
+// @param t SSH transport for the connection.
+// @param user Remote login name.
+// @param fingerprint Public key fingerprint selected in the profile.
 function agentLogin(t, user, fingerprint)
   identity = agent.find(fingerprint)
   _serviceRequest(t)

@@ -11,24 +11,41 @@ import ssh.agentio as io
 import ssh.clientkey as keys
 import ssh.wire as wire
 
+// Largest accepted agent protocol message in bytes.
 const MAX_FRAME = 262144
+// Maximum identity count accepted from the local agent.
 const MAX_IDENTITIES = 512
+// Agent opcode requesting available public identities.
 const REQUEST_IDENTITIES = 11
+// Reply opcode introducing an identity list.
 const IDENTITIES_ANSWER = 12
+// Agent opcode requesting a signature over an SSH authentication payload.
 const SIGN_REQUEST = 13
+// Reply opcode carrying the signature returned by the agent.
 const SIGN_RESPONSE = 14
 
+// Public identity advertised by a local SSH agent.
 struct Identity
+  // SSH algorithm name decoded from the public key.
   algorithm,
+  // Complete public key in SSH wire format.
   blob,
+  // Fingerprint used to find the same key on a later connection.
   fingerprint,
+  // Descriptive label supplied by the agent.
   comment
 end struct
 
+// Create an error scoped to the local SSH agent protocol.
+// @param message Diagnostic describing the failure.
 function _error(message)
   return error(4521, "ssh.agent: " + message)
 end function
 
+// Read or write the entire buffer, allowing partial transfers.
+// @param handle Open connection to the local SSH agent.
+// @param buffer Complete message buffer to send or fill.
+// @param writing True to send bytes, false to receive them.
 function _all(handle, buffer, writing)
   offset = 0
   while offset < len(buffer)
@@ -39,6 +56,9 @@ function _all(handle, buffer, writing)
   return buffer
 end function
 
+// Frame one request and read a bounded reply on an open agent connection.
+// @param handle Open connection to the local SSH agent.
+// @param payload Encoded agent request before adding its length prefix.
 function _request(handle, payload)
   _all(handle, wire.u32(len(payload)) + payload, true)
   header = _all(handle, bytes(4), false)
@@ -47,6 +67,8 @@ function _request(handle, payload)
   return _all(handle, bytes(size), false)
 end function
 
+// Open a local agent connection for one request and close it afterwards.
+// @param payload Encoded agent request before adding its length prefix.
 function _exchange(payload)
   if len(payload) < 1 or len(payload) > MAX_FRAME then return _error("agent request is too large") end if
   handle = io.open()
@@ -55,6 +77,8 @@ function _exchange(payload)
   return result
 end function
 
+// Read the leading algorithm identifier from an SSH public key blob.
+// @param blob SSH wire representation of an agent public key.
 function _algorithm(blob)
   reader = wire.reader(blob)
   algorithm = wire.readText(reader)
@@ -69,6 +93,7 @@ function _algorithm(blob)
   return ""
 end function
 
+// Request and decode the public identities currently offered by the agent.
 function identities()
   response = wire.reader(_exchange(wire.byte(REQUEST_IDENTITIES)))
   if wire.readByte(response) != IDENTITIES_ANSWER then return _error("agent refused to list identities") end if
@@ -87,6 +112,8 @@ function identities()
   return result
 end function
 
+// Find the advertised key matching the stored fingerprint or report its absence.
+// @param fingerprint Public key fingerprint selected in the profile.
 function find(fingerprint)
   for each identity in identities()
     if identity.fingerprint == fingerprint then return identity end if
@@ -95,6 +122,8 @@ function find(fingerprint)
 end function
 
 // Internal authentication path. No private key leaves the agent.
+// @param identity Public identity whose matching private key is held by the agent.
+// @param authRequest SSH authentication data to sign.
 function sign(identity, authRequest)
   payload = wire.byte(SIGN_REQUEST) + wire.string(identity.blob) + wire.string(authRequest) + wire.u32(0)
   response = wire.reader(_exchange(payload))
