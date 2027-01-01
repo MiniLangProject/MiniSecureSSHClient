@@ -40,8 +40,7 @@ German original of the user's requirement:
 ## 3. Non-goals
 
 - No SSH server, no jump-host/bastion manager, no terminal multiplexer.
-- No X11 forwarding, no agent forwarding, no port forwarding in v1 (agent
-  forwarding would defeat the security model).
+- No X11, agent, remote or dynamic forwarding.
 - SCP is outside the current file transfer scope.
 - No replacement for OpenSSH configuration files; profiles live in our database.
 - No cloud component, no remote account, no telemetry.
@@ -101,7 +100,7 @@ Crypto and protocol gaps, checked against compiler 1.3.33 on 2026-12-18 (see
 
 | Gap | Impact | Decision |
 | --- | --- | --- |
-| No Ed25519 signing or key generation (verify only) | Ed25519 client keys cannot be created or used | 1.3.34 adds `ed25519.keyPair`/`sign`; adopted only if signing is constant-time, otherwise client keys stay ECDSA P-256 |
+| Portable Ed25519 signing fallback | Private operations need a native implementation | Use Monocypher for stored seeds or the selected agent |
 | No RSA signing or key generation (verify only) | RSA client keys cannot be created or used | **decided 2026-12-25**: RSA keys are imported, not generated; PKCS#1 v1.5 signing runs through the Windows CNG provider (`src\ssh\rsakey.ml`), `std.crypto.rsa` stays verify-only |
 | No JSON module | MCP is JSON-RPC 2.0 over stdio | `std.json` arrives in 1.3.34; M6 waits for it, no hand-written parser |
 | `std.process` cannot spawn a child with pipes | the app cannot start and supervise the bridge itself | `process.spawn` arrives in 1.3.34 |
@@ -325,7 +324,8 @@ consume the login banner the user expects to see.
 
 ### 7.3 Key manager
 
-- Generate: ECDSA P-256 (`ecdsa-sha2-nistp256`) using the platform signer.
+- Generate ECDSA P-256 or Ed25519. Derive Ed25519 public keys from the
+  32-byte seed before import and login. Check both OpenSSH public copies.
 - Every key carries a label that is used only inside the vault. New keys ask for
   it up front; an import proposes the key comment or the file name and asks
   before storing; a stored key can be renamed later. A label is unique — a taken
@@ -339,19 +339,30 @@ consume the login banner the user expects to see.
 - Public key: always readable, copyable, showable as OpenSSH format.
 - Private key: stored encrypted in the vault; export is an explicit, confirmed
   user action with a warning and a user-chosen path, never silent or automatic.
-- Stored private material: ECDSA P-256 as the 32-byte scalar, RSA as the
-  canonical PKCS#1 `RSAPrivateKey` DER. Both are encrypted under the vault
-  subkey; the file passphrase of an imported key is never stored.
-- Import formats: OpenSSH `openssh-key-v1` (unencrypted), PuTTY PPK v2
-  (unencrypted and `aes256-cbc`), PKCS#1 `RSA PRIVATE KEY`, SEC1 `EC PRIVATE
-  KEY` (P-256), PKCS#8 in PEM and DER (`PRIVATE KEY` and `ENCRYPTED PRIVATE
-  KEY`, PBES2 with PBKDF2 and AES-CBC) and PKCS#12/PFX with a single RSA key.
-  A protected file asks for its passphrase at import time (up to three
-  attempts); it is used in memory only and wiped. The key is validated with a
-  self-test before it enters the store.
+- Store a P-256 private scalar, Ed25519 seed or RSA PKCS#1 DER under the
+  per-key vault subkey. Never store file passphrases. Prompt up to three
+  times at import and use background workers for key file operations.
+- Import and export [OpenSSH](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.key)
+  files with one identity. Accept unencrypted files or AES-256-CTR with
+  bcrypt, an 8–64 byte salt and 1–512 rounds. Verify the check integers,
+  public identity and padding. The desktop defaults to protected OpenSSH
+  export with a fresh 16-byte salt and 32 rounds.
+- Import and export PuTTY PPK v3 using HMAC-SHA-256 over the header fields,
+  public blob and padded private plaintext. Protected exports use
+  Argon2id with a fresh 16-byte salt, 65,536 KiB of memory, three passes,
+  one lane and AES-256-CBC. Imports accept Argon2id, Argon2i and Argon2d.
+  Limit memory to 262,144 KiB, passes to 128, lanes to 16, salts to 8–64
+  bytes and memory times passes to 2,097,152 KiB. Check the MAC before
+  interpreting private fields. Unencrypted v3 uses an empty MAC key.
+- On Windows, PPK v2 authenticates padded plaintext. The reader also accepts
+  files written by previous client versions with a valid ciphertext MAC.
+  PPK v2, PFX, protected PKCS#8 and RSA private signing use Windows providers.
+- Additional import formats include PKCS#1 RSA, SEC1 P-256, PKCS#8 PEM and
+  DER (plain or encrypted with PBES2, PBKDF2 and AES-CBC) and PKCS#12/PFX
+  with one exportable RSA key.
 - Imported keys are named before they are stored: the dialog proposes the key
   comment or the file name, and the user can replace it.
-- Export formats: OpenSSH (unencrypted), PPK v2 (unencrypted and `aes256-cbc`),
+- Additional export formats for RSA and P-256 include
   PKCS#8 PEM (unencrypted and PBES2/AES-256-CBC with PBKDF2-HMAC-SHA256).
   PKCS#1 PEM is offered as an additional choice for RSA keys. The dialog warns
   before the first write, asks the file passphrase twice (at least 8 characters)
@@ -360,11 +371,8 @@ consume the login banner the user expects to see.
   writes and flushes a temporary file in the same directory, then installs it
   with one atomic rename. A failed stage or installation leaves the existing
   destination in place.
-- Refused on purpose, with a specific message: encrypted OpenSSH keys
-  (`bcrypt_pbkdf` and Blowfish), PPK v3 (`argon2id`), legacy
-  `Proc-Type: 4,ENCRYPTED` PEM, non-exportable PFX keys and Ed25519 private
-  keys. Those need a primitive the toolchain does not provide, and the agent
-  stays the only Ed25519 path.
+- Reject legacy encrypted PEM, unsupported OpenSSH ciphers, non-exportable
+  PFX and incompatible algorithm or file combinations.
 - Key assignment to profiles (one key per profile, multiple profiles may share).
   A profile with `publickey` authentication uses its assigned key for login; a
   password can stay stored as an explicit fallback and is only sent after the
@@ -389,13 +397,26 @@ Target algorithm set (v1):
 | Host key | `ssh-ed25519`, `rsa-sha2-256/512`, `ecdsa-sha2-nistp256` - all three verified through `std.crypto` |
 | Cipher | `aes256-gcm@openssh.com` (packet length as AAD), fallback `aes256-ctr` + `hmac-sha2-256` |
 | Compression | none |
-| User auth | `password`, `keyboard-interactive`, `publickey` with ECDSA P-256 and RSA keys. RSA signs with `rsa-sha2-512` and falls back to `rsa-sha2-256`; there is no SHA-1 `ssh-rsa` signature, although the key blob keeps the name `ssh-rsa`. A profile login uses one `ssh-userauth` service: the assigned key first; a password is only sent after a visible "Passwort statt Schlüssel" confirmation and only if the server still lists `password` |
+| User auth | `password`, `keyboard-interactive`, `publickey` with Ed25519, ECDSA P-256 and RSA keys. RSA signs with `rsa-sha2-512` and falls back to `rsa-sha2-256`; there is no SHA-1 `ssh-rsa` signature, although the key blob keeps the name `ssh-rsa`. A profile login uses one `ssh-userauth` service: the assigned key first; a password is only sent after a visible "Passwort statt Schlüssel" confirmation and only if the server still lists `password` |
 | Connection | one `session` channel per connection: PTY request, `env`, `shell`, `exec`, `window-change`, `exit-status`, stderr as extended data, keepalive |
 
 The client responds to a peer-initiated key re-exchange and requires the
-verified host key to remain unchanged during the connection. Port forwarding,
-agent forwarding, X11 forwarding and client-initiated rekey remain outside
-the implemented scope.
+verified host key to remain unchanged during the connection. Client-initiated
+rekey remains outside the implemented scope.
+
+**Local TCP forwarding** follows [RFC 4254 section 7.2](https://www.rfc-editor.org/rfc/rfc4254#section-7.2).
+A connected desktop tab can own one listener bound to `127.0.0.1`. Recheck
+the saved target, profile revision and pinned host fingerprint when opening
+a separate authenticated SSH transport. Refuse all server-initiated channels.
+Open a `direct-tcpip` channel per accepted connection with the requested
+destination and the actual loopback peer address and port. Up to 16 peers
+can share the transport. Each has a 128 KiB receive window and a 32 KiB
+packet cap. Grant credit after local delivery. Preserve TCP half-closes.
+Stop the worker on disconnect, reconnect, tab close and application exit.
+Never save or restore listeners. MCP cannot configure a forward. Session
+events record the start, stop and refusals without recording TCP payloads.
+On MinUX, test the loopback bind before requesting a second SSH login.
+Explain the limitation when the kernel rejects it and leave forwarding off.
 
 Behaviour: host key check before any authentication, hard failure on mismatch,
 configurable connect/auth timeouts, clean disconnect, no automatic reconnect with
@@ -697,7 +718,7 @@ terminal contents.
 | Host key changed | Connection refused, profile marked, user must confirm explicitly |
 | Auth failed | Clear message (wrong key/password/permissions), no retry loop |
 | Wrong key-file passphrase on import | Prompt stays open, up to three attempts, then a plain "passphrase is wrong" message; nothing is stored |
-| Unsupported key-file variant | Specific message naming the variant (encrypted OpenSSH, PPK v3, legacy PEM, non-exportable PFX, Ed25519) instead of a generic parse error |
+| Unsupported key-file variant | Explain unsupported encryption, key type or file format separately from wrong passphrases |
 | Key export cancelled or path not writable | No file is written; the key stays in the vault and the dialog reports the reason |
 | Connection dropped | Session marked disconnected, log closed, no silent reconnect |
 | Vault file corrupt | Detected via SQLite integrity check and GCM tags; restore path documented |
@@ -757,11 +778,10 @@ terminal contents.
 - Crypto test vectors before anything depends on them: PBKDF2 (RFC 8018), HKDF
   (RFC 5869), AES-GCM (NIST SP 800-38D), X25519 (RFC 7748), ECDSA P-256
   verification, plus the SSH key-exchange hash and packet-MAC vectors.
-- Signing keys are only accepted for client keys if the primitive is
-  constant-time. The portable Ed25519 *verify* fallback is fine because it only
-  touches public data; a soft Ed25519 *sign* path would leak the private key to a
-  local observer and is therefore rejected. The client uses ECDSA P-256 (CNG)
-  for vaulted keys and delegates Ed25519 signatures to the local SSH agent.
+- Ed25519 private operations use the native
+  [Monocypher Ed25519 API](https://monocypher.org/manual/ed25519) or the
+  user-selected agent. Never use the portable MiniLang verification fallback
+  for private-key operations. The client wipes decrypted seeds after login.
 - RSA private operations run through the Windows CNG provider only
   (`NCryptImportKey`/`NCryptSignHash` over PKCS#1 v1.5). The stored PKCS#1 copy
   exists for re-encoding and is wiped as soon as the CNG key object holds the
@@ -769,15 +789,18 @@ terminal contents.
   `tests\test_cng.ml` pins the CNG primitives (HMAC-SHA-1, PBKDF2, AES-CBC) to
   known-answer vectors.
 - Key files: `tests\test_keyfile.py` writes one fixture per supported format and
-  encryption state (OpenSSH, PPK v2 plain/`aes256-cbc`, PKCS#1, SEC1, PKCS#8
+  encryption state (OpenSSH, PPK v3, PPK v2 plain/`aes256-cbc`, PKCS#1, SEC1, PKCS#8
   PEM/DER encrypted and plain, PFX with and without password) with the Python
   `cryptography` package, then `tests\test_keyfile.ml` imports them, proves the
   derived public blob matches the fixture, writes every export format back and
   the Python side verifies those files with an independent implementation
   (`cryptography`, `paramiko`) including the RSA modulus. Negative cases cover a
-  wrong passphrase, truncated DER, garbage input, encrypted OpenSSH, PPK v3,
-  legacy encrypted PEM and an Ed25519 key. No private key is committed: the
-  fixtures are generated by the test run.
+  wrong passphrase, truncated DER, garbage input, changed PPK metadata,
+  oversized Argon2 parameters and legacy encrypted PEM. Tests generate all
+  private keys at runtime.
+- `tests/test_modern_keys.ml` verifies protected key round trips across the
+  desktop targets. `tests/test_forward.py` checks a pinned loopback server,
+  Ed25519 login, parallel channels, refusal, half-close and listener teardown.
 - RSA key login is exercised live: `tests\test_ssh.ml rsakey` imports a key file
   and authenticates against `tests\interop\paramiko_server.py`, which also
   proves the `rsa-sha2-512` signature that paramiko accepts.
@@ -835,7 +858,7 @@ terminal contents.
 | O2 | KDF | PBKDF2-HMAC-SHA-256 (`std.crypto`) / Argon2id later | **decided**: PBKDF2 now, algorithm id stored so Argon2id can follow |
 | O3 | SSH implementation | pure MiniLang on `std.crypto` / native library binding | **decided**: pure MiniLang; every primitive needed is verified in `docs/VALIDATION.md` |
 | O4 | MCP transport | stdio / local HTTP | **revised 2026-12-21**: GUI-hosted Streamable HTTP on `127.0.0.1:42871/mcp` |
-| O5 | Platform | Windows only / cross-platform | Windows and Linux x64 share the MiniGui desktop and the SSH, SFTP and storage core |
-| O6 | Key formats | OpenSSH only / + `.ppk` | **decided 2026-12-25**: OpenSSH, PuTTY PPK v2, PKCS#1, SEC1, PKCS#8 (PEM/DER) and PKCS#12/PFX for import; OpenSSH, PPK v2, PKCS#8 and (RSA only) PKCS#1 for export. Encrypted OpenSSH, PPK v3 and legacy encrypted PEM stay refused (see 7.3) |
+| O5 | Platform | Windows only / cross-platform | Windows, Linux and MinUX x64 share the MiniGui desktop and the SSH, SFTP and storage core |
+| O6 | Key formats | Interoperability and protected export | OpenSSH, PPK v2/v3 and additional PEM/DER formats with platform limits in section 7.3 |
 | O7 | UI language | German / English / both | **decided 2026-12-22**: both, switchable at runtime from JSON catalogues (`lang\*.json`, see 7.10) |
 | O8 | Terminal scope | exec only / interactive PTY | interactive PTY (required by the goal) |

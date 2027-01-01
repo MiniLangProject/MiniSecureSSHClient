@@ -43,6 +43,7 @@ def main():
     parser.add_argument("--minigui", type=Path, default=TOOLS / "MiniGui")
     parser.add_argument("--terminal-only", action="store_true", help="Build without MiniGui")
     parser.add_argument("--sqlite", type=Path, default=ROOT / "build/minux-x64/native/libsqlite3.so.0")
+    parser.add_argument("--keys", type=Path, default=ROOT / "build/minux-x64/native")
     parser.add_argument("--out", type=Path, default=ROOT / "build/minux-x64")
     parser.add_argument("--object-pipeline", action="store_true")
     args = parser.parse_args()
@@ -82,6 +83,8 @@ def main():
             "msssh-gui": compile_client("main.ml", "msssh-gui", ["-I", args.minigui]),
             "libminigui_minux.so": native / "libminigui_minux.so",
             "libsqlite3.so.0": args.sqlite,
+            "libmsssh_keys.so": args.keys / "libmsssh_keys.so",
+            "KeyFormats-NOTICES.txt": args.keys / "KeyFormats-NOTICES.txt",
             "german.json": ROOT / "lang/german.json",
             "Roboto-NOTICE.txt": native / "Roboto-NOTICE.txt",
             "english.json": ROOT / "lang/english.json",

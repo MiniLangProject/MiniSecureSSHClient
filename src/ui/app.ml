@@ -35,6 +35,7 @@ import ssh.transport as transport
 import ssh.auth as auth
 import ssh.agent as agent
 import ssh.sftp as sftp
+import ssh.forward as forward
 import ssh.metrics as metrics
 import ssh.session as sshsess
 import ssh.clientkey as clientkey
@@ -163,7 +164,14 @@ struct Tab
   // Latency and throughput counters shared with this tab's file transfers.
   meter,
   // Number of bytes queued so far during a simulated AI typing operation.
-  typingBytes = 0
+  typingBytes = 0,
+  // Optional local TCP forward stopped when this session ends.
+  tunnel = void
+end struct
+
+// @internal
+struct ForwardForm
+  localEdit, hostEdit, portEdit, status, choice = void
 end struct
 
 // Controls of the profile editor dialog.
@@ -215,7 +223,9 @@ struct ExportForm
   // Handle of the export dialog that owns the controls.
   form,
   // Combo box choosing the output format.
-  combo
+  combo,
+  // Format identifiers in display order for this key and platform.
+  formats
 end struct
 
 // Controls of the name dialog shared by "new key", "import" and "rename".
@@ -225,7 +235,11 @@ struct NameForm
   // Edit field carrying the proposed or current label.
   edit,
   // Label index used for the validation error.
-  statusIndex
+  statusIndex,
+  // Optional algorithm picker shown for new login keys.
+  algorithm = void,
+  // Selected algorithm captured before the dialog destroys its controls.
+  ed = false
 end struct
 
 // Controls of the passphrase dialog used for encrypted export formats.
@@ -331,6 +345,10 @@ _logSettings = void
 _bFiles = void
 // Active session button for the statistics window.
 _bStats = void
+// Local forwarding action for the currently connected tab.
+_bForward = void
+// Active forwarding dialog, cleared when the dialog is dismissed.
+_forwardForm = void
 // Session toolbar button displaying the effective AI permission.
 _bTabAi = void
 // Open profile editor dialog, void when closed.
@@ -525,6 +543,7 @@ function parsePort(text)
   for each ch in raw
     if ch < 48 or ch > 57 then return -1 end if
     value = value * 10 + (ch - 48)
+    if value > 65535 then return -1 end if
   end for
   if value < 1 or value > 65535 then return -1 end if
   return value
@@ -662,6 +681,13 @@ function layoutShell()
     tabAiY = top + TOOLBAR_H + TOOLBAR_GAP
   end if
   button.move(_bTabAi, tabAiX, tabAiY, TAB_AI_BUTTON_W, TOOLBAR_H)
+  forwardX = tabAiX + TAB_AI_BUTTON_W + TOOLBAR_GAP
+  forwardY = tabAiY
+  if forwardX + 164 > right then
+    forwardX = left
+    forwardY = tabAiY + TOOLBAR_H + TOOLBAR_GAP
+  end if
+  button.move(_bForward, forwardX, forwardY, 164, TOOLBAR_H)
 
   listTop = y + TOOLBAR_H + 14
   listHeight = top + rect[3] - listTop - HINT_H - 8
@@ -670,7 +696,7 @@ function layoutShell()
   if _logView is not void and _logView.visible then logs.layout(_logView, rect) end if
   MiniGui.Control.setBounds(_hint, left, listTop + listHeight + 8, width, HINT_H)
 
-  terminalTop = tabAiY + TOOLBAR_H + TOOLBAR_GAP
+  terminalTop = forwardY + TOOLBAR_H + TOOLBAR_GAP
   terminalHeight = top + rect[3] - terminalTop
   if terminalHeight < 80 then terminalHeight = 80 end if
   for each tab in _sessions
@@ -1121,18 +1147,43 @@ function _keyMessage(result)
   return result.message
 end function
 
+// @internal
+function _keyWorker(request)
+  format = request[0]
+  data = request[1]
+  passphrase = request[2]
+  if format == "import" then return keyimport.parse(data, passphrase) end if
+  if format == "openssh" or format == "openssh-enc" then return keyexport.openssh(data, data.label, passphrase) end if
+  if format == "ppk" or format == "ppk-enc" then return keyexport.ppk(data, data.label, passphrase) end if
+  if format == "ppk3" or format == "ppk3-enc" then return keyexport.ppk3(data, data.label, passphrase) end if
+  if format == "pkcs8" or format == "pkcs8-enc" then return keyexport.pkcs8Pem(data, passphrase) end if
+  if format == "pkcs1" then return keyexport.pkcs1Pem(data) end if
+  return error(keyfile.ERR_FORMAT, "Unknown export format")
+end function
+
+// Keep Argon2, bcrypt and PBKDF2 off the GUI thread.
+// @internal
+function _keyJob(request)
+  worker = Thread(_keyWorker, "key-format")
+  if not worker.Start(request) then
+    worker.Close()
+    return _error(4815, i18n.t("status.thread_failed"))
+  end if
+  return _waitWorker(worker, true)
+end function
+
 // Parses a key file, asking for the passphrase when the format needs one.
 // Returns void when the user cancels the prompt.
 // @internal
 function _parseKeyFile(data, owner)
   global _app
-  result = try(keyimport.parse(data, ""))
+  result = try(_keyJob(["import", data, ""]))
   if typeof(result) != "error" then return result end if
   if result.code != keyfile.ERR_PASSPHRASE_REQUIRED and result.code != keyfile.ERR_PASSPHRASE_WRONG then return result end if
   for attempt = 1 to 3
     passphrase = prompt.ask(_app, owner, i18n.t("keys.import.passphrase.title"), i18n.t("keys.import.passphrase.prompt"), true)
     if passphrase == "" then return void end if
-    result = try(keyimport.parse(data, passphrase))
+    result = try(_keyJob(["import", data, passphrase]))
     if typeof(result) != "error" then return result end if
     if result.code != keyfile.ERR_PASSPHRASE_WRONG then return result end if
   end for
@@ -1184,22 +1235,13 @@ function _exportKeyData(record)
 end function
 
 // @internal
-function _exportFormatId(index)
-  if index == 0 then return "openssh" end if
-  if index == 1 then return "ppk" end if
-  if index == 2 then return "ppk-enc" end if
-  if index == 3 then return "pkcs8" end if
-  if index == 4 then return "pkcs8-enc" end if
-  if index == 5 then return "pkcs1" end if
-  return ""
-end function
-
-// @internal
 function _onExportFormat(state, id)
   global _exportForm
   if id != "export" and id != "ok" then return "" end if
   if _exportForm is void then return "" end if
-  return _exportFormatId(darkform.comboIndex(_exportForm.combo))
+  index = darkform.comboIndex(_exportForm.combo)
+  if index < 0 or index >= len(_exportForm.formats) then return "" end if
+  return _exportForm.formats[index]
 end function
 
 // Asks for the output format. Returns the format id, "cancel" or an error.
@@ -1207,16 +1249,31 @@ end function
 function _askExportFormat(owner, record)
   global _app
   global _exportForm
-  labels = [i18n.t("keys.format.openssh"), i18n.t("keys.format.ppk"), i18n.t("keys.format.ppk_enc"), i18n.t("keys.format.pkcs8"), i18n.t("keys.format.pkcs8_enc")]
-  if record.keyType == "ssh-rsa" then labels = labels + [i18n.t("keys.format.pkcs1")] end if
+  formats = ["openssh"]
+#if TARGET_OS == "windows"
+  formats = formats + ["ppk", "ppk-enc"]
+#endif
+  selected = len(formats)
+  formats = formats + ["openssh-enc", "ppk3", "ppk3-enc"]
+  if record.keyType != "ssh-ed25519" then
+    formats = formats + ["pkcs8"]
+#if TARGET_OS == "windows"
+    formats = formats + ["pkcs8-enc"]
+#endif
+  end if
+  if record.keyType == "ssh-rsa" then formats = formats + ["pkcs1"] end if
+  labels = []
+  for each format in formats
+    labels = labels + [i18n.t("keys.format." + str.replaceAll(format, "-", "_"))]
+  end for
   state = darkform.create(owner, i18n.t("keys.export.title"), i18n.f1("keys.export.subtitle", record.label + " (" + record.keyType + ")"), 640, 268)
   if typeof(state) == "error" then return state end if
   darkform.label(state, i18n.t("keys.export.format"), 24, 78, 592, 20, "note")
-  combo = darkform.combo(state, 24, 100, 592, labels, 0)
+  combo = darkform.combo(state, 24, 100, 592, labels, selected)
   darkform.label(state, i18n.t("keys.export.warning"), 24, 142, 592, 44, "error")
   darkform.addButton(state, 24, 210, 170, 34, i18n.t("keys.export.action"), "normal", "export")
   darkform.addButton(state, 446, 210, 170, 34, i18n.t("common.cancel"), "normal", "cancel")
-  _exportForm = ExportForm(state, combo)
+  _exportForm = ExportForm(state, combo, formats)
   choice = darkform.ask(_app, owner, state, _onExportFormat)
   _exportForm = void
   return choice
@@ -1282,17 +1339,17 @@ function _exportKey(form, record)
   end if
   if format == "" or format == "cancel" then return "" end if
   passphrase = ""
-  if format == "ppk-enc" or format == "pkcs8-enc" then
+  if str.endsWith(format, "-enc") then
     passphrase = _askExportPassphrase(owner)
     if passphrase == "" then return "" end if
   end if
   filter = i18n.t("keys.filter.all")
   extension = "pem"
-  if format == "openssh" then
+  if format == "openssh" or format == "openssh-enc" then
     filter = i18n.t("keys.filter.openssh")
     extension = "key"
   end if
-  if format == "ppk" or format == "ppk-enc" then
+  if str.startsWith(format, "ppk") then
     filter = i18n.t("keys.filter.ppk")
     extension = "ppk"
   end if
@@ -1312,13 +1369,7 @@ function _exportKey(form, record)
     _keyStatus(form, _keyMessage(data), "error")
     return ""
   end if
-  text = ""
-  if format == "openssh" then text = keyexport.openssh(data, record.label) end if
-  if format == "ppk" then text = keyexport.ppk(data, record.label, "") end if
-  if format == "ppk-enc" then text = keyexport.ppk(data, record.label, passphrase) end if
-  if format == "pkcs8" then text = keyexport.pkcs8Pem(data, "") end if
-  if format == "pkcs8-enc" then text = keyexport.pkcs8Pem(data, passphrase) end if
-  if format == "pkcs1" then text = keyexport.pkcs1Pem(data) end if
+  text = try(_keyJob([format, data, passphrase]))
   crypto.secureZero(data.privateKey)
   if typeof(text) == "error" then
     _keyStatus(form, _keyMessage(text), "error")
@@ -1347,6 +1398,7 @@ function _onNameForm(state, id)
     darkform.setLabelKind(form.form, form.statusIndex, "error")
     return ""
   end if
+  if form.algorithm is not void then form.ed = darkform.comboIndex(form.algorithm) == 1 end if
   return label
 end function
 
@@ -1354,22 +1406,30 @@ end function
 // below the field, for a taken name. Returns the cleaned label or "" when the
 // user cancels.
 // @internal
-function _askKeyLabel(owner, title, subtitle, promptText, suggestion, note = "")
+function _askKeyLabel(owner, title, subtitle, promptText, suggestion, note = "", generating = false)
   global _app
   global _nameForm
   state = darkform.create(owner, title, subtitle, 560, 262)
   if typeof(state) == "error" then return "" end if
-  darkform.label(state, promptText, 24, 78, 512, 20, "note")
-  edit = darkform.edit(state, 24, 100, 512, 30, suggestion, "text")
+  fieldWidth = 512
+  picker = void
+  if generating then
+    fieldWidth = 288
+    darkform.label(state, i18n.t("keys.algorithm"), 326, 78, 210, 20, "note")
+  end if
+  darkform.label(state, promptText, 24, 78, fieldWidth, 20, "note")
+  edit = darkform.edit(state, 24, 100, fieldWidth, 30, suggestion, "text")
+  if generating then picker = darkform.combo(state, 326, 100, 210, ["ECDSA P-256", "Ed25519"], 0) end if
   statusIndex = darkform.label(state, note, 24, 142, 512, 40, "note")
   if note != "" then darkform.setLabelKind(state, statusIndex, "error") end if
   darkform.addButton(state, 24, 198, 160, 34, i18n.t("common.ok"), "primary", "ok")
   darkform.addButton(state, 376, 198, 160, 34, i18n.t("common.cancel"), "normal", "cancel")
-  form = NameForm(state, edit, statusIndex)
+  form = NameForm(state, edit, statusIndex, picker, false)
   _nameForm = form
   outcome = darkform.ask(_app, owner, state, _onNameForm)
   _nameForm = void
-  if outcome == "cancel" then return "" end if
+  if outcome == "cancel" or outcome == "" then return "" end if
+  if generating then return [outcome, form.ed] end if
   return outcome
 end function
 
@@ -1386,9 +1446,14 @@ function _onKeyAction(ui, id)
   if id == "cancel" then return "cancel" end if
   owner = darkform.window(form.form)
   if id == "generate" then
-    label = _askKeyLabel(owner, i18n.t("keys.name.title"), i18n.t("keys.name.subtitle"), i18n.t("keys.name.prompt"), "")
-    if label == "" or label == "cancel" then return "" end if
-    pair = try(clientkey.generate(label, ""))
+    choice = _askKeyLabel(owner, i18n.t("keys.name.title"), i18n.t("keys.name.subtitle"), i18n.t("keys.name.prompt"), "", "", true)
+    if typeof(choice) != "array" then return "" end if
+    pair = void
+    if choice[1] then
+      pair = try(clientkey.generateEd(choice[0]))
+    else
+      pair = try(clientkey.generate(choice[0]))
+    end if
     if typeof(pair) == "error" then
       _keyStatus(form, pair.message, "error")
       return ""
@@ -1966,6 +2031,8 @@ function _syncChrome()
   chrome.setAction(_chrome, tab != void and not tab.closed)
   visible = tab != void and not tab.closed
   button.show(_bFiles, visible)
+  button.show(_bForward, visible)
+  if visible then _forwardCaption(tab) end if
   button.show(_bStats, tab != void)
   if visible then _refreshTabAiCaption() end if
   button.show(_bTabAi, visible)
@@ -2002,6 +2069,7 @@ function _retranslateShell()
   button.setText(_bSettings, i18n.t("toolbar.settings"))
   button.setText(_bLogs, i18n.t("toolbar.logs"))
   button.setText(_bFiles, i18n.t("toolbar.sftp"))
+  _forwardCaption(_activeTab())
   button.setText(_bStats, i18n.t("stats.title"))
   refreshProfiles()
   _syncChrome()
@@ -2242,6 +2310,7 @@ end function
 // @param tab Terminal tab whose session and permissions are in scope.
 function _closeLog(tab)
   if tab is void then return 0 end if
+  _stopForward(tab)
   _logInterruptedTyping(tab)
   _logEvent(tab, "disconnect")
   if typeof(tab.log) == "struct" then sessionlog.close(tab.log) end if
@@ -2314,6 +2383,7 @@ function _keyMaterial(profile)
   if typeof(privateKey) == "error" then return privateKey end if
   // Imported RSA keys are stored as PKCS#1 DER; generated keys are P-256
   // scalars whose point has to be extracted from the public blob.
+  if record.keyType == "ssh-ed25519" then return [privateKey, record.publicBlob, "ssh-ed25519"] end if
   if record.keyType == "ssh-rsa" then return [privateKey, void, "ssh-rsa"] end if
   if record.keyType != "ecdsa-sha2-nistp256" then
     _wipeKeyMaterial(privateKey)
@@ -2361,6 +2431,7 @@ function _connectionWorker(request)
   phase = request[0]
   if phase == "connect" then return transport.connect(request[1], request[2], request[3], request[4]) end if
   if phase == "key" then return auth.login(request[1], request[2], request[3], request[4]) end if
+  if phase == "edkey" then return auth.loginEd(request[1], request[2], request[3], request[4]) end if
   if phase == "rsakey" then return auth.loginRsa(request[1], request[2], request[3]) end if
   if phase == "agent" then return auth.agentLogin(request[1], request[2], request[3]) end if
   if phase == "sftp" then return sftp.open(request[1]) end if
@@ -2414,7 +2485,9 @@ function _authenticate(t, profile, remember, browser, deadline)
     material = _keyMaterial(profile)
     if typeof(material) == "error" then return material end if
     transport.setDeadline(t, timeout)
-    if material[2] == "ssh-rsa" then
+    if material[2] == "ssh-ed25519" then
+      attempt = try(_connectionPhase(["edkey", t, profile.username, material[0], material[1]], browser, deadline))
+    else if material[2] == "ssh-rsa" then
       attempt = try(_connectionPhase(["rsakey", t, profile.username, material[0]], browser, deadline))
     else
       attempt = try(_connectionPhase(["key", t, profile.username, material[0], material[1]], browser, deadline))
@@ -2767,6 +2840,118 @@ function _closeTab(index)
     if answer != "yes" then return 0 end if
   end if
   return _removeTab(index)
+end function
+
+// @internal
+function _forwardCaption(tab)
+  text = i18n.t("forward.title")
+  if tab is not void and tab.tunnel is not void then text = i18n.f1("forward.active", tab.tunnel.port) end if
+  return button.setText(_bForward, text)
+end function
+
+// @internal
+function _stopForward(tab)
+  if tab.tunnel is void then return 0 end if
+  tunnel = tab.tunnel
+  tab.tunnel = void
+  try(forward.stop(tunnel))
+  _logEvent(tab, "local forward stopped " + tunnel.port)
+  if tab.index == _active + 1 and _shellOpen then _forwardCaption(tab) end if
+  return 0
+end function
+
+// @internal
+function _monitorForward(tab)
+  if forward.ended(tab.tunnel) then
+    _stopForward(tab)
+    _setStatus(i18n.f1("forward.ended", tab.title), "error")
+  else if forward.takeRefusals(tab.tunnel) > 0 then
+    _setStatus(i18n.f1("forward.refused", tab.title), "error")
+    _logEvent(tab, "local forward connection refused")
+  end if
+  return 0
+end function
+
+// @internal
+function _forwardIdle(state)
+  return pumpSessions()
+end function
+
+// @internal
+function _forwardAction(state, id)
+  global _forwardForm
+  form = _forwardForm
+  if id != "ok" or form is void then return "" end if
+  localPort = parsePort(darkform.text(form.localEdit))
+  host = str.trim(darkform.text(form.hostEdit))
+  target = parsePort(darkform.text(form.portEdit))
+  if localPort < 1 or not forward.valid(localPort, host, target) then
+    darkform.setLabel(state, form.status, i18n.t("forward.invalid"))
+    darkform.setLabelKind(state, form.status, "error")
+    return ""
+  end if
+  form.choice = [localPort, host, target]
+  return "start"
+end function
+
+// @internal
+function _showForward(tab)
+  global _app
+  global _win
+  global _forwardForm
+  if tab is void or tab.closed then return 0 end if
+  if tab.tunnel is not void then
+    t = tab.tunnel
+    summary = i18n.f3("forward.stop_prompt", t.port, t.host, t.target)
+    if darkform.confirm(_app, _win, i18n.t("forward.title"), summary, i18n.t("forward.stop"), "danger") then
+      _stopForward(tab)
+      _setStatus(i18n.t("forward.stopped"), "ok")
+    end if
+    return 0
+  end if
+#if TARGET_OS == "minux"
+  if not forward.loopbackAvailable() then
+    darkform.alert(_app, _win, i18n.t("forward.title"), i18n.t("forward.unsupported"))
+    return 0
+  end if
+#endif
+  state = darkform.create(_win, i18n.t("forward.title"), tab.summary, 590, 322)
+  darkform.label(state, i18n.t("forward.local"), 24, 78, 126, 20, "note")
+  darkform.label(state, i18n.t("forward.host"), 164, 78, 258, 20, "note")
+  darkform.label(state, i18n.t("forward.target"), 436, 78, 130, 20, "note")
+  localEdit = darkform.edit(state, 24, 100, 126, 32, "", "text")
+  hostEdit = darkform.edit(state, 164, 100, 258, 32, "127.0.0.1", "text")
+  portEdit = darkform.edit(state, 436, 100, 130, 32, "", "text")
+  darkform.label(state, i18n.t("forward.hint"), 24, 148, 542, 64, "note")
+  status = darkform.label(state, "", 24, 214, 542, 34, "note")
+  darkform.addButton(state, 242, 260, 156, 36, i18n.t("forward.start"), "primary", "ok")
+  darkform.addButton(state, 410, 260, 156, 36, i18n.t("common.cancel"), "normal", "cancel")
+  form = ForwardForm(localEdit, hostEdit, portEdit, status)
+  _forwardForm = form
+  result = try(darkform.ask(_app, _win, state, _forwardAction, _forwardIdle))
+  _forwardForm = void
+  if typeof(result) == "error" then return result end if
+  if result != "start" or tab.closed or not _shellOpen then return 0 end if
+  profile = _profileById(tab.profileId)
+  snapshot = tab.connectionProfile
+  if not profiles.sameTarget(profile, snapshot) or profile.updatedAt != snapshot.updatedAt then return _error(4818, i18n.t("status.profile_changed")) end if
+  opened = _openAuthenticated(profile, tab.sess.channel.transport.hostKeyFingerprint)
+  if opened is void then return 0 end if
+  if tab.closed or not _shellOpen then
+    transport.close(opened.transport)
+    return 0
+  end if
+  choice = form.choice
+  tunnel = try(forward.start(opened.transport, choice[0], choice[1], choice[2]))
+  if typeof(tunnel) == "error" then
+    transport.close(opened.transport)
+    return _error(4857, i18n.f1("forward.failed", choice[0]))
+  end if
+  tab.tunnel = tunnel
+  _forwardCaption(tab)
+  _logEvent(tab, "local forward started " + tunnel.port + " -> " + tunnel.host + ":" + tunnel.target)
+  _setStatus(i18n.f3("forward.running", tunnel.port, tunnel.host, tunnel.target), "ok")
+  return 0
 end function
 
 // Create a separate SFTP connection for the browser bound to the selected tab.
@@ -3200,6 +3385,7 @@ function pumpSessions()
   while i < len(_sessions)
     tab = _sessions[i]
     if not tab.closed and typeof(tab.sess) == "struct" then
+      if tab.tunnel is not void then _monitorForward(tab) end if
       data = appsession.feed(tab.sess, false)
       if len(data) > 0 then
         terminal.write(tab.term, data)
@@ -3934,6 +4120,7 @@ function _buildProfilePage(app, win)
   global _bSettings
   global _bFiles
   global _bStats
+  global _bForward
   global _bTabAi
 
   list = table.create(_surface, MARGIN, 140, 400, 400)
@@ -3963,6 +4150,7 @@ function _buildProfilePage(app, win)
   _bSettings = settings
   _bLogs = button.create(app, win, "logs", 0, 0, 102, TOOLBAR_H, i18n.t("toolbar.logs"), "normal")
   _bFiles = button.create(app, win, "files", 0, 0, 120, TOOLBAR_H, i18n.t("toolbar.sftp"), "normal")
+  _bForward = button.create(app, win, "forward", 0, 0, 164, TOOLBAR_H, i18n.t("forward.title"), "normal")
   _bStats = button.create(app, win, "stats", 0, 0, 120, TOOLBAR_H, i18n.t("stats.title"), "normal")
   _bTabAi = button.create(app, win, "tab-ai", 0, 0, TAB_AI_BUTTON_W, TOOLBAR_H, _tabAiCaption(void), "normal")
   return 0
@@ -4076,6 +4264,7 @@ function _run(path)
     if button.takeClick(_bSettings) then _guard(try(onSettings(void, void)), i18n.t("action.settings")) end if
     if button.takeClick(_bLogs) then _guard(try(_openLogs()), i18n.t("app.error.logs")) end if
     if button.takeClick(_bTabAi) then _guard(try(_showTabMcp(_activeTab())), i18n.t("action.tab_ai")) end if
+    if button.takeClick(_bForward) then _guard(try(_showForward(_activeTab())), i18n.t("forward.title")) end if
     if button.takeClick(_bStats) then _guard(try(_showStatistics(_activeTab())), i18n.t("stats.title")) end if
     if button.takeClick(_bFiles) then
       tab = _activeTab()

@@ -10,6 +10,7 @@ Reachable from entry: **yes**
 
 - `crypto/cngfile.ml` as `cngfile` → [src/crypto/cngfile.ml](File-src-crypto-cngfile-ml-2092990283.md)
 - `crypto/der.ml` as `der` → [src/crypto/der.ml](File-src-crypto-der-ml-1978921390.md)
+- `crypto/keyformats.ml` as `formats` → [src/crypto/keyformats.ml](File-src-crypto-keyformats-ml-954111876.md)
 - `crypto/pem.ml` as `pem` → [src/crypto/pem.ml](File-src-crypto-pem-ml-1631329257.md)
 - `crypto/pfx.ml` as `pfx` → [src/crypto/pfx.ml](File-src-crypto-pfx-ml-764567697.md)
 - `ssh/clientkey.ml` as `clientkey` → [src/ssh/clientkey.ml](File-src-ssh-clientkey-ml-881228504.md)
@@ -38,7 +39,7 @@ Detects the container format of a key file.
 | `data` | `dynamic` | — | File content. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyimport.ml#L531)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyimport.ml#L617)
 
 <a id="function-function-ssh-keyimport-parse-function-parse-data-passphrase-src-ssh-keyimport-ml-1680907266"></a>
 ### parse
@@ -55,4 +56,4 @@ Parses a key file into KeyData. The passphrase may be empty for unencrypted file
 | `passphrase` | `dynamic` | <code>&#34;&#34;</code> | Passphrase, empty when none. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyimport.ml#L546)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyimport.ml#L632)

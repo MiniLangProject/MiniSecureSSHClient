@@ -10,10 +10,8 @@ http://www.apache.org/licenses/LICENSE-2.0
 
 // Client key material for SSH authentication.
 //
-// v1 uses ECDSA P-256 only. The compiler's Ed25519 signer is a portable soft
-// implementation, so it is not used for private keys (see docs/SPEC.md 12): a
-// local observer could recover the key from timing. ECDSA P-256 is backed by the
-// platform crypto provider.
+// Ed25519 private operations use the native provider, including on Windows
+// and MinUX. The standard library's portable verifier handles public data.
 package ssh.clientkey
 
 import std.bytes as b
@@ -21,6 +19,7 @@ import std.crypto as crypto
 import std.crypto.ecdsa_p256 as ecdsa
 import std.encoding.base64 as base64
 import std.string as strings
+import crypto.keyformats as formats
 import ssh.wire as wire
 
 // @internal
@@ -28,15 +27,15 @@ const ERR = 435
 // @internal
 const ALGORITHM = "ecdsa-sha2-nistp256"
 
-// Generated ECDSA P-256 key pair with label, keys, public blob and comment.
+// Generated ECDSA P-256 or Ed25519 key pair with label, keys, public blob and comment.
 struct KeyPair
   // User-visible label of this key.
   label,
-  // SSH algorithm name, ecdsa-sha2-nistp256 for every key here.
+  // SSH algorithm name for the generated identity.
   algorithm,
-  // 32-byte ECDSA P-256 private scalar.
+  // 32-byte ECDSA P-256 private scalar or Ed25519 seed.
   privateKey,
-  // 64-byte public point, X followed by Y.
+  // P-256 point X followed by Y, or a compressed Ed25519 point.
   publicKey,
   // SSH wire blob of the public key, as stored and exported.
   publicBlob,
@@ -77,6 +76,21 @@ function generate(label, comment = "")
   blob = publicBlob(pair.publicKey)
   if typeof(blob) == "error" then return blob end if
   return KeyPair(label, ALGORITHM, pair.privateKey, pair.publicKey, blob, comment)
+end function
+
+// Generate a fresh Ed25519 login identity with a 32-byte random seed.
+// Returns the key pair whose seed must be wiped by the caller.
+// @param label Local display name for the identity.
+// @param comment Optional authorized_keys comment.
+function generateEd(label, comment = "")
+  seed = crypto.secureRandom(32)
+  point = try(formats.publicEd(seed))
+  if typeof(point) == "error" then
+    crypto.secureZero(seed)
+    return point
+  end if
+  blob = wire.text("ssh-ed25519") + wire.string(point)
+  return KeyPair(label, "ssh-ed25519", seed, point, blob, comment)
 end function
 
 // "ecdsa-sha2-nistp256 AAAA... comment" - the line that goes into

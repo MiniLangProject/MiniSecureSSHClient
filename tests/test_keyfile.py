@@ -90,7 +90,7 @@ def ppk_encrypt(plain, passphrase):
     return encryptor.update(padded) + encryptor.finalize()
 
 
-def write_ppk(path, algorithm, comment, public_blob, private_plain, passphrase=None):
+def write_ppk(path, algorithm, comment, public_blob, private_plain, passphrase=None, legacy=False):
     encryption = "none"
     stored = private_plain
     if passphrase:
@@ -104,7 +104,7 @@ def write_ppk(path, algorithm, comment, public_blob, private_plain, passphrase=N
         + ssh_string(encryption.encode())
         + ssh_string(comment.encode())
         + ssh_string(public_blob)
-        + ssh_string(stored)
+        + ssh_string(stored if legacy else private_plain.ljust(len(stored), bytes(1)))
     )
     mac = hmac.new(mac_key, mac_data, hashlib.sha1).hexdigest()
     public_b64 = base64.b64encode(public_blob).decode()
@@ -206,16 +206,27 @@ def generate(directory):
     write_ppk(os.path.join(directory, "rsa_ppk2_enc.ppk"), "ssh-rsa", "rsa ppk encrypted",
               rsa_public_blob(rsa_key), rsa_private_plain(rsa_key), PASS)
 
-    write_file(os.path.join(directory, "rsa_ppk3.ppk"),
-               "PuTTY-User-Key-File-3: ssh-rsa\n"
-               "Encryption: aes256-cbc\n"
-               "Comment: argon2\n"
-               "Key-Derivation: Argon2id\n"
-               "Argon2-Memory: 8192\n"
-               "Argon2-Passes: 13\n"
-               "Argon2-Parallelism: 1\n"
-               "Argon2-Salt: 00112233445566778899aabbccddeeff\n"
-               "Public-Lines: 1\nAAAA\nPrivate-Lines: 1\nAAAA\nPrivate-MAC: 00\n")
+    write_ppk(os.path.join(directory, "rsa_ppk2_legacy.ppk"), "ssh-rsa", "prior client format",
+              rsa_public_blob(rsa_key), rsa_private_plain(rsa_key), PASS, legacy=True)
+
+    from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
+    salt = os.urandom(16)
+    material = Argon2id(salt=salt, length=80, iterations=3, lanes=2, memory_cost=8192).derive(PASS.encode())
+    plain = rsa_private_plain(rsa_key)
+    plain += os.urandom(-len(plain) % 16)
+    cipher = Cipher(algorithms.AES(material[:32]), modes.CBC(material[32:48])).encryptor()
+    payload = cipher.update(plain) + cipher.finalize()
+    public = rsa_public_blob(rsa_key)
+    mac = hmac.new(material[48:], b"".join(map(ssh_string, (
+        b"ssh-rsa", b"aes256-cbc", b"test", public, plain))), hashlib.sha256).hexdigest()
+    ppk = (f"PuTTY-User-Key-File-3: ssh-rsa\nEncryption: aes256-cbc\nComment: test\n"
+           f"Public-Lines: 1\n{base64.b64encode(public).decode()}\n"
+           f"Key-Derivation: Argon2id\nArgon2-Memory: 8192\nArgon2-Passes: 3\n"
+           f"Argon2-Parallelism: 2\nArgon2-Salt: {salt.hex()}\n"
+           f"Private-Lines: 1\n{base64.b64encode(payload).decode()}\nPrivate-MAC: {mac}\n")
+    write_file(os.path.join(directory, "rsa_ppk3.ppk"), ppk)
+    write_file(os.path.join(directory, "bad_ppk3.ppk"), ppk.replace("Comment: test", "Comment: changed"))
+    write_file(os.path.join(directory, "large_ppk3.ppk"), ppk.replace("Memory: 8192", "Memory: 999999999"))
 
     certificate = make_certificate(rsa_key, "MiniSecureSSHClient fixture")
     write_file(os.path.join(directory, "rsa.pfx"),
@@ -251,13 +262,15 @@ def generate(directory):
 
     write_file(os.path.join(directory, "garbage.bin"), b"this is not a key file\n")
 
-    for name in ("rsa_openssh.key", "rsa_pkcs1.pem", "rsa_pkcs8.pem", "rsa_pkcs8_enc.pem",
+    for name in ("rsa_ppk2_legacy.ppk", "rsa_openssh_enc.key", "rsa_ppk3.ppk", "rsa_openssh.key", "rsa_pkcs1.pem", "rsa_pkcs8.pem", "rsa_pkcs8_enc.pem",
                  "rsa_der.pk8", "rsa_ppk2.ppk", "rsa_ppk2_enc.ppk", "rsa.pfx", "rsa_nopass.pfx"):
         write_pub(os.path.join(directory, name + ".pub"), rsa_key, "rsa")
     for name in ("ec_openssh.key", "ec_sec1.pem", "ec_pkcs8.pem", "ec_ppk2.ppk"):
         write_pub(os.path.join(directory, name + ".pub"), ec_key, "ec")
 
-    return {"rsa": rsa_key, "ec": ec_key}
+    write_file(os.path.join(directory, "ed25519_openssh.key.pub"),
+               ed_key.public_key().public_bytes(serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH))
+    return {"rsa": rsa_key, "ec": ec_key, "ed": ed_key}
 
 
 def parse_ppk(path, passphrase=None):
@@ -285,7 +298,13 @@ def parse_ppk(path, passphrase=None):
             mac_hex = line[len("Private-MAC: "):]
     public_blob = base64.b64decode("".join(lines[public_start:public_start + public_lines]))
     stored = base64.b64decode("".join(lines[private_start:private_start + private_lines]))
-    # The MAC covers the private blob as stored, i.e. still encrypted.
+    private = stored
+    if encryption == "aes256-cbc":
+        seed = passphrase.encode()
+        material = hashlib.sha1(struct.pack(">I", 0) + seed).digest()
+        material += hashlib.sha1(struct.pack(">I", 1) + seed).digest()
+        decryptor = Cipher(algorithms.AES(material[:32]), modes.CBC(b"\x00" * 16)).decryptor()
+        private = decryptor.update(stored) + decryptor.finalize()
     mac_key = hashlib.sha1(
         b"putty-private-key-file-mac-key" + (passphrase.encode() if passphrase else b"")
     ).digest()
@@ -294,18 +313,11 @@ def parse_ppk(path, passphrase=None):
         + ssh_string(encryption.encode())
         + ssh_string(comment.encode())
         + ssh_string(public_blob)
-        + ssh_string(stored)
+        + ssh_string(private)
     )
     expected = hmac.new(mac_key, mac_data, hashlib.sha1).hexdigest()
     if expected != mac_hex:
         raise AssertionError("PPK MAC mismatch in " + path)
-    private = stored
-    if encryption == "aes256-cbc":
-        seed = passphrase.encode()
-        material = hashlib.sha1(struct.pack(">I", 0) + seed).digest()
-        material += hashlib.sha1(struct.pack(">I", 1) + seed).digest()
-        decryptor = Cipher(algorithms.AES(material[:32]), modes.CBC(b"\x00" * 16)).decryptor()
-        private = decryptor.update(stored) + decryptor.finalize()
     return public_blob, private
 
 
@@ -343,6 +355,11 @@ def verify_exports(directory, keys):
         open(os.path.join(out, "out_rsa_pkcs1.pem"), "rb").read(), None)
     numbers = pem.private_numbers()
     failures += check("export pkcs1 parses", numbers.d == rsa_numbers.d, failures)
+
+    for alg, source in [("ssh-rsa", "rsa"), ("ecdsa-sha2-nistp256", "ec"), ("ssh-ed25519", "ed")]:
+        with open(os.path.join(out, alg + ".key"), "rb") as handle:
+            loaded = serialization.load_ssh_private_key(handle.read(), PASS.encode())
+        failures += check("encrypted OpenSSH " + alg, loaded.public_key() == keys[source].public_key(), failures)
 
     with open(os.path.join(out, "out_rsa_openssh.key"), "rb") as handle:
         pem = serialization.load_ssh_private_key(handle.read(), None)
@@ -403,7 +420,7 @@ def main():
     directory = os.path.abspath(directory)
     keys = generate(directory)
 
-    exe = os.path.join(ROOT, "build", "test_keyfile.exe")
+    exe = os.environ.get("MSSSH_KEYFILE_TEST", os.path.join(ROOT, "build", "test_keyfile.exe"))
     if not os.path.exists(exe):
         print("missing " + exe + "; build it first")
         return 2

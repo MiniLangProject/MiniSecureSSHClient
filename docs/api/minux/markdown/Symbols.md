@@ -140,7 +140,7 @@
 | [app.update_linux.openPage](File-src-app-update-linux-ml-426243805.md#function-function-app-update-linux-openpage-function-openpage-url-src-app-update-linux-ml-2134926546) | `function` | <code>function openPage&#40;url&#41;</code> |
 | [app.update_linux.REQUEST_TIMEOUT_MS](File-src-app-update-linux-ml-426243805.md#constant-constant-app-update-linux-request-timeout-ms-const-request-timeout-ms-20000-src-app-update-linux-ml-1798377838) | `constant` | <code>const REQUEST&#95;TIMEOUT&#95;MS &#61; 20000</code> |
 | [app.update_linux.UNBUFFERED](File-src-app-update-linux-ml-426243805.md#constant-constant-app-update-linux-unbuffered-const-unbuffered-2-src-app-update-linux-ml-1337748666) | `constant` | <code>const UNBUFFERED &#61; 2</code> |
-| [app.version.APP_VERSION](File-src-app-version-ml-1578317913.md#constant-constant-app-version-app-version-const-app-version-1-8-1-src-app-version-ml-1149782340) | `constant` | <code>const APP&#95;VERSION &#61; &#34;1&#46;8&#46;1&#34;</code> |
+| [app.version.APP_VERSION](File-src-app-version-ml-1578317913.md#constant-constant-app-version-app-version-const-app-version-1-9-0-src-app-version-ml-92692104) | `constant` | <code>const APP&#95;VERSION &#61; &#34;1&#46;9&#46;0&#34;</code> |
 | [app.version.REPOSITORY](File-src-app-version-ml-1578317913.md#constant-constant-app-version-repository-const-repository-minilangproject-minisecuresshclient-src-app-version-ml-1619441850) | `constant` | <code>const REPOSITORY &#61; &#34;MiniLangProject&#47;MiniSecureSSHClient&#34;</code> |
 | [crypto.cngfile._unsupported](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-unsupported-function-unsupported-src-crypto-cngfile-ml-22569471) | `function` | <code>function &#95;unsupported&#40;&#41;</code> |
 | [crypto.cngfile.aesCbc](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-aescbc-function-aescbc-encrypting-key-iv-input-src-crypto-cngfile-ml-1667159782) | `function` | <code>function aesCbc&#40;encrypting&#44; key&#44; iv&#44; input&#41;</code> |
@@ -175,6 +175,11 @@
 | [crypto.gcm._lock](File-src-crypto-gcm-ml-1817441504.md#global-global-crypto-gcm-lock-lock-src-crypto-gcm-ml-1648063875) | `global` | <code>&#95;lock</code> |
 | [crypto.gcm.open](File-src-crypto-gcm-ml-1817441504.md#function-function-crypto-gcm-open-function-open-key-nonce-sealed-aad-taglength-src-crypto-gcm-ml-360975787) | `function` | <code>function open&#40;key&#44; nonce&#44; sealed&#44; aad&#44; tagLength&#41;</code> |
 | [crypto.gcm.seal](File-src-crypto-gcm-ml-1817441504.md#function-function-crypto-gcm-seal-function-seal-key-nonce-plaintext-aad-taglength-src-crypto-gcm-ml-1133794492) | `function` | <code>function seal&#40;key&#44; nonce&#44; plaintext&#44; aad&#44; tagLength&#41;</code> |
+| [crypto.keyformats.openSshCtr](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-opensshctr-function-opensshctr-passphrase-salt-rounds-input-src-crypto-keyformats-ml-2053828808) | `function` | <code>function openSshCtr&#40;passphrase&#44; salt&#44; rounds&#44; input&#41;</code> |
+| [crypto.keyformats.ppkCbc](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-ppkcbc-function-ppkcbc-material-input-encrypting-src-crypto-keyformats-ml-914848039) | `function` | <code>function ppkCbc&#40;material&#44; input&#44; encrypting&#41;</code> |
+| [crypto.keyformats.ppkMaterial](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-ppkmaterial-function-ppkmaterial-passphrase-salt-memory-passes-lanes-variant-src-crypto-keyformats-ml-422574151) | `function` | <code>function ppkMaterial&#40;passphrase&#44; salt&#44; memory&#44; passes&#44; lanes&#44; variant&#41;</code> |
+| [crypto.keyformats.publicEd](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-publiced-function-publiced-seed-src-crypto-keyformats-ml-857097072) | `function` | <code>function publicEd&#40;seed&#41;</code> |
+| [crypto.keyformats.signEd](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-signed-function-signed-seed-message-src-crypto-keyformats-ml-329915875) | `function` | <code>function signEd&#40;seed&#44; message&#41;</code> |
 | [crypto.pem.Block](Type-crypto-pem-block-1495422235.md) | `struct` | <code>struct Block</code> |
 | [crypto.pem.Block.body](Type-crypto-pem-block-1495422235.md#field-field-crypto-pem-block-body-body-src-crypto-pem-ml-629942145) | `field` | <code>body</code> |
 | [crypto.pem.Block.headers](Type-crypto-pem-block-1495422235.md#field-field-crypto-pem-block-headers-headers-src-crypto-pem-ml-878663249) | `field` | <code>headers</code> |
@@ -392,6 +397,7 @@
 | [ssh.auth.Login.method](Type-ssh-auth-login-1163213160.md#field-field-ssh-auth-login-method-method-src-ssh-auth-ml-393253131) | `field` | <code>method</code> |
 | [ssh.auth.Login.methods](Type-ssh-auth-login-1163213160.md#field-field-ssh-auth-login-methods-methods-src-ssh-auth-ml-540871533) | `field` | <code>methods</code> |
 | [ssh.auth.Login.success](Type-ssh-auth-login-1163213160.md#field-field-ssh-auth-login-success-success-src-ssh-auth-ml-1049295713) | `field` | <code>success</code> |
+| [ssh.auth.loginEd](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-logined-function-logined-t-user-seed-blob-src-ssh-auth-ml-353767700) | `function` | <code>function loginEd&#40;t&#44; user&#44; seed&#44; blob&#41;</code> |
 | [ssh.auth.loginRsa](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-loginrsa-function-loginrsa-t-user-privatekey-src-ssh-auth-ml-396223192) | `function` | <code>function loginRsa&#40;t&#44; user&#44; privateKey&#41;</code> |
 | [ssh.auth.password](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-password-function-password-t-user-secret-src-ssh-auth-ml-577334674) | `function` | <code>function password&#40;t&#44; user&#44; secret&#41;</code> |
 | [ssh.auth.passwordOffered](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-passwordoffered-function-passwordoffered-methods-src-ssh-auth-ml-937355177) | `function` | <code>function passwordOffered&#40;methods&#41;</code> |
@@ -399,6 +405,7 @@
 | [ssh.clientkey.close](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-close-function-close-key-src-ssh-clientkey-ml-1347637910) | `function` | <code>function close&#40;key&#41;</code> |
 | [ssh.clientkey.fingerprint](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-fingerprint-function-fingerprint-blob-src-ssh-clientkey-ml-1407596340) | `function` | <code>function fingerprint&#40;blob&#41;</code> |
 | [ssh.clientkey.generate](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-generate-function-generate-label-comment-src-ssh-clientkey-ml-1183925817) | `function` | <code>function generate&#40;label&#44; comment &#61; &#34;&#34;&#41;</code> |
+| [ssh.clientkey.generateEd](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-generateed-function-generateed-label-comment-src-ssh-clientkey-ml-1133421689) | `function` | <code>function generateEd&#40;label&#44; comment &#61; &#34;&#34;&#41;</code> |
 | [ssh.clientkey.KeyPair](Type-ssh-clientkey-keypair-974695508.md) | `struct` | <code>struct KeyPair</code> |
 | [ssh.clientkey.KeyPair.algorithm](Type-ssh-clientkey-keypair-974695508.md#field-field-ssh-clientkey-keypair-algorithm-algorithm-src-ssh-clientkey-ml-1489664053) | `field` | <code>algorithm</code> |
 | [ssh.clientkey.KeyPair.comment](Type-ssh-clientkey-keypair-974695508.md#field-field-ssh-clientkey-keypair-comment-comment-src-ssh-clientkey-ml-1698172985) | `field` | <code>comment</code> |
@@ -407,21 +414,41 @@
 | [ssh.clientkey.KeyPair.publicBlob](Type-ssh-clientkey-keypair-974695508.md#field-field-ssh-clientkey-keypair-publicblob-publicblob-src-ssh-clientkey-ml-1126944117) | `field` | <code>publicBlob</code> |
 | [ssh.clientkey.KeyPair.publicKey](Type-ssh-clientkey-keypair-974695508.md#field-field-ssh-clientkey-keypair-publickey-publickey-src-ssh-clientkey-ml-1728064889) | `field` | <code>publicKey</code> |
 | [ssh.clientkey.publicPoint](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-publicpoint-function-publicpoint-blob-src-ssh-clientkey-ml-1688639710) | `function` | <code>function publicPoint&#40;blob&#41;</code> |
+| [ssh.forward.ended](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-ended-function-ended-t-src-ssh-forward-ml-1557602473) | `function` | <code>function ended&#40;t&#41;</code> |
+| [ssh.forward.loopbackAvailable](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-loopbackavailable-function-loopbackavailable-src-ssh-forward-ml-171642769) | `function` | <code>function loopbackAvailable&#40;&#41;</code> |
+| [ssh.forward.start](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-start-function-start-connection-port-host-target-src-ssh-forward-ml-2062775573) | `function` | <code>function start&#40;connection&#44; port&#44; host&#44; target&#41;</code> |
+| [ssh.forward.stop](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-stop-function-stop-t-src-ssh-forward-ml-257935009) | `function` | <code>function stop&#40;t&#41;</code> |
+| [ssh.forward.takeRefusals](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-takerefusals-function-takerefusals-t-src-ssh-forward-ml-511522877) | `function` | <code>function takeRefusals&#40;t&#41;</code> |
+| [ssh.forward.Tunnel](Type-ssh-forward-tunnel-268516526.md) | `struct` | <code>struct Tunnel</code> |
+| [ssh.forward.Tunnel.connection](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-connection-connection-src-ssh-forward-ml-1107688806) | `field` | <code>connection</code> |
+| [ssh.forward.Tunnel.host](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-host-host-src-ssh-forward-ml-962119070) | `field` | <code>host</code> |
+| [ssh.forward.Tunnel.listener](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-listener-listener-src-ssh-forward-ml-1212035438) | `field` | <code>listener</code> |
+| [ssh.forward.Tunnel.lock](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-lock-lock-src-ssh-forward-ml-1976849128) | `field` | <code>lock</code> |
+| [ssh.forward.Tunnel.peers](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-peers-peers-src-ssh-forward-ml-1080597937) | `field` | <code>peers &#61; &#91;&#93;</code> |
+| [ssh.forward.Tunnel.port](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-port-port-src-ssh-forward-ml-1542506604) | `field` | <code>port</code> |
+| [ssh.forward.Tunnel.refused](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-refused-refused-0-src-ssh-forward-ml-932256495) | `field` | <code>refused &#61; 0</code> |
+| [ssh.forward.Tunnel.serial](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-serial-serial-0-src-ssh-forward-ml-1320413919) | `field` | <code>serial &#61; 0</code> |
+| [ssh.forward.Tunnel.stopping](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-stopping-stopping-false-src-ssh-forward-ml-326946658) | `field` | <code>stopping &#61; false</code> |
+| [ssh.forward.Tunnel.target](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-target-target-src-ssh-forward-ml-1438412388) | `field` | <code>target</code> |
+| [ssh.forward.Tunnel.worker](Type-ssh-forward-tunnel-268516526.md#field-field-ssh-forward-tunnel-worker-worker-src-ssh-forward-ml-633113486) | `field` | <code>worker</code> |
+| [ssh.forward.valid](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-valid-function-valid-port-host-target-src-ssh-forward-ml-1791914485) | `function` | <code>function valid&#40;port&#44; host&#44; target&#41;</code> |
 | [ssh.hostkey.describe](File-src-ssh-hostkey-ml-1577477113.md#function-function-ssh-hostkey-describe-function-describe-blob-src-ssh-hostkey-ml-238493490) | `function` | <code>function describe&#40;blob&#41;</code> |
 | [ssh.hostkey.HostKey](Type-ssh-hostkey-hostkey-1539078585.md) | `struct` | <code>struct HostKey</code> |
 | [ssh.hostkey.HostKey.algorithm](Type-ssh-hostkey-hostkey-1539078585.md#field-field-ssh-hostkey-hostkey-algorithm-algorithm-src-ssh-hostkey-ml-2145229291) | `field` | <code>algorithm</code> |
 | [ssh.hostkey.HostKey.blob](Type-ssh-hostkey-hostkey-1539078585.md#field-field-ssh-hostkey-hostkey-blob-blob-src-ssh-hostkey-ml-714966181) | `field` | <code>blob</code> |
 | [ssh.hostkey.HostKey.fingerprint](Type-ssh-hostkey-hostkey-1539078585.md#field-field-ssh-hostkey-hostkey-fingerprint-fingerprint-src-ssh-hostkey-ml-1997748547) | `field` | <code>fingerprint</code> |
 | [ssh.hostkey.verify](File-src-ssh-hostkey-ml-1577477113.md#function-function-ssh-hostkey-verify-function-verify-keyblob-signatureblob-data-src-ssh-hostkey-ml-1048210820) | `function` | <code>function verify&#40;keyBlob&#44; signatureBlob&#44; data&#41;</code> |
-| [ssh.keyexport.openssh](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-openssh-function-openssh-key-comment-src-ssh-keyexport-ml-2113194464) | `function` | <code>function openssh&#40;key&#44; comment &#61; &#34;&#34;&#41;</code> |
+| [ssh.keyexport.openssh](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-openssh-function-openssh-key-comment-passphrase-src-ssh-keyexport-ml-886342715) | `function` | <code>function openssh&#40;key&#44; comment &#61; &#34;&#34;&#44; passphrase &#61; &#34;&#34;&#41;</code> |
 | [ssh.keyexport.pkcs1Pem](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-pkcs1pem-function-pkcs1pem-key-src-ssh-keyexport-ml-310154106) | `function` | <code>function pkcs1Pem&#40;key&#41;</code> |
 | [ssh.keyexport.pkcs8Pem](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-pkcs8pem-function-pkcs8pem-key-passphrase-src-ssh-keyexport-ml-455113381) | `function` | <code>function pkcs8Pem&#40;key&#44; passphrase &#61; &#34;&#34;&#41;</code> |
 | [ssh.keyexport.ppk](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-ppk-function-ppk-key-comment-passphrase-src-ssh-keyexport-ml-616322833) | `function` | <code>function ppk&#40;key&#44; comment &#61; &#34;&#34;&#44; passphrase &#61; &#34;&#34;&#41;</code> |
+| [ssh.keyexport.ppk3](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-ppk3-function-ppk3-key-comment-passphrase-src-ssh-keyexport-ml-248212083) | `function` | <code>function ppk3&#40;key&#44; comment &#61; &#34;&#34;&#44; passphrase &#61; &#34;&#34;&#41;</code> |
 | [ssh.keyexport.publicLine](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-publicline-function-publicline-key-comment-src-ssh-keyexport-ml-865830484) | `function` | <code>function publicLine&#40;key&#44; comment &#61; &#34;&#34;&#41;</code> |
 | [ssh.keyfile.cleanLabel](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-cleanlabel-function-cleanlabel-text-src-ssh-keyfile-ml-1748392730) | `function` | <code>function cleanLabel&#40;text&#41;</code> |
 | [ssh.keyfile.close](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-close-function-close-key-src-ssh-keyfile-ml-315843926) | `function` | <code>function close&#40;key&#41;</code> |
 | [ssh.keyfile.ecdsaKey](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-ecdsakey-function-ecdsakey-label-rawscalar-blob-comment-format-src-ssh-keyfile-ml-444997522) | `function` | <code>function ecdsaKey&#40;label&#44; rawScalar&#44; blob&#44; comment&#44; format&#41;</code> |
 | [ssh.keyfile.ecPublicParts](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-ecpublicparts-function-ecpublicparts-blob-src-ssh-keyfile-ml-1840795480) | `function` | <code>function ecPublicParts&#40;blob&#41;</code> |
+| [ssh.keyfile.edKey](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-edkey-function-edkey-label-seed-blob-format-src-ssh-keyfile-ml-78297114) | `function` | <code>function edKey&#40;label&#44; seed&#44; blob&#44; format&#41;</code> |
 | [ssh.keyfile.ERR_ENCRYPTION](File-src-ssh-keyfile-ml-1029528877.md#constant-constant-ssh-keyfile-err-encryption-const-err-encryption-4905-src-ssh-keyfile-ml-1349194376) | `constant` | <code>const ERR&#95;ENCRYPTION &#61; 4905</code> |
 | [ssh.keyfile.ERR_FORMAT](File-src-ssh-keyfile-ml-1029528877.md#constant-constant-ssh-keyfile-err-format-const-err-format-4903-src-ssh-keyfile-ml-532573250) | `constant` | <code>const ERR&#95;FORMAT &#61; 4903</code> |
 | [ssh.keyfile.ERR_KEY_TYPE](File-src-ssh-keyfile-ml-1029528877.md#constant-constant-ssh-keyfile-err-key-type-const-err-key-type-4907-src-ssh-keyfile-ml-2115069340) | `constant` | <code>const ERR&#95;KEY&#95;TYPE &#61; 4907</code> |
@@ -877,6 +904,7 @@
 | [ui.app._bDelete](File-src-ui-app-ml-813605403.md#global-global-ui-app-bdelete-bdelete-src-ui-app-ml-658210949) | `global` | <code>&#95;bDelete</code> |
 | [ui.app._bEdit](File-src-ui-app-ml-813605403.md#global-global-ui-app-bedit-bedit-src-ui-app-ml-1920315423) | `global` | <code>&#95;bEdit</code> |
 | [ui.app._bFiles](File-src-ui-app-ml-813605403.md#global-global-ui-app-bfiles-bfiles-src-ui-app-ml-1996925489) | `global` | <code>&#95;bFiles</code> |
+| [ui.app._bForward](File-src-ui-app-ml-813605403.md#global-global-ui-app-bforward-bforward-src-ui-app-ml-1501458705) | `global` | <code>&#95;bForward</code> |
 | [ui.app._bKeys](File-src-ui-app-ml-813605403.md#global-global-ui-app-bkeys-bkeys-src-ui-app-ml-1218951515) | `global` | <code>&#95;bKeys</code> |
 | [ui.app._bLogs](File-src-ui-app-ml-813605403.md#global-global-ui-app-blogs-blogs-src-ui-app-ml-1313717889) | `global` | <code>&#95;bLogs</code> |
 | [ui.app._bNew](File-src-ui-app-ml-813605403.md#global-global-ui-app-bnew-bnew-src-ui-app-ml-623907525) | `global` | <code>&#95;bNew</code> |
@@ -901,6 +929,7 @@
 | [ui.app._ensureAiServer](File-src-ui-app-ml-813605403.md#function-function-ui-app-ensureaiserver-function-ensureaiserver-src-ui-app-ml-1169655555) | `function` | <code>function &#95;ensureAiServer&#40;&#41;</code> |
 | [ui.app._exportForm](File-src-ui-app-ml-813605403.md#global-global-ui-app-exportform-exportform-src-ui-app-ml-1450325477) | `global` | <code>&#95;exportForm</code> |
 | [ui.app._exportPassForm](File-src-ui-app-ml-813605403.md#global-global-ui-app-exportpassform-exportpassform-src-ui-app-ml-1515290849) | `global` | <code>&#95;exportPassForm</code> |
+| [ui.app._forwardForm](File-src-ui-app-ml-813605403.md#global-global-ui-app-forwardform-forwardform-src-ui-app-ml-399502129) | `global` | <code>&#95;forwardForm</code> |
 | [ui.app._hint](File-src-ui-app-ml-813605403.md#global-global-ui-app-hint-hint-src-ui-app-ml-652743121) | `global` | <code>&#95;hint</code> |
 | [ui.app._keyForm](File-src-ui-app-ml-813605403.md#global-global-ui-app-keyform-keyform-src-ui-app-ml-661231713) | `global` | <code>&#95;keyForm</code> |
 | [ui.app._lastHeight](File-src-ui-app-ml-813605403.md#global-global-ui-app-lastheight-lastheight-src-ui-app-ml-1698356969) | `global` | <code>&#95;lastHeight</code> |
@@ -970,6 +999,7 @@
 | [ui.app.ExportForm](Type-ui-app-exportform-2080020860.md) | `struct` | <code>struct ExportForm</code> |
 | [ui.app.ExportForm.combo](Type-ui-app-exportform-2080020860.md#field-field-ui-app-exportform-combo-combo-src-ui-app-ml-790056716) | `field` | <code>combo</code> |
 | [ui.app.ExportForm.form](Type-ui-app-exportform-2080020860.md#field-field-ui-app-exportform-form-form-src-ui-app-ml-2098698820) | `field` | <code>form</code> |
+| [ui.app.ExportForm.formats](Type-ui-app-exportform-2080020860.md#field-field-ui-app-exportform-formats-formats-src-ui-app-ml-1059973532) | `field` | <code>formats</code> |
 | [ui.app.ExportPassForm](Type-ui-app-exportpassform-1897975913.md) | `struct` | <code>struct ExportPassForm</code> |
 | [ui.app.ExportPassForm.firstEdit](Type-ui-app-exportpassform-1897975913.md#field-field-ui-app-exportpassform-firstedit-firstedit-src-ui-app-ml-334323633) | `field` | <code>firstEdit</code> |
 | [ui.app.ExportPassForm.form](Type-ui-app-exportpassform-1897975913.md#field-field-ui-app-exportpassform-form-form-src-ui-app-ml-1593855041) | `field` | <code>form</code> |
@@ -982,6 +1012,8 @@
 | [ui.app.KeyForm.list](Type-ui-app-keyform-1464091737.md#field-field-ui-app-keyform-list-list-src-ui-app-ml-572593649) | `field` | <code>list</code> |
 | [ui.app.KeyForm.statusIndex](Type-ui-app-keyform-1464091737.md#field-field-ui-app-keyform-statusindex-statusindex-src-ui-app-ml-1221495425) | `field` | <code>statusIndex</code> |
 | [ui.app.NameForm](Type-ui-app-nameform-1964657981.md) | `struct` | <code>struct NameForm</code> |
+| [ui.app.NameForm.algorithm](Type-ui-app-nameform-1964657981.md#field-field-ui-app-nameform-algorithm-algorithm-void-src-ui-app-ml-1285448780) | `field` | <code>algorithm &#61; void</code> |
+| [ui.app.NameForm.ed](Type-ui-app-nameform-1964657981.md#field-field-ui-app-nameform-ed-ed-false-src-ui-app-ml-665789495) | `field` | <code>ed &#61; false</code> |
 | [ui.app.NameForm.edit](Type-ui-app-nameform-1964657981.md#field-field-ui-app-nameform-edit-edit-src-ui-app-ml-760726185) | `field` | <code>edit</code> |
 | [ui.app.NameForm.form](Type-ui-app-nameform-1964657981.md#field-field-ui-app-nameform-form-form-src-ui-app-ml-835766321) | `field` | <code>form</code> |
 | [ui.app.NameForm.statusIndex](Type-ui-app-nameform-1964657981.md#field-field-ui-app-nameform-statusindex-statusindex-src-ui-app-ml-1870178977) | `field` | <code>statusIndex</code> |
@@ -1049,6 +1081,7 @@
 | [ui.app.Tab.summary](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-summary-summary-src-ui-app-ml-1253438219) | `field` | <code>summary</code> |
 | [ui.app.Tab.term](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-term-term-src-ui-app-ml-588883299) | `field` | <code>term</code> |
 | [ui.app.Tab.title](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-title-title-src-ui-app-ml-1914560011) | `field` | <code>title</code> |
+| [ui.app.Tab.tunnel](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-tunnel-tunnel-void-src-ui-app-ml-472090254) | `field` | <code>tunnel &#61; void</code> |
 | [ui.app.Tab.typingBytes](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-typingbytes-typingbytes-0-src-ui-app-ml-1050258336) | `field` | <code>typingBytes &#61; 0</code> |
 | [ui.app.TAB_AI_BUTTON_W](File-src-ui-app-ml-813605403.md#constant-constant-ui-app-tab-ai-button-w-const-tab-ai-button-w-240-src-ui-app-ml-4626290) | `constant` | <code>const TAB&#95;AI&#95;BUTTON&#95;W &#61; 240</code> |
 | [ui.button._onClick](File-src-ui-button-ml-376236744.md#function-function-ui-button-onclick-function-onclick-state-event-src-ui-button-ml-294001862) | `function` | <code>function &#95;onClick&#40;state&#44; event&#41;</code> |

@@ -19,6 +19,7 @@ import std.bytes as b
 import std.crypto as crypto
 import std.crypto.ecdsa_p256 as ecdsa
 import std.string as strings
+import crypto.keyformats as formats
 import ssh.wire as wire
 import ssh.agent as agent
 import ssh.rsakey as rsakey
@@ -168,6 +169,25 @@ function login(t, user, privateKey, publicKey)
   if typeof(attempt) == "error" then return attempt end if
   if attempt.success then return Login(true, "publickey", [], "") end if
   return Login(false, "", attempt.methods, attempt.message)
+end function
+
+// Authenticate a stored Ed25519 identity after the host key was accepted.
+// Returns the server decision and any remaining authentication methods.
+// @param t Verified SSH transport.
+// @param user Remote account name.
+// @param seed Decrypted Ed25519 private seed.
+// @param blob Stored public key blob checked before probing the server.
+function loginEd(t, user, seed, blob)
+  algorithm = "ssh-ed25519"
+  point = formats.publicEd(seed)
+  if not b.equals(blob, wire.text(algorithm) + wire.string(point)) then return _error("Ed25519 public key mismatch") end if
+  _serviceRequest(t)
+  result = _publicKeyProbe(t, user, algorithm, blob)
+  if result is not void then return Login(false, "", result.methods, result.message) end if
+  signature = formats.signEd(seed, _signatureData(t, user, algorithm, blob))
+  result = _sendSigned(t, user, algorithm, blob, wire.text(algorithm) + wire.string(signature))
+  if result.success then return Login(true, "publickey", [], "") end if
+  return Login(false, "", result.methods, result.message)
 end function
 
 // One ssh-userauth service for an imported RSA key. `privateKey` is the

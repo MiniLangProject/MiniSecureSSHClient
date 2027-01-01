@@ -64,6 +64,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#SourceDir}\msssh.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\minigui_desktop.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\msssh_keys.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\KeyFormats-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\minigui_extra.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\VERSION"; DestDir: "{app}"; Flags: ignoreversion

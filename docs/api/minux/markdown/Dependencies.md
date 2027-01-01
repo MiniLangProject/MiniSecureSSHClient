@@ -18,14 +18,15 @@ These MiniLang source files are reachable through imports but are outside the co
 | 0 | `std._linux_fs` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/_linux_fs.ml` |
 | 0 | `std._native_memory` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/_native_memory.ml` |
 | 12 | `std.array` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/array.ml` |
-| 25 | `std.bytes` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` |
+| 27 | `std.bytes` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` |
 | 1 | `std.concurrent.channel` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/concurrent/channel.ml` |
 | 2 | `std.console` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/console.ml` |
-| 19 | `std.crypto` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto.ml` |
+| 20 | `std.crypto` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto.ml` |
 | 0 | `std.crypto._ed25519_soft` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/_ed25519_soft.ml` |
 | 0 | `std.crypto._minux` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/_minux.ml` |
+| 1 | `std.crypto.aes_ctr` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/aes_ctr.ml` |
 | 1 | `std.crypto.aes_gcm` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/aes_gcm.ml` |
-| 3 | `std.crypto.ecdsa_p256` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/ecdsa_p256.ml` |
+| 4 | `std.crypto.ecdsa_p256` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/ecdsa_p256.ml` |
 | 1 | `std.crypto.ed25519` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/ed25519.ml` |
 | 2 | `std.crypto.rsa` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/rsa.ml` |
 | 4 | `std.ds.hashmap` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/ds/hashmap.ml` |
@@ -39,7 +40,7 @@ These MiniLang source files are reachable through imports but are outside the co
 | 0 | `std.math` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/math.ml` |
 | 0 | `std.math._bigint_montgomery` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/math/_bigint_montgomery.ml` |
 | 1 | `std.math.bigint` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/math/bigint.ml` |
-| 2 | `std.net` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/net.ml` |
+| 3 | `std.net` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/net.ml` |
 | 0 | `std.net._ipv6` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/net/_ipv6.ml` |
 | 1 | `std.net.http` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/net/http.ml` |
 | 0 | `std.net.url` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/net/url.ml` |
@@ -51,7 +52,7 @@ These MiniLang source files are reachable through imports but are outside the co
 | 1 | `std.sort` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/sort.ml` |
 | 31 | `std.string` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/string.ml` |
 | 1 | `std.string_builder` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/string_builder.ml` |
-| 10 | `std.threading` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/threading.ml` |
-| 10 | `std.time` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/time.ml` |
+| 11 | `std.threading` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/threading.ml` |
+| 11 | `std.time` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/time.ml` |
 | 0 | `std.tls` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/tls.ml` |
 | 0 | `std.tls._minux` | `../MiniLangCompilerOptimization/MiniLangCompilerML/std/tls/_minux.ml` |

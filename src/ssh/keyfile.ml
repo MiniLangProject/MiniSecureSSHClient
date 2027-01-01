@@ -13,7 +13,9 @@ package ssh.keyfile
 
 import std.bytes as b
 import std.crypto as crypto
+import std.crypto.ecdsa_p256 as ecdsa
 import std.string as strings
+import crypto.keyformats as formats
 import ssh.clientkey as clientkey
 import ssh.wire as wire
 
@@ -38,11 +40,11 @@ const ERR_TOO_LARGE = 4908
 struct KeyData
   // Suggested or stored label.
   label,
-  // SSH algorithm name, ecdsa-sha2-nistp256 or ssh-rsa.
+  // SSH algorithm name, ecdsa-sha2-nistp256, ssh-ed25519 or ssh-rsa.
   algorithm,
-  // ECDSA scalar (32 bytes) or RSA PKCS#1 DER.
+  // ECDSA scalar, Ed25519 seed or RSA PKCS#1 DER.
   privateKey,
-  // ECDSA point X||Y, void for RSA.
+  // ECDSA point X||Y or Ed25519 public key, void for RSA.
   publicKey,
   // OpenSSH public key blob.
   publicBlob,
@@ -108,11 +110,35 @@ function ecdsaKey(label, rawScalar, blob, comment, format)
     crypto.secureZero(privateKey)
     return derived
   end if
-  if not b.equals(derived, blob) then
+  // A repeated public point alone cannot establish that the private
+  // scalar from an OpenSSH section belongs to the advertised identity.
+  probe = bytes("MiniSecureSSHClient P-256 import check")
+  signature = try(ecdsa.sign(privateKey, parts[0], probe))
+  valid = false
+  if typeof(signature) == "bytes" then
+    valid = try(ecdsa.verify(parts[0], probe, signature))
+    crypto.secureZero(signature)
+  end if
+  if valid != true or not b.equals(derived, blob) then
     crypto.secureZero(privateKey)
     return _error(ERR_MALFORMED, "public key does not match the private scalar")
   end if
   return KeyData(label, "ecdsa-sha2-nistp256", privateKey, parts[0], blob, comment, format)
+end function
+
+// Build an Ed25519 key only if the seed reproduces the advertised public blob.
+// Returns a validated Ed25519 identity.
+// @param label Clean display label from the key file.
+// @param seed Raw private seed, transferred to the result on success.
+// @param blob Advertised SSH public key blob.
+// @param format Container name for the import result.
+function edKey(label, seed, blob, format)
+  point = try(formats.publicEd(seed))
+  if typeof(point) == "error" or not b.equals(blob, wire.text("ssh-ed25519") + wire.string(point)) then
+    if typeof(seed) == "bytes" then crypto.secureZero(seed) end if
+    return _error(ERR_MALFORMED, "Ed25519 public key does not match the seed")
+  end if
+  return KeyData(label, "ssh-ed25519", seed, point, blob, label, format)
 end function
 
 // Wipes private material of an imported key.

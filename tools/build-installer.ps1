@@ -141,6 +141,15 @@ if (-not $SkipBuild) {
     New-Item -ItemType Directory -Path $langTarget -Force | Out-Null
     Copy-Item -Path (Join-Path $langSource "*.json") -Destination $langTarget -Force
 
+    $formats = Join-Path $repoRoot "build\windows-x64\native"
+    foreach ($item in @("msssh_keys.dll", "KeyFormats-NOTICES.txt")) {
+        $path = Join-Path $formats $item
+        if (-not (Test-Path -LiteralPath $path)) {
+            throw "Missing $item. Run python3 tools/build-keyformats.py windows in WSL first."
+        }
+        Copy-Item -LiteralPath $path -Destination $resolvedPublish -Force
+    }
+
     # MiniGui loads these two native libraries from the application directory at
     # startup; without them the window subsystem image exits with 0xC0000135.
     $nativeDir = Join-Path $MiniGuiRoot "build\native\windows-x64"
@@ -153,7 +162,7 @@ if (-not $SkipBuild) {
     }
 }
 
-foreach ($required in @("msssh.exe", "LICENSE.txt", "minigui_desktop.dll", "minigui_extra.dll")) {
+foreach ($required in @("msssh.exe", "LICENSE.txt", "msssh_keys.dll", "KeyFormats-NOTICES.txt", "minigui_desktop.dll", "minigui_extra.dll")) {
     $path = Join-Path $resolvedPublish $required
     if (-not (Test-Path -LiteralPath $path)) {
         throw "publish directory is incomplete, missing $required"

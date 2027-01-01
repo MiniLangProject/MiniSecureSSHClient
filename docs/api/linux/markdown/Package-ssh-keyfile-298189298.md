@@ -12,6 +12,7 @@
 - [`ssh.keyfile.close`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-close-function-close-key-src-ssh-keyfile-ml-315843926) — function
 - [`ssh.keyfile.ecdsaKey`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-ecdsakey-function-ecdsakey-label-rawscalar-blob-comment-format-src-ssh-keyfile-ml-444997522) — function
 - [`ssh.keyfile.ecPublicParts`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-ecpublicparts-function-ecpublicparts-blob-src-ssh-keyfile-ml-1840795480) — function
+- [`ssh.keyfile.edKey`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-edkey-function-edkey-label-seed-blob-format-src-ssh-keyfile-ml-78297114) — function
 - [`ssh.keyfile.ERR_ENCRYPTION`](File-src-ssh-keyfile-ml-1029528877.md#constant-constant-ssh-keyfile-err-encryption-const-err-encryption-4905-src-ssh-keyfile-ml-1349194376) — constant
 - [`ssh.keyfile.ERR_FORMAT`](File-src-ssh-keyfile-ml-1029528877.md#constant-constant-ssh-keyfile-err-format-const-err-format-4903-src-ssh-keyfile-ml-532573250) — constant
 - [`ssh.keyfile.ERR_KEY_TYPE`](File-src-ssh-keyfile-ml-1029528877.md#constant-constant-ssh-keyfile-err-key-type-const-err-key-type-4907-src-ssh-keyfile-ml-2115069340) — constant

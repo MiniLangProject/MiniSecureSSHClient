@@ -8,7 +8,7 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-// SSH private key export: OpenSSH (plain), PuTTY PPK v2 (plain or
+// SSH private key export: OpenSSH, PuTTY PPK v2/v3 (plain or
 // aes256-cbc) and PKCS#8 PEM (plain or PBES2/AES-256-CBC). The caller decides
 // the file name after an explicit confirmation; nothing is written here.
 package ssh.keyexport
@@ -18,6 +18,7 @@ import std.crypto as crypto
 import std.encoding.base64 as base64
 import std.encoding.hex as hex
 import std.string as strings
+import crypto.keyformats as formats
 import crypto.cngfile as cngfile
 import crypto.der as der
 import crypto.pem as pem
@@ -175,6 +176,11 @@ end function
 
 // @internal
 function _privateFields(key)
+  if key.algorithm == "ssh-ed25519" then
+    point = formats.publicEd(key.privateKey)
+    if not b.equals(key.publicBlob, wire.text(key.algorithm) + wire.string(point)) then return _error(keyfile.ERR_MALFORMED, "Ed25519 identity mismatch") end if
+    return key.publicBlob + wire.string(key.privateKey + point)
+  end if
   if key.algorithm == "ssh-rsa" then
     rsaKey = _rsa(key)
     if typeof(rsaKey) == "error" then return rsaKey end if
@@ -191,26 +197,90 @@ function _privateFields(key)
   return _error(keyfile.ERR_KEY_TYPE, "unsupported key type " + key.algorithm)
 end function
 
-// Renders the key as an unencrypted OpenSSH private key file.
+// Render an OpenSSH private key with optional bcrypt and AES-256-CTR protection.
+// Returns the armored OpenSSH document.
 // @param key Key to export.
 // @param comment Comment stored inside the file.
-function openssh(key, comment = "")
-  if typeof(key.publicBlob) != "bytes" or len(key.publicBlob) == 0 then return _error(keyfile.ERR_MALFORMED, "the key has no public blob") end if
-  text = keyfile.cleanLabel(comment)
-  fields = _privateFields(key)
-  if typeof(fields) == "error" then return fields end if
+// @param passphrase Encryption passphrase, empty for an unencrypted file.
+function openssh(key, comment = "", passphrase = "")
+  if typeof(key.publicBlob) != "bytes" or len(key.publicBlob) == 0 then return _error(keyfile.ERR_MALFORMED, "The key has no public blob") end if
+  if typeof(passphrase) != "string" or (passphrase != "" and len(passphrase) < MIN_PASSPHRASE) then return _error(keyfile.ERR_PASSPHRASE_REQUIRED, "Passphrase too short") end if
+  salt = bytes(0)
+  blockSize = 8
+  header = wire.text("none") + wire.text("none") + wire.string(bytes(0))
+  if passphrase != "" then
+    blockSize = 16
+    salt = crypto.secureRandom(16)
+    header = wire.text("aes256-ctr") + wire.text("bcrypt") + wire.string(wire.string(salt) + wire.u32(32))
+  end if
   check = crypto.secureRandom(4)
-  if typeof(check) != "bytes" then return check end if
-  section = check + check + fields
-  if text != "" then section = section + wire.text(text) end if
-  padding = 1
-  while len(section) % 8 != 0
-    section = section + wire.byte(padding)
-    padding = padding + 1
+  fields = _privateFields(key)
+  section = check + check + fields + wire.text(keyfile.cleanLabel(comment))
+  crypto.secureZero(fields)
+  pad = 1
+  while len(section) % blockSize != 0
+    section = section + wire.byte(pad)
+    pad = pad + 1
   end while
-  body = bytes("openssh-key-v1") + bytes(1, 0) + wire.text("none") + wire.text("none") + wire.string(bytes(0)) +
-    wire.u32(1) + wire.string(key.publicBlob) + wire.string(section)
-  return pem.render("OPENSSH PRIVATE KEY", body)
+  if passphrase != "" then
+    encrypted = try(formats.openSshCtr(passphrase, salt, 32, section))
+    crypto.secureZero(section)
+    if typeof(encrypted) == "error" then return encrypted end if
+    section = encrypted
+  end if
+  body = bytes("openssh-key-v1") + bytes(1, 0) + header + wire.u32(1) + wire.string(key.publicBlob) + wire.string(section)
+  crypto.secureZero(section)
+  text = try(pem.render("OPENSSH PRIVATE KEY", body))
+  crypto.secureZero(body)
+  return text
+end function
+
+// Export a PuTTY v3 document using Argon2id for password-protected keys.
+// Returns the complete PPK v3 document.
+// @param key SSH identity to serialize.
+// @param comment Comment stored in the authenticated header.
+// @param passphrase Password for encryption, empty for an unencrypted file.
+function ppk3(key, comment = "", passphrase = "")
+  if typeof(passphrase) != "string" or (passphrase != "" and len(passphrase) < MIN_PASSPHRASE) then return _error(keyfile.ERR_PASSPHRASE_REQUIRED, "Passphrase too short") end if
+  text = keyfile.cleanLabel(comment)
+  privatePlain = _ppkPrivate(key)
+  stored = privatePlain
+  encryption = "none"
+  options = ""
+  macKey = bytes(0)
+  if passphrase != "" then
+    encryption = "aes256-cbc"
+    salt = crypto.secureRandom(16)
+    options = "Key-Derivation: Argon2id\nArgon2-Memory: 65536\nArgon2-Passes: 3\nArgon2-Parallelism: 1\nArgon2-Salt: " + hex.encode(salt) + "\n"
+    if len(privatePlain) % 16 != 0 then
+      padded = privatePlain + crypto.secureRandom(16 - len(privatePlain) % 16)
+      crypto.secureZero(privatePlain)
+      privatePlain = padded
+    end if
+    material = try(formats.ppkMaterial(passphrase, salt, 65536, 3, 1, "Argon2id"))
+    if typeof(material) == "error" then
+      crypto.secureZero(privatePlain)
+      return material
+    end if
+    stored = try(formats.ppkCbc(material, privatePlain, true))
+    macKey = b.sub(material, 48, 32)
+    crypto.secureZero(material)
+    if typeof(stored) == "error" then
+      crypto.secureZero(privatePlain)
+      crypto.secureZero(macKey)
+      return stored
+    end if
+  end if
+  macData = wire.string(key.algorithm) + wire.string(encryption) + wire.string(text) + wire.string(key.publicBlob) + wire.string(privatePlain)
+  mac = try(crypto.hmacSha256(macKey, macData))
+  crypto.secureZero(macKey)
+  crypto.secureZero(macData)
+  payload = _base64Lines(stored)
+  crypto.secureZero(privatePlain)
+  if typeof(mac) == "error" then return mac end if
+  return "PuTTY-User-Key-File-3: " + key.algorithm + "\nEncryption: " + encryption + "\nComment: " + text +
+    "\nPublic-Lines: " + _lineCount(key.publicBlob) + "\n" + _base64Lines(key.publicBlob) + options +
+    "Private-Lines: " + _lineCount(stored) + "\n" + payload + "Private-MAC: " + hex.encode(mac) + "\n"
 end function
 
 // Renders the key as a PuTTY PPK version 2 file. An empty passphrase writes an
@@ -233,14 +303,20 @@ function ppk(key, comment = "", passphrase = "")
   encryptionName = "none"
   if encrypted then
     encryptionName = "aes256-cbc"
+    if len(privatePlain) % 16 != 0 then
+      padded = privatePlain + crypto.secureRandom(16 - len(privatePlain) % 16)
+      crypto.secureZero(privatePlain)
+      privatePlain = padded
+    end if
     stored = _ppkEncrypt(privatePlain, passphrase)
     if typeof(stored) == "error" then return stored end if
   end if
   macKey = cngfile.sha1(bytes("putty-private-key-file-mac-key") + bytes(passphrase))
   if typeof(macKey) == "error" then return macKey end if
   macData = wire.string(key.algorithm) + wire.string(encryptionName) + wire.string(text) +
-    wire.string(key.publicBlob) + wire.string(stored)
+    wire.string(key.publicBlob) + wire.string(privatePlain)
   mac = cngfile.hmacSha1(macKey, macData)
+  crypto.secureZero(macData)
   crypto.secureZero(macKey)
   if typeof(mac) == "error" then return mac end if
   document = "PuTTY-User-Key-File-2: " + key.algorithm + "\n" +
@@ -258,6 +334,11 @@ end function
 
 // @internal
 function _ppkPrivate(key)
+  if key.algorithm == "ssh-ed25519" then
+    point = formats.publicEd(key.privateKey)
+    if not b.equals(key.publicBlob, wire.text(key.algorithm) + wire.string(point)) then return _error(keyfile.ERR_MALFORMED, "Ed25519 identity mismatch") end if
+    return wire.string(key.privateKey)
+  end if
   if key.algorithm == "ssh-rsa" then
     rsaKey = _rsa(key)
     if typeof(rsaKey) == "error" then return rsaKey end if
@@ -282,7 +363,6 @@ end function
 
 // @internal
 function _ppkEncrypt(privatePlain, passphrase)
-  padded = _padded(privatePlain)
   seed = bytes(passphrase)
   first = cngfile.sha1(wire.u32(0) + seed)
   if typeof(first) == "error" then return first end if
@@ -290,12 +370,12 @@ function _ppkEncrypt(privatePlain, passphrase)
   if typeof(second) == "error" then return second end if
   material = first + second
   key = b.sub(material, 0, 32)
-  cipher = cngfile.aesCbc(true, key, bytes(16, 0), padded)
+  crypto.secureZero(seed)
+  cipher = cngfile.aesCbc(true, key, bytes(16, 0), privatePlain)
   crypto.secureZero(key)
   crypto.secureZero(material)
   crypto.secureZero(first)
   crypto.secureZero(second)
-  crypto.secureZero(padded)
   return cipher
 end function
 

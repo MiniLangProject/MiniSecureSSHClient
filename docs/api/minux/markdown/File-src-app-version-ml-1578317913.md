@@ -8,11 +8,11 @@ Reachable from entry: **yes**
 
 ## Declarations
 
-<a id="constant-constant-app-version-app-version-const-app-version-1-8-1-src-app-version-ml-1149782340"></a>
+<a id="constant-constant-app-version-app-version-const-app-version-1-9-0-src-app-version-ml-92692104"></a>
 ### APP_VERSION
 
 ```ml
-const APP_VERSION = "1.8.1"
+const APP_VERSION = "1.9.0"
 ```
 
 Semantic version without a leading "v": MAJOR.MINOR.PATCH.

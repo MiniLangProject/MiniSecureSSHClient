@@ -8,19 +8,19 @@ Static metrics are calculated from target-specific preprocessed MiniLang files i
 
 | Metric | Value |
 | --- | ---: |
-| Blank lines | 2502 |
-| Clone groups | 41 |
-| Cognitive complexity | 4879 (maximum per function: 93) |
-| Comment lines | 4399 |
-| Cyclomatic complexity | 4664 (average: 4.9, maximum: 56) |
-| Documentation coverage | 100% (2926 of 2926 documentation items) |
-| Duplicated lines | 338 (2.47%) |
-| Files | 55 |
-| Functions | 952 |
-| Maintainability index | 6.53 / 100 |
-| Physical lines | 20577 |
-| Source lines | 13685 |
-| Statements | 11142 |
+| Blank lines | 2598 |
+| Clone groups | 43 |
+| Cognitive complexity | 5155 (maximum per function: 93) |
+| Comment lines | 4526 |
+| Cyclomatic complexity | 4923 (average: 4.99, maximum: 56) |
+| Documentation coverage | 100% (2998 of 2998 documentation items) |
+| Duplicated lines | 342 (2.38%) |
+| Files | 57 |
+| Functions | 987 |
+| Maintainability index | 6.29 / 100 |
+| Physical lines | 21475 |
+| Source lines | 14360 |
+| Statements | 11695 |
 
 ## Documentation coverage
 
@@ -28,19 +28,19 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 
 | Category | Documented | Total | Coverage |
 | --- | ---: | ---: | ---: |
-| API declarations | 750 | 750 | 100% |
+| API declarations | 765 | 765 | 100% |
 | Constants | 149 | 149 | 100% |
 | Enum variants | 0 | 0 | 100% |
-| Fields | 493 | 493 | 100% |
-| Globals | 63 | 63 | 100% |
-| Overall | 2926 | 2926 | 100% |
-| Parameters | 1471 | 1471 | 100% |
+| Fields | 508 | 508 | 100% |
+| Globals | 65 | 65 | 100% |
+| Overall | 2998 | 2998 | 100% |
+| Parameters | 1511 | 1511 | 100% |
 
 ## Halstead metrics
 
 | Distinct operators | Distinct operands | Total operators | Total operands | Vocabulary | Length | Volume | Difficulty | Effort | Estimated defects |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 53 | 4743 | 64309 | 47545 | 4796 | 111854 | 1367707.75 | 265.64 | 363321342.3 | 455.9 |
+| 53 | 4913 | 68032 | 50360 | 4966 | 118392 | 1453601.41 | 271.63 | 394848204.68 | 484.53 |
 
 ## Files
 
@@ -58,6 +58,7 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`src/crypto/cngfile.ml`](File-src-crypto-cngfile-ml-2092990283.md) | 19 | 6 | 6 / 1 / 1 | 0 / 0 | 0 (0%) | 556.28 | 52.08 |
 | [`src/crypto/der.ml`](File-src-crypto-der-ml-1978921390.md) | 272 | 31 | 115 / 3.71 / 10 | 95 / 13 | 0 (0%) | 14859.42 | 2.21 |
 | [`src/crypto/gcm.ml`](File-src-crypto-gcm-ml-1817441504.md) | 18 | 2 | 2 / 1 / 1 | 0 / 0 | 0 (0%) | 549.92 | 53.16 |
+| [`src/crypto/keyformats.ml`](File-src-crypto-keyformats-ml-954111876.md) | 64 | 5 | 29 / 5.8 / 12 | 24 / 11 | 0 (0%) | 4869.95 | 30.88 |
 | [`src/crypto/pem.ml`](File-src-crypto-pem-ml-1631329257.md) | 80 | 5 | 27 / 5.4 / 12 | 28 / 15 | 7 (8.75%) | 4005.65 | 29.63 |
 | [`src/crypto/pfx.ml`](File-src-crypto-pfx-ml-764567697.md) | 9 | 2 | 2 / 1 / 1 | 0 / 0 | 0 (0%) | 190.4 | 62.95 |
 | [`src/i18n.ml`](File-src-i18n-ml-1091605221.md) | 255 | 26 | 99 / 3.81 / 11 | 88 / 13 | 0 (0%) | 13096.99 | 5.36 |
@@ -69,12 +70,13 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`src/mcp/protocol.ml`](File-src-mcp-protocol-ml-2110800522.md) | 172 | 18 | 40 / 2.22 / 8 | 24 / 9 | 0 (0%) | 9938.11 | 17.86 |
 | [`src/ssh/agent.ml`](File-src-ssh-agent-ml-307366409.md) | 94 | 8 | 37 / 4.63 / 9 | 34 / 10 | 0 (0%) | 5242.07 | 25.94 |
 | [`src/ssh/agentio.ml`](File-src-ssh-agentio-ml-1737395705.md) | 48 | 5 | 15 / 3 / 9 | 11 / 9 | 0 (0%) | 2954.89 | 37.01 |
-| [`src/ssh/auth.ml`](File-src-ssh-auth-ml-540181426.md) | 261 | 24 | 105 / 4.38 / 16 | 104 / 25 | 8 (3.07%) | 17952.22 | 3.37 |
-| [`src/ssh/clientkey.ml`](File-src-ssh-clientkey-ml-881228504.md) | 71 | 8 | 27 / 3.38 / 10 | 19 / 9 | 9 (12.68%) | 3831.47 | 30.89 |
+| [`src/ssh/auth.ml`](File-src-ssh-auth-ml-540181426.md) | 274 | 25 | 109 / 4.36 / 16 | 107 / 25 | 8 (2.92%) | 19491.47 | 2.12 |
+| [`src/ssh/clientkey.ml`](File-src-ssh-clientkey-ml-881228504.md) | 82 | 9 | 29 / 3.22 / 10 | 20 / 9 | 9 (10.98%) | 4466.84 | 28.79 |
+| [`src/ssh/forward.ml`](File-src-ssh-forward-ml-592262061.md) | 273 | 16 | 115 / 7.19 / 31 | 136 / 51 | 0 (0%) | 16771.21 | 1.81 |
 | [`src/ssh/hostkey.ml`](File-src-ssh-hostkey-ml-1577477113.md) | 147 | 10 | 66 / 6.6 / 21 | 71 / 33 | 17 (11.56%) | 8771.84 | 16.24 |
-| [`src/ssh/keyexport.ml`](File-src-ssh-keyexport-ml-1348135629.md) | 259 | 19 | 83 / 4.37 / 12 | 72 / 12 | 34 (13.13%) | 18658.77 | 6.29 |
-| [`src/ssh/keyfile.ml`](File-src-ssh-keyfile-ml-1029528877.md) | 106 | 6 | 41 / 6.83 / 13 | 42 / 18 | 0 (0%) | 5539.81 | 24.09 |
-| [`src/ssh/keyimport.ml`](File-src-ssh-keyimport-ml-541329316.md) | 509 | 21 | 238 / 11.33 / 49 | 302 / 75 | 33 (6.48%) | 42148.46 | 0 |
+| [`src/ssh/keyexport.ml`](File-src-ssh-keyexport-ml-1348135629.md) | 331 | 20 | 100 / 5 / 13 | 95 / 14 | 36 (10.88%) | 24663.78 | 0.83 |
+| [`src/ssh/keyfile.ml`](File-src-ssh-keyfile-ml-1029528877.md) | 123 | 7 | 47 / 6.71 / 13 | 48 / 18 | 0 (0%) | 6932.44 | 21.2 |
+| [`src/ssh/keyimport.ml`](File-src-ssh-keyimport-ml-541329316.md) | 580 | 24 | 277 / 11.54 / 48 | 338 / 56 | 35 (6.03%) | 51596.77 | 0 |
 | [`src/ssh/metrics.ml`](File-src-ssh-metrics-ml-2110431289.md) | 83 | 6 | 16 / 2.67 / 6 | 10 / 5 | 0 (0%) | 3639.36 | 31.05 |
 | [`src/ssh/rsakey.ml`](File-src-ssh-rsakey-ml-1541376219.md) | 169 | 14 | 79 / 5.64 / 20 | 66 / 19 | 6 (3.55%) | 12422.38 | 12.11 |
 | [`src/ssh/session.ml`](File-src-ssh-session-ml-550306554.md) | 347 | 20 | 139 / 6.95 / 28 | 196 / 53 | 22 (6.34%) | 23091.12 | 0 |
@@ -88,7 +90,7 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`src/storage/sqlite.ml`](File-src-storage-sqlite-ml-92013215.md) | 199 | 23 | 50 / 2.17 / 6 | 34 / 8 | 0 (0%) | 11937.39 | 14.58 |
 | [`src/terminal/vt.ml`](File-src-terminal-vt-ml-1987677264.md) | 818 | 42 | 329 / 7.83 / 56 | 435 / 93 | 18 (2.2%) | 50439.09 | 0 |
 | [`src/tools/logdump.ml`](File-src-tools-logdump-ml-1680894957.md) | 61 | 2 | 16 / 8 / 13 | 14 / 12 | 0 (0%) | 2955.17 | 34.6 |
-| [`src/ui/app.ml`](File-src-ui-app-ml-813605403.md) | 3293 | 170 | 990 / 5.82 / 41 | 1074 / 65 | 107 (3.25%) | 279259.91 | 0 |
+| [`src/ui/app.ml`](File-src-ui-app-ml-813605403.md) | 3447 | 177 | 1037 / 5.86 / 41 | 1121 / 68 | 107 (3.1%) | 296985.17 | 0 |
 | [`src/ui/button.ml`](File-src-ui-button-ml-376236744.md) | 42 | 7 | 9 / 1.29 / 3 | 2 / 2 | 0 (0%) | 2083.9 | 40.14 |
 | [`src/ui/chrome.ml`](File-src-ui-chrome-ml-243430954.md) | 214 | 15 | 77 / 5.13 / 28 | 93 / 42 | 0 (0%) | 12624.65 | 10.09 |
 | [`src/ui/form.ml`](File-src-ui-form-ml-1023373182.md) | 201 | 25 | 53 / 2.12 / 8 | 31 / 8 | 0 (0%) | 13948.29 | 13.61 |
@@ -199,6 +201,11 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`crypto.der.writeTlv`](File-src-crypto-der-ml-1978921390.md#function-function-crypto-der-writetlv-function-writetlv-tag-content-src-crypto-der-ml-1218438128) | `src/crypto/der.ml:316` | 5 | 5 | 5 | 4 | 1 | 294.8 | 66.79 |
 | [`crypto.gcm.open`](File-src-crypto-gcm-ml-1817441504.md#function-function-crypto-gcm-open-function-open-key-nonce-sealed-aad-taglength-src-crypto-gcm-ml-360975787) | `src/crypto/gcm.ml:42` | 7 | 4 | 1 | 0 | 0 | 178.41 | 65.67 |
 | [`crypto.gcm.seal`](File-src-crypto-gcm-ml-1817441504.md#function-function-crypto-gcm-seal-function-seal-key-nonce-plaintext-aad-taglength-src-crypto-gcm-ml-1133794492) | `src/crypto/gcm.ml:28` | 7 | 4 | 1 | 0 | 0 | 178.41 | 65.67 |
+| [`crypto.keyformats.openSshCtr`](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-opensshctr-function-opensshctr-passphrase-salt-rounds-input-src-crypto-keyformats-ml-2053828808) | `src/crypto/keyformats.ml:67` | 18 | 16 | 6 | 5 | 1 | 938.73 | 51 |
+| [`crypto.keyformats.ppkCbc`](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-ppkcbc-function-ppkcbc-material-input-encrypting-src-crypto-keyformats-ml-914848039) | `src/crypto/keyformats.ml:116` | 10 | 8 | 3 | 2 | 1 | 366.13 | 59.83 |
+| [`crypto.keyformats.ppkMaterial`](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-ppkmaterial-function-ppkmaterial-passphrase-salt-memory-passes-lanes-variant-src-crypto-keyformats-ml-422574151) | `src/crypto/keyformats.ml:94` | 16 | 17 | 12 | 11 | 1 | 899.84 | 51.43 |
+| [`crypto.keyformats.publicEd`](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-publiced-function-publiced-seed-src-crypto-keyformats-ml-857097072) | `src/crypto/keyformats.ml:43` | 6 | 6 | 4 | 3 | 1 | 334.36 | 64.81 |
+| [`crypto.keyformats.signEd`](File-src-crypto-keyformats-ml-954111876.md#function-function-crypto-keyformats-signed-function-signed-seed-message-src-crypto-keyformats-ml-329915875) | `src/crypto/keyformats.ml:54` | 6 | 6 | 4 | 3 | 1 | 361.93 | 64.57 |
 | [`crypto.pem.legacyEncrypted`](File-src-crypto-pem-ml-1631329257.md#function-function-crypto-pem-legacyencrypted-function-legacyencrypted-block-src-crypto-pem-ml-1020206370) | `src/crypto/pem.ml:91` | 6 | 4 | 4 | 4 | 2 | 201.91 | 66.35 |
 | [`crypto.pem.parse`](File-src-crypto-pem-ml-1631329257.md#function-function-crypto-pem-parse-function-parse-text-src-crypto-pem-ml-590265064) | `src/crypto/pem.ml:48` | 40 | 37 | 12 | 15 | 2 | 1753.19 | 40.73 |
 | [`crypto.pem.render`](File-src-crypto-pem-ml-1631329257.md#function-function-crypto-pem-render-function-render-label-body-src-crypto-pem-ml-786863197) | `src/crypto/pem.ml:101` | 15 | 16 | 7 | 7 | 2 | 747.94 | 53.28 |
@@ -305,32 +312,41 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`ssh.agentio.close`](File-src-ssh-agentio-ml-1737395705.md#function-function-ssh-agentio-close-function-close-handle-src-ssh-agentio-ml-839533091) | `src/ssh/agentio.ml:235` | 3 | 1 | 1 | 0 | 0 | 44.38 | 77.92 |
 | [`ssh.agentio.open`](File-src-ssh-agentio-ml-1737395705.md#function-function-ssh-agentio-open-function-open-src-ssh-agentio-ml-1485675881) | `src/ssh/agentio.ml:200` | 20 | 20 | 9 | 9 | 2 | 1007.11 | 49.38 |
 | [`ssh.agentio.transfer`](File-src-ssh-agentio-ml-1737395705.md#function-function-ssh-agentio-transfer-function-transfer-handle-data-offset-length-writing-src-ssh-agentio-ml-1393536034) | `src/ssh/agentio.ml:227` | 5 | 4 | 2 | 1 | 1 | 222.97 | 68.04 |
-| [`ssh.auth._publicKeyProbe`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-publickeyprobe-function-publickeyprobe-t-user-algorithm-keyblob-src-ssh-auth-ml-922973949) | `src/ssh/auth.ml:297` | 21 | 18 | 10 | 14 | 3 | 965.49 | 48.91 |
-| [`ssh.auth._sendSigned`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-sendsigned-function-sendsigned-t-user-algorithm-keyblob-signatureblob-src-ssh-auth-ml-827749852) | `src/ssh/auth.ml:325` | 5 | 3 | 1 | 0 | 0 | 300.83 | 67.26 |
-| [`ssh.auth.agentLogin`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-agentlogin-function-agentlogin-t-user-fingerprint-src-ssh-auth-ml-2115848038) | `src/ssh/auth.ml:336` | 11 | 11 | 3 | 2 | 1 | 745.07 | 56.77 |
-| [`ssh.auth.login`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-login-function-login-t-user-privatekey-publickey-src-ssh-auth-ml-954946890) | `src/ssh/auth.ml:162` | 10 | 13 | 8 | 7 | 1 | 712.55 | 57.13 |
-| [`ssh.auth.loginRsa`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-loginrsa-function-loginrsa-t-user-privatekey-src-ssh-auth-ml-396223192) | `src/ssh/auth.ml:180` | 20 | 20 | 8 | 7 | 1 | 911.73 | 49.82 |
-| [`ssh.auth.password`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-password-function-password-t-user-secret-src-ssh-auth-ml-577334674) | `src/ssh/auth.ml:139` | 6 | 6 | 4 | 3 | 1 | 282.03 | 65.33 |
-| [`ssh.auth.passwordOffered`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-passwordoffered-function-passwordoffered-methods-src-ssh-auth-ml-937355177) | `src/ssh/auth.ml:239` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
-| [`ssh.auth.passwordOn`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-passwordon-function-passwordon-t-user-secret-src-ssh-auth-ml-387327958) | `src/ssh/auth.ml:232` | 4 | 3 | 3 | 2 | 1 | 187.3 | 70.55 |
-| [`ssh.clientkey.close`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-close-function-close-key-src-ssh-clientkey-ml-1347637910) | `src/ssh/clientkey.ml:119` | 6 | 6 | 3 | 2 | 1 | 214.05 | 66.3 |
-| [`ssh.clientkey.fingerprint`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-fingerprint-function-fingerprint-blob-src-ssh-clientkey-ml-1407596340) | `src/ssh/clientkey.ml:60` | 9 | 7 | 3 | 2 | 1 | 335 | 61.1 |
-| [`ssh.clientkey.generate`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-generate-function-generate-label-comment-src-ssh-clientkey-ml-1183925817) | `src/ssh/clientkey.ml:73` | 8 | 9 | 4 | 3 | 1 | 412.18 | 61.45 |
-| [`ssh.clientkey.publicPoint`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-publicpoint-function-publicpoint-blob-src-ssh-clientkey-ml-1688639710) | `src/ssh/clientkey.ml:101` | 15 | 16 | 10 | 9 | 1 | 844.3 | 52.51 |
+| [`ssh.auth._publicKeyProbe`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-publickeyprobe-function-publickeyprobe-t-user-algorithm-keyblob-src-ssh-auth-ml-922973949) | `src/ssh/auth.ml:317` | 21 | 18 | 10 | 14 | 3 | 965.49 | 48.91 |
+| [`ssh.auth._sendSigned`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-sendsigned-function-sendsigned-t-user-algorithm-keyblob-signatureblob-src-ssh-auth-ml-827749852) | `src/ssh/auth.ml:345` | 5 | 3 | 1 | 0 | 0 | 300.83 | 67.26 |
+| [`ssh.auth.agentLogin`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-agentlogin-function-agentlogin-t-user-fingerprint-src-ssh-auth-ml-2115848038) | `src/ssh/auth.ml:356` | 11 | 11 | 3 | 2 | 1 | 745.07 | 56.77 |
+| [`ssh.auth.login`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-login-function-login-t-user-privatekey-publickey-src-ssh-auth-ml-954946890) | `src/ssh/auth.ml:163` | 10 | 13 | 8 | 7 | 1 | 712.55 | 57.13 |
+| [`ssh.auth.loginEd`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-logined-function-logined-t-user-seed-blob-src-ssh-auth-ml-353767700) | `src/ssh/auth.ml:180` | 12 | 13 | 4 | 3 | 1 | 960.61 | 55.04 |
+| [`ssh.auth.loginRsa`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-loginrsa-function-loginrsa-t-user-privatekey-src-ssh-auth-ml-396223192) | `src/ssh/auth.ml:200` | 20 | 20 | 8 | 7 | 1 | 911.73 | 49.82 |
+| [`ssh.auth.password`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-password-function-password-t-user-secret-src-ssh-auth-ml-577334674) | `src/ssh/auth.ml:140` | 6 | 6 | 4 | 3 | 1 | 282.03 | 65.33 |
+| [`ssh.auth.passwordOffered`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-passwordoffered-function-passwordoffered-methods-src-ssh-auth-ml-937355177) | `src/ssh/auth.ml:259` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
+| [`ssh.auth.passwordOn`](File-src-ssh-auth-ml-540181426.md#function-function-ssh-auth-passwordon-function-passwordon-t-user-secret-src-ssh-auth-ml-387327958) | `src/ssh/auth.ml:252` | 4 | 3 | 3 | 2 | 1 | 187.3 | 70.55 |
+| [`ssh.clientkey.close`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-close-function-close-key-src-ssh-clientkey-ml-1347637910) | `src/ssh/clientkey.ml:133` | 6 | 6 | 3 | 2 | 1 | 214.05 | 66.3 |
+| [`ssh.clientkey.fingerprint`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-fingerprint-function-fingerprint-blob-src-ssh-clientkey-ml-1407596340) | `src/ssh/clientkey.ml:59` | 9 | 7 | 3 | 2 | 1 | 335 | 61.1 |
+| [`ssh.clientkey.generate`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-generate-function-generate-label-comment-src-ssh-clientkey-ml-1183925817) | `src/ssh/clientkey.ml:72` | 8 | 9 | 4 | 3 | 1 | 412.18 | 61.45 |
+| [`ssh.clientkey.generateEd`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-generateed-function-generateed-label-comment-src-ssh-clientkey-ml-1133421689) | `src/ssh/clientkey.ml:85` | 10 | 7 | 2 | 1 | 1 | 393.46 | 59.75 |
+| [`ssh.clientkey.publicPoint`](File-src-ssh-clientkey-ml-881228504.md#function-function-ssh-clientkey-publicpoint-function-publicpoint-blob-src-ssh-clientkey-ml-1688639710) | `src/ssh/clientkey.ml:115` | 15 | 16 | 10 | 9 | 1 | 844.3 | 52.51 |
+| [`ssh.forward.ended`](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-ended-function-ended-t-src-ssh-forward-ml-1557602473) | `src/ssh/forward.ml:340` | 3 | 1 | 1 | 0 | 0 | 55.35 | 77.25 |
+| [`ssh.forward.start`](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-start-function-start-connection-port-host-target-src-ssh-forward-ml-2062775573) | `src/ssh/forward.ml:308` | 19 | 16 | 6 | 5 | 1 | 993.06 | 50.31 |
+| [`ssh.forward.stop`](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-stop-function-stop-t-src-ssh-forward-ml-257935009) | `src/ssh/forward.ml:347` | 12 | 10 | 2 | 1 | 1 | 350.94 | 58.37 |
+| [`ssh.forward.takeRefusals`](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-takerefusals-function-takerefusals-t-src-ssh-forward-ml-511522877) | `src/ssh/forward.ml:330` | 7 | 4 | 1 | 0 | 0 | 102.8 | 67.34 |
+| [`ssh.forward.valid`](File-src-ssh-forward-ml-592262061.md#function-function-ssh-forward-valid-function-valid-port-host-target-src-ssh-forward-ml-1791914485) | `src/ssh/forward.ml:70` | 9 | 10 | 15 | 15 | 2 | 568.69 | 57.88 |
 | [`ssh.hostkey.describe`](File-src-ssh-hostkey-ml-1577477113.md#function-function-ssh-hostkey-describe-function-describe-blob-src-ssh-hostkey-ml-238493490) | `src/ssh/hostkey.ml:75` | 6 | 5 | 2 | 1 | 1 | 209.59 | 66.5 |
 | [`ssh.hostkey.verify`](File-src-ssh-hostkey-ml-1577477113.md#function-function-ssh-hostkey-verify-function-verify-keyblob-signatureblob-data-src-ssh-hostkey-ml-1048210820) | `src/ssh/hostkey.ml:153` | 45 | 50 | 21 | 33 | 2 | 2457.59 | 37.37 |
-| [`ssh.keyexport.openssh`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-openssh-function-openssh-key-comment-src-ssh-keyexport-ml-2113194464) | `src/ssh/keyexport.ml:197` | 18 | 18 | 7 | 6 | 1 | 1197.14 | 50.12 |
-| [`ssh.keyexport.pkcs1Pem`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-pkcs1pem-function-pkcs1pem-key-src-ssh-keyexport-ml-310154106) | `src/ssh/keyexport.ml:327` | 10 | 10 | 3 | 2 | 1 | 328.09 | 60.17 |
-| [`ssh.keyexport.pkcs8Pem`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-pkcs8pem-function-pkcs8pem-key-passphrase-src-ssh-keyexport-ml-455113381) | `src/ssh/keyexport.ml:307` | 16 | 16 | 5 | 4 | 1 | 595.23 | 53.63 |
-| [`ssh.keyexport.ppk`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-ppk-function-ppk-key-comment-passphrase-src-ssh-keyexport-ml-616322833) | `src/ssh/keyexport.ml:222` | 36 | 31 | 12 | 12 | 2 | 2023.27 | 41.29 |
-| [`ssh.keyexport.publicLine`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-publicline-function-publicline-key-comment-src-ssh-keyexport-ml-865830484) | `src/ssh/keyexport.ml:166` | 9 | 10 | 5 | 4 | 1 | 536.57 | 59.4 |
-| [`ssh.keyfile.cleanLabel`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-cleanlabel-function-cleanlabel-text-src-ssh-keyfile-ml-1748392730) | `src/ssh/keyfile.ml:132` | 27 | 25 | 13 | 18 | 3 | 1063.77 | 45.83 |
-| [`ssh.keyfile.close`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-close-function-close-key-src-ssh-keyfile-ml-315843926) | `src/ssh/keyfile.ml:120` | 8 | 9 | 4 | 3 | 1 | 311.85 | 62.3 |
-| [`ssh.keyfile.ecdsaKey`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-ecdsakey-function-ecdsakey-label-rawscalar-blob-comment-format-src-ssh-keyfile-ml-444997522) | `src/ssh/keyfile.ml:101` | 16 | 14 | 5 | 4 | 1 | 665.96 | 53.29 |
-| [`ssh.keyfile.ecPublicParts`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-ecpublicparts-function-ecpublicparts-blob-src-ssh-keyfile-ml-1840795480) | `src/ssh/keyfile.ml:79` | 15 | 19 | 11 | 10 | 1 | 1083.43 | 51.62 |
-| [`ssh.keyfile.scalar`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-scalar-function-scalar-raw-src-ssh-keyfile-ml-1385207283) | `src/ssh/keyfile.ml:62` | 14 | 12 | 7 | 7 | 2 | 594.69 | 54.63 |
-| [`ssh.keyimport.detect`](File-src-ssh-keyimport-ml-541329316.md#function-function-ssh-keyimport-detect-function-detect-data-src-ssh-keyimport-ml-1557056343) | `src/ssh/keyimport.ml:531` | 10 | 14 | 10 | 9 | 1 | 759.55 | 56.67 |
-| [`ssh.keyimport.parse`](File-src-ssh-keyimport-ml-541329316.md#function-function-ssh-keyimport-parse-function-parse-data-passphrase-src-ssh-keyimport-ml-1680907266) | `src/ssh/keyimport.ml:546` | 24 | 30 | 13 | 18 | 2 | 1347.53 | 46.23 |
+| [`ssh.keyexport.openssh`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-openssh-function-openssh-key-comment-passphrase-src-ssh-keyexport-ml-886342715) | `src/ssh/keyexport.ml:205` | 32 | 30 | 10 | 10 | 2 | 2103.94 | 42.55 |
+| [`ssh.keyexport.pkcs1Pem`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-pkcs1pem-function-pkcs1pem-key-src-ssh-keyexport-ml-310154106) | `src/ssh/keyexport.ml:407` | 10 | 10 | 3 | 2 | 1 | 328.09 | 60.17 |
+| [`ssh.keyexport.pkcs8Pem`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-pkcs8pem-function-pkcs8pem-key-passphrase-src-ssh-keyexport-ml-455113381) | `src/ssh/keyexport.ml:387` | 16 | 16 | 5 | 4 | 1 | 595.23 | 53.63 |
+| [`ssh.keyexport.ppk`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-ppk-function-ppk-key-comment-passphrase-src-ssh-keyexport-ml-616322833) | `src/ssh/keyexport.ml:292` | 42 | 36 | 13 | 14 | 2 | 2330.48 | 39.26 |
+| [`ssh.keyexport.ppk3`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-ppk3-function-ppk3-key-comment-passphrase-src-ssh-keyexport-ml-248212083) | `src/ssh/keyexport.ml:243` | 42 | 36 | 9 | 11 | 2 | 2461.04 | 39.64 |
+| [`ssh.keyexport.publicLine`](File-src-ssh-keyexport-ml-1348135629.md#function-function-ssh-keyexport-publicline-function-publicline-key-comment-src-ssh-keyexport-ml-865830484) | `src/ssh/keyexport.ml:167` | 9 | 10 | 5 | 4 | 1 | 536.57 | 59.4 |
+| [`ssh.keyfile.cleanLabel`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-cleanlabel-function-cleanlabel-text-src-ssh-keyfile-ml-1748392730) | `src/ssh/keyfile.ml:158` | 27 | 25 | 13 | 18 | 3 | 1063.77 | 45.83 |
+| [`ssh.keyfile.close`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-close-function-close-key-src-ssh-keyfile-ml-315843926) | `src/ssh/keyfile.ml:146` | 8 | 9 | 4 | 3 | 1 | 311.85 | 62.3 |
+| [`ssh.keyfile.ecdsaKey`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-ecdsakey-function-ecdsakey-label-rawscalar-blob-comment-format-src-ssh-keyfile-ml-444997522) | `src/ssh/keyfile.ml:103` | 23 | 20 | 7 | 6 | 1 | 1094.03 | 48.07 |
+| [`ssh.keyfile.ecPublicParts`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-ecpublicparts-function-ecpublicparts-blob-src-ssh-keyfile-ml-1840795480) | `src/ssh/keyfile.ml:81` | 15 | 19 | 11 | 10 | 1 | 1083.43 | 51.62 |
+| [`ssh.keyfile.edKey`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-edkey-function-edkey-label-seed-blob-format-src-ssh-keyfile-ml-78297114) | `src/ssh/keyfile.ml:135` | 8 | 6 | 4 | 4 | 2 | 503.8 | 60.84 |
+| [`ssh.keyfile.scalar`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-scalar-function-scalar-raw-src-ssh-keyfile-ml-1385207283) | `src/ssh/keyfile.ml:64` | 14 | 12 | 7 | 7 | 2 | 594.69 | 54.63 |
+| [`ssh.keyimport.detect`](File-src-ssh-keyimport-ml-541329316.md#function-function-ssh-keyimport-detect-function-detect-data-src-ssh-keyimport-ml-1557056343) | `src/ssh/keyimport.ml:617` | 10 | 14 | 10 | 9 | 1 | 759.55 | 56.67 |
+| [`ssh.keyimport.parse`](File-src-ssh-keyimport-ml-541329316.md#function-function-ssh-keyimport-parse-function-parse-data-passphrase-src-ssh-keyimport-ml-1680907266) | `src/ssh/keyimport.ml:632` | 24 | 30 | 13 | 18 | 2 | 1347.53 | 46.23 |
 | [`ssh.metrics.at`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-at-function-at-meter-position-src-ssh-metrics-ml-1920866915) | `src/ssh/metrics.ml:151` | 3 | 1 | 1 | 0 | 0 | 127.44 | 74.72 |
 | [`ssh.metrics.beginProbe`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-beginprobe-function-beginprobe-meter-now-src-ssh-metrics-ml-1779765454) | `src/ssh/metrics.ml:96` | 7 | 5 | 2 | 1 | 1 | 151.27 | 66.03 |
 | [`ssh.metrics.create`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-create-function-create-now-src-ssh-metrics-ml-1108992249) | `src/ssh/metrics.ml:76` | 3 | 1 | 1 | 0 | 0 | 187.65 | 73.54 |
@@ -488,60 +504,60 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`terminal.vt.line`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-line-function-line-s-row-src-terminal-vt-ml-647164602) | `src/terminal/vt.ml:312` | 3 | 1 | 1 | 0 | 0 | 53.15 | 77.38 |
 | [`terminal.vt.new`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-new-function-new-cols-80-rows-24-src-terminal-vt-ml-936376469) | `src/terminal/vt.ml:146` | 6 | 3 | 1 | 0 | 0 | 529.52 | 63.82 |
 | [`terminal.vt.resize`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-resize-function-resize-s-cols-rows-src-terminal-vt-ml-295950320) | `src/terminal/vt.ml:942` | 20 | 23 | 10 | 11 | 2 | 1023.35 | 49.2 |
-| [`ui.app._agentKeysWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-agentkeysworker-function-agentkeysworker-ignored-src-ui-app-ml-2141995896) | `src/ui/app.ml:867` | 3 | 1 | 1 | 0 | 0 | 43.19 | 78.01 |
-| [`ui.app._aiChoice`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aichoice-function-aichoice-state-current-choice-key-x-width-src-ui-app-ml-1962893647) | `src/ui/app.ml:2924` | 5 | 4 | 2 | 1 | 1 | 266.27 | 67.5 |
-| [`ui.app._aiModeText`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aimodetext-function-aimodetext-src-ui-app-ml-1032908149) | `src/ui/app.ml:3290` | 7 | 8 | 4 | 3 | 1 | 250.36 | 64.23 |
-| [`ui.app._aiSessionOpen`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aisessionopen-function-aisessionopen-call-deadline-src-ui-app-ml-858755127) | `src/ui/app.ml:3498` | 22 | 21 | 5 | 4 | 1 | 1408.29 | 48 |
-| [`ui.app._authenticate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-authenticate-function-authenticate-t-profile-remember-browser-deadline-src-ui-app-ml-1530393225) | `src/ui/app.ml:2404` | 58 | 56 | 23 | 31 | 3 | 3790.23 | 33.38 |
-| [`ui.app._changeMasterPassword`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changemasterpassword-function-changemasterpassword-form-src-ui-app-ml-544041245) | `src/ui/app.ml:1677` | 48 | 37 | 10 | 10 | 2 | 1795.56 | 39.19 |
-| [`ui.app._changePasswordWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changepasswordworker-function-changepasswordworker-request-src-ui-app-ml-893975544) | `src/ui/app.ml:1644` | 3 | 1 | 1 | 0 | 0 | 130.8 | 74.64 |
-| [`ui.app._clientWidth`](File-src-ui-app-ml-813605403.md#function-function-ui-app-clientwidth-function-clientwidth-src-ui-app-ml-498236211) | `src/ui/app.ml:588` | 4 | 2 | 1 | 0 | 0 | 41.51 | 75.4 |
-| [`ui.app._closeLog`](File-src-ui-app-ml-813605403.md#function-function-ui-app-closelog-function-closelog-tab-src-ui-app-ml-50728152) | `src/ui/app.ml:2243` | 8 | 8 | 3 | 2 | 1 | 243 | 63.19 |
-| [`ui.app._confirmHostKey`](File-src-ui-app-ml-813605403.md#function-function-ui-app-confirmhostkey-function-confirmhostkey-app-transporthandle-host-port-deadline-src-ui-app-ml-71657810) | `src/ui/app.ml:2276` | 19 | 17 | 6 | 7 | 2 | 1042.48 | 50.17 |
-| [`ui.app._connectionHost`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionhost-function-connectionhost-t-profile-expected-deadline-src-ui-app-ml-286819846) | `src/ui/app.ml:2468` | 11 | 10 | 6 | 5 | 1 | 528.54 | 57.41 |
-| [`ui.app._connectionPhase`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionphase-function-connectionphase-request-browser-void-deadline-0-src-ui-app-ml-403265720) | `src/ui/app.ml:2379` | 10 | 9 | 4 | 3 | 1 | 456.51 | 59.03 |
-| [`ui.app._connectionWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionworker-function-connectionworker-request-src-ui-app-ml-1174978710) | `src/ui/app.ml:2360` | 14 | 19 | 8 | 7 | 1 | 1279.6 | 52.17 |
-| [`ui.app._connectProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectprofile-function-connectprofile-profile-deadline-0-src-ui-app-ml-68640865) | `src/ui/app.ml:2507` | 99 | 85 | 21 | 24 | 3 | 5431.75 | 27.49 |
-| [`ui.app._contentRect`](File-src-ui-app-ml-813605403.md#function-function-ui-app-contentrect-function-contentrect-src-ui-app-ml-1060915091) | `src/ui/app.ml:600` | 10 | 10 | 3 | 2 | 1 | 383.37 | 59.69 |
-| [`ui.app._databasePath`](File-src-ui-app-ml-813605403.md#function-function-ui-app-databasepath-function-databasepath-src-ui-app-ml-228419185) | `src/ui/app.ml:3916` | 6 | 5 | 2 | 1 | 1 | 244.42 | 66.03 |
-| [`ui.app._ensureAiServer`](File-src-ui-app-ml-813605403.md#function-function-ui-app-ensureaiserver-function-ensureaiserver-src-ui-app-ml-1169655555) | `src/ui/app.ml:2855` | 11 | 9 | 3 | 2 | 1 | 294.41 | 59.59 |
-| [`ui.app._loadSettings`](File-src-ui-app-ml-813605403.md#function-function-ui-app-loadsettings-function-loadsettings-src-ui-app-ml-1661056355) | `src/ui/app.ml:417` | 13 | 12 | 3 | 2 | 1 | 387.74 | 57.17 |
-| [`ui.app._logEntry`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logentry-function-logentry-tab-kind-text-src-ui-app-ml-413072083) | `src/ui/app.ml:2211` | 12 | 11 | 5 | 4 | 1 | 437.52 | 57.29 |
-| [`ui.app._logEvent`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logevent-function-logevent-tab-text-src-ui-app-ml-581167897) | `src/ui/app.ml:2227` | 3 | 1 | 1 | 0 | 0 | 62.27 | 76.89 |
-| [`ui.app._logInterruptedTyping`](File-src-ui-app-ml-813605403.md#function-function-ui-app-loginterruptedtyping-function-loginterruptedtyping-tab-src-ui-app-ml-1623028458) | `src/ui/app.ml:2233` | 7 | 4 | 2 | 1 | 1 | 148.68 | 66.09 |
-| [`ui.app._logsDirectory`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logsdirectory-function-logsdirectory-src-ui-app-ml-1741607927) | `src/ui/app.ml:2166` | 5 | 4 | 2 | 1 | 1 | 213.62 | 68.17 |
-| [`ui.app._mcpPoll`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcppoll-function-mcppoll-src-ui-app-ml-1663387171) | `src/ui/app.ml:3772` | 41 | 39 | 17 | 28 | 5 | 2200.03 | 39.13 |
-| [`ui.app._mcpTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcptabaccess-function-mcptabaccess-tab-writing-src-ui-app-ml-706456412) | `src/ui/app.ml:2827` | 7 | 7 | 4 | 3 | 1 | 280.54 | 63.89 |
-| [`ui.app._openAuthenticated`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openauthenticated-function-openauthenticated-profile-expected-browser-void-deadline-0-src-ui-app-ml-514189725) | `src/ui/app.ml:2485` | 18 | 21 | 9 | 9 | 2 | 1190.51 | 49.87 |
-| [`ui.app._openLogs`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openlogs-function-openlogs-src-ui-app-ml-1398659091) | `src/ui/app.ml:2173` | 19 | 18 | 4 | 3 | 1 | 567.9 | 52.28 |
-| [`ui.app._openSftpForBrowser`](File-src-ui-app-ml-813605403.md#function-function-ui-app-opensftpforbrowser-function-opensftpforbrowser-browser-tab-src-ui-app-ml-295063116) | `src/ui/app.ml:2775` | 28 | 25 | 15 | 14 | 1 | 1411.75 | 44.36 |
-| [`ui.app._pickAiAction`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pickaiaction-function-pickaiaction-ui-id-src-ui-app-ml-972574925) | `src/ui/app.ml:2913` | 3 | 1 | 1 | 0 | 0 | 34.87 | 78.66 |
-| [`ui.app._pollUpdate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pollupdate-function-pollupdate-src-ui-app-ml-2024407417) | `src/ui/app.ml:3815` | 14 | 14 | 5 | 5 | 2 | 659.02 | 54.59 |
-| [`ui.app._profileAgentKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-profileagentkeys-function-profileagentkeys-src-ui-app-ml-582809821) | `src/ui/app.ml:872` | 10 | 8 | 3 | 2 | 1 | 283.63 | 60.61 |
-| [`ui.app._pumpDesktop`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pumpdesktop-function-pumpdesktop-src-ui-app-ml-949482675) | `src/ui/app.ml:3837` | 49 | 46 | 32 | 52 | 5 | 2113.74 | 35.54 |
-| [`ui.app._reapSftpDial`](File-src-ui-app-ml-813605403.md#function-function-ui-app-reapsftpdial-function-reapsftpdial-src-ui-app-ml-627764035) | `src/ui/app.ml:1630` | 11 | 12 | 4 | 3 | 1 | 335.2 | 59.06 |
-| [`ui.app._recoverLogs`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogs-function-recoverlogs-directory-days-0-src-ui-app-ml-2071857018) | `src/ui/app.ml:1663` | 11 | 8 | 2 | 1 | 1 | 449.26 | 58.44 |
-| [`ui.app._recoverLogWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogworker-function-recoverlogworker-request-src-ui-app-ml-2012788286) | `src/ui/app.ml:1650` | 9 | 7 | 3 | 3 | 2 | 466.76 | 60.09 |
-| [`ui.app._refreshConnectedClock`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshconnectedclock-function-refreshconnectedclock-src-ui-app-ml-1389167799) | `src/ui/app.ml:2148` | 13 | 15 | 6 | 5 | 1 | 432.43 | 56.44 |
-| [`ui.app._refreshTabAiCaption`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshtabaicaption-function-refreshtabaicaption-src-ui-app-ml-1853146711) | `src/ui/app.ml:2850` | 3 | 1 | 1 | 0 | 0 | 74.01 | 76.37 |
-| [`ui.app._revokeSudo`](File-src-ui-app-ml-813605403.md#function-function-ui-app-revokesudo-function-revokesudo-profileid-src-ui-app-ml-1471384931) | `src/ui/app.ml:3031` | 12 | 8 | 3 | 3 | 2 | 232.19 | 59.49 |
-| [`ui.app._run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-path-src-ui-app-ml-2024260914) | `src/ui/app.ml:3996` | 96 | 103 | 29 | 45 | 3 | 6877.28 | 25.99 |
-| [`ui.app._setTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-settabmcp-function-settabmcp-tab-choice-src-ui-app-ml-1913324087) | `src/ui/app.ml:2894` | 15 | 15 | 5 | 4 | 1 | 545.94 | 54.51 |
-| [`ui.app._showSftpForTab`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showsftpfortab-function-showsftpfortab-tab-src-ui-app-ml-1030739776) | `src/ui/app.ml:2806` | 9 | 10 | 5 | 4 | 1 | 463.64 | 59.84 |
-| [`ui.app._showStatistics`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showstatistics-function-showstatistics-tab-src-ui-app-ml-1342251660) | `src/ui/app.ml:2818` | 5 | 4 | 2 | 1 | 1 | 176.42 | 68.75 |
-| [`ui.app._showTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmcp-function-showtabmcp-tab-src-ui-app-ml-1313191144) | `src/ui/app.ml:2932` | 20 | 21 | 8 | 7 | 1 | 1629.34 | 48.05 |
-| [`ui.app._showTabMenu`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmenu-function-showtabmenu-tabindex-accessonly-false-src-ui-app-ml-310561260) | `src/ui/app.ml:2956` | 35 | 39 | 19 | 21 | 2 | 2474.18 | 40 |
-| [`ui.app._stopUnusedAiServer`](File-src-ui-app-ml-813605403.md#function-function-ui-app-stopunusedaiserver-function-stopunusedaiserver-src-ui-app-ml-1898674467) | `src/ui/app.ml:2869` | 21 | 19 | 7 | 7 | 2 | 496.83 | 51.34 |
-| [`ui.app._sudoProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-sudoprofile-function-sudoprofile-tab-src-ui-app-ml-2084898470) | `src/ui/app.ml:3046` | 11 | 13 | 12 | 11 | 1 | 766.13 | 55.47 |
-| [`ui.app._tabAiCaption`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabaicaption-function-tabaicaption-tab-src-ui-app-ml-1772728710) | `src/ui/app.ml:2845` | 3 | 1 | 1 | 0 | 0 | 104 | 75.33 |
-| [`ui.app._tabMode`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabmode-function-tabmode-tab-src-ui-app-ml-1332345842) | `src/ui/app.ml:2837` | 5 | 4 | 2 | 1 | 1 | 123.19 | 69.85 |
-| [`ui.app._tabStates`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabstates-function-tabstates-src-ui-app-ml-230932851) | `src/ui/app.ml:1938` | 12 | 7 | 3 | 3 | 2 | 204.33 | 59.88 |
-| [`ui.app._tabTitles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabtitles-function-tabtitles-src-ui-app-ml-154516499) | `src/ui/app.ml:1927` | 8 | 5 | 2 | 1 | 1 | 160.54 | 64.59 |
-| [`ui.app._waitWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-waitworker-function-waitworker-worker-pumpterminals-browser-void-request-void-progress-void-src-ui-app-ml-950315123) | `src/ui/app.ml:1591` | 33 | 27 | 10 | 17 | 3 | 1080.96 | 44.29 |
-| [`ui.app.refreshKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshkeys-function-refreshkeys-src-ui-app-ml-1256941537) | `src/ui/app.ml:1034` | 15 | 14 | 4 | 3 | 1 | 566.19 | 54.53 |
-| [`ui.app.refreshProfiles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshprofiles-function-refreshprofiles-src-ui-app-ml-1390761205) | `src/ui/app.ml:762` | 14 | 13 | 4 | 3 | 1 | 408.6 | 56.18 |
-| [`ui.app.run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-args-src-ui-app-ml-1136260670) | `src/ui/app.ml:3973` | 17 | 14 | 2 | 1 | 1 | 715.19 | 52.9 |
-| [`ui.app.syncClientSize`](File-src-ui-app-ml-813605403.md#function-function-ui-app-syncclientsize-function-syncclientsize-src-ui-app-ml-824742931) | `src/ui/app.ml:685` | 11 | 10 | 3 | 2 | 1 | 190.16 | 60.92 |
+| [`ui.app._agentKeysWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-agentkeysworker-function-agentkeysworker-ignored-src-ui-app-ml-2141995896) | `src/ui/app.ml:893` | 3 | 1 | 1 | 0 | 0 | 43.19 | 78.01 |
+| [`ui.app._aiChoice`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aichoice-function-aichoice-state-current-choice-key-x-width-src-ui-app-ml-1962893647) | `src/ui/app.ml:3109` | 5 | 4 | 2 | 1 | 1 | 266.27 | 67.5 |
+| [`ui.app._aiModeText`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aimodetext-function-aimodetext-src-ui-app-ml-1032908149) | `src/ui/app.ml:3476` | 7 | 8 | 4 | 3 | 1 | 250.36 | 64.23 |
+| [`ui.app._aiSessionOpen`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aisessionopen-function-aisessionopen-call-deadline-src-ui-app-ml-858755127) | `src/ui/app.ml:3684` | 22 | 21 | 5 | 4 | 1 | 1408.29 | 48 |
+| [`ui.app._authenticate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-authenticate-function-authenticate-t-profile-remember-browser-deadline-src-ui-app-ml-1530393225) | `src/ui/app.ml:2475` | 60 | 57 | 24 | 33 | 3 | 4072.68 | 32.71 |
+| [`ui.app._changeMasterPassword`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changemasterpassword-function-changemasterpassword-form-src-ui-app-ml-544041245) | `src/ui/app.ml:1742` | 48 | 37 | 10 | 10 | 2 | 1795.56 | 39.19 |
+| [`ui.app._changePasswordWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changepasswordworker-function-changepasswordworker-request-src-ui-app-ml-893975544) | `src/ui/app.ml:1709` | 3 | 1 | 1 | 0 | 0 | 130.8 | 74.64 |
+| [`ui.app._clientWidth`](File-src-ui-app-ml-813605403.md#function-function-ui-app-clientwidth-function-clientwidth-src-ui-app-ml-498236211) | `src/ui/app.ml:607` | 4 | 2 | 1 | 0 | 0 | 41.51 | 75.4 |
+| [`ui.app._closeLog`](File-src-ui-app-ml-813605403.md#function-function-ui-app-closelog-function-closelog-tab-src-ui-app-ml-50728152) | `src/ui/app.ml:2311` | 9 | 9 | 3 | 2 | 1 | 264.7 | 61.82 |
+| [`ui.app._confirmHostKey`](File-src-ui-app-ml-813605403.md#function-function-ui-app-confirmhostkey-function-confirmhostkey-app-transporthandle-host-port-deadline-src-ui-app-ml-71657810) | `src/ui/app.ml:2345` | 19 | 17 | 6 | 7 | 2 | 1042.48 | 50.17 |
+| [`ui.app._connectionHost`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionhost-function-connectionhost-t-profile-expected-deadline-src-ui-app-ml-286819846) | `src/ui/app.ml:2541` | 11 | 10 | 6 | 5 | 1 | 528.54 | 57.41 |
+| [`ui.app._connectionPhase`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionphase-function-connectionphase-request-browser-void-deadline-0-src-ui-app-ml-403265720) | `src/ui/app.ml:2450` | 10 | 9 | 4 | 3 | 1 | 456.51 | 59.03 |
+| [`ui.app._connectionWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionworker-function-connectionworker-request-src-ui-app-ml-1174978710) | `src/ui/app.ml:2430` | 15 | 21 | 9 | 8 | 1 | 1471.97 | 50.95 |
+| [`ui.app._connectProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectprofile-function-connectprofile-profile-deadline-0-src-ui-app-ml-68640865) | `src/ui/app.ml:2580` | 99 | 85 | 21 | 24 | 3 | 5431.75 | 27.49 |
+| [`ui.app._contentRect`](File-src-ui-app-ml-813605403.md#function-function-ui-app-contentrect-function-contentrect-src-ui-app-ml-1060915091) | `src/ui/app.ml:619` | 10 | 10 | 3 | 2 | 1 | 383.37 | 59.69 |
+| [`ui.app._databasePath`](File-src-ui-app-ml-813605403.md#function-function-ui-app-databasepath-function-databasepath-src-ui-app-ml-228419185) | `src/ui/app.ml:4102` | 6 | 5 | 2 | 1 | 1 | 244.42 | 66.03 |
+| [`ui.app._ensureAiServer`](File-src-ui-app-ml-813605403.md#function-function-ui-app-ensureaiserver-function-ensureaiserver-src-ui-app-ml-1169655555) | `src/ui/app.ml:3040` | 11 | 9 | 3 | 2 | 1 | 294.41 | 59.59 |
+| [`ui.app._loadSettings`](File-src-ui-app-ml-813605403.md#function-function-ui-app-loadsettings-function-loadsettings-src-ui-app-ml-1661056355) | `src/ui/app.ml:435` | 13 | 12 | 3 | 2 | 1 | 387.74 | 57.17 |
+| [`ui.app._logEntry`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logentry-function-logentry-tab-kind-text-src-ui-app-ml-413072083) | `src/ui/app.ml:2279` | 12 | 11 | 5 | 4 | 1 | 437.52 | 57.29 |
+| [`ui.app._logEvent`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logevent-function-logevent-tab-text-src-ui-app-ml-581167897) | `src/ui/app.ml:2295` | 3 | 1 | 1 | 0 | 0 | 62.27 | 76.89 |
+| [`ui.app._logInterruptedTyping`](File-src-ui-app-ml-813605403.md#function-function-ui-app-loginterruptedtyping-function-loginterruptedtyping-tab-src-ui-app-ml-1623028458) | `src/ui/app.ml:2301` | 7 | 4 | 2 | 1 | 1 | 148.68 | 66.09 |
+| [`ui.app._logsDirectory`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logsdirectory-function-logsdirectory-src-ui-app-ml-1741607927) | `src/ui/app.ml:2234` | 5 | 4 | 2 | 1 | 1 | 213.62 | 68.17 |
+| [`ui.app._mcpPoll`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcppoll-function-mcppoll-src-ui-app-ml-1663387171) | `src/ui/app.ml:3958` | 41 | 39 | 17 | 28 | 5 | 2200.03 | 39.13 |
+| [`ui.app._mcpTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcptabaccess-function-mcptabaccess-tab-writing-src-ui-app-ml-706456412) | `src/ui/app.ml:3012` | 7 | 7 | 4 | 3 | 1 | 280.54 | 63.89 |
+| [`ui.app._openAuthenticated`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openauthenticated-function-openauthenticated-profile-expected-browser-void-deadline-0-src-ui-app-ml-514189725) | `src/ui/app.ml:2558` | 18 | 21 | 9 | 9 | 2 | 1190.51 | 49.87 |
+| [`ui.app._openLogs`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openlogs-function-openlogs-src-ui-app-ml-1398659091) | `src/ui/app.ml:2241` | 19 | 18 | 4 | 3 | 1 | 567.9 | 52.28 |
+| [`ui.app._openSftpForBrowser`](File-src-ui-app-ml-813605403.md#function-function-ui-app-opensftpforbrowser-function-opensftpforbrowser-browser-tab-src-ui-app-ml-295063116) | `src/ui/app.ml:2960` | 28 | 25 | 15 | 14 | 1 | 1411.75 | 44.36 |
+| [`ui.app._pickAiAction`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pickaiaction-function-pickaiaction-ui-id-src-ui-app-ml-972574925) | `src/ui/app.ml:3098` | 3 | 1 | 1 | 0 | 0 | 34.87 | 78.66 |
+| [`ui.app._pollUpdate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pollupdate-function-pollupdate-src-ui-app-ml-2024407417) | `src/ui/app.ml:4001` | 14 | 14 | 5 | 5 | 2 | 659.02 | 54.59 |
+| [`ui.app._profileAgentKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-profileagentkeys-function-profileagentkeys-src-ui-app-ml-582809821) | `src/ui/app.ml:898` | 10 | 8 | 3 | 2 | 1 | 283.63 | 60.61 |
+| [`ui.app._pumpDesktop`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pumpdesktop-function-pumpdesktop-src-ui-app-ml-949482675) | `src/ui/app.ml:4023` | 49 | 46 | 32 | 52 | 5 | 2113.74 | 35.54 |
+| [`ui.app._reapSftpDial`](File-src-ui-app-ml-813605403.md#function-function-ui-app-reapsftpdial-function-reapsftpdial-src-ui-app-ml-627764035) | `src/ui/app.ml:1695` | 11 | 12 | 4 | 3 | 1 | 335.2 | 59.06 |
+| [`ui.app._recoverLogs`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogs-function-recoverlogs-directory-days-0-src-ui-app-ml-2071857018) | `src/ui/app.ml:1728` | 11 | 8 | 2 | 1 | 1 | 449.26 | 58.44 |
+| [`ui.app._recoverLogWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogworker-function-recoverlogworker-request-src-ui-app-ml-2012788286) | `src/ui/app.ml:1715` | 9 | 7 | 3 | 3 | 2 | 466.76 | 60.09 |
+| [`ui.app._refreshConnectedClock`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshconnectedclock-function-refreshconnectedclock-src-ui-app-ml-1389167799) | `src/ui/app.ml:2216` | 13 | 15 | 6 | 5 | 1 | 432.43 | 56.44 |
+| [`ui.app._refreshTabAiCaption`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshtabaicaption-function-refreshtabaicaption-src-ui-app-ml-1853146711) | `src/ui/app.ml:3035` | 3 | 1 | 1 | 0 | 0 | 74.01 | 76.37 |
+| [`ui.app._revokeSudo`](File-src-ui-app-ml-813605403.md#function-function-ui-app-revokesudo-function-revokesudo-profileid-src-ui-app-ml-1471384931) | `src/ui/app.ml:3216` | 12 | 8 | 3 | 3 | 2 | 232.19 | 59.49 |
+| [`ui.app._run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-path-src-ui-app-ml-2024260914) | `src/ui/app.ml:4184` | 97 | 105 | 30 | 47 | 3 | 7116.63 | 25.65 |
+| [`ui.app._setTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-settabmcp-function-settabmcp-tab-choice-src-ui-app-ml-1913324087) | `src/ui/app.ml:3079` | 15 | 15 | 5 | 4 | 1 | 545.94 | 54.51 |
+| [`ui.app._showSftpForTab`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showsftpfortab-function-showsftpfortab-tab-src-ui-app-ml-1030739776) | `src/ui/app.ml:2991` | 9 | 10 | 5 | 4 | 1 | 463.64 | 59.84 |
+| [`ui.app._showStatistics`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showstatistics-function-showstatistics-tab-src-ui-app-ml-1342251660) | `src/ui/app.ml:3003` | 5 | 4 | 2 | 1 | 1 | 176.42 | 68.75 |
+| [`ui.app._showTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmcp-function-showtabmcp-tab-src-ui-app-ml-1313191144) | `src/ui/app.ml:3117` | 20 | 21 | 8 | 7 | 1 | 1629.34 | 48.05 |
+| [`ui.app._showTabMenu`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmenu-function-showtabmenu-tabindex-accessonly-false-src-ui-app-ml-310561260) | `src/ui/app.ml:3141` | 35 | 39 | 19 | 21 | 2 | 2474.18 | 40 |
+| [`ui.app._stopUnusedAiServer`](File-src-ui-app-ml-813605403.md#function-function-ui-app-stopunusedaiserver-function-stopunusedaiserver-src-ui-app-ml-1898674467) | `src/ui/app.ml:3054` | 21 | 19 | 7 | 7 | 2 | 496.83 | 51.34 |
+| [`ui.app._sudoProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-sudoprofile-function-sudoprofile-tab-src-ui-app-ml-2084898470) | `src/ui/app.ml:3231` | 11 | 13 | 12 | 11 | 1 | 766.13 | 55.47 |
+| [`ui.app._tabAiCaption`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabaicaption-function-tabaicaption-tab-src-ui-app-ml-1772728710) | `src/ui/app.ml:3030` | 3 | 1 | 1 | 0 | 0 | 104 | 75.33 |
+| [`ui.app._tabMode`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabmode-function-tabmode-tab-src-ui-app-ml-1332345842) | `src/ui/app.ml:3022` | 5 | 4 | 2 | 1 | 1 | 123.19 | 69.85 |
+| [`ui.app._tabStates`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabstates-function-tabstates-src-ui-app-ml-230932851) | `src/ui/app.ml:2003` | 12 | 7 | 3 | 3 | 2 | 204.33 | 59.88 |
+| [`ui.app._tabTitles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabtitles-function-tabtitles-src-ui-app-ml-154516499) | `src/ui/app.ml:1992` | 8 | 5 | 2 | 1 | 1 | 160.54 | 64.59 |
+| [`ui.app._waitWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-waitworker-function-waitworker-worker-pumpterminals-browser-void-request-void-progress-void-src-ui-app-ml-950315123) | `src/ui/app.ml:1656` | 33 | 27 | 10 | 17 | 3 | 1080.96 | 44.29 |
+| [`ui.app.refreshKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshkeys-function-refreshkeys-src-ui-app-ml-1256941537) | `src/ui/app.ml:1060` | 15 | 14 | 4 | 3 | 1 | 566.19 | 54.53 |
+| [`ui.app.refreshProfiles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshprofiles-function-refreshprofiles-src-ui-app-ml-1390761205) | `src/ui/app.ml:788` | 14 | 13 | 4 | 3 | 1 | 408.6 | 56.18 |
+| [`ui.app.run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-args-src-ui-app-ml-1136260670) | `src/ui/app.ml:4161` | 17 | 14 | 2 | 1 | 1 | 715.19 | 52.9 |
+| [`ui.app.syncClientSize`](File-src-ui-app-ml-813605403.md#function-function-ui-app-syncclientsize-function-syncclientsize-src-ui-app-ml-824742931) | `src/ui/app.ml:711` | 11 | 10 | 3 | 2 | 1 | 190.16 | 60.92 |
 | [`ui.button._onClick`](File-src-ui-button-ml-376236744.md#function-function-ui-button-onclick-function-onclick-state-event-src-ui-button-ml-294001862) | `src/ui/button.ml:26` | 4 | 2 | 1 | 0 | 0 | 60.92 | 74.24 |
 | [`ui.button.applyPalette`](File-src-ui-button-ml-376236744.md#function-function-ui-button-applypalette-function-applypalette-control-kind-src-ui-button-ml-506746928) | `src/ui/button.ml:34` | 10 | 6 | 3 | 2 | 1 | 515.5 | 58.79 |
 | [`ui.button.create`](File-src-ui-button-ml-376236744.md#function-function-ui-button-create-function-create-app-parent-id-x-y-width-height-text-kind-src-ui-button-ml-1594735032) | `src/ui/button.ml:55` | 8 | 6 | 1 | 0 | 0 | 513.83 | 61.18 |
@@ -739,7 +755,7 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 
 A clone group is an exact sequence of 6 normalized, contiguous code lines found more than once. Comments and formatting whitespace are ignored. Duplicated-line totals count overlapping windows only once.
 
-Found 41 clone group(s). At most 41 groups are shown.
+Found 43 clone group(s). At most 43 groups are shown.
 
 <details>
 <summary>Clone 1 — 2 occurrences</summary>
@@ -752,7 +768,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     offset = offset + 64
 
 - [`src/crypto/pem.ml:107`](File-src-crypto-pem-ml-1631329257.md)
-- [`src/ssh/keyexport.ml:153`](File-src-ssh-keyexport-ml-1348135629.md)
+- [`src/ssh/keyexport.ml:154`](File-src-ssh-keyexport-ml-1348135629.md)
 
 </details>
 
@@ -767,7 +783,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     end while
 
 - [`src/crypto/pem.ml:108`](File-src-crypto-pem-ml-1631329257.md)
-- [`src/ssh/keyexport.ml:154`](File-src-ssh-keyexport-ml-1348135629.md)
+- [`src/ssh/keyexport.ml:155`](File-src-ssh-keyexport-ml-1348135629.md)
 
 </details>
 
@@ -781,7 +797,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     buf [ i ] = data [ start + i ]
     end for
 
-- [`src/ssh/auth.ml:244`](File-src-ssh-auth-ml-540181426.md)
+- [`src/ssh/auth.ml:264`](File-src-ssh-auth-ml-540181426.md)
 - [`src/ssh/hostkey.ml:46`](File-src-ssh-hostkey-ml-1577477113.md)
 - [`src/ssh/session.ml:80`](File-src-ssh-session-ml-550306554.md)
 - [`src/ssh/transport.ml:91`](File-src-ssh-transport-ml-815528325.md)
@@ -799,7 +815,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     end for
     return buf
 
-- [`src/ssh/auth.ml:245`](File-src-ssh-auth-ml-540181426.md)
+- [`src/ssh/auth.ml:265`](File-src-ssh-auth-ml-540181426.md)
 - [`src/ssh/hostkey.ml:47`](File-src-ssh-hostkey-ml-1577477113.md)
 - [`src/ssh/session.ml:81`](File-src-ssh-session-ml-550306554.md)
 - [`src/ssh/transport.ml:92`](File-src-ssh-transport-ml-815528325.md)
@@ -817,7 +833,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     return buf
     end function
 
-- [`src/ssh/auth.ml:246`](File-src-ssh-auth-ml-540181426.md)
+- [`src/ssh/auth.ml:266`](File-src-ssh-auth-ml-540181426.md)
 - [`src/ssh/hostkey.ml:48`](File-src-ssh-hostkey-ml-1577477113.md)
 - [`src/ssh/session.ml:82`](File-src-ssh-session-ml-550306554.md)
 - [`src/ssh/transport.ml:93`](File-src-ssh-transport-ml-815528325.md)
@@ -835,7 +851,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     while strings . endsWith ( encoded , "=" )
     encoded = strings . substr ( encoded , 0 , len ( encoded ) - 1 )
 
-- [`src/ssh/clientkey.ml:60`](File-src-ssh-clientkey-ml-881228504.md)
+- [`src/ssh/clientkey.ml:59`](File-src-ssh-clientkey-ml-881228504.md)
 - [`src/ssh/hostkey.ml:83`](File-src-ssh-hostkey-ml-1577477113.md)
 
 </details>
@@ -850,7 +866,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     encoded = strings . substr ( encoded , 0 , len ( encoded ) - 1 )
     end while
 
-- [`src/ssh/clientkey.ml:61`](File-src-ssh-clientkey-ml-881228504.md)
+- [`src/ssh/clientkey.ml:60`](File-src-ssh-clientkey-ml-881228504.md)
 - [`src/ssh/hostkey.ml:84`](File-src-ssh-hostkey-ml-1577477113.md)
 
 </details>
@@ -865,7 +881,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     end while
     return "SHA256:" + encoded
 
-- [`src/ssh/clientkey.ml:62`](File-src-ssh-clientkey-ml-881228504.md)
+- [`src/ssh/clientkey.ml:61`](File-src-ssh-clientkey-ml-881228504.md)
 - [`src/ssh/hostkey.ml:85`](File-src-ssh-hostkey-ml-1577477113.md)
 
 </details>
@@ -880,7 +896,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     return "SHA256:" + encoded
     end function
 
-- [`src/ssh/clientkey.ml:63`](File-src-ssh-clientkey-ml-881228504.md)
+- [`src/ssh/clientkey.ml:62`](File-src-ssh-clientkey-ml-881228504.md)
 - [`src/ssh/hostkey.ml:86`](File-src-ssh-hostkey-ml-1577477113.md)
 
 </details>
@@ -893,7 +909,7 @@ Found 41 clone group(s). At most 41 groups are shown.
     import std . encoding . base64 as base64
     import std . encoding . hex as hex
     import std . string as strings
-    import crypto . cngfile as cngfile
+    import crypto . keyformats as formats
 
 - [`src/ssh/keyexport.ml:16`](File-src-ssh-keyexport-ml-1348135629.md)
 - [`src/ssh/keyimport.ml:16`](File-src-ssh-keyimport-ml-541329316.md)
@@ -907,8 +923,8 @@ Found 41 clone group(s). At most 41 groups are shown.
     import std . encoding . base64 as base64
     import std . encoding . hex as hex
     import std . string as strings
+    import crypto . keyformats as formats
     import crypto . cngfile as cngfile
-    import crypto . der as der
 
 - [`src/ssh/keyexport.ml:17`](File-src-ssh-keyexport-ml-1348135629.md)
 - [`src/ssh/keyimport.ml:17`](File-src-ssh-keyimport-ml-541329316.md)
@@ -921,9 +937,9 @@ Found 41 clone group(s). At most 41 groups are shown.
     import std . encoding . base64 as base64
     import std . encoding . hex as hex
     import std . string as strings
+    import crypto . keyformats as formats
     import crypto . cngfile as cngfile
     import crypto . der as der
-    import crypto . pem as pem
 
 - [`src/ssh/keyexport.ml:18`](File-src-ssh-keyexport-ml-1348135629.md)
 - [`src/ssh/keyimport.ml:18`](File-src-ssh-keyimport-ml-541329316.md)
@@ -940,13 +956,28 @@ Found 41 clone group(s). At most 41 groups are shown.
     checked = _ecData ( key )
     if typeof ( checked ) == "error" then return checked end if
 
-- [`src/ssh/keyexport.ml:183`](File-src-ssh-keyexport-ml-1348135629.md)
-- [`src/ssh/keyexport.ml:265`](File-src-ssh-keyexport-ml-1348135629.md)
+- [`src/ssh/keyexport.ml:189`](File-src-ssh-keyexport-ml-1348135629.md)
+- [`src/ssh/keyexport.ml:346`](File-src-ssh-keyexport-ml-1348135629.md)
 
 </details>
 
 <details>
 <summary>Clone 14 — 2 occurrences</summary>
+
+    import std . encoding . hex as hex
+    import std . string as strings
+    import crypto . keyformats as formats
+    import crypto . cngfile as cngfile
+    import crypto . der as der
+    import crypto . pem as pem
+
+- [`src/ssh/keyexport.ml:19`](File-src-ssh-keyexport-ml-1348135629.md)
+- [`src/ssh/keyimport.ml:19`](File-src-ssh-keyimport-ml-541329316.md)
+
+</details>
+
+<details>
+<summary>Clone 15 — 2 occurrences</summary>
 
     seed = bytes ( passphrase )
     first = cngfile . sha1 ( wire . u32 ( 0 ) + seed )
@@ -955,13 +986,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     if typeof ( second ) == "error" then return second end if
     material = first + second
 
-- [`src/ssh/keyexport.ml:286`](File-src-ssh-keyexport-ml-1348135629.md)
-- [`src/ssh/keyimport.ml:370`](File-src-ssh-keyimport-ml-541329316.md)
+- [`src/ssh/keyexport.ml:366`](File-src-ssh-keyexport-ml-1348135629.md)
+- [`src/ssh/keyimport.ml:431`](File-src-ssh-keyimport-ml-541329316.md)
 
 </details>
 
 <details>
-<summary>Clone 15 — 2 occurrences</summary>
+<summary>Clone 16 — 2 occurrences</summary>
 
     first = cngfile . sha1 ( wire . u32 ( 0 ) + seed )
     if typeof ( first ) == "error" then return first end if
@@ -970,13 +1001,28 @@ Found 41 clone group(s). At most 41 groups are shown.
     material = first + second
     key = b . sub ( material , 0 , 32 )
 
-- [`src/ssh/keyexport.ml:287`](File-src-ssh-keyexport-ml-1348135629.md)
-- [`src/ssh/keyimport.ml:371`](File-src-ssh-keyimport-ml-541329316.md)
+- [`src/ssh/keyexport.ml:367`](File-src-ssh-keyexport-ml-1348135629.md)
+- [`src/ssh/keyimport.ml:432`](File-src-ssh-keyimport-ml-541329316.md)
 
 </details>
 
 <details>
-<summary>Clone 16 — 2 occurrences</summary>
+<summary>Clone 17 — 2 occurrences</summary>
+
+    if typeof ( first ) == "error" then return first end if
+    second = cngfile . sha1 ( wire . u32 ( 1 ) + seed )
+    if typeof ( second ) == "error" then return second end if
+    material = first + second
+    key = b . sub ( material , 0 , 32 )
+    crypto . secureZero ( seed )
+
+- [`src/ssh/keyexport.ml:368`](File-src-ssh-keyexport-ml-1348135629.md)
+- [`src/ssh/keyimport.ml:433`](File-src-ssh-keyimport-ml-541329316.md)
+
+</details>
+
+<details>
+<summary>Clone 18 — 2 occurrences</summary>
 
     if typeof ( key ) == "error" then return key end if
     checked = rsakey . selfTest ( key )
@@ -985,13 +1031,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     return checked
     end if
 
-- [`src/ssh/keyimport.ml:490`](File-src-ssh-keyimport-ml-541329316.md)
-- [`src/ssh/keyimport.ml:72`](File-src-ssh-keyimport-ml-541329316.md)
+- [`src/ssh/keyimport.ml:574`](File-src-ssh-keyimport-ml-541329316.md)
+- [`src/ssh/keyimport.ml:73`](File-src-ssh-keyimport-ml-541329316.md)
 
 </details>
 
 <details>
-<summary>Clone 17 — 2 occurrences</summary>
+<summary>Clone 19 — 2 occurrences</summary>
 
     r = der . reader ( encoded )
     if typeof ( r ) == "error" then return r end if
@@ -1000,13 +1046,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     version = der . integer ( body )
     if typeof ( version ) == "error" then return version end if
 
-- [`src/ssh/keyimport.ml:85`](File-src-ssh-keyimport-ml-541329316.md)
+- [`src/ssh/keyimport.ml:86`](File-src-ssh-keyimport-ml-541329316.md)
 - [`src/ssh/rsakey.ml:139`](File-src-ssh-rsakey-ml-1541376219.md)
 
 </details>
 
 <details>
-<summary>Clone 18 — 2 occurrences</summary>
+<summary>Clone 20 — 2 occurrences</summary>
 
     if kind == 93 then
     r = wire . reader ( _slice ( packet , 1 , len ( packet ) - 1 ) )
@@ -1021,7 +1067,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 19 — 2 occurrences</summary>
+<summary>Clone 21 — 2 occurrences</summary>
 
     r = wire . reader ( _slice ( packet , 1 , len ( packet ) - 1 ) )
     recipient = wire . readU32 ( r )
@@ -1036,7 +1082,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 20 — 3 occurrences</summary>
+<summary>Clone 22 — 3 occurrences</summary>
 
     if typeof ( stmt ) == "error" then return stmt end if
     items = [ ]
@@ -1052,7 +1098,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 21 — 3 occurrences</summary>
+<summary>Clone 23 — 3 occurrences</summary>
 
     items = [ ]
     while true
@@ -1068,7 +1114,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 22 — 5 occurrences</summary>
+<summary>Clone 24 — 5 occurrences</summary>
 
     while true
     rc = try ( sqlite . step ( stmt ) )
@@ -1086,7 +1132,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 23 — 5 occurrences</summary>
+<summary>Clone 25 — 5 occurrences</summary>
 
     rc = try ( sqlite . step ( stmt ) )
     if typeof ( rc ) == "error" then
@@ -1104,7 +1150,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 24 — 2 occurrences</summary>
+<summary>Clone 26 — 2 occurrences</summary>
 
     if typeof ( stmt ) == "error" then return stmt end if
     rows = [ ]
@@ -1119,7 +1165,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 25 — 2 occurrences</summary>
+<summary>Clone 27 — 2 occurrences</summary>
 
     rows = [ ]
     while true
@@ -1134,7 +1180,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 26 — 2 occurrences</summary>
+<summary>Clone 28 — 2 occurrences</summary>
 
     _blankSpan ( s , row , 0 , s . cols )
     row = row + 1
@@ -1149,7 +1195,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 27 — 2 occurrences</summary>
+<summary>Clone 29 — 2 occurrences</summary>
 
     end if
     end if
@@ -1159,12 +1205,12 @@ Found 41 clone group(s). At most 41 groups are shown.
     end function
 
 - [`src/terminal/vt.ml:552`](File-src-terminal-vt-ml-1987677264.md)
-- [`src/ui/app.ml:3086`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3271`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 28 — 3 occurrences</summary>
+<summary>Clone 30 — 3 occurrences</summary>
 
     index = darkform . listIndex ( form . list )
     if index < 0 or index >= len ( form . items ) then
@@ -1173,14 +1219,14 @@ Found 41 clone group(s). At most 41 groups are shown.
     end if
     record = form . items [ index ]
 
-- [`src/ui/app.ml:1407`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1465`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1487`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1472`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1530`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1552`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 29 — 3 occurrences</summary>
+<summary>Clone 31 — 3 occurrences</summary>
 
     global _bConnect
     global _bNew
@@ -1189,14 +1235,14 @@ Found 41 clone group(s). At most 41 groups are shown.
     global _bKeys
     global _bAi
 
-- [`src/ui/app.ml:1983`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2023`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3928`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2050`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2091`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:4114`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 30 — 3 occurrences</summary>
+<summary>Clone 32 — 3 occurrences</summary>
 
     global _bNew
     global _bEdit
@@ -1205,14 +1251,14 @@ Found 41 clone group(s). At most 41 groups are shown.
     global _bAi
     global _bSettings
 
-- [`src/ui/app.ml:1984`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2024`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3929`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2051`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2092`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:4115`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 31 — 2 occurrences</summary>
+<summary>Clone 33 — 2 occurrences</summary>
 
     global _bEdit
     global _bDelete
@@ -1221,13 +1267,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     global _bSettings
     global _bFiles
 
-- [`src/ui/app.ml:1985`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3930`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2052`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:4116`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 32 — 2 occurrences</summary>
+<summary>Clone 34 — 2 occurrences</summary>
 
     global _bDelete
     global _bKeys
@@ -1236,13 +1282,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     global _bFiles
     global _bStats
 
-- [`src/ui/app.ml:1986`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3931`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2053`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:4117`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 33 — 3 occurrences</summary>
+<summary>Clone 35 — 3 occurrences</summary>
 
     global _hint
     global _bConnect
@@ -1251,14 +1297,14 @@ Found 41 clone group(s). At most 41 groups are shown.
     global _bDelete
     global _bKeys
 
-- [`src/ui/app.ml:2022`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3927`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:617`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2090`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:4113`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:636`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 34 — 2 occurrences</summary>
+<summary>Clone 36 — 2 occurrences</summary>
 
     appsession . dispose ( tab . sess )
     tab . sess = void
@@ -1267,13 +1313,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     _closeLog ( tab )
     _syncChrome ( )
 
-- [`src/ui/app.ml:2629`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3239`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2702`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3425`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 35 — 2 occurrences</summary>
+<summary>Clone 37 — 2 occurrences</summary>
 
     if tab is void then return 0 end if
     profile = _profileById ( tab . profileId )
@@ -1282,13 +1328,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     return 0
     end if
 
-- [`src/ui/app.ml:2657`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2672`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2730`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2745`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 36 — 2 occurrences</summary>
+<summary>Clone 38 — 2 occurrences</summary>
 
     if not tab . closed then
     appsession . dispose ( tab . sess )
@@ -1297,13 +1343,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     _closeLog ( tab )
     end if
 
-- [`src/ui/app.ml:2684`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2711`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2757`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2784`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 37 — 2 occurrences</summary>
+<summary>Clone 39 — 2 occurrences</summary>
 
     i = 0
     while i < len ( values )
@@ -1312,13 +1358,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     end while
     return 0
 
-- [`src/ui/app.ml:461`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:471`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:479`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:489`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 38 — 2 occurrences</summary>
+<summary>Clone 40 — 2 occurrences</summary>
 
     while i < len ( values )
     if values [ i ] == value then return i end if
@@ -1327,13 +1373,13 @@ Found 41 clone group(s). At most 41 groups are shown.
     return 0
     end function
 
-- [`src/ui/app.ml:462`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:472`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:480`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:490`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 39 — 2 occurrences</summary>
+<summary>Clone 41 — 2 occurrences</summary>
 
     nameW = widths [ 0 ]
     middleW = widths [ 1 ]
@@ -1348,7 +1394,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 40 — 2 occurrences</summary>
+<summary>Clone 42 — 2 occurrences</summary>
 
     middleW = widths [ 1 ]
     lastW = widths [ 2 ]
@@ -1363,7 +1409,7 @@ Found 41 clone group(s). At most 41 groups are shown.
 </details>
 
 <details>
-<summary>Clone 41 — 2 occurrences</summary>
+<summary>Clone 43 — 2 occurrences</summary>
 
     lastW = widths [ 2 ]
     osW = widths [ 3 ]

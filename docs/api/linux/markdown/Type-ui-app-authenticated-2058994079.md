@@ -12,7 +12,7 @@ struct Authenticated
 Connection result pairing an authenticated transport with the login method used.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2391)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2462)
 
 ## Members
 
@@ -26,7 +26,7 @@ method
 Authentication method that succeeded for this connection.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2395)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2466)
 
 <a id="field-field-ui-app-authenticated-transport-transport-src-ui-app-ml-1883597763"></a>
 ### transport
@@ -38,4 +38,4 @@ transport
 Live transport ready to open SSH channels.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2393)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2464)

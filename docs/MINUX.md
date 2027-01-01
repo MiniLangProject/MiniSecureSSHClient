@@ -14,7 +14,7 @@ directory and run the bundled installer with explicit paths, for example
 
     sha256sum --check SHA256SUMS
     python3 stage-minux.py --base /path/to/MinUX_disk.img \
-      --bundle ../MiniSecureSSHClient-1.8.1-minux-x64.tar.gz --out MinUX-SSH.img
+      --bundle ../MiniSecureSSHClient-1.9.0-minux-x64.tar.gz --out MinUX-SSH.img
 
 From the source checkout, after building the package, run
 
@@ -45,7 +45,7 @@ Snapshot mode discards guest changes, including downloads, on shutdown.
 
 Extract the archive into an empty directory and check SHA256SUMS. The ELF
 files use /lib/ld-minux.so and libc.so.1. Install msssh and msssh-gui into
-/bin with execute permission and all three shared libraries into /lib. Check
+/bin with execute permission and all four shared libraries into /lib. Check
 compatibility before updating existing libraries. Install english.json and german.json in
 /usr/share/msssh/lang and keep the license files with the distribution. A terminal-only
 package needs just msssh and libminilang_minux.so.
@@ -83,6 +83,13 @@ differ slightly from Windows. Clipboard text is local to the window.
 Enter an absolute path in the file prompts. Some system prompts use English.
 The terminal uses the MinUX fixed-width font and accepts printable ASCII.
 The local SSH agent and the system tray are unavailable on this target.
+Use the desktop key manager for stored Ed25519 or ECDSA P-256 identities.
+The key file provider `libmsssh_keys.so` supports encrypted OpenSSH and
+PuTTY v3 files. Keep `KeyFormats-NOTICES.txt` alongside the license files.
+The desktop checks whether the kernel can bind to 127.0.0.1 before opening
+a forwarding connection. The tested MinUX disk rejects this bind. Local
+port forwarding is unavailable there. The client never retries on a LAN
+address or wildcard interface.
 
 ### Updates
 
@@ -134,6 +141,7 @@ verifies the upstream archive against a pinned SHA256 digest.
 
     curl -fsSLo /tmp/sqlite.zip https://www.sqlite.org/2026/sqlite-amalgamation-3530400.zip
     python3 tools/build-minux-sqlite.py /tmp/sqlite.zip
+    python3 tools/build-keyformats.py minux --minux-root ../MinUX
 
     (cd ../MiniLangCompilerOptimization/MiniGui && python3 tools/build_minux_native.py --minux-root ../../MinUX)
 

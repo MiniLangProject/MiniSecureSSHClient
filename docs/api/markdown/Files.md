@@ -16,6 +16,7 @@
 | [src/crypto/cngfile.ml](File-src-crypto-cngfile-ml-2092990283.md) | `crypto.cngfile` | yes | 29 |
 | [src/crypto/der.ml](File-src-crypto-der-ml-1978921390.md) | `crypto.der` | yes | 41 |
 | [src/crypto/gcm.ml](File-src-crypto-gcm-ml-1817441504.md) | `crypto.gcm` | yes | 3 |
+| [src/crypto/keyformats.ml](File-src-crypto-keyformats-ml-954111876.md) | `crypto.keyformats` | yes | 9 |
 | [src/crypto/pem.ml](File-src-crypto-pem-ml-1631329257.md) | `crypto.pem` | yes | 10 |
 | [src/crypto/pfx.ml](File-src-crypto-pfx-ml-764567697.md) | `crypto.pfx` | yes | 32 |
 | [src/i18n.ml](File-src-i18n-ml-1091605221.md) | `i18n` | yes | 34 |
@@ -27,12 +28,13 @@
 | [src/mcp/protocol.ml](File-src-mcp-protocol-ml-2110800522.md) | `mcp.protocol` | yes | 30 |
 | [src/ssh/agent.ml](File-src-ssh-agent-ml-307366409.md) | `ssh.agent` | yes | 19 |
 | [src/ssh/agentio.ml](File-src-ssh-agentio-ml-1737395705.md) | `ssh.agentio` | yes | 21 |
-| [src/ssh/auth.ml](File-src-ssh-auth-ml-540181426.md) | `ssh.auth` | yes | 40 |
-| [src/ssh/clientkey.ml](File-src-ssh-clientkey-ml-881228504.md) | `ssh.clientkey` | yes | 17 |
+| [src/ssh/auth.ml](File-src-ssh-auth-ml-540181426.md) | `ssh.auth` | yes | 41 |
+| [src/ssh/clientkey.ml](File-src-ssh-clientkey-ml-881228504.md) | `ssh.clientkey` | yes | 18 |
+| [src/ssh/forward.ml](File-src-ssh-forward-ml-592262061.md) | `ssh.forward` | yes | 44 |
 | [src/ssh/hostkey.ml](File-src-ssh-hostkey-ml-1577477113.md) | `ssh.hostkey` | yes | 15 |
-| [src/ssh/keyexport.ml](File-src-ssh-keyexport-ml-1348135629.md) | `ssh.keyexport` | yes | 28 |
-| [src/ssh/keyfile.ml](File-src-ssh-keyfile-ml-1029528877.md) | `ssh.keyfile` | yes | 22 |
-| [src/ssh/keyimport.ml](File-src-ssh-keyimport-ml-541329316.md) | `ssh.keyimport` | yes | 22 |
+| [src/ssh/keyexport.ml](File-src-ssh-keyexport-ml-1348135629.md) | `ssh.keyexport` | yes | 29 |
+| [src/ssh/keyfile.ml](File-src-ssh-keyfile-ml-1029528877.md) | `ssh.keyfile` | yes | 23 |
+| [src/ssh/keyimport.ml](File-src-ssh-keyimport-ml-541329316.md) | `ssh.keyimport` | yes | 25 |
 | [src/ssh/metrics.ml](File-src-ssh-metrics-ml-2110431289.md) | `ssh.metrics` | yes | 33 |
 | [src/ssh/rsakey.ml](File-src-ssh-rsakey-ml-1541376219.md) | `ssh.rsakey` | yes | 24 |
 | [src/ssh/session.ml](File-src-ssh-session-ml-550306554.md) | `ssh.session` | yes | 44 |
@@ -46,7 +48,7 @@
 | [src/storage/sqlite.ml](File-src-storage-sqlite-ml-92013215.md) | `storage.sqlite` | yes | 58 |
 | [src/terminal/vt.ml](File-src-terminal-vt-ml-1987677264.md) | `terminal.vt` | yes | 101 |
 | [src/tools/logdump.ml](File-src-tools-logdump-ml-1680894957.md) | `(global)` | no | 2 |
-| [src/ui/app.ml](File-src-ui-app-ml-813605403.md) | `ui.app` | yes | 318 |
+| [src/ui/app.ml](File-src-ui-app-ml-813605403.md) | `ui.app` | yes | 337 |
 | [src/ui/button.ml](File-src-ui-button-ml-376236744.md) | `ui.button` | yes | 10 |
 | [src/ui/chrome.ml](File-src-ui-chrome-ml-243430954.md) | `ui.chrome` | yes | 39 |
 | [src/ui/form.ml](File-src-ui-form-ml-1023373182.md) | `ui.form` | yes | 38 |

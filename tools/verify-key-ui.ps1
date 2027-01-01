@@ -1,4 +1,4 @@
-﻿# Graphical check of the SSH key import, naming and export flows (M12).
+# Graphical check of the SSH key import, naming and export flows (M12).
 #
 # Drives the packaged executable through a throwaway vault in a throwaway
 # APPDATA: it imports a plain and an encrypted key file through the native file
@@ -363,7 +363,7 @@ try {
     Shot $confirm 'export-warning.png'
     [KeyUi]::Press((Kid $confirm 'Exportieren'))
     $format = FormWithCombo 'Schlüssel exportieren'
-    Check "format dialog offers six formats for an RSA key" ($format -ne [IntPtr]::Zero -and (Kids $format 'ComboBox').Count -eq 1 -and [KeyUi]::ComboCount((Kids $format 'ComboBox')[0]) -eq 6)
+    Check "format dialog offers nine formats for an RSA key" ($format -ne [IntPtr]::Zero -and (Kids $format 'ComboBox').Count -eq 1 -and [KeyUi]::ComboCount((Kids $format 'ComboBox')[0]) -eq 9)
     if ($format -eq [IntPtr]::Zero) { throw "no format dialog" }
     [KeyUi]::SelectCombo((Kids $format 'ComboBox')[0], 0)
     Start-Sleep -Milliseconds 200

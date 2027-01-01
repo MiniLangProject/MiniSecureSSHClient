@@ -8,7 +8,7 @@ You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 */
 
-// SSH private key import: OpenSSH, PuTTY PPK v2, PKCS#1, SEC1, PKCS#8 and
+// SSH private key import: OpenSSH, PuTTY PPK v2/v3, PKCS#1, SEC1, PKCS#8 and
 // PKCS#12. Everything is parsed into the same KeyData shape; the caller stores
 // it in the vault and wipes the temporary buffers.
 package ssh.keyimport
@@ -18,6 +18,7 @@ import std.crypto as crypto
 import std.encoding.base64 as base64
 import std.encoding.hex as hex
 import std.string as strings
+import crypto.keyformats as formats
 import crypto.cngfile as cngfile
 import crypto.der as der
 import crypto.pem as pem
@@ -45,14 +46,14 @@ function _startsWithBytes(data, prefix)
 end function
 
 // @internal
-function _parseCount(text)
+function _parseCount(text, limit = 4096)
   if typeof(text) != "string" or text == "" then return _error(keyfile.ERR_MALFORMED, "missing line count") end if
   value = 0
   raw = bytes(text)
   for each octet in raw
     if octet < 48 or octet > 57 then return _error(keyfile.ERR_MALFORMED, "invalid line count") end if
     value = value * 10 + (octet - 48)
-    if value > 4096 then return _error(keyfile.ERR_MALFORMED, "line count is too large") end if
+    if value > limit then return _error(keyfile.ERR_MALFORMED, "line count is too large") end if
   end for
   return value
 end function
@@ -258,7 +259,7 @@ function _encryptedPkcs8(encoded, passphrase, format)
 end function
 
 // @internal
-function _openssh(encoded)
+function _openssh(encoded, passphrase)
   magic = bytes("openssh-key-v1") + bytes(1, 0)
   if not _startsWithBytes(encoded, magic) then return _error(keyfile.ERR_MALFORMED, "OpenSSH magic is missing") end if
   payload = b.sub(encoded, len(magic), len(encoded) - len(magic))
@@ -272,8 +273,11 @@ function _openssh(encoded)
   if typeof(options) == "error" then return options end if
   count = wire.readU32(r)
   if typeof(count) == "error" then return count end if
-  if cipher != "none" or kdf != "none" then
-    return _error(keyfile.ERR_ENCRYPTION, "encrypted OpenSSH keys (bcrypt_pbkdf) are not supported; save the key unencrypted or as PPK v2")
+  encrypted = cipher != "none"
+  if encrypted then
+    if cipher != "aes256-ctr" or kdf != "bcrypt" then return _error(keyfile.ERR_ENCRYPTION, "Unsupported OpenSSH cipher or KDF") end if
+  else if kdf != "none" or len(options) != 0 then
+    return _error(keyfile.ERR_MALFORMED, "Unexpected OpenSSH KDF options")
   end if
   if count != 1 then return _error(keyfile.ERR_MALFORMED, "OpenSSH file must contain exactly one key") end if
   publicBlob = wire.readString(r)
@@ -281,15 +285,59 @@ function _openssh(encoded)
   section = wire.readString(r)
   if typeof(section) == "error" then return section end if
   if wire.remaining(r) != 0 then return _error(keyfile.ERR_MALFORMED, "trailing data in OpenSSH key") end if
+  blockSize = 8
+  if encrypted then blockSize = 16 end if
+  if len(section) < 16 or len(section) % blockSize != 0 then return _error(keyfile.ERR_MALFORMED, "Invalid OpenSSH section length") end if
+  if encrypted then
+    spec = wire.reader(options)
+    salt = wire.readString(spec)
+    rounds = wire.readU32(spec)
+    if wire.remaining(spec) != 0 then return _error(keyfile.ERR_MALFORMED, "Trailing bcrypt options") end if
+    if passphrase == "" then return _error(keyfile.ERR_PASSPHRASE_REQUIRED, "OpenSSH key needs a passphrase") end if
+    section = formats.openSshCtr(passphrase, salt, rounds, section)
+  end if
+  result = try(_openPrivate(section, publicBlob, encrypted, blockSize))
+  crypto.secureZero(section)
+  return result
+end function
+
+// @internal
+function _openComment(pr, blockSize)
+  comment = wire.readText(pr)
+  if wire.remaining(pr) > blockSize then return _error(keyfile.ERR_MALFORMED, "Excess OpenSSH padding") end if
+  pad = 1
+  while wire.remaining(pr) > 0
+    if wire.readByte(pr) != pad then return _error(keyfile.ERR_MALFORMED, "Invalid OpenSSH padding") end if
+    pad = pad + 1
+  end while
+  return keyfile.cleanLabel(comment)
+end function
+
+// @internal
+function _openPrivate(section, publicBlob, encrypted, blockSize)
   pr = wire.reader(section)
   if typeof(pr) == "error" then return pr end if
   check1 = wire.readU32(pr)
   if typeof(check1) == "error" then return check1 end if
   check2 = wire.readU32(pr)
   if typeof(check2) == "error" then return check2 end if
+  if check1 != check2 and encrypted then return _error(keyfile.ERR_PASSPHRASE_WRONG, "OpenSSH passphrase or check value is invalid") end if
   if check1 != check2 then return _error(keyfile.ERR_MALFORMED, "OpenSSH check values differ") end if
   algorithm = wire.readText(pr)
   if typeof(algorithm) != "string" then return _error(keyfile.ERR_MALFORMED, "OpenSSH key type is malformed") end if
+  if algorithm == "ssh-ed25519" then
+    point = wire.readString(pr)
+    if len(point) != 32 or not b.equals(publicBlob, wire.text(algorithm) + wire.string(point)) then return _error(keyfile.ERR_MALFORMED, "Inconsistent Ed25519 public key") end if
+    privatePair = wire.readString(pr)
+    label = try(_openComment(pr, blockSize))
+    if typeof(label) == "error" or len(privatePair) != 64 or not b.equals(point, b.sub(privatePair, 32, 32)) then
+      crypto.secureZero(privatePair)
+      return _error(keyfile.ERR_MALFORMED, "Invalid Ed25519 private section")
+    end if
+    seed = b.sub(privatePair, 0, 32)
+    crypto.secureZero(privatePair)
+    return keyfile.edKey(label, seed, publicBlob, "openssh")
+  end if
   if algorithm == "ssh-rsa" then
     n = wire.mpintBytes(pr)
     if typeof(n) == "error" then return n end if
@@ -314,8 +362,18 @@ function _openssh(encoded)
       rsakey.wipe(key)
       return _error(keyfile.ERR_MALFORMED, "OpenSSH public key does not match the private key")
     end if
-    comment = wire.readText(pr)
-    if typeof(comment) != "string" then comment = "" end if
+#if TARGET_OS == "windows"
+    checked = try(rsakey.selfTest(key))
+    if checked != true then
+      rsakey.wipe(key)
+      return _error(keyfile.ERR_MALFORMED, "RSA identity check failed")
+    end if
+#endif
+    comment = try(_openComment(pr, blockSize))
+    if typeof(comment) == "error" then
+      rsakey.wipe(key)
+      return comment
+    end if
     encoded2 = rsakey.toDer(key)
     rsakey.wipe(key)
     if typeof(encoded2) == "error" then return encoded2 end if
@@ -329,11 +387,13 @@ function _openssh(encoded)
     if typeof(point) != "bytes" or len(point) != 65 or point[0] != 4 then return _error(keyfile.ERR_MALFORMED, "OpenSSH public point is malformed") end if
     scalar = wire.mpintBytes(pr)
     if typeof(scalar) == "error" then return scalar end if
-    comment = wire.readText(pr)
-    if typeof(comment) != "string" then comment = "" end if
-    return keyfile.ecdsaKey(keyfile.cleanLabel(comment), scalar, publicBlob, keyfile.cleanLabel(comment), "openssh")
+    if not b.equals(publicBlob, wire.text(algorithm) + wire.text(curve) + wire.string(point)) then return _error(keyfile.ERR_MALFORMED, "Inconsistent P-256 point") end if
+    label = _openComment(pr, blockSize)
+    result = try(keyfile.ecdsaKey(label, scalar, publicBlob, label, "openssh"))
+    crypto.secureZero(scalar)
+    return result
   end if
-  return _error(keyfile.ERR_KEY_TYPE, "only RSA and ECDSA P-256 keys are supported; Ed25519 keys stay in the SSH agent")
+  return _error(keyfile.ERR_KEY_TYPE, "Supported SSH keys are RSA, ECDSA P-256 and Ed25519")
 end function
 
 // @internal
@@ -361,6 +421,7 @@ function _ppkMac(algorithm, encryption, comment, publicBlob, privateStored, pass
   if typeof(macKey) == "error" then return macKey end if
   data = wire.string(algorithm) + wire.string(encryption) + wire.string(comment) + wire.string(publicBlob) + wire.string(privateStored)
   result = cngfile.hmacSha1(macKey, data)
+  crypto.secureZero(data)
   crypto.secureZero(macKey)
   return result
 end function
@@ -374,6 +435,7 @@ function _ppkDecrypt(privateBlob, passphrase)
   if typeof(second) == "error" then return second end if
   material = first + second
   key = b.sub(material, 0, 32)
+  crypto.secureZero(seed)
   plain = cngfile.aesCbc(false, key, bytes(16, 0), privateBlob)
   crypto.secureZero(key)
   crypto.secureZero(material)
@@ -402,76 +464,98 @@ function _ppk(data, passphrase)
   if colon < 0 then return _error(keyfile.ERR_MALFORMED, "PPK header has no value") end if
   version = strings.trim(strings.substr(first, len(prefix), colon - len(prefix)))
   algorithm = strings.trim(strings.substr(first, colon + 1, len(first) - colon - 1))
-  if version == "3" then return _error(keyfile.ERR_ENCRYPTION, "PPK version 3 (Argon2id) is not supported; save the key as PPK v2") end if
-  if version != "2" then return _error(keyfile.ERR_ENCRYPTION, "only PPK version 2 is supported") end if
+  if version != "3" and version != "2" then return _error(keyfile.ERR_ENCRYPTION, "Expected PPK v2 or v3") end if
   index = index + 1
-  encryption = ""
-  comment = ""
-  publicCount = 0
-  privateCount = 0
-  publicStart = 0
-  privateStart = 0
-  macText = ""
+  if index + 2 >= len(lines) then return _error(keyfile.ERR_MALFORMED, "Missing PPK header") end if
+  encryption = _field(lines[index], "Encryption")
+  if encryption != "none" and encryption != "aes256-cbc" then return _error(keyfile.ERR_ENCRYPTION, "Unsupported PPK encryption") end if
+  if not strings.startsWith(lines[index + 1], "Comment: ") then return _error(keyfile.ERR_MALFORMED, "Missing PPK comment") end if
+  comment = strings.substr(lines[index + 1], 9, len(lines[index + 1]) - 9)
+  publicCount = _parseCount(_field(lines[index + 2], "Public-Lines"))
+  if publicCount < 1 then return _error(keyfile.ERR_MALFORMED, "Missing public key") end if
+  publicBlob = _joined(lines, index + 3, publicCount)
+  index = index + 3 + publicCount
+  expected = void
+  memory = 0
+  lanes = 0
+  passes = 0
+  variant = ""
+  salt = bytes(0)
+  encrypted = encryption == "aes256-cbc"
+  if version == "3" and encrypted then
+    if index + 4 >= len(lines) then return _error(keyfile.ERR_MALFORMED, "Missing Argon2 options") end if
+    variant = _field(lines[index], "Key-Derivation")
+    memory = _parseCount(_field(lines[index + 1], "Argon2-Memory"), 262144)
+    passes = _parseCount(_field(lines[index + 2], "Argon2-Passes"), 128)
+    lanes = _parseCount(_field(lines[index + 3], "Argon2-Parallelism"), 16)
+    saltText = _field(lines[index + 4], "Argon2-Salt")
+    if typeof(saltText) != "string" or len(saltText) < 16 or len(saltText) > 128 or not hex.isValid(saltText) then return _error(keyfile.ERR_MALFORMED, "Invalid Argon2 salt") end if
+    salt = hex.decode(saltText)
+    index = index + 5
+  end if
+  if index >= len(lines) then return _error(keyfile.ERR_MALFORMED, "Missing private section") end if
+  privateCount = _parseCount(_field(lines[index], "Private-Lines"))
+  if privateCount < 1 or index + 1 + privateCount >= len(lines) then return _error(keyfile.ERR_MALFORMED, "Truncated PPK private section") end if
+  privateWire = _joined(lines, index + 1, privateCount)
+  index = index + 1 + privateCount
+  macText = _field(lines[index], "Private-MAC")
+  if typeof(macText) != "string" or not hex.isValid(macText) then return _error(keyfile.ERR_MALFORMED, "Invalid PPK MAC") end if
+  actual = hex.decode(macText)
+  if (version == "3" and len(actual) != 32) or (version == "2" and len(actual) != 20) then return _error(keyfile.ERR_MALFORMED, "Invalid PPK MAC length") end if
+  index = index + 1
   while index < len(lines)
-    line = strings.trim(lines[index])
-    if strings.startsWith(line, "Public-Lines: ") then
-      publicCount = _parseCount(_field(line, "Public-Lines"))
-      if typeof(publicCount) == "error" then return publicCount end if
-      publicStart = index + 1
-      index = publicStart + publicCount
-      continue
-    end if
-    if strings.startsWith(line, "Private-Lines: ") then
-      privateCount = _parseCount(_field(line, "Private-Lines"))
-      if typeof(privateCount) == "error" then return privateCount end if
-      privateStart = index + 1
-      index = privateStart + privateCount
-      continue
-    end if
-    if strings.startsWith(line, "Private-MAC: ") then
-      macText = strings.trim(_field(line, "Private-MAC"))
-      break
-    end if
-    value = _field(line, "Encryption")
-    if typeof(value) == "string" then
-      encryption = value
-      index = index + 1
-      continue
-    end if
-    value = _field(line, "Comment")
-    if typeof(value) == "string" then
-      comment = value
-      index = index + 1
-      continue
-    end if
-    if strings.startsWith(line, "PuTTY-User-Key-File-") or strings.startsWith(line, "Key-Derivation: ") then
-      if strings.startsWith(line, "Key-Derivation: ") then
-        return _error(keyfile.ERR_ENCRYPTION, "PPK version 3 (Argon2id) is not supported; save the key as PPK v2")
-      end if
-    end if
+    if strings.trim(lines[index]) != "" then return _error(keyfile.ERR_MALFORMED, "Trailing PPK data") end if
     index = index + 1
   end while
-  if algorithm == "" then return _error(keyfile.ERR_MALFORMED, "PPK key type is missing") end if
-  if encryption != "none" and encryption != "aes256-cbc" then return _error(keyfile.ERR_ENCRYPTION, "unsupported PPK encryption") end if
-  if publicCount < 1 or privateCount < 1 then return _error(keyfile.ERR_MALFORMED, "PPK key blobs are missing") end if
-  publicBlob = _joined(lines, publicStart, publicCount)
-  if typeof(publicBlob) == "error" then return publicBlob end if
-  privateWire = _joined(lines, privateStart, privateCount)
-  if typeof(privateWire) == "error" then return privateWire end if
+  if encrypted and len(privateWire) % 16 != 0 then return _error(keyfile.ERR_MALFORMED, "PPK section is not block aligned") end if
+  if encrypted and passphrase == "" then return _error(keyfile.ERR_PASSPHRASE_REQUIRED, "This PPK key needs a passphrase") end if
+  if not encrypted then passphrase = "" end if
   privatePlain = privateWire
-  if encryption == "aes256-cbc" then
-    if passphrase == "" then return _error(keyfile.ERR_PASSPHRASE_REQUIRED, "this PPK key needs a passphrase") end if
-    if len(privateWire) % 16 != 0 then return _error(keyfile.ERR_MALFORMED, "PPK private blob is not block aligned") end if
-    privatePlain = _ppkDecrypt(privateWire, passphrase)
-    if typeof(privatePlain) == "error" then return privatePlain end if
+  if version == "3" then
+    macKey = bytes(0)
+    if encrypted then
+      material = formats.ppkMaterial(passphrase, salt, memory, passes, lanes, variant)
+      privatePlain = try(formats.ppkCbc(material, privateWire, false))
+      macKey = b.sub(material, 48, 32)
+      crypto.secureZero(material)
+      if typeof(privatePlain) == "error" then
+        crypto.secureZero(macKey)
+        return privatePlain
+      end if
+    end if
+    macData = wire.string(algorithm) + wire.string(encryption) + wire.string(comment) + wire.string(publicBlob) + wire.string(privatePlain)
+    expected = try(crypto.hmacSha256(macKey, macData))
+    crypto.secureZero(macKey)
+    crypto.secureZero(macData)
+  else
+    if encrypted then privatePlain = _ppkDecrypt(privateWire, passphrase) end if
+    expected = try(_ppkMac(algorithm, encryption, comment, publicBlob, privatePlain, passphrase))
+    // Earlier client versions authenticated the v2 ciphertext. Keep those
+    // exports readable, still requiring a full MAC match before parsing.
+    if encrypted and typeof(expected) == "bytes" and not crypto.constantTimeEquals(expected, actual) then
+      expected = try(_ppkMac(algorithm, encryption, comment, publicBlob, privateWire, passphrase))
+    end if
   end if
-  expected = _ppkMac(algorithm, encryption, comment, publicBlob, privateWire, passphrase)
-  if typeof(expected) == "error" then return expected end if
-  if not hex.isValid(macText) then return _error(keyfile.ERR_MALFORMED, "PPK MAC is not hexadecimal") end if
-  actual = hex.decode(macText)
-  if not crypto.constantTimeEquals(expected, actual) then
-    if encryption != "none" then return _error(keyfile.ERR_PASSPHRASE_WRONG, "PPK passphrase is wrong") end if
+  if typeof(expected) == "error" or not crypto.constantTimeEquals(expected, actual) then
+    crypto.secureZero(privatePlain)
+    if encrypted then return _error(keyfile.ERR_PASSPHRASE_WRONG, "PPK passphrase or MAC is invalid") end if
     return _error(keyfile.ERR_MALFORMED, "PPK MAC does not match")
+  end if
+  result = try(_ppkPrivate(algorithm, publicBlob, privatePlain, comment, encrypted))
+  crypto.secureZero(privatePlain)
+  return result
+end function
+
+// @internal
+function _ppkPrivate(algorithm, publicBlob, privatePlain, comment, encrypted)
+  if algorithm == "ssh-ed25519" then
+    pr = wire.reader(privatePlain)
+    seed = wire.readString(pr)
+    if (not encrypted and wire.remaining(pr) != 0) or wire.remaining(pr) >= 16 then
+      crypto.secureZero(seed)
+      return _error(keyfile.ERR_MALFORMED, "Invalid Ed25519 padding")
+    end if
+    return keyfile.edKey(keyfile.cleanLabel(comment), seed, publicBlob, "ppk")
   end if
   if algorithm == "ssh-rsa" then
     parts = rsakey.publicParts(publicBlob)
@@ -504,9 +588,11 @@ function _ppk(data, passphrase)
     if typeof(pr) == "error" then return pr end if
     d = wire.mpintBytes(pr)
     if typeof(d) == "error" then return d end if
-    return keyfile.ecdsaKey(keyfile.cleanLabel(comment), d, publicBlob, keyfile.cleanLabel(comment), "ppk")
+    result = try(keyfile.ecdsaKey(keyfile.cleanLabel(comment), d, publicBlob, keyfile.cleanLabel(comment), "ppk"))
+    crypto.secureZero(d)
+    return result
   end if
-  return _error(keyfile.ERR_KEY_TYPE, "only RSA and ECDSA P-256 keys are supported; Ed25519 keys stay in the SSH agent")
+  return _error(keyfile.ERR_KEY_TYPE, "Supported SSH keys are RSA, ECDSA P-256 and Ed25519")
 end function
 
 // @internal
@@ -518,7 +604,7 @@ function _pem(data, passphrase)
   if pem.legacyEncrypted(block) then
     return _error(keyfile.ERR_ENCRYPTION, "legacy encrypted PEM (Proc-Type) is not supported; convert it to PKCS#8 or PPK v2")
   end if
-  if block.label == "OPENSSH PRIVATE KEY" then return _openssh(block.body) end if
+  if block.label == "OPENSSH PRIVATE KEY" then return _openssh(block.body, passphrase) end if
   if block.label == "RSA PRIVATE KEY" then return _pkcs1(block.body, "", "pkcs1") end if
   if block.label == "PRIVATE KEY" then return _pkcs8(block.body, "", "", "pkcs8") end if
   if block.label == "ENCRYPTED PRIVATE KEY" then return _encryptedPkcs8(block.body, passphrase, "pkcs8") end if

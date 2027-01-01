@@ -179,6 +179,17 @@ function _exportTests(dir, failures)
   if typeof(rsaKey) == "error" then return error(1, "cannot import rsa_pkcs1.pem") end if
   ecKey = _import(dir, "ec_openssh.key", "")
   if typeof(ecKey) == "error" then return error(1, "cannot import ec_openssh.key") end if
+  edKey = _import(dir, "ed25519_openssh.key", "")
+  for each pair in [rsaKey, ecKey, edKey]
+    name = pair.algorithm
+    failures = _writeExport(dir, name + ".key", try(keyexport.openssh(pair, "", PASS)), failures, name + " encrypted OpenSSH")
+    failures = _roundTrip(dir, name + ".key", PASS, pair.publicBlob, failures, name + " encrypted OpenSSH")
+    failures = _writeExport(dir, name + ".ppk", try(keyexport.ppk3(pair, "New key", PASS)), failures, name + " encrypted PPK v3")
+    failures = _roundTrip(dir, name + ".ppk", PASS, pair.publicBlob, failures, name + " encrypted PPK v3")
+    failures = _writeExport(dir, name + "-plain.ppk", try(keyexport.ppk3(pair)), failures, name + " plain PPK v3")
+    failures = _roundTrip(dir, name + "-plain.ppk", "", pair.publicBlob, failures, name + " plain PPK v3")
+  end for
+  keyfile.close(edKey)
   rsaBlob = rsaKey.publicBlob
   ecBlob = ecKey.publicBlob
 
@@ -228,6 +239,10 @@ function main(args)
   failures = _positive(dir, "rsa_der.pk8", "", failures)
   failures = _positive(dir, "rsa_ppk2.ppk", "", failures)
   failures = _positive(dir, "rsa_ppk2_enc.ppk", PASS, failures)
+  failures = _positive(dir, "rsa_ppk2_legacy.ppk", PASS, failures)
+  if fs.exists(fs.joinPath(dir, "puttygen.ppk")) then
+    failures = _positive(dir, "puttygen.ppk", PASS, failures)
+  end if
   failures = _positive(dir, "rsa.pfx", PASS, failures)
   failures = _positive(dir, "rsa_nopass.pfx", "", failures)
   failures = _positive(dir, "ec_openssh.key", "", failures)
@@ -238,13 +253,19 @@ function main(args)
   failures = _signTests(dir, failures)
   failures = _exportTests(dir, failures)
 
-  failures = _negative(dir, "rsa_openssh_enc.key", PASS, keyfile.ERR_ENCRYPTION, failures, "encrypted OpenSSH key refused")
-  failures = _negative(dir, "rsa_ppk3.ppk", PASS, keyfile.ERR_ENCRYPTION, failures, "PPK v3 refused")
+  failures = _positive(dir, "rsa_openssh_enc.key", PASS, failures)
+  failures = _positive(dir, "rsa_ppk3.ppk", PASS, failures)
+  failures = _positive(dir, "ed25519_openssh.key", "", failures)
+  failures = _negative(dir, "rsa_openssh_enc.key", "", keyfile.ERR_PASSPHRASE_REQUIRED, failures, "OpenSSH prompts for a passphrase")
+  failures = _negative(dir, "rsa_openssh_enc.key", "wrong", keyfile.ERR_PASSPHRASE_WRONG, failures, "wrong OpenSSH passphrase refused")
+  failures = _negative(dir, "rsa_ppk3.ppk", "", keyfile.ERR_PASSPHRASE_REQUIRED, failures, "PPK v3 prompts for a passphrase")
+  failures = _negative(dir, "rsa_ppk3.ppk", "wrong", keyfile.ERR_PASSPHRASE_WRONG, failures, "wrong Argon2 passphrase refused")
+  failures = _negative(dir, "bad_ppk3.ppk", PASS, keyfile.ERR_PASSPHRASE_WRONG, failures, "changed PPK v3 comment refused")
+  failures = _negative(dir, "large_ppk3.ppk", PASS, keyfile.ERR_MALFORMED, failures, "oversized Argon2 memory refused")
   failures = _negative(dir, "rsa_legacy_enc.pem", PASS, keyfile.ERR_ENCRYPTION, failures, "legacy encrypted PEM refused")
   failures = _negative(dir, "rsa_pkcs8_enc.pem", "definitely-wrong", keyfile.ERR_PASSPHRASE_WRONG, failures, "wrong PKCS#8 passphrase refused")
   failures = _negative(dir, "rsa_pkcs8_enc.pem", "", keyfile.ERR_PASSPHRASE_REQUIRED, failures, "missing PKCS#8 passphrase refused")
   failures = _negative(dir, "rsa_ppk2_enc.ppk", "definitely-wrong", keyfile.ERR_PASSPHRASE_WRONG, failures, "wrong PPK passphrase refused")
-  failures = _negative(dir, "ed25519_openssh.key", "", keyfile.ERR_KEY_TYPE, failures, "Ed25519 key refused")
   failures = _negative(dir, "garbage.bin", "", keyfile.ERR_FORMAT, failures, "unknown format refused")
   failures = _negative(dir, "rsa.pfx", "definitely-wrong", keyfile.ERR_PASSPHRASE_WRONG, failures, "wrong PFX password refused")
 

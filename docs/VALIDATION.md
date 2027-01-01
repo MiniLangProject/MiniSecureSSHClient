@@ -5532,3 +5532,388 @@ if($LASTEXITCODE){throw 'Whitespace errors'}
 git -c core.safecrlf=false add -- docs/api docs/VALIDATION.md
 git diff --cached --check
 ```
+
+## 2027-01-01 — 1.9.0 local preview
+
+Tested the working tree based on `dfed6fb` with MiniLang 1.3.49,
+the standard library at `57ccf4a` and MiniGui 0.7.0. The PowerShell
+working directory was
+`K:\KI-Projekte\Anwendungsentwicklung mit KI\MiniSecureSSHClient`.
+The matching WSL Ubuntu checkout was mounted under `/mnt/k`. The two
+command blocks group interleaved runs by shell. The native builds ran
+before compiling the clients. The key-file harness ran again after
+PuTTYgen created its independent fixture. All profiles, passphrases,
+keys, loopback peers and guest disks were disposable test data.
+
+- Packed Windows, Linux and MinUX clients compiled. The modern-key test
+  passed on Windows, Linux and a MinUX QEMU guest. It covers Ed25519
+  signatures and Ed25519 and P-256 file round trips.
+- All 77 Windows key-file checks passed, including independent parsing
+  of protected OpenSSH, import of a PuTTYgen-generated PPK v3, rejection
+  of invalid passwords and modified metadata, and key derivation limits.
+  PuTTYgen 0.81 from an unpacked Ubuntu putty-tools package converted
+  the six plain and protected PPK v3 exports for Ed25519, RSA and P-256,
+  plus the Windows encrypted PPK v2 RSA export. The corresponding public
+  lines from ssh-keygen matched.
+- The Windows and Linux forwarding harnesses authenticated to a local
+  Paramiko peer with Ed25519. Both passed channel refusal, four concurrent
+  streams (0, 512, 220000 and 1000000 bytes), half-close, window updates,
+  channel reuse and shutdown with a connection still open.
+- In the MinUX guest, TCP bind to 127.0.0.1 failed with error 22 for both
+  an ephemeral port and port 38216. The final guest test on the staged
+  image passed Ed25519 login and refusal of forwarding when the loopback
+  bind is unavailable. Successful forwarding on MinUX remains unverified
+  and is unavailable on this kernel.
+- The isolated Windows installer test passed install, upgrade, startup
+  and removal. The local setup is unsigned. The unpacked Linux preview
+  passed the Xvfb desktop run for Ed25519 generation, encrypted PuTTY
+  import, encrypted OpenSSH export checked with Python cryptography,
+  forwarding through a test tab and listener shutdown on disconnect.
+  GTK emitted file chooser warnings during synthetic input on an earlier
+  pass. The import completed. The MinUX bundle passed its internal hashes,
+  translation comparisons and staging on a copy of the stock disk.
+  All three preview package hashes passed an independent sha256sum check.
+- MiniDoc regenerated English HTML and Markdown for 57 source files on
+  each target at revision `1.9.0-dev`. Coverage was 2997/2997 for Windows,
+  2998/2998 for Linux and 2960/2960 for MinUX, with no warnings. The local
+  checker found no manifest, SVG or local link errors across the six
+  output trees. The whitespace check passed.
+
+The MiniDoc checker and Xvfb shell drivers in the commands below were
+temporary local helpers. The forwarding and key test programs are in
+`tests/`. No real SSH accounts or production servers were used.
+
+### Windows PowerShell
+
+```powershell
+$ErrorActionPreference='Stop'
+$base=Join-Path (Split-Path -Parent $PWD) 'MiniLangCompilerOptimization'
+$gui=Join-Path $base 'MiniGui'
+$std=Join-Path $base 'MiniLangCompilerML'
+$work=Join-Path $env:TEMP 'msssh19-c859'
+$doc=Join-Path $env:TEMP 'msssh-minidoc-181-102a/minidoc.exe'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+Copy-Item build/windows-x64/native/msssh_keys.dll $work
+& $cc src/app/main.ml "$work/client-windows.exe" -I src -I $std -I $gui --subsystem windows --pack --no-object-pipeline *> "$work/client-windows.log"
+& $cc tests/test_modern_keys.ml "$work/modern-windows.exe" -I src -I $std --pack --no-object-pipeline *> "$work/modern-windows.log"
+& $cc tests/test_forward.ml "$work/forward-windows.exe" -I src -I $std --no-object-pipeline *> "$work/forward-windows.log"
+& $cc src/app/main.ml "$work/client-linux" -I src -I $std -I $gui --target linux-x64 --pack --no-object-pipeline *> "$work/client-linux.log"
+& $cc tests/test_modern_keys.ml "$work/modern-linux" -I src -I $std --target linux-x64 --pack --no-object-pipeline *> "$work/modern-linux.log"
+& $cc tests/test_forward.ml "$work/forward-linux" -I src -I $std --target linux-x64 --no-object-pipeline *> "$work/forward-linux.log"
+& $cc src/app/main.ml "$work/client-minux" -I src -I $std -I $gui --target minux-x64 --pack --no-object-pipeline *> "$work/client-minux.log"
+& $cc tests/test_modern_keys.ml "$work/modern-minux" -I src -I $std --target minux-x64 --pack --no-object-pipeline *> "$work/modern-minux.log"
+& $cc tests/test_forward.ml "$work/forward-minux" -I src -I $std --target minux-x64 --no-object-pipeline *> "$work/forward-minux.log"
+py -3.14 -X utf8 tests/test_forward.py "$work/forward-windows.exe"
+& "$work/modern-windows.exe"
+& $cc tests/test_keyfile.ml "$work/test_keyfile.exe" -I src -I $std --no-object-pipeline *> "$work/test_keyfile.log"
+
+$env:MSSSH_KEYFILE_TEST="$work/test_keyfile.exe"
+py -3.14 -X utf8 tests/test_keyfile.py "$work/fixtures" *> "$work/keys.log"
+foreach($os in 'windows','linux','minux'){
+  $extra=@()
+  if($os -ne 'windows'){$extra=@('--html-out',"docs/api/$os/html",'--md-out',"docs/api/$os/markdown")}
+  & $doc --config minidoc.toml -I $std -I $gui --target "$os-x64" --revision "1.9.0-dev" @extra
+  if ($LASTEXITCODE) {throw "MiniDoc failed for $os"}
+}
+$check = Join-Path $env:TEMP 'msssh-minidoc-181-102a/check-docs.py'
+(Get-Content -Raw $check).Replace('e66711831eae','1.9.0-dev') | Set-Content -Encoding utf8 "$work/check-docs.py"
+py -3.14 -X utf8 "$work/check-docs.py"
+if($LASTEXITCODE){throw 'Broken local links'}
+foreach($p in 'docs/api/markdown','docs/api/linux/markdown','docs/api/minux/markdown'){
+  $row=(Get-Content "$p/Metrics.md" | Select-String '\| Overall').Line
+  if ($row -notmatch '^\| Overall \| (\d+) \| (\d+) \| 100% \|' -or $Matches[1] -ne $Matches[2]) {throw $row}
+  Write-Output $row
+}
+git -c core.safecrlf=false diff --check
+New-Item -ItemType Directory -Force build/preview-190 | Out-Null
+$preview = Join-Path $PWD 'build/preview-190'
+py -3.14 -B tools/build-minux.py --out "$work/minux-dist" *> "$work/pack-minux.log"
+$rc=$LASTEXITCODE; Get-Content "$work/pack-minux.log" -Tail 6
+if($rc){throw 'MinUX package failed'}
+Copy-Item "$work/minux-dist/MiniSecureSSHClient-minux-x64.tar.gz" "$preview/MiniSecureSSHClient-1.9.0-minux-x64.tar.gz"
+$preview = Join-Path $PWD 'build/preview-190'
+$win = Join-Path $work 'win-package'
+New-Item -ItemType Directory -Force $win | Out-Null
+Copy-Item "$work/client-windows.exe" "$win/msssh.exe"
+Copy-Item -LiteralPath 'lang' -Destination $win -Recurse -Force
+Copy-Item -LiteralPath "VERSION","README.md","$gui/build/native/windows-x64/minigui_desktop.dll","$gui/build/native/windows-x64/minigui_extra.dll","build/windows-x64/native/msssh_keys.dll","build/windows-x64/native/KeyFormats-NOTICES.txt" -Destination $win
+& "$env:LOCALAPPDATA/Programs/Inno Setup 6/ISCC.exe" /Qp /DAppVersion=1.9.0 /DAppVersionInfo=1.9.0.0 "/DSourceDir=$win" "/DOutputDir=$preview" installer/MiniSecureSSHClient.iss *> "$work/pack-windows.log"
+if ($LASTEXITCODE) {Get-Content "$work/pack-windows.log" -Tail 4; throw 'Inno Setup error'}
+Get-ChildItem "$preview/*.exe" | Select-Object Name,Length
+pwsh -NoProfile -File tools/verify-installer.ps1 -PublishDir "$work/win-package" -WorkDir "$work/installer-check" *> "$work/installer-check.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/installer-check.log" -Tail 7
+if($rc){throw 'Setup failed'}
+$preview = Join-Path $PWD 'build/preview-190'
+$packages = Get-ChildItem -LiteralPath $preview -File -Filter 'MiniSecureSSHClient-1.9.0-*'
+if($packages.Count -ne 3){throw 'Expected three preview packages'}
+$packages | Sort-Object Name | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.Name } | Set-Content -Encoding ascii "$preview/SHA256SUMS"
+Get-Content "$preview/SHA256SUMS"
+"Pass count "+ @(Select-String '^PASS' -Path "$work/keys.log").Count
+```
+
+### WSL Ubuntu
+
+```bash
+set -eu
+# From the client checkout with the pinned archives in a local cache.
+winwork=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' | tr -d '\r')")/msssh19-c859
+d=/tmp/msssh19-c859
+for target in windows linux minux; do
+  python3 tools/build-keyformats.py "$target" --cache "$d"
+done
+d=/tmp/msssh19-c859
+cp "$winwork"/modern-{linux,minux} "$d/"
+cp build/linux-x64/native/libmsssh_keys.so "$d/"
+chmod +x "$d"/modern-*
+"$d/modern-linux"
+py=../MiniLangCompilerOptimization/MiniLangCompilerPy
+mkdir -p "$d/guest-lib"
+cp "$py/build/minux-audit/native/libminilang_minux.so" build/minux-x64/native/libmsssh_keys.so "$d/guest-lib/"
+python3 -B "$py/tests/run_minux_guest.py" --work "$d/guest2" --minux-root ../MinUX --native-libraries "$d/guest-lib" --image ../MinUX/MinUX_disk.img --expected-exit 0 "$d/modern-minux" > "$d/guest.log" 2>&1 || { tail -16 "$d/guest.log"; exit 1; }
+tail -10 "$d/guest.log"
+d=/tmp/msssh19-c859
+cp "$winwork"/forward-linux "$d/"
+cp build/linux-x64/native/libmsssh_keys.so "$d/"
+chmod +x "$d/forward-linux"
+/tmp/msssh-minux-tests-1231/bin/python tests/test_forward.py "$d/forward-linux"
+(
+umask 077
+cd /tmp/msssh19-c859
+fixtures="$winwork"/fixtures
+python3 - <<'PY'
+from pathlib import Path
+import re
+source=next(Path('/mnt/k/KI-Projekte').glob('*/MiniSecureSSHClient/tests/test_keyfile.py')).read_text()
+Path('pass').write_text(re.search('PASS = "([^"]+)"',source)[1]+'\n')
+PY
+for type in ssh-rsa ssh-ed25519 ecdsa-sha2-nistp256; do
+  for ext in .ppk -plain.ppk; do
+    key="$fixtures/out/$type$ext"
+    old=pass
+    if [ "$ext" = "-plain.ppk" ]; then old=/dev/null; fi
+    putty/usr/bin/puttygen "$key" -O private-openssh-new --old-passphrase "$old" --new-passphrase /dev/null -o "converted.key"
+    ssh-keygen -y -f converted.key | cut -d' ' -f1,2 > "$type$ext.pub"
+    echo "Verified $type$ext"
+  done
+  cmp "$type.ppk.pub" "$type-plain.ppk.pub"
+done
+putty/usr/bin/puttygen fixture.ppk -P --old-passphrase /dev/null --new-passphrase pass -O private -o "$fixtures/puttygen.ppk"
+putty/usr/bin/puttygen fixture.ppk -L > "$fixtures/puttygen.ppk.pub"
+putty/usr/bin/puttygen "$fixtures/out/out_rsa_ppk2_enc.ppk" -O private-openssh-new --old-passphrase pass --new-passphrase /dev/null -o converted.key
+ssh-keygen -y -f converted.key | cut -d' ' -f1,2 > converted.pub
+cmp converted.pub ssh-rsa.ppk.pub
+echo "PPK v2 accepted"
+)
+cp "$winwork"/client-linux /tmp/msssh19-c859/linux/msssh; chmod +x /tmp/msssh19-c859/linux/msssh
+name=MiniSecureSSHClient-1.9.0-linux-x64
+d=/tmp/msssh19-c859
+app="$d/$name"
+mkdir -p "$app"
+cp "$d/linux/msssh" "$d/linux/libminigui_gtk.so" build/linux-x64/native/{libmsssh_keys.so,KeyFormats-NOTICES.txt} "$app/"
+cp README.md LICENSE VERSION "$app/"
+cp ../MiniLangCompilerOptimization/MiniGui/LICENSE "$app/MiniGui-LICENSE"
+cp ../MiniLangCompilerOptimization/MiniLangCompilerML/THIRD_PARTY_NOTICES.md "$app/MiniLang-NOTICES.md"
+cp -R lang "$app/"
+tar -czf "build/preview-190/$name.tar.gz" -C "$d" "$name"
+tar -tzf "build/preview-190/$name.tar.gz" | grep -E 'libmsssh|NOTICES.txt|msssh$'
+d=/tmp/msssh19-c859
+bundle=build/preview-190/MiniSecureSSHClient-1.9.0-minux-x64.tar.gz
+mkdir -p "$d/check-minux"
+tar -xzf "$bundle" -C "$d/check-minux"
+(cd "$d/check-minux" && sha256sum --check SHA256SUMS)
+cmp "$d/check-minux/german.json" lang/german.json
+cmp "$d/check-minux/english.json" lang/english.json
+python3 -B "$d/check-minux/stage-minux.py" --base ../MinUX/MinUX_disk.img --bundle "$bundle" --out "$d/final190.img"
+d=/tmp/msssh19-c859
+cp "$winwork"/forward-minux "$d/"
+/tmp/msssh-minux-tests-1231/bin/python -B tests/test_forward.py "$d/forward-minux" --minux ../MiniLangCompilerOptimization/MiniLangCompilerPy/tests/run_minux_guest.py ../MinUX "$d/final190.img" > "$d/forward.log" 2>&1 || { tail -23 "$d/forward.log"; exit 1; }
+tail -10 "$d/forward.log"
+(cd build/preview-190 && sha256sum --check SHA256SUMS)
+d=/tmp/msssh19-c859
+cd "$d"
+mkdir -p inspect-linux
+tar -xzf "/mnt/k/KI-Projekte/Anwendungsentwicklung mit KI/MiniSecureSSHClient/build/preview-190/MiniSecureSSHClient-1.9.0-linux-x64.tar.gz" -C inspect-linux
+for file in generate.sh import.sh export.sh gui-peer.py tunnel.sh verify-gui.sh; do
+  sed -i 's|msssh19-c859/linux;|msssh19-c859/inspect-linux/MiniSecureSSHClient-1.9.0-linux-x64;|g; s|gui-data|fresh-data|g; s|exported-test|exported-final|g' "$file"
+done
+cp phrase inspect-linux/phrase
+cp pass inspect-linux/pass
+cp gui-peer.py inspect-linux/gui-peer.py
+for script in generate import export tunnel verify-gui; do
+  bash "$script.sh"
+done
+```
+
+## 2027-01-01 — MiniSecureSSHClient 1.9.0 release packages
+
+The release uses the tested preview binaries. The packaged guides now refer
+to 1.9.0. The archive comparison below checks every file except the updated
+guides and the recalculated MinUX manifest against the previews. All three
+preview hashes matched before repackaging. The new Windows setup reports
+version 1.9.0. Its isolated installer test passed launch, upgrade and removal.
+Linux and Windows passed the offline update tests. The MinUX archive passed
+the internal hashes and installed on a new copy of the stock disk. All three
+release files passed the external SHA-256 check.
+
+MiniDoc 0.5.0 generated the reference with the release tag `v1.9.0`.
+All three targets retained 100% coverage and zero warnings. The local
+reference checker found zero errors. The commands below use the same
+compiler checkout and temporary workspace as the preview.
+
+```powershell
+$ErrorActionPreference='Stop'
+$base=Join-Path (Split-Path -Parent $PWD) 'MiniLangCompilerOptimization'
+$gui=Join-Path $base 'MiniGui'
+$std=Join-Path $base 'MiniLangCompilerML'
+$work=Join-Path $env:TEMP 'msssh19-c859'
+$stage=Join-Path $work 'release-190'
+$out=Join-Path $PWD 'build/release-190'
+$slug='MiniLangProject/MiniSecureSSHClient'
+$tag='v1.9.0'
+
+New-Item -ItemType Directory -Path $stage,$out | Out-Null
+$arc=Join-Path $env:TEMP 'msssh-minidoc-181-102a/MiniDoc-0.5.0-windows-x64.zip'
+if ((Get-FileHash $arc).Hash -ne (Get-Content "$arc.sha256").Split(' ')[0]) {throw 'MiniDoc checksum mismatch'}
+tar -xf $arc -C $stage minidoc.exe
+if ($LASTEXITCODE) {throw 'MiniDoc extraction failed'}
+& "$stage/minidoc.exe" --version
+foreach($line in Get-Content build/preview-190/SHA256SUMS){
+  $digest,$name = $line -split '  '
+  if ((Get-FileHash "build/preview-190/$name").Hash -ne $digest) {throw $name}
+  Write-Output "Verified preview $name"
+}
+if ((Get-Content VERSION) -ne '1.9.0' -or !(Select-String -Quiet -SimpleMatch 'const APP_VERSION = "1.9.0"' src/app/version.ml)) {throw 'Version mismatch'}
+
+foreach($os in 'windows','linux','minux'){
+  $extra=@()
+  if($os -ne 'windows'){$extra=@('--html-out',"docs/api/$os/html",'--md-out',"docs/api/$os/markdown")}
+  & "$stage/minidoc.exe" --config minidoc.toml -I $std -I $gui --target "$os-x64" --revision $tag @extra *> "$stage/$os.log"
+  Get-Content "$stage/$os.log" -Tail 4
+  if ($LASTEXITCODE) {throw "MiniDoc failed for $os"}
+}
+(Get-Content -Raw "$work/check-docs.py").Replace('1.9.0-dev',$tag) | Set-Content -Encoding utf8 "$stage/check-docs.py"
+py -3.14 -X utf8 "$stage/check-docs.py"
+if($LASTEXITCODE){throw 'Broken local links'}
+foreach($p in 'docs/api/markdown','docs/api/linux/markdown','docs/api/minux/markdown'){
+  $row=(Get-Content "$p/Metrics.md" | Select-String '\| Overall').Line
+  if ($row -notmatch '^\| Overall \| (\d+) \| (\d+) \| 100% \|' -or $Matches[1] -ne $Matches[2]) {throw $row}
+  Write-Output $row
+}
+
+$win=Join-Path $stage 'windows'
+Copy-Item -Recurse -LiteralPath "$work/win-package" -Destination $win
+Copy-Item README.md $win -Force
+foreach ($p in 'VERSION','lang/english.json','lang/german.json','README.md'){
+  if ((Get-FileHash "$win/$p").Hash -ne (Get-FileHash $p).Hash){throw $p}
+}
+foreach ($p in 'msssh.exe','msssh_keys.dll','minigui_desktop.dll','minigui_extra.dll','KeyFormats-NOTICES.txt'){
+  if ((Get-FileHash "$win/$p").Hash -ne (Get-FileHash "$work/win-package/$p").Hash){throw $p}
+}
+& "$env:LOCALAPPDATA/Programs/Inno Setup 6/ISCC.exe" /Qp /DAppVersion=1.9.0 /DAppVersionInfo=1.9.0.0 "/DSourceDir=$win" "/DOutputDir=$out" installer/MiniSecureSSHClient.iss *> "$stage/pack-windows.log"
+if ($LASTEXITCODE) {Get-Content "$stage/pack-windows.log" -Tail 4; throw 'Inno Setup error'}
+$setup=Get-Item "$out/MiniSecureSSHClient-1.9.0-win-x64-setup.exe"
+$setup.VersionInfo | Select-Object ProductName,ProductVersion,FileVersion
+pwsh -NoProfile -File tools/verify-installer.ps1 -PublishDir $win -WorkDir "$stage/installer-check" *> "$stage/installer-check.log"
+$rc=$LASTEXITCODE
+Get-Content "$stage/installer-check.log" -Tail 12
+if($rc){throw 'Setup failed'}
+
+@'
+from pathlib import Path
+import hashlib, io, runpy, tarfile, tempfile
+preview, out = Path('build/preview-190'), Path('build/release-190')
+bundle = runpy.run_path('tools/build-minux.py')['bundle']
+for platform in ('linux', 'minux'):
+    name = f'MiniSecureSSHClient-1.9.0-{platform}-x64'
+    filename = name + '.tar.gz'
+    prefix = name + '/' if platform == 'linux' else ''
+    readme = Path('README.md' if platform == 'linux' else 'docs/MINUX.md')
+    with tarfile.open(preview/filename) as old:
+        if platform == 'linux':
+            with tarfile.open(out/filename, 'w:gz') as dest:
+                for m in old.getmembers():
+                    assert m.isfile() or m.isdir()
+                    data = None
+                    if m.isfile():
+                        data = readme.read_bytes() if m.name == prefix+'README.md' else old.extractfile(m).read()
+                        m.size = len(data)
+                        data = io.BytesIO(data)
+                    m.uid = m.gid = 0
+                    m.uname = m.gname = 'root'
+                    dest.addfile(m, data)
+        else:
+            with tempfile.TemporaryDirectory() as tmp:
+                old.extractall(tmp, filter='data')
+                files = {m.name:Path(tmp)/m.name for m in old if m.name != 'SHA256SUMS'}
+                files['README.md'] = readme
+                bundle(out/filename, files)
+    with tarfile.open(preview/filename) as old, tarfile.open(out/filename) as new:
+        assert old.getnames() == new.getnames()
+        for m in new:
+            if not m.isfile():
+                continue
+            data = new.extractfile(m).read()
+            if m.name == prefix+'README.md':
+                assert data == readme.read_bytes()
+            elif m.name == 'SHA256SUMS':
+                for line in data.decode().splitlines():
+                    digest, member = line.split('  ')
+                    assert hashlib.sha256(new.extractfile(member).read()).hexdigest() == digest
+            else:
+                assert data == old.extractfile(m.name).read(), m.name
+        assert new.extractfile(prefix+'VERSION').read().strip() == b'1.9.0'
+        assert new.getmember(prefix+'msssh').mode & 0o111
+        for lang in ('english.json', 'german.json'):
+            assert new.extractfile(prefix+('lang/' if prefix else '')+lang).read() == Path('lang',lang).read_bytes()
+        if platform == 'minux':
+            assert new.getmember('msssh-gui').mode & 0o111
+            assert new.extractfile('stage-minux.py').read() == Path('tools/stage-minux.py').read_bytes()
+        print('Verified', filename, len(new.getnames()), 'members')
+'@ | py -3.14 -B -
+if($LASTEXITCODE){throw 'Archive verification failed'}
+
+$packages=Get-ChildItem -LiteralPath $out -File -Filter 'MiniSecureSSHClient-1.9.0-*' | Sort-Object Name
+if($packages.Count -ne 3){throw 'Expected three release packages'}
+$checks=$packages | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.Name }
+[IO.File]::WriteAllText("$out/SHA256SUMS.txt",($checks -join "`n")+"`n",[Text.Encoding]::ASCII)
+Get-Content "$out/SHA256SUMS.txt"
+wsl.exe -d Ubuntu -- bash -c 'cd build/release-190 && sha256sum --check SHA256SUMS.txt'
+if($LASTEXITCODE){throw 'Release checksums failed'}
+
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+foreach ($os in 'windows','linux','minux'){
+  $extra=@()
+  $file="$stage/update-$os"
+  if($os -eq 'windows'){$file+='.exe'}else{$extra=@('--target',"$os-x64")}
+  if($os -eq 'minux'){$extra+=@('--pack','-DMSSSH_TEST_LIVE')}
+  & $cc tests/test_update.ml $file -I src -I $gui -I $std --no-object-pipeline @extra *> "$file.build.log"
+  Get-Content "$file.build.log" -Tail 3
+  if ($LASTEXITCODE){throw "Updater compilation $os"}
+}
+
+$linuxStage=(wsl.exe -d Ubuntu --exec wslpath -a ($stage -replace '\\','/')).Trim()
+& "$stage/update-windows.exe" *> "$stage/windows-offline.log"
+if($LASTEXITCODE){throw 'Windows test failed'}
+wsl.exe -d Ubuntu --exec "$linuxStage/update-linux" *> "$stage/linux-offline.log"
+if($LASTEXITCODE){throw 'Linux test failed'}
+foreach ($os in 'windows','linux') {
+  if (Select-String -Quiet -SimpleMatch '[FAIL]' "$stage/$os-offline.log"){throw $os}
+  Get-Content "$stage/$os-offline.log" -Tail 1
+}
+
+git -c core.safecrlf=false add -- README.md VERSION docs/MINUX.md docs/ROADMAP.md docs/SPEC.md docs/VALIDATION.md docs/api installer/MiniSecureSSHClient.iss lang/english.json lang/german.json native/keyformats.c src/app/version.ml src/crypto/keyformats.ml src/ssh/auth.ml src/ssh/clientkey.ml src/ssh/forward.ml src/ssh/keyexport.ml src/ssh/keyfile.ml src/ssh/keyimport.ml src/ui/app.ml tests/test_forward.ml tests/test_forward.py tests/test_keyfile.ml tests/test_keyfile.py tests/test_modern_keys.ml tools/build-installer.ps1 tools/build-keyformats.py tools/build-minux.py tools/stage-minux.py tools/verify-installer.ps1 tools/verify-key-ui.ps1
+if ($LASTEXITCODE) {throw 'Failed to stage release'}
+git diff --cached --check
+if ($LASTEXITCODE) {throw 'Whitespace errors'}
+```
+
+```bash
+set -eu
+d=/tmp/msssh19-c859/release-190
+bundle=build/release-190/MiniSecureSSHClient-1.9.0-minux-x64.tar.gz
+mkdir -p "$d/expanded"
+tar -xzf "$bundle" -C "$d/expanded"
+(cd "$d/expanded" && sha256sum --check SHA256SUMS)
+python3 -B "$d/expanded/stage-minux.py" --base ../MinUX/MinUX_disk.img --bundle "$bundle" --out "$d/release.img"
+```

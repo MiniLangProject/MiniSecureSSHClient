@@ -18,12 +18,13 @@ FILES = {
     "msssh-gui": "/bin/msssh-gui",
     "libminigui_minux.so": "/lib/libminigui_minux.so",
     "libminilang_minux.so": "/lib/libminilang_minux.so",
+    "libmsssh_keys.so": "/lib/libmsssh_keys.so",
     "libsqlite3.so.0": "/lib/libsqlite3.so.0",
     "english.json": "/usr/share/msssh/lang/english.json",
     "german.json": "/usr/share/msssh/lang/german.json",
 }
 CA_PATH = "/etc/ssl/certs/ca-certificates.crt"
-NOTICES = ("LICENSE", "CA-NOTICE.txt", "Roboto-NOTICE.txt", "MiniGui-LICENSE", "LICENSE-MinUX-Interface.txt",
+NOTICES = ("LICENSE", "KeyFormats-NOTICES.txt", "CA-NOTICE.txt", "Roboto-NOTICE.txt", "MiniGui-LICENSE", "LICENSE-MinUX-Interface.txt",
            "MiniLang-NOTICES.md", "Mbed-TLS-3.6.5-LICENSE", "README.md")
 
 

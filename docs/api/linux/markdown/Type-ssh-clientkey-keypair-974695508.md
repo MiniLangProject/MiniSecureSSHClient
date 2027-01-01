@@ -9,10 +9,10 @@
 struct KeyPair
 ```
 
-Generated ECDSA P-256 key pair with label, keys, public blob and comment.
+Generated ECDSA P-256 or Ed25519 key pair with label, keys, public blob and comment.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L32)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L31)
 
 ## Members
 
@@ -23,10 +23,10 @@ Generated ECDSA P-256 key pair with label, keys, public blob and comment.
 algorithm
 ```
 
-SSH algorithm name, ecdsa-sha2-nistp256 for every key here.
+SSH algorithm name for the generated identity.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L36)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L35)
 
 <a id="field-field-ssh-clientkey-keypair-comment-comment-src-ssh-clientkey-ml-1698172985"></a>
 ### comment
@@ -38,7 +38,7 @@ comment
 Optional comment appended to the authorized_keys line.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L44)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L43)
 
 <a id="field-field-ssh-clientkey-keypair-label-label-src-ssh-clientkey-ml-2004083205"></a>
 ### label
@@ -50,7 +50,7 @@ label
 User-visible label of this key.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L34)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L33)
 
 <a id="field-field-ssh-clientkey-keypair-privatekey-privatekey-src-ssh-clientkey-ml-618518789"></a>
 ### privateKey
@@ -59,10 +59,10 @@ User-visible label of this key.
 privateKey
 ```
 
-32-byte ECDSA P-256 private scalar.
+32-byte ECDSA P-256 private scalar or Ed25519 seed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L38)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L37)
 
 <a id="field-field-ssh-clientkey-keypair-publicblob-publicblob-src-ssh-clientkey-ml-1126944117"></a>
 ### publicBlob
@@ -74,7 +74,7 @@ publicBlob
 SSH wire blob of the public key, as stored and exported.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L42)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L41)
 
 <a id="field-field-ssh-clientkey-keypair-publickey-publickey-src-ssh-clientkey-ml-1728064889"></a>
 ### publicKey
@@ -83,7 +83,7 @@ SSH wire blob of the public key, as stored and exported.
 publicKey
 ```
 
-64-byte public point, X followed by Y.
+P-256 point X followed by Y, or a compressed Ed25519 point.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L40)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L39)

@@ -82,9 +82,10 @@ interactive terminal sessions, file transfers and visible automation.
 | --- | --- |
 | Vault and profiles | Create/edit/delete profiles, encrypted password and private-key storage, PBKDF2 + AES-GCM, purpose-separated HKDF subkeys, `secureZero` on lock/exit |
 | Host keys | Mandatory verification, TOFU confirmation with fingerprint, changed key refuses the connection, known keys can be removed in the settings page (forces a new confirmation) |
-| SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth (ECDSA P-256 and RSA with `rsa-sha2-512/256`) |
+| SSH transport | SSH-2 in MiniLang on `std.crypto`: `curve25519-sha256`, `ssh-ed25519` / `rsa-sha2-256/512` / `ecdsa-sha2-nistp256` host keys, `aes256-gcm@openssh.com`, password and publickey auth (Ed25519, ECDSA P-256 and RSA with `rsa-sha2-512/256`) |
 | Terminal | Interactive PTY in tabs, xterm/VT subset, colours, alternate screen, resize, scrollback, clipboard with drag and double-click word selection, PuTTY-like keyboard handling |
-| Key manager | Generate ECDSA P-256 keys, import OpenSSH / PPK v2 / PKCS#1 / SEC1 / PKCS#8 (PEM and DER) / PKCS#12-PFX keys, name or rename every stored key (an import proposes the key comment or the file name), show/copy the OpenSSH public line, export OpenSSH / PPK v2 / PKCS#8 (each with the encrypted variants where the format has one), assign one key per profile, deletion guard while a profile uses it; the private key stays encrypted |
+| Key manager | Generate Ed25519 and ECDSA P-256 keys. Import and export OpenSSH and PuTTY PPK v3 files with or without a passphrase. Assign a key to each profile and copy its public line. See [key formats](#ssh-key-files) for platform-specific options. |
+| Local forwarding | Windows and Linux support a loopback TCP listener for each connected tab with up to 16 simultaneous connections. The SSH server resolves the destination. |
 | SSH agent | Ed25519 and ECDSA P-256 via one explicitly selected local agent fingerprint per profile |
 | SFTP | Browse remote directories, upload and download files with progress, cancel a transfer and confirm any replacement |
 | Session logs | Browse encrypted logs by local start time, filter by profile, date or file name, and read current and legacy entries in the unlocked client |
@@ -94,10 +95,9 @@ interactive terminal sessions, file transfers and visible automation.
 | AI over MCP | Fixed nine-tool catalogue over loopback HTTP, one local-client approval, global permissions inherited by every tab and optional per-tab overrides |
 | sudo delegation | `manual` (default), `assist` with approval per invocation or per window and restricted console access, `nopasswd` for server-side rules; AI-only command allowlist |
 
-SSH responds to peer-initiated rekeying. Port, agent and X11 forwarding
-and a full terminal emulator remain outside the current feature
-set, as do encrypted OpenSSH keys, PPK v3 and legacy encrypted PEM
-(`Proc-Type: 4,ENCRYPTED`), which are refused with a specific message.
+SSH responds to peer-initiated rekeying. Remote, dynamic, agent and X11
+forwarding, full terminal emulation and legacy encrypted PEM files
+(`Proc-Type: 4,ENCRYPTED`) remain outside the current feature set.
 
 ## Languages
 
@@ -152,7 +152,7 @@ and creates a Start menu shortcut.
 ### Linux x64
 
 Extract `MiniSecureSSHClient-<version>-linux-x64.tar.gz` and run `./msssh`
-from the extracted directory. Keep `libminigui_gtk.so` and `lang/` next to
+from the extracted directory. Keep `libminigui_gtk.so`, `libmsssh_keys.so` and `lang/` next to
 the executable. The client runs as a native Linux application with GTK 3.
 
 On Ubuntu 24.04, install any missing runtime packages with
@@ -203,7 +203,7 @@ The text console client makes no update requests.
 - MinUX x64 requires the graphical desktop for msssh-gui. The archive
   includes SQLite, the MiniGui bridge, the MiniLang runtime and the MinUX
   CA bundle for disks without a system trust store.
-- The v1.8.1 builds use MiniLangCompilerML 1.3.49
+- The 1.9.0 release builds use MiniLangCompilerML 1.3.49
   ([source revision](https://github.com/MiniLangProject/MiniLangCompilerML/commit/57ccf4a))
   and [MiniGui 0.7.0](https://github.com/MiniLangProject/MiniGui/releases/tag/v0.7.0).
 - Use [MiniDoc 0.5.0](https://github.com/MiniLangProject/MiniDoc/releases/tag/v0.5.0) to regenerate the [API reference](#documentation).
@@ -212,12 +212,34 @@ The text console client makes no update requests.
 
 ## Build
 
+### Key format library
+
+The desktop loads a small native library for Ed25519 private operations,
+bcrypt, Argon2 and PPK v3 AES-CBC. Build it on Linux or in WSL with
+Python 3.12+, GCC and the x86-64 MinGW-w64 compiler for Windows. The
+[build script](tools/build-keyformats.py) verifies the SHA-256 digest of
+each upstream archive before extracting any code. It builds the library
+and `KeyFormats-NOTICES.txt` under `build/<target>-x64/native/`.
+
+```bash
+python3 tools/build-keyformats.py windows
+python3 tools/build-keyformats.py linux
+# With the MinUX SDK and its built libc available
+python3 tools/build-keyformats.py minux --minux-root ../MinUX
+```
+
+Build only the targets you need. The source cache defaults to
+`build/key-formats-cache`. To build offline, supply `--cache` with the
+pinned files named `openssh.tar.gz`, `mono.tar.gz` and `mbed.tar.gz`.
+Include the generated notices when redistributing the library.
+
 ### Windows x64 client
 
 ```bat
 set "C=C:\src\MiniLangCompilerML"
 set "M=C:\src\MiniGui"
 if not exist build mkdir build
+copy build\windows-x64\native\msssh_keys.dll build\
 
 rem application, window subsystem, packed with the compiler's built-in LZ4
 "%C%\build\mlc_win64.exe" src\app\main.ml build\msssh.exe -I src -I "%M%" -I "%C%" --subsystem windows --pack
@@ -228,7 +250,7 @@ rem unpacked image for debugging (same sources)
 
 Set `C` and `M` to your compiler and MiniGui source directories. The
 `--pack` flag uses the compiler's built-in LZ4 packer. Keep
-`minigui_extra.dll`, `minigui_desktop.dll` and `lang/` next to `msssh.exe`.
+`minigui_extra.dll`, `minigui_desktop.dll`, `msssh_keys.dll` and `lang/` next to `msssh.exe`.
 The [Windows installer](#windows-installer) includes these files.
 
 ### Linux x64 client
@@ -244,12 +266,13 @@ output="$PWD/build/linux-x64"
 bash "$gui/native/linux/build.sh" "$output"
 "$cc/build/mlc_linux_x64" src/app/main.ml "$output/msssh" \
     --target linux-x64 -I src -I "$gui" -I "$cc"
+cp "$output/native/libmsssh_keys.so" "$output/native/KeyFormats-NOTICES.txt" "$output/"
 cp -R lang "$output/"
 "$output/msssh"
 ```
 
 The Windows compiler can also produce this ELF with the same `--target` and
-include arguments. Keep `libminigui_gtk.so` and `lang/` next to the executable.
+include arguments. Keep `libminigui_gtk.so`, `libmsssh_keys.so` and `lang/` next to the executable.
 
 ### Windows installer
 
@@ -309,6 +332,43 @@ Open **Settings** on the **Profiles** tab to change the terminal font,
 connection timeout, typing mode, known host keys or master password.
 Disconnect live sessions before changing the master password. The client
 re-encrypts vault secrets and session logs during this change.
+
+## SSH key files
+
+Choose **SSH keys → New key** to generate an Ed25519 or ECDSA P-256
+identity. Give it a label, copy the public key to the server and select
+the stored key when editing your profile. The local SSH agent remains a
+separate sign-in option.
+
+Use **Import** to open an existing key. A protected file prompts for its
+passphrase. **Export** defaults to password-protected OpenSSH and asks
+for a new passphrase twice. An unencrypted export contains the private
+key in clear text. Store it only where you control access.
+
+| Format | Desktop support |
+| --- | --- |
+| [OpenSSH](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.key) | Plain or bcrypt with AES-256-CTR. Other encrypted OpenSSH cipher combinations are unsupported. |
+| [PuTTY PPK v3](https://www.chiark.greenend.org.uk/~sgtatham/putty/wishlist/ppk3.html) | Plain or AES-256-CBC. Exports use Argon2id. Imports accept Argon2id, Argon2i and Argon2d within the [resource limits](docs/SPEC.md#73-key-manager). |
+| Other formats | P-256 and RSA have additional PEM and DER options. PPK v2, password-protected PKCS#8, PKCS#12/PFX import and RSA private signing use Windows providers. Ed25519 file support covers OpenSSH and PPK. |
+
+## Local port forwarding
+
+Available on Windows and Linux. The current MinUX kernel rejects the
+required loopback bind. The client checks this before opening another
+SSH connection and keeps forwarding off when loopback is unavailable.
+
+On a connected tab, select **Port forwarding**. Choose an unused local
+port, enter the destination as the SSH server sees it and select **Start
+forwarding**. For example, local port `15432`, host `127.0.0.1` and
+target port `5432` let a local client connect to `127.0.0.1:15432` to
+reach a database on the server's own loopback interface.
+
+The listener binds to IPv4 loopback only. Other processes on this
+computer can use it while it is active. The server must allow the requested
+TCP destination. The button shows the active local port. Click it again
+to stop the listener and close its connections. Disconnecting or closing
+the tab also stops forwarding. Ports do not reopen automatically and MCP
+has no forwarding tool.
 
 ## SSH agent and SFTP
 

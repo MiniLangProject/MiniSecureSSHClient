@@ -3,6 +3,22 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## 1.9.0 (2027-01-01)
+
+- The key manager generates Ed25519 identities for SSH authentication.
+  Users can exchange keys with other applications through OpenSSH and
+  PuTTY files.
+- Protected OpenSSH exports use bcrypt and AES-256-CTR. Protected PPK v3
+  exports use Argon2id and AES-256-CBC.
+- Each connected Windows or Linux tab can open a local TCP forward.
+  The listener binds to IPv4 loopback, uses the tab's server identity and
+  closes on disconnect. Remote, dynamic, agent and X11 forwarding remain
+  outside the current scope.
+- The tested MinUX kernel rejects loopback TCP listeners. Retest forwarding
+  when MinUX adds loopback support.
+- See [validation](VALIDATION.md) for key file interoperability,
+  forwarding tests and reference coverage.
+
 ## API reference coverage (2027-01-01)
 
 Document functions, native bindings, parameters, constants, fields and
