@@ -5330,3 +5330,72 @@ PY
 python3 shot.py rel181 snap:rel181-ready
 python3 shot.py rel181 quit
 ```
+
+## 2027-01-01 - Published 1.8.1 and live discovery on all three platforms
+
+The latest stable release was v1.8.1 at cf048dd. On the first live run
+Windows still received 1.8.0. On repeat, Windows and Linux both selected
+the correct 1.8.1 packages with 64-character digests. The GitHub project
+description and topics include MinUX. From MiniSecureSSHClient in PowerShell
+
+```powershell
+gh release view v1.8.1 --json name,url,isDraft,isPrerelease,assets --jq '{name,url,isDraft,isPrerelease,assets:[.assets[]|{name,size,state,digest}]}'
+gh api repos/MiniLangProject/MiniSecureSSHClient/releases/latest --jq .html_url
+gh repo view MiniLangProject/MiniSecureSSHClient --json description,repositoryTopics,url
+& ./build/release-181/checks/update-win.exe --live
+if($LASTEXITCODE){exit $LASTEXITCODE}
+wsl.exe -d Ubuntu --exec ./build/release-181/checks/update-linux --live
+& ./build/release-181/checks/update-win.exe --live | Select-Object -Last 4
+if($LASTEXITCODE){exit $LASTEXITCODE}
+wsl.exe -d Ubuntu --exec ./build/release-181/checks/update-linux --live | Select-Object -Last 5
+if($LASTEXITCODE){exit $LASTEXITCODE}
+```
+
+The MinUX guest selected MiniSecureSSHClient-1.8.1-minux-x64.tar.gz with
+a 64-character digest and rejected the oversized test response. All four
+anonymous downloads matched the local files and the three package hashes
+verified. In Ubuntu WSL from MiniSecureSSHClient
+
+```bash
+WS=$PWD
+T=/tmp/msssh-common-6Mk3mI
+cd "$T"
+set -e
+py="$WS/../MiniLangCompilerOptimization/MiniLangCompilerPy"
+out="$WS/build/release-181"
+python3 -B "$py/tests/run_minux_guest.py" --minux-root "$WS/../MinUX" --work "$T/public181" --image "$T/rel181.img" --expected-exit 0 "$out/checks/update-live" >public181.log 2>&1 || { tail -18 public181.log; exit 1; }; tail -13 public181.log
+cd "$out/public"
+for file in MiniSecureSSHClient-1.8.1-win-x64-setup.exe MiniSecureSSHClient-1.8.1-linux-x64.tar.gz MiniSecureSSHClient-1.8.1-minux-x64.tar.gz SHA256SUMS.txt; do
+  curl -fsSL --retry 2 "https://github.com/MiniLangProject/MiniSecureSSHClient/releases/download/v1.8.1/$file" -o "$file"
+  cmp "../assets/$file" "$file"
+done
+sha256sum --check SHA256SUMS.txt
+curl -fsSL --retry 2 "https://raw.githubusercontent.com/MiniLangProject/MiniSecureSSHClient/main/README.md" | grep 'Starting with 1.8.1'
+```
+
+The same 1.7.3 version override as in the previous test produced the
+[MinUX update notification](images/minux-update-181.png) using the
+published release. The screenshot shows the official v1.8.1 tag and the
+correct MinUX package. The title identifies the simulated older version.
+In the WSL test directory, using the local QMP helper from the desktop check
+
+```bash
+bash desk.sh demo181
+# In a separate shell in the same directory
+for i in {1..100}; do if grep -q 'graphical frontend ready' demo181.log; then break; fi; sleep .4; done
+python3 shot.py demo181 login
+for i in {1..100}; do if grep -q 'desktop main start' demo181.log; then break; fi; sleep .4; done
+python3 shot.py demo181 sleep:1 move:155,452 click click
+for i in {1..100}; do if grep -q 'registered id=' demo181.log; then break; fi; sleep .4; done
+tail -6 demo181.log
+python3 shot.py demo181 sleep:3 key:ret sleep:2
+python3 - <<'PY'
+import sys,secrets
+value=secrets.token_hex(6)
+sys.argv=["shot.py","demo181","write:"+value,"key:tab","write:"+value,"key:ret"]
+exec(open('shot.py').read())
+PY
+# After the vault opens and the check finishes
+python3 shot.py demo181 sleep:2 snap:minux-update-181
+python3 shot.py demo181 key:ret sleep:1 quit
+```

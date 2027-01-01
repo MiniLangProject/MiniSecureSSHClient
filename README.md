@@ -33,6 +33,14 @@ profiles and a local test server. Select an image for a closer look.
 | **Windows · Per-tab AI access** | **Linux · Global AI permissions** |
 | [![Override or inherit the AI permission for one tab](docs/images/tab-access.png)](docs/images/tab-access.png) | [![Choose the default AI permission or block all clients](docs/images/global-linux.png)](docs/images/global-linux.png) |
 
+### MinUX update notification
+
+<img src="docs/images/minux-update-181.png" width="800" alt="MinUX showing version 1.8.1, the GitHub release URL and the matching MinUX archive">
+
+*The MinUX desktop discovered the published 1.8.1 release on GitHub.
+For this demonstration, the test build reports 1.7.3 as its installed
+version. See [Updates](#updates) for upgrade instructions.*
+
 ### Session statistics
 
 <img src="docs/images/statistics.png" width="728" alt="SSH latency and traffic charts during an SFTP upload">
