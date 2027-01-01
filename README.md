@@ -206,7 +206,7 @@ The text console client makes no update requests.
 - The v1.8.1 builds use MiniLangCompilerML 1.3.49
   ([source revision](https://github.com/MiniLangProject/MiniLangCompilerML/commit/57ccf4a))
   and [MiniGui 0.7.0](https://github.com/MiniLangProject/MiniGui/releases/tag/v0.7.0).
-- Use MiniDoc 0.4.7 to regenerate the [API reference](#documentation).
+- Use [MiniDoc 0.5.0](https://github.com/MiniLangProject/MiniDoc/releases/tag/v0.5.0) to regenerate the [API reference](#documentation).
 - Building the Windows installer requires Inno Setup 6
   (`winget install --id JRSoftware.InnoSetup`).
 
@@ -455,25 +455,30 @@ commands and outputs are in [docs/VALIDATION.md](docs/VALIDATION.md).
 - [docs/MCP.md](docs/MCP.md) - MCP architecture, client configuration, tools
 - [docs/VALIDATION.md](docs/VALIDATION.md) - dated build and test evidence
 
-The source is documented in place, and [MiniDoc](https://github.com/MiniLangProject/MiniDoc)
-turns those comments into an API reference with symbols, call and import graphs
-and code metrics. The rendered reference is committed under `docs/api`:
+MiniDoc follows the conditional imports and declarations for each desktop
+build. Choose a target to explore its packages, symbols, dependency graphs
+and code metrics. Open the Markdown reference on GitHub or open the HTML
+entry point locally after cloning the repository.
 
-- [docs/api/markdown/README.md](docs/api/markdown/README.md) - reference as
-  Markdown, rendered by GitHub
-- [docs/api/html/index.html](docs/api/html/index.html) - self-contained HTML for
-  local browsing or GitHub Pages
+| Target | Browse on GitHub | Local HTML entry point |
+| --- | --- | --- |
+| Windows x64 | [Windows API](docs/api/markdown/README.md) | [docs/api/html/index.html](docs/api/html/index.html) |
+| Linux x64 | [Linux API](docs/api/linux/markdown/README.md) | [docs/api/linux/html/index.html](docs/api/linux/html/index.html) |
+| MinUX x64 | [MinUX API](docs/api/minux/markdown/README.md) | [docs/api/minux/html/index.html](docs/api/minux/html/index.html) |
 
-`minidoc.toml` holds the configuration. Regenerate the reference after changing
-source comments:
+Each reference includes a **Diagnostics** page listing missing summaries,
+parameter descriptions and return documentation. Declarations marked
+`@internal` are excluded from the public index.
 
+To regenerate all three references, run these commands from the repository
+root with `C` and `M` set as in the [Windows build](#windows-x64-client).
+The shared settings are in [minidoc.toml](minidoc.toml).
+
+```bat
+minidoc.exe --config minidoc.toml -I "%C%" -I "%M%" --target windows-x64
+minidoc.exe --config minidoc.toml -I "%C%" -I "%M%" --target linux-x64 --html-out docs/api/linux/html --md-out docs/api/linux/markdown
+minidoc.exe --config minidoc.toml -I "%C%" -I "%M%" --target minux-x64 --html-out docs/api/minux/html --md-out docs/api/minux/markdown
 ```
-minidoc.exe --config minidoc.toml -I %C% -I %M%
-```
-
-Every public declaration carries a summary plus `@param` contracts; file-local
-helpers are marked `@internal`, which MiniDoc reports separately and never
-presents as API surface.
 
 ## License
 

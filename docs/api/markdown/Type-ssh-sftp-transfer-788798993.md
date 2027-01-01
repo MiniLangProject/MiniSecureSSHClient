@@ -10,7 +10,7 @@ struct Transfer
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L71)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L75)
 
 ## Members
 
@@ -22,7 +22,7 @@ canceled
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L73)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L77)
 
 <a id="field-field-ssh-sftp-transfer-lock-lock-src-ssh-sftp-ml-1090618319"></a>
 ### lock
@@ -32,7 +32,7 @@ lock
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L72)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L76)
 
 <a id="field-field-ssh-sftp-transfer-total-total-src-ssh-sftp-ml-1053506921"></a>
 ### total
@@ -42,7 +42,7 @@ total
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L75)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L79)
 
 <a id="field-field-ssh-sftp-transfer-transferred-transferred-src-ssh-sftp-ml-1632186737"></a>
 ### transferred
@@ -52,4 +52,4 @@ transferred
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L74)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L78)

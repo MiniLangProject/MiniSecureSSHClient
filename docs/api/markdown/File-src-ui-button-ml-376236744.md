@@ -8,96 +8,62 @@ Reachable from entry: **yes**
 
 ## Imports
 
-- `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
+- `MiniGuiLib/minigui.ml` as `gui` → `../MiniLangCompilerOptimization/MiniGui/MiniGuiLib/minigui.ml` — external dependency
 
 ## Declarations
 
-<a id="global-global-ui-button-classnamebytes-classnamebytes-src-ui-button-ml-241546051"></a>
-### _classNameBytes
+<a id="function-function-ui-button-onclick-function-onclick-state-event-src-ui-button-ml-294001862"></a>
+### _onClick
 
 ```ml
-_classNameBytes
+function _onClick(state, event)
 ```
 
-UTF-16 buffer that holds the button class name.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `state` | `dynamic` | — |  |
+| `event` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L181)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L20)
 
-<a id="global-global-ui-button-classregistered-classregistered-src-ui-button-ml-379856701"></a>
-### _classRegistered
+- [ui.button.ActionButton](Type-ui-button-actionbutton-161875557.md) — struct
+<a id="function-function-ui-button-applypalette-function-applypalette-control-kind-src-ui-button-ml-506746928"></a>
+### applyPalette
 
 ```ml
-_classRegistered
+function applyPalette(control, kind)
 ```
 
-True once the button window class is registered.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `control` | `dynamic` | — |  |
+| `kind` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L179)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L25)
 
-<a id="global-global-ui-button-procptr-procptr-src-ui-button-ml-103465733"></a>
-### _procPtr
-
-```ml
-_procPtr
-```
-
-Address of the shared button window procedure.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L183)
-
-<a id="global-global-ui-button-states-states-src-ui-button-ml-1392107935"></a>
-### _states
-
-```ml
-_states
-```
-
-State of every live button, in creation order.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L177)
-
-- [ui.button.Btn](Type-ui-button-btn-95741169.md) — struct
-<a id="function-function-ui-button-create-function-create-parent-x-y-width-height-text-kind-src-ui-button-ml-546106880"></a>
+<a id="function-function-ui-button-create-function-create-app-parent-id-x-y-width-height-text-kind-src-ui-button-ml-1594735032"></a>
 ### create
 
 ```ml
-function create(parent, x, y, width, height, text, kind)
+function create(app, parent, id, x, y, width, height, text, kind)
 ```
-
-Creates a flat owner-drawn button as a child window.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `parent` | `dynamic` | — | Handle of the parent window. |
-| `x` | `dynamic` | — | Horizontal position in pixels. |
-| `y` | `dynamic` | — | Vertical position in pixels. |
-| `width` | `dynamic` | — | Width in pixels. |
-| `height` | `dynamic` | — | Height in pixels. |
-| `text` | `dynamic` | — | The text to display or inspect. |
-| `kind` | `dynamic` | — | The control, status or event kind. |
+| `app` | `dynamic` | — |  |
+| `parent` | `dynamic` | — |  |
+| `id` | `dynamic` | — |  |
+| `x` | `dynamic` | — |  |
+| `y` | `dynamic` | — |  |
+| `width` | `dynamic` | — |  |
+| `height` | `dynamic` | — |  |
+| `text` | `dynamic` | — |  |
+| `kind` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L375)
-
-<a id="function-function-ui-button-destroy-function-destroy-state-src-ui-button-ml-187187794"></a>
-### destroy
-
-```ml
-function destroy(state)
-```
-
-Destroys the button window and releases its font.
-
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L463)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L36)
 
 <a id="function-function-ui-button-move-function-move-state-x-y-width-height-src-ui-button-ml-310145504"></a>
 ### move
@@ -106,18 +72,16 @@ Destroys the button window and releases its font.
 function move(state, x, y, width, height)
 ```
 
-Moves and resizes the button.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-| `x` | `dynamic` | — | Horizontal position in pixels. |
-| `y` | `dynamic` | — | Vertical position in pixels. |
-| `width` | `dynamic` | — | Width in pixels. |
-| `height` | `dynamic` | — | Height in pixels. |
+| `state` | `dynamic` | — |  |
+| `x` | `dynamic` | — |  |
+| `y` | `dynamic` | — |  |
+| `width` | `dynamic` | — |  |
+| `height` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L436)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L56)
 
 <a id="function-function-ui-button-settext-function-settext-state-text-src-ui-button-ml-2038455907"></a>
 ### setText
@@ -126,15 +90,13 @@ Moves and resizes the button.
 function setText(state, text)
 ```
 
-Replaces the button caption and repaints the button.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-| `text` | `dynamic` | — | The text to display or inspect. |
+| `state` | `dynamic` | — |  |
+| `text` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L395)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L46)
 
 <a id="function-function-ui-button-show-function-show-state-visible-src-ui-button-ml-20342220"></a>
 ### show
@@ -143,15 +105,13 @@ Replaces the button caption and repaints the button.
 function show(state, visible)
 ```
 
-Shows or hides the button.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-| `visible` | `dynamic` | — | True to show, false to hide. |
+| `state` | `dynamic` | — |  |
+| `visible` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L445)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L60)
 
 <a id="function-function-ui-button-takeclick-function-takeclick-state-src-ui-button-ml-1110834908"></a>
 ### takeClick
@@ -160,11 +120,9 @@ Shows or hides the button.
 function takeClick(state)
 ```
 
-Returns true once after the user clicked the button and clears the flag.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
+| `state` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L423)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L50)

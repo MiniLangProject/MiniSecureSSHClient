@@ -8,11 +8,11 @@ Reachable from entry: **yes**
 
 ## Declarations
 
-<a id="constant-constant-app-version-app-version-const-app-version-1-5-1-src-app-version-ml-900906507"></a>
+<a id="constant-constant-app-version-app-version-const-app-version-1-8-1-src-app-version-ml-1149782340"></a>
 ### APP_VERSION
 
 ```ml
-const APP_VERSION = "1.5.1"
+const APP_VERSION = "1.8.1"
 ```
 
 Semantic version without a leading "v": MAJOR.MINOR.PATCH.
@@ -27,7 +27,7 @@ Semantic version without a leading "v": MAJOR.MINOR.PATCH.
 const REPOSITORY = "MiniLangProject/MiniSecureSSHClient"
 ```
 
-Repository that hosts the Windows setup and the update metadata.
+Repository that hosts the desktop packages and the update metadata.
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/version.ml#L13)

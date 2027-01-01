@@ -253,8 +253,8 @@ Creates a blank screen with the given grid size.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `cols` | `dynamic` | `80` | Number of columns. |
-| `rows` | `dynamic` | `24` | Number of rows. |
+| `cols` | `dynamic` | <code>80</code> | Number of columns. |
+| `rows` | `dynamic` | <code>24</code> | Number of rows. |
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L142)

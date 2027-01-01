@@ -10,7 +10,7 @@ struct UpdateInfo
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L37)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L49)
 
 ## Members
 
@@ -22,7 +22,7 @@ assetName
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L39)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L51)
 
 <a id="field-field-app-update-updateinfo-digest-digest-src-app-update-ml-434634587"></a>
 ### digest
@@ -32,7 +32,7 @@ digest
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L40)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L52)
 
 <a id="field-field-app-update-updateinfo-htmlurl-htmlurl-src-app-update-ml-973637999"></a>
 ### htmlUrl
@@ -42,7 +42,7 @@ htmlUrl
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L41)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L53)
 
 <a id="field-field-app-update-updateinfo-version-version-src-app-update-ml-1588756955"></a>
 ### version
@@ -52,4 +52,4 @@ version
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L38)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L50)

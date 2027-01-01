@@ -10,7 +10,7 @@ struct Request
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L31)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L34)
 
 ## Members
 
@@ -22,7 +22,7 @@ client
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L34)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L37)
 
 <a id="field-field-mcp-http-request-deadline-deadline-src-mcp-http-ml-1697327649"></a>
 ### deadline
@@ -32,7 +32,7 @@ deadline
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L36)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L39)
 
 <a id="field-field-mcp-http-request-generation-generation-src-mcp-http-ml-768872345"></a>
 ### generation
@@ -42,7 +42,7 @@ generation
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L35)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L38)
 
 <a id="field-field-mcp-http-request-line-line-src-mcp-http-ml-753731969"></a>
 ### line
@@ -52,7 +52,7 @@ line
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L32)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L35)
 
 <a id="field-field-mcp-http-request-reply-reply-src-mcp-http-ml-1059888669"></a>
 ### reply
@@ -62,4 +62,4 @@ reply
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L33)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L36)

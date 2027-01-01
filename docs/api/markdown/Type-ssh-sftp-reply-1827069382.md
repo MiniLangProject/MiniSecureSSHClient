@@ -10,7 +10,7 @@ struct Reply
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L55)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L57)
 
 ## Members
 
@@ -22,7 +22,7 @@ kind
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L56)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L58)
 
 <a id="field-field-ssh-sftp-reply-reader-reader-src-ssh-sftp-ml-969901304"></a>
 ### reader
@@ -32,4 +32,4 @@ reader
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L57)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L59)

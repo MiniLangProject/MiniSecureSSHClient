@@ -52,7 +52,7 @@ Parses a key file into KeyData. The passphrase may be empty for unencrypted file
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `data` | `dynamic` | — | File content. |
-| `passphrase` | `dynamic` | `""` | Passphrase, empty when none. |
+| `passphrase` | `dynamic` | <code>&#34;&#34;</code> | Passphrase, empty when none. |
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyimport.ml#L546)

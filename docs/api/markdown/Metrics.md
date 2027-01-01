@@ -8,19 +8,19 @@ Static metrics are calculated from target-specific preprocessed MiniLang files i
 
 | Metric | Value |
 | --- | ---: |
-| Blank lines | 1588 |
-| Clone groups | 211 |
-| Cognitive complexity | 4940 (maximum per function: 112) |
-| Comment lines | 3609 |
-| Cyclomatic complexity | 4721 (average: 4.99, maximum: 59) |
-| Documentation coverage | 61.88% (1297 of 2096 documentation items) |
-| Duplicated lines | 1316 (8.85%) |
-| Files | 45 |
-| Functions | 946 |
-| Maintainability index | 4.48 / 100 |
-| Physical lines | 20063 |
-| Source lines | 14873 |
-| Statements | 11901 |
+| Blank lines | 1735 |
+| Clone groups | 46 |
+| Cognitive complexity | 4976 (maximum per function: 93) |
+| Comment lines | 2447 |
+| Cyclomatic complexity | 4771 (average: 4.92, maximum: 56) |
+| Documentation coverage | 32.07% (938 of 2925 documentation items) |
+| Duplicated lines | 388 (2.76%) |
+| Files | 55 |
+| Functions | 970 |
+| Maintainability index | 6.52 / 100 |
+| Physical lines | 18243 |
+| Source lines | 14066 |
+| Statements | 11466 |
 
 ## Documentation coverage
 
@@ -28,40 +28,45 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 
 | Category | Documented | Total | Coverage |
 | --- | ---: | ---: | ---: |
-| API declarations | 326 | 513 | 63.55% |
-| Constants | 28 | 91 | 30.77% |
+| API declarations | 290 | 740 | 39.19% |
+| Constants | 29 | 153 | 18.95% |
 | Enum variants | 0 | 0 | 100% |
-| Fields | 371 | 463 | 80.13% |
-| Globals | 70 | 79 | 88.61% |
-| Overall | 1297 | 2096 | 61.88% |
-| Parameters | 502 | 950 | 52.84% |
+| Fields | 232 | 493 | 47.06% |
+| Globals | 42 | 63 | 66.67% |
+| Overall | 938 | 2925 | 32.07% |
+| Parameters | 345 | 1476 | 23.37% |
 
 ## Halstead metrics
 
 | Distinct operators | Distinct operands | Total operators | Total operands | Vocabulary | Length | Volume | Difficulty | Effort | Estimated defects |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 51 | 4662 | 68971 | 51628 | 4713 | 120599 | 1471600.85 | 282.39 | 415569095.53 | 490.53 |
+| 52 | 4933 | 66559 | 49320 | 4985 | 115879 | 1423385.53 | 259.95 | 370005217.73 | 474.46 |
 
 ## Files
 
 | File | SLOC | Functions | Cyclomatic total / avg / max | Cognitive total / max | Duplication | Halstead volume | MI |
 | --- | ---: | ---: | --- | --- | --- | ---: | ---: |
-| [`src/app/channel.ml`](File-src-app-channel-ml-397047760.md) | 281 | 21 | 81 / 3.86 / 11 | 81 / 18 | 0 (0%) | 14062.09 | 6.64 |
-| [`src/app/main.ml`](File-src-app-main-ml-856546038.md) | 4 | 1 | 1 / 1 / 1 | 0 / 0 | 0 (0%) | 76.15 | 73.56 |
+| [`src/app/channel.ml`](File-src-app-channel-ml-397047760.md) | 293 | 21 | 84 / 4 / 12 | 88 / 20 | 0 (0%) | 15230.23 | 5.6 |
+| [`src/app/main.ml`](File-src-app-main-ml-856546038.md) | 6 | 1 | 1 / 1 / 1 | 0 / 0 | 0 (0%) | 124 | 68.23 |
+| [`src/app/minux.ml`](File-src-app-minux-ml-87785118.md) | 150 | 9 | 57 / 6.33 / 19 | 77 / 35 | 0 (0%) | 9329.39 | 17.07 |
+| [`src/app/paths.ml`](File-src-app-paths-ml-61486017.md) | 36 | 6 | 15 / 2.5 / 8 | 10 / 8 | 0 (0%) | 1277.62 | 42.28 |
 | [`src/app/probe.ml`](File-src-app-probe-ml-909885535.md) | 91 | 7 | 59 / 8.43 / 16 | 61 / 15 | 0 (0%) | 6506.45 | 22.63 |
 | [`src/app/sudopolicy.ml`](File-src-app-sudopolicy-ml-284352244.md) | 167 | 20 | 100 / 5 / 18 | 95 / 26 | 0 (0%) | 9458.32 | 10.22 |
-| [`src/app/update.ml`](File-src-app-update-ml-1118156502.md) | 207 | 11 | 69 / 6.27 / 16 | 73 / 19 | 0 (0%) | 14736.91 | 11.01 |
+| [`src/app/update.ml`](File-src-app-update-ml-1118156502.md) | 221 | 13 | 75 / 5.77 / 16 | 77 / 19 | 0 (0%) | 15687.68 | 9.39 |
+| [`src/app/update_linux.ml`](File-src-app-update-linux-ml-426243805.md) | 85 | 5 | 19 / 3.8 / 11 | 15 / 10 | 0 (0%) | 5967.37 | 28.92 |
 | [`src/app/version.ml`](File-src-app-version-ml-1578317913.md) | 3 | 0 | 0 / 0. / 0 | 0 / 0 | 0 (0%) | 39.86 | 78.39 |
-| [`src/crypto/cngfile.ml`](File-src-crypto-cngfile-ml-2092990283.md) | 224 | 13 | 75 / 5.77 / 18 | 64 / 18 | 25 (11.16%) | 17418.73 | 8.95 |
+| [`src/crypto/cngfile.ml`](File-src-crypto-cngfile-ml-2092990283.md) | 223 | 13 | 75 / 5.77 / 18 | 64 / 18 | 25 (11.21%) | 17341.62 | 9 |
 | [`src/crypto/der.ml`](File-src-crypto-der-ml-1978921390.md) | 272 | 31 | 115 / 3.71 / 10 | 95 / 13 | 0 (0%) | 14859.42 | 2.21 |
 | [`src/crypto/gcm.ml`](File-src-crypto-gcm-ml-1817441504.md) | 18 | 2 | 2 / 1 / 1 | 0 / 0 | 0 (0%) | 549.92 | 53.16 |
 | [`src/crypto/pem.ml`](File-src-crypto-pem-ml-1631329257.md) | 80 | 5 | 27 / 5.4 / 12 | 28 / 15 | 7 (8.75%) | 4005.65 | 29.63 |
 | [`src/crypto/pfx.ml`](File-src-crypto-pfx-ml-764567697.md) | 187 | 15 | 56 / 3.73 / 13 | 52 / 23 | 19 (10.16%) | 12790.34 | 14.15 |
-| [`src/i18n.ml`](File-src-i18n-ml-1091605221.md) | 256 | 26 | 101 / 3.88 / 11 | 90 / 13 | 0 (0%) | 13115.04 | 5.05 |
-| [`src/log/passwordchange.ml`](File-src-log-passwordchange-ml-855080747.md) | 79 | 6 | 23 / 3.83 / 9 | 21 / 9 | 0 (0%) | 4108.94 | 30.21 |
-| [`src/log/sessionlog.ml`](File-src-log-sessionlog-ml-149548410.md) | 179 | 15 | 51 / 3.4 / 7 | 41 / 7 | 0 (0%) | 10151.01 | 15.94 |
-| [`src/mcp/http.ml`](File-src-mcp-http-ml-1663551526.md) | 256 | 18 | 80 / 4.44 / 27 | 103 / 51 | 0 (0%) | 14480.59 | 7.57 |
-| [`src/mcp/protocol.ml`](File-src-mcp-protocol-ml-2110800522.md) | 162 | 16 | 32 / 2 / 8 | 18 / 9 | 0 (0%) | 9220.49 | 19.74 |
+| [`src/i18n.ml`](File-src-i18n-ml-1091605221.md) | 255 | 26 | 99 / 3.81 / 11 | 88 / 13 | 0 (0%) | 13096.99 | 5.36 |
+| [`src/log/catalog.ml`](File-src-log-catalog-ml-1455983475.md) | 157 | 11 | 61 / 5.55 / 12 | 60 / 13 | 0 (0%) | 10011.25 | 15.88 |
+| [`src/log/passwordchange.ml`](File-src-log-passwordchange-ml-855080747.md) | 116 | 8 | 31 / 3.88 / 9 | 30 / 9 | 0 (0%) | 5869.94 | 24.41 |
+| [`src/log/policy.ml`](File-src-log-policy-ml-678687714.md) | 76 | 8 | 32 / 4 / 9 | 30 / 11 | 0 (0%) | 4656.13 | 28.98 |
+| [`src/log/sessionlog.ml`](File-src-log-sessionlog-ml-149548410.md) | 206 | 16 | 58 / 3.63 / 8 | 49 / 8 | 0 (0%) | 12009.88 | 13.16 |
+| [`src/mcp/http.ml`](File-src-mcp-http-ml-1663551526.md) | 244 | 19 | 78 / 4.11 / 23 | 71 / 24 | 0 (0%) | 14903.19 | 8.21 |
+| [`src/mcp/protocol.ml`](File-src-mcp-protocol-ml-2110800522.md) | 172 | 18 | 40 / 2.22 / 8 | 24 / 9 | 0 (0%) | 9938.11 | 17.86 |
 | [`src/ssh/agent.ml`](File-src-ssh-agent-ml-307366409.md) | 94 | 8 | 37 / 4.63 / 9 | 34 / 10 | 0 (0%) | 5242.07 | 25.94 |
 | [`src/ssh/agentio.ml`](File-src-ssh-agentio-ml-1737395705.md) | 70 | 4 | 19 / 4.75 / 9 | 16 / 8 | 0 (0%) | 4564.77 | 31.57 |
 | [`src/ssh/auth.ml`](File-src-ssh-auth-ml-540181426.md) | 261 | 24 | 105 / 4.38 / 16 | 104 / 25 | 8 (3.07%) | 17952.22 | 3.37 |
@@ -70,53 +75,73 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`src/ssh/keyexport.ml`](File-src-ssh-keyexport-ml-1348135629.md) | 259 | 19 | 83 / 4.37 / 12 | 72 / 12 | 34 (13.13%) | 18658.77 | 6.29 |
 | [`src/ssh/keyfile.ml`](File-src-ssh-keyfile-ml-1029528877.md) | 106 | 6 | 41 / 6.83 / 13 | 42 / 18 | 0 (0%) | 5539.81 | 24.09 |
 | [`src/ssh/keyimport.ml`](File-src-ssh-keyimport-ml-541329316.md) | 509 | 21 | 238 / 11.33 / 49 | 302 / 75 | 33 (6.48%) | 42148.46 | 0 |
-| [`src/ssh/rsakey.ml`](File-src-ssh-rsakey-ml-1541376219.md) | 169 | 14 | 79 / 5.64 / 20 | 66 / 19 | 12 (7.1%) | 12404.81 | 12.11 |
-| [`src/ssh/session.ml`](File-src-ssh-session-ml-550306554.md) | 340 | 19 | 135 / 7.11 / 25 | 192 / 49 | 22 (6.47%) | 22201.6 | 0 |
-| [`src/ssh/sftp.ml`](File-src-ssh-sftp-ml-228722083.md) | 380 | 32 | 127 / 3.97 / 13 | 135 / 20 | 0 (0%) | 24281.9 | 0 |
-| [`src/ssh/transport.ml`](File-src-ssh-transport-ml-815528325.md) | 455 | 26 | 156 / 6 / 18 | 171 / 24 | 8 (1.76%) | 33409.87 | 0 |
+| [`src/ssh/metrics.ml`](File-src-ssh-metrics-ml-2110431289.md) | 83 | 6 | 16 / 2.67 / 6 | 10 / 5 | 0 (0%) | 3639.36 | 31.05 |
+| [`src/ssh/rsakey.ml`](File-src-ssh-rsakey-ml-1541376219.md) | 169 | 14 | 79 / 5.64 / 20 | 66 / 19 | 12 (7.1%) | 12422.38 | 12.11 |
+| [`src/ssh/session.ml`](File-src-ssh-session-ml-550306554.md) | 347 | 20 | 139 / 6.95 / 28 | 196 / 53 | 22 (6.34%) | 23091.12 | 0 |
+| [`src/ssh/sftp.ml`](File-src-ssh-sftp-ml-228722083.md) | 481 | 39 | 163 / 4.18 / 15 | 185 / 39 | 0 (0%) | 30975.08 | 0 |
+| [`src/ssh/transport.ml`](File-src-ssh-transport-ml-815528325.md) | 502 | 34 | 170 / 5 / 18 | 178 / 24 | 8 (1.59%) | 35831.19 | 0 |
 | [`src/ssh/wire.ml`](File-src-ssh-wire-ml-1784833683.md) | 131 | 22 | 49 / 2.23 / 6 | 27 / 5 | 8 (6.11%) | 6069.96 | 20.73 |
 | [`src/storage/hostkeys.ml`](File-src-storage-hostkeys-ml-2088291033.md) | 59 | 5 | 17 / 3.4 / 5 | 14 / 6 | 9 (15.25%) | 3151.41 | 34.59 |
 | [`src/storage/keys.ml`](File-src-storage-keys-ml-1654973639.md) | 143 | 14 | 46 / 3.29 / 10 | 41 / 16 | 18 (12.59%) | 9513.38 | 18.94 |
-| [`src/storage/profiles.ml`](File-src-storage-profiles-ml-1275066173.md) | 115 | 13 | 31 / 2.38 / 8 | 25 / 14 | 9 (7.83%) | 7125.27 | 23.9 |
-| [`src/storage/sqlite.ml`](File-src-storage-sqlite-ml-92013215.md) | 195 | 23 | 49 / 2.13 / 6 | 33 / 8 | 0 (0%) | 11666.55 | 14.98 |
+| [`src/storage/profiles.ml`](File-src-storage-profiles-ml-1275066173.md) | 148 | 16 | 41 / 2.56 / 8 | 34 / 14 | 9 (6.08%) | 9938.47 | 19.15 |
+| [`src/storage/publishfile.ml`](File-src-storage-publishfile-ml-982633008.md) | 47 | 4 | 14 / 3.5 / 6 | 11 / 5 | 0 (0%) | 3435.18 | 36.88 |
+| [`src/storage/sqlite.ml`](File-src-storage-sqlite-ml-92013215.md) | 199 | 23 | 50 / 2.17 / 6 | 34 / 8 | 0 (0%) | 11937.39 | 14.58 |
 | [`src/terminal/vt.ml`](File-src-terminal-vt-ml-1987677264.md) | 818 | 42 | 329 / 7.83 / 56 | 435 / 93 | 18 (2.2%) | 50439.09 | 0 |
-| [`src/tools/logdump.ml`](File-src-tools-logdump-ml-1680894957.md) | 59 | 2 | 14 / 7 / 11 | 12 / 10 | 0 (0%) | 2712.96 | 35.45 |
-| [`src/ui/app.ml`](File-src-ui-app-ml-813605403.md) | 3101 | 158 | 878 / 5.56 / 41 | 931 / 65 | 101 (3.26%) | 258159.43 | 0 |
-| [`src/ui/button.ml`](File-src-ui-button-ml-376236744.md) | 327 | 20 | 74 / 3.7 / 17 | 61 / 21 | 92 (28.13%) | 20412.79 | 5.02 |
-| [`src/ui/chrome.ml`](File-src-ui-chrome-ml-243430954.md) | 549 | 32 | 140 / 4.38 / 30 | 133 / 41 | 137 (24.95%) | 40016.12 | 0 |
-| [`src/ui/form.ml`](File-src-ui-form-ml-1023373182.md) | 825 | 48 | 203 / 4.23 / 19 | 195 / 32 | 141 (17.09%) | 63631.82 | 0 |
-| [`src/ui/prompt.ml`](File-src-ui-prompt-ml-211496722.md) | 359 | 18 | 73 / 4.06 / 11 | 67 / 16 | 163 (45.4%) | 26473.63 | 3.48 |
-| [`src/ui/sftp.ml`](File-src-ui-sftp-ml-53176863.md) | 236 | 14 | 61 / 4.36 / 14 | 60 / 15 | 0 (0%) | 15225.06 | 10.75 |
-| [`src/ui/table.ml`](File-src-ui-table-ml-2035537134.md) | 717 | 34 | 222 / 6.53 / 43 | 255 / 82 | 115 (16.04%) | 56268.52 | 0 |
-| [`src/ui/terminal.ml`](File-src-ui-terminal-ml-503677160.md) | 1127 | 57 | 380 / 6.67 / 59 | 461 / 112 | 137 (12.16%) | 79546.61 | 0 |
-| [`src/ui/unlock.ml`](File-src-ui-unlock-ml-1263041860.md) | 398 | 17 | 83 / 4.88 / 13 | 81 / 17 | 165 (41.46%) | 29881.59 | 0.79 |
-| [`src/vault/vault.ml`](File-src-vault-vault-ml-1920187336.md) | 387 | 29 | 87 / 3 / 9 | 63 / 11 | 9 (2.33%) | 21409.39 | 1.53 |
+| [`src/tools/logdump.ml`](File-src-tools-logdump-ml-1680894957.md) | 61 | 2 | 16 / 8 / 13 | 14 / 12 | 0 (0%) | 2955.17 | 34.6 |
+| [`src/ui/app.ml`](File-src-ui-app-ml-813605403.md) | 3293 | 170 | 990 / 5.82 / 41 | 1074 / 65 | 107 (3.25%) | 279259.91 | 0 |
+| [`src/ui/button.ml`](File-src-ui-button-ml-376236744.md) | 42 | 7 | 9 / 1.29 / 3 | 2 / 2 | 0 (0%) | 2083.9 | 40.14 |
+| [`src/ui/chrome.ml`](File-src-ui-chrome-ml-243430954.md) | 214 | 15 | 77 / 5.13 / 28 | 93 / 42 | 0 (0%) | 12624.65 | 10.09 |
+| [`src/ui/form.ml`](File-src-ui-form-ml-1023373182.md) | 201 | 25 | 53 / 2.12 / 8 | 31 / 8 | 0 (0%) | 13948.29 | 13.61 |
+| [`src/ui/logs.ml`](File-src-ui-logs-ml-272995869.md) | 416 | 18 | 94 / 5.22 / 20 | 100 / 24 | 0 (0%) | 33088.47 | 0 |
+| [`src/ui/logsettings.ml`](File-src-ui-logsettings-ml-1496193627.md) | 54 | 2 | 13 / 6.5 / 8 | 12 / 8 | 0 (0%) | 4649.09 | 34.78 |
+| [`src/ui/prompt.ml`](File-src-ui-prompt-ml-211496722.md) | 27 | 2 | 4 / 2 / 3 | 2 / 2 | 0 (0%) | 1482.09 | 46.04 |
+| [`src/ui/sftp.ml`](File-src-ui-sftp-ml-53176863.md) | 312 | 18 | 91 / 5.06 / 17 | 92 / 24 | 0 (0%) | 21453.03 | 3.02 |
+| [`src/ui/stats.ml`](File-src-ui-stats-ml-709487531.md) | 197 | 14 | 45 / 3.21 / 8 | 37 / 10 | 0 (0%) | 14409.37 | 14.78 |
+| [`src/ui/table.ml`](File-src-ui-table-ml-2035537134.md) | 408 | 25 | 151 / 6.04 / 35 | 169 / 56 | 16 (3.92%) | 31783.93 | 0 |
+| [`src/ui/terminal.ml`](File-src-ui-terminal-ml-503677160.md) | 673 | 45 | 317 / 7.04 / 46 | 376 / 67 | 0 (0%) | 49582.28 | 0 |
+| [`src/ui/unlock.ml`](File-src-ui-unlock-ml-1263041860.md) | 61 | 4 | 8 / 2 / 3 | 4 / 2 | 0 (0%) | 4974.53 | 34.09 |
+| [`src/vault/vault.ml`](File-src-vault-vault-ml-1920187336.md) | 405 | 30 | 90 / 3 / 9 | 65 / 11 | 9 (2.22%) | 22344.11 | 0.56 |
 
 ## Functions
 
 | Function | Location | LOC | Statements | Cyclomatic | Cognitive | Max nesting | Halstead volume | MI |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [`app.channel._error`](File-src-app-channel-ml-397047760.md#function-function-app-channel-error-function-error-message-src-app-channel-ml-652590710) | `src/app/channel.ml:50` | 3 | 1 | 1 | 0 | 0 | 57.36 | 77.14 |
-| [`app.channel._readLoop`](File-src-app-channel-ml-397047760.md#function-function-app-channel-readloop-function-readloop-sess-src-app-channel-ml-32427119) | `src/app/channel.ml:80` | 21 | 15 | 11 | 18 | 3 | 925.59 | 48.91 |
-| [`app.channel._ringTake`](File-src-app-channel-ml-397047760.md#function-function-app-channel-ringtake-function-ringtake-ring-limit-src-app-channel-ml-1467662600) | `src/app/channel.ml:66` | 13 | 15 | 5 | 4 | 1 | 673.03 | 55.23 |
-| [`app.channel._ringWrite`](File-src-app-channel-ml-397047760.md#function-function-app-channel-ringwrite-function-ringwrite-ring-data-src-app-channel-ml-889420977) | `src/app/channel.ml:54` | 11 | 13 | 5 | 4 | 1 | 701.87 | 56.68 |
-| [`app.channel._writeLoop`](File-src-app-channel-ml-397047760.md#function-function-app-channel-writeloop-function-writeloop-sess-src-app-channel-ml-169483741) | `src/app/channel.ml:135` | 30 | 27 | 8 | 14 | 3 | 1099.76 | 45.41 |
-| [`app.channel.close`](File-src-app-channel-ml-397047760.md#function-function-app-channel-close-function-close-sess-src-app-channel-ml-840725605) | `src/app/channel.ml:303` | 11 | 8 | 3 | 2 | 1 | 264.7 | 59.92 |
-| [`app.channel.consume`](File-src-app-channel-ml-397047760.md#function-function-app-channel-consume-function-consume-sess-count-src-app-channel-ml-388821212) | `src/app/channel.ml:219` | 10 | 7 | 4 | 3 | 1 | 271.03 | 60.61 |
-| [`app.channel.dimensions`](File-src-app-channel-ml-397047760.md#function-function-app-channel-dimensions-function-dimensions-sess-src-app-channel-ml-449728165) | `src/app/channel.ml:265` | 6 | 4 | 2 | 1 | 1 | 164.23 | 67.24 |
-| [`app.channel.dispose`](File-src-app-channel-ml-397047760.md#function-function-app-channel-dispose-function-dispose-sess-src-app-channel-ml-407136739) | `src/app/channel.ml:315` | 6 | 5 | 2 | 1 | 1 | 116 | 68.3 |
-| [`app.channel.errorMessage`](File-src-app-channel-ml-397047760.md#function-function-app-channel-errormessage-function-errormessage-sess-src-app-channel-ml-1197064293) | `src/app/channel.ml:254` | 6 | 4 | 2 | 1 | 1 | 112 | 68.41 |
-| [`app.channel.feed`](File-src-app-channel-ml-397047760.md#function-function-app-channel-feed-function-feed-sess-autocredit-true-src-app-channel-ml-2052196376) | `src/app/channel.ml:209` | 9 | 8 | 3 | 2 | 1 | 296.13 | 61.48 |
-| [`app.channel.hasOutput`](File-src-app-channel-ml-397047760.md#function-function-app-channel-hasoutput-function-hasoutput-sess-src-app-channel-ml-1404274231) | `src/app/channel.ml:230` | 6 | 4 | 2 | 1 | 1 | 135.93 | 67.82 |
-| [`app.channel.isOpen`](File-src-app-channel-ml-397047760.md#function-function-app-channel-isopen-function-isopen-sess-src-app-channel-ml-1772612605) | `src/app/channel.ml:261` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
-| [`app.channel.pending`](File-src-app-channel-ml-397047760.md#function-function-app-channel-pending-function-pending-sess-src-app-channel-ml-1455432243) | `src/app/channel.ml:284` | 6 | 4 | 2 | 1 | 1 | 171.3 | 67.12 |
-| [`app.channel.readerLoop`](File-src-app-channel-ml-397047760.md#function-function-app-channel-readerloop-function-readerloop-sess-src-app-channel-ml-1202974625) | `src/app/channel.ml:102` | 32 | 24 | 9 | 13 | 3 | 1435.37 | 43.85 |
-| [`app.channel.resize`](File-src-app-channel-ml-397047760.md#function-function-app-channel-resize-function-resize-sess-columns-rows-src-app-channel-ml-543815101) | `src/app/channel.ml:291` | 11 | 10 | 3 | 2 | 1 | 296.13 | 59.57 |
-| [`app.channel.send`](File-src-app-channel-ml-397047760.md#function-function-app-channel-send-function-send-sess-data-src-app-channel-ml-321313545) | `src/app/channel.ml:272` | 11 | 13 | 6 | 5 | 1 | 533.45 | 57.38 |
-| [`app.channel.start`](File-src-app-channel-ml-397047760.md#function-function-app-channel-start-function-start-channel-src-app-channel-ml-1242126602) | `src/app/channel.ml:177` | 30 | 26 | 5 | 4 | 1 | 1265.32 | 45.38 |
-| [`app.channel.state`](File-src-app-channel-ml-397047760.md#function-function-app-channel-state-function-state-sess-src-app-channel-ml-126439999) | `src/app/channel.ml:247` | 6 | 4 | 2 | 1 | 1 | 109.39 | 68.48 |
-| [`app.channel.takeEvents`](File-src-app-channel-ml-397047760.md#function-function-app-channel-takeevents-function-takeevents-sess-src-app-channel-ml-1161770877) | `src/app/channel.ml:237` | 9 | 7 | 2 | 1 | 1 | 175.14 | 63.21 |
-| [`app.channel.writerLoop`](File-src-app-channel-ml-397047760.md#function-function-app-channel-writerloop-function-writerloop-sess-src-app-channel-ml-332825141) | `src/app/channel.ml:166` | 10 | 7 | 3 | 3 | 2 | 294.8 | 60.49 |
+| [`app.channel._error`](File-src-app-channel-ml-397047760.md#function-function-app-channel-error-function-error-message-src-app-channel-ml-652590710) | `src/app/channel.ml:58` | 3 | 1 | 1 | 0 | 0 | 57.36 | 77.14 |
+| [`app.channel._readLoop`](File-src-app-channel-ml-397047760.md#function-function-app-channel-readloop-function-readloop-sess-src-app-channel-ml-32427119) | `src/app/channel.ml:88` | 24 | 17 | 12 | 20 | 3 | 1241.24 | 46.61 |
+| [`app.channel._ringTake`](File-src-app-channel-ml-397047760.md#function-function-app-channel-ringtake-function-ringtake-ring-limit-src-app-channel-ml-1467662600) | `src/app/channel.ml:74` | 13 | 15 | 5 | 4 | 1 | 673.03 | 55.23 |
+| [`app.channel._ringWrite`](File-src-app-channel-ml-397047760.md#function-function-app-channel-ringwrite-function-ringwrite-ring-data-src-app-channel-ml-889420977) | `src/app/channel.ml:62` | 11 | 13 | 5 | 4 | 1 | 701.87 | 56.68 |
+| [`app.channel._writeLoop`](File-src-app-channel-ml-397047760.md#function-function-app-channel-writeloop-function-writeloop-sess-src-app-channel-ml-169483741) | `src/app/channel.ml:152` | 36 | 33 | 10 | 19 | 3 | 1464 | 42.54 |
+| [`app.channel.close`](File-src-app-channel-ml-397047760.md#function-function-app-channel-close-function-close-sess-src-app-channel-ml-840725605) | `src/app/channel.ml:327` | 11 | 8 | 3 | 2 | 1 | 264.7 | 59.92 |
+| [`app.channel.consume`](File-src-app-channel-ml-397047760.md#function-function-app-channel-consume-function-consume-sess-count-src-app-channel-ml-388821212) | `src/app/channel.ml:243` | 10 | 7 | 4 | 3 | 1 | 271.03 | 60.61 |
+| [`app.channel.dimensions`](File-src-app-channel-ml-397047760.md#function-function-app-channel-dimensions-function-dimensions-sess-src-app-channel-ml-449728165) | `src/app/channel.ml:289` | 6 | 4 | 2 | 1 | 1 | 164.23 | 67.24 |
+| [`app.channel.dispose`](File-src-app-channel-ml-397047760.md#function-function-app-channel-dispose-function-dispose-sess-src-app-channel-ml-407136739) | `src/app/channel.ml:339` | 6 | 5 | 2 | 1 | 1 | 116 | 68.3 |
+| [`app.channel.errorMessage`](File-src-app-channel-ml-397047760.md#function-function-app-channel-errormessage-function-errormessage-sess-src-app-channel-ml-1197064293) | `src/app/channel.ml:278` | 6 | 4 | 2 | 1 | 1 | 112 | 68.41 |
+| [`app.channel.feed`](File-src-app-channel-ml-397047760.md#function-function-app-channel-feed-function-feed-sess-autocredit-true-src-app-channel-ml-2052196376) | `src/app/channel.ml:233` | 9 | 8 | 3 | 2 | 1 | 296.13 | 61.48 |
+| [`app.channel.hasOutput`](File-src-app-channel-ml-397047760.md#function-function-app-channel-hasoutput-function-hasoutput-sess-src-app-channel-ml-1404274231) | `src/app/channel.ml:254` | 6 | 4 | 2 | 1 | 1 | 135.93 | 67.82 |
+| [`app.channel.isOpen`](File-src-app-channel-ml-397047760.md#function-function-app-channel-isopen-function-isopen-sess-src-app-channel-ml-1772612605) | `src/app/channel.ml:285` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
+| [`app.channel.pending`](File-src-app-channel-ml-397047760.md#function-function-app-channel-pending-function-pending-sess-src-app-channel-ml-1455432243) | `src/app/channel.ml:308` | 6 | 4 | 2 | 1 | 1 | 171.3 | 67.12 |
+| [`app.channel.readerLoop`](File-src-app-channel-ml-397047760.md#function-function-app-channel-readerloop-function-readerloop-sess-src-app-channel-ml-1202974625) | `src/app/channel.ml:113` | 32 | 24 | 9 | 13 | 3 | 1435.37 | 43.85 |
+| [`app.channel.resize`](File-src-app-channel-ml-397047760.md#function-function-app-channel-resize-function-resize-sess-columns-rows-src-app-channel-ml-543815101) | `src/app/channel.ml:315` | 11 | 10 | 3 | 2 | 1 | 296.13 | 59.57 |
+| [`app.channel.send`](File-src-app-channel-ml-397047760.md#function-function-app-channel-send-function-send-sess-data-src-app-channel-ml-321313545) | `src/app/channel.ml:296` | 11 | 13 | 6 | 5 | 1 | 533.45 | 57.38 |
+| [`app.channel.start`](File-src-app-channel-ml-397047760.md#function-function-app-channel-start-function-start-channel-src-app-channel-ml-1242126602) | `src/app/channel.ml:200` | 31 | 27 | 5 | 4 | 1 | 1374.77 | 44.82 |
+| [`app.channel.state`](File-src-app-channel-ml-397047760.md#function-function-app-channel-state-function-state-sess-src-app-channel-ml-126439999) | `src/app/channel.ml:271` | 6 | 4 | 2 | 1 | 1 | 109.39 | 68.48 |
+| [`app.channel.takeEvents`](File-src-app-channel-ml-397047760.md#function-function-app-channel-takeevents-function-takeevents-sess-src-app-channel-ml-1161770877) | `src/app/channel.ml:261` | 9 | 7 | 2 | 1 | 1 | 175.14 | 63.21 |
+| [`app.channel.writerLoop`](File-src-app-channel-ml-397047760.md#function-function-app-channel-writerloop-function-writerloop-sess-src-app-channel-ml-332825141) | `src/app/channel.ml:189` | 10 | 7 | 3 | 3 | 2 | 294.8 | 60.49 |
+| [`app.minux._authenticate`](File-src-app-minux-ml-87785118.md#function-function-app-minux-authenticate-function-authenticate-t-user-src-app-minux-ml-1565105350) | `src/app/minux.ml:92` | 9 | 9 | 3 | 2 | 1 | 425.08 | 60.38 |
+| [`app.minux._dimensions`](File-src-app-minux-ml-87785118.md#function-function-app-minux-dimensions-function-dimensions-src-app-minux-ml-1998427527) | `src/app/minux.ml:21` | 9 | 7 | 4 | 4 | 2 | 335.2 | 60.96 |
+| [`app.minux._output`](File-src-app-minux-ml-87785118.md#function-function-app-minux-output-function-output-data-src-app-minux-ml-1241681767) | `src/app/minux.ml:31` | 9 | 7 | 3 | 3 | 2 | 285.29 | 61.59 |
+| [`app.minux._port`](File-src-app-minux-ml-87785118.md#function-function-app-minux-port-function-port-text-src-app-minux-ml-151291416) | `src/app/minux.ml:119` | 10 | 10 | 6 | 6 | 2 | 315.77 | 59.88 |
+| [`app.minux._pump`](File-src-app-minux-ml-87785118.md#function-function-app-minux-pump-function-pump-sess-size-src-app-minux-ml-1121800002) | `src/app/minux.ml:41` | 31 | 30 | 14 | 35 | 5 | 1464.78 | 43.42 |
+| [`app.minux._run`](File-src-app-minux-ml-87785118.md#function-function-app-minux-run-function-run-args-port-src-app-minux-ml-1675047441) | `src/app/minux.ml:102` | 16 | 14 | 4 | 3 | 1 | 828.53 | 52.76 |
+| [`app.minux._shell`](File-src-app-minux-ml-87785118.md#function-function-app-minux-shell-function-shell-t-src-app-minux-ml-856164969) | `src/app/minux.ml:73` | 18 | 18 | 3 | 2 | 1 | 935.95 | 51.41 |
+| [`app.minux._usage`](File-src-app-minux-ml-87785118.md#function-function-app-minux-usage-function-usage-src-app-minux-ml-1430647335) | `src/app/minux.ml:130` | 7 | 5 | 1 | 0 | 0 | 57.36 | 69.12 |
+| [`app.minux.run`](File-src-app-minux-ml-87785118.md#function-function-app-minux-run-function-run-args-src-app-minux-ml-859618852) | `src/app/minux.ml:138` | 27 | 22 | 19 | 22 | 2 | 1300.73 | 44.42 |
+| [`app.paths.dataDirectory`](File-src-app-paths-ml-61486017.md#function-function-app-paths-datadirectory-function-datadirectory-src-app-paths-ml-556705727) | `src/app/paths.ml:59` | 5 | 4 | 3 | 2 | 1 | 178.81 | 68.58 |
+| [`app.paths.ensureDirectory`](File-src-app-paths-ml-61486017.md#function-function-app-paths-ensuredirectory-function-ensuredirectory-directory-src-app-paths-ml-729665344) | `src/app/paths.ml:80` | 11 | 11 | 8 | 8 | 2 | 480.74 | 57.43 |
+| [`app.paths.privateDefaults`](File-src-app-paths-ml-61486017.md#function-function-app-paths-privatedefaults-function-privatedefaults-src-app-paths-ml-1319609675) | `src/app/paths.ml:23` | 3 | 1 | 1 | 0 | 0 | 22.46 | 80 |
+| [`app.paths.privateDirectory`](File-src-app-paths-ml-61486017.md#function-function-app-paths-privatedirectory-function-privatedirectory-directory-src-app-paths-ml-501003214) | `src/app/paths.ml:30` | 4 | 2 | 1 | 0 | 0 | 39 | 75.59 |
+| [`app.paths.protectExisting`](File-src-app-paths-ml-61486017.md#function-function-app-paths-protectexisting-function-protectexisting-path-src-app-paths-ml-952172334) | `src/app/paths.ml:38` | 3 | 1 | 1 | 0 | 0 | 25.27 | 79.64 |
+| [`app.paths.protectLogs`](File-src-app-paths-ml-61486017.md#function-function-app-paths-protectlogs-function-protectlogs-directory-src-app-paths-ml-1435619502) | `src/app/paths.ml:47` | 3 | 1 | 1 | 0 | 0 | 27 | 79.44 |
 | [`app.probe.fromBanner`](File-src-app-probe-ml-909885535.md#function-function-app-probe-frombanner-function-frombanner-serverversion-src-app-probe-ml-322120616) | `src/app/probe.ml:86` | 13 | 20 | 12 | 11 | 1 | 1043.1 | 52.95 |
 | [`app.probe.fromLoginText`](File-src-app-probe-ml-909885535.md#function-function-app-probe-fromlogintext-function-fromlogintext-text-src-app-probe-ml-139738130) | `src/app/probe.ml:117` | 15 | 14 | 8 | 12 | 3 | 948.89 | 52.42 |
 | [`app.sudopolicy.allowed`](File-src-app-sudopolicy-ml-284352244.md#function-function-app-sudopolicy-allowed-function-allowed-allowlist-command-src-app-sudopolicy-ml-1484201619) | `src/app/sudopolicy.ml:216` | 14 | 16 | 7 | 9 | 2 | 485.51 | 55.25 |
@@ -129,22 +154,29 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`app.sudopolicy.sudoTarget`](File-src-app-sudopolicy-ml-284352244.md#function-function-app-sudopolicy-sudotarget-function-sudotarget-line-src-app-sudopolicy-ml-1846653763) | `src/app/sudopolicy.ml:160` | 8 | 7 | 5 | 5 | 2 | 258.52 | 62.74 |
 | [`app.sudopolicy.windowIndex`](File-src-app-sudopolicy-ml-284352244.md#function-function-app-sudopolicy-windowindex-function-windowindex-seconds-src-app-sudopolicy-ml-586622072) | `src/app/sudopolicy.ml:54` | 6 | 7 | 5 | 4 | 1 | 185.84 | 66.46 |
 | [`app.sudopolicy.windowSeconds`](File-src-app-sudopolicy-ml-284352244.md#function-function-app-sudopolicy-windowseconds-function-windowseconds-index-src-app-sudopolicy-ml-1648876033) | `src/app/sudopolicy.ml:45` | 6 | 7 | 4 | 3 | 1 | 147.15 | 67.31 |
-| [`app.update._checkWorker`](File-src-app-update-ml-1118156502.md#function-function-app-update-checkworker-function-checkworker-delayms-src-app-update-ml-2097558106) | `src/app/update.ml:208` | 9 | 6 | 3 | 2 | 1 | 245.18 | 62.05 |
-| [`app.update._fetchRelease`](File-src-app-update-ml-1118156502.md#function-function-app-update-fetchrelease-function-fetchrelease-session-src-app-update-ml-220044387) | `src/app/update.ml:183` | 16 | 13 | 4 | 3 | 1 | 574.48 | 53.87 |
-| [`app.update._readRelease`](File-src-app-update-ml-1118156502.md#function-function-app-update-readrelease-function-readrelease-request-src-app-update-ml-1630569860) | `src/app/update.ml:142` | 38 | 35 | 12 | 17 | 3 | 1992.47 | 40.82 |
-| [`app.update.available`](File-src-app-update-ml-1118156502.md#function-function-app-update-available-function-available-src-app-update-ml-36947923) | `src/app/update.ml:47` | 4 | 2 | 1 | 0 | 0 | 30 | 76.39 |
-| [`app.update.compareVersions`](File-src-app-update-ml-1118156502.md#function-function-app-update-compareversions-function-compareversions-left-right-src-app-update-ml-1947658360) | `src/app/update.ml:86` | 12 | 12 | 5 | 5 | 2 | 495.51 | 56.92 |
-| [`app.update.fetchLatest`](File-src-app-update-ml-1118156502.md#function-function-app-update-fetchlatest-function-fetchlatest-src-app-update-ml-396020103) | `src/app/update.ml:200` | 7 | 6 | 2 | 1 | 1 | 224.66 | 64.83 |
-| [`app.update.normalizeDigest`](File-src-app-update-ml-1118156502.md#function-function-app-update-normalizedigest-function-normalizedigest-text-src-app-update-ml-1630088626) | `src/app/update.ml:101` | 17 | 18 | 7 | 7 | 2 | 818.36 | 51.82 |
-| [`app.update.openRelease`](File-src-app-update-ml-1118156502.md#function-function-app-update-openrelease-function-openrelease-info-src-app-update-ml-851408547) | `src/app/update.ml:227` | 7 | 7 | 3 | 2 | 1 | 346.79 | 63.38 |
-| [`app.update.parseRelease`](File-src-app-update-ml-1118156502.md#function-function-app-update-parserelease-function-parserelease-text-src-app-update-ml-1826335200) | `src/app/update.ml:119` | 22 | 25 | 13 | 15 | 3 | 1363.51 | 47.02 |
-| [`app.update.parseVersion`](File-src-app-update-ml-1118156502.md#function-function-app-update-parseversion-function-parseversion-text-src-app-update-ml-2087815472) | `src/app/update.ml:52` | 31 | 32 | 16 | 19 | 3 | 1648.02 | 42.79 |
-| [`app.update.startCheck`](File-src-app-update-ml-1118156502.md#function-function-app-update-startcheck-function-startcheck-delayms-2500-src-app-update-ml-1633771122) | `src/app/update.ml:218` | 8 | 8 | 3 | 2 | 1 | 206.32 | 63.69 |
-| [`crypto.cngfile.aesCbc`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-aescbc-function-aescbc-encrypting-key-iv-input-src-crypto-cngfile-ml-1667159782) | `src/crypto/cngfile.ml:175` | 44 | 42 | 18 | 18 | 2 | 2576.21 | 37.84 |
-| [`crypto.cngfile.hmacSha1`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-hmacsha1-function-hmacsha1-key-data-src-crypto-cngfile-ml-1066354570) | `src/crypto/cngfile.ml:125` | 11 | 10 | 4 | 3 | 1 | 490.66 | 57.9 |
-| [`crypto.cngfile.pbkdf2`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-pbkdf2-function-pbkdf2-hashname-password-salt-iterations-length-src-crypto-cngfile-ml-1286113613) | `src/crypto/cngfile.ml:144` | 24 | 23 | 17 | 16 | 1 | 1393.31 | 45.59 |
-| [`crypto.cngfile.rsaSignPkcs1`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-rsasignpkcs1-function-rsasignpkcs1-n-e-d-p-q-dp-dq-qinv-digest-hashname-src-crypto-cngfile-ml-1603142781) | `src/crypto/cngfile.ml:241` | 74 | 76 | 17 | 16 | 1 | 4240.32 | 31.54 |
-| [`crypto.cngfile.sha1`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-sha1-function-sha1-data-src-crypto-cngfile-ml-2010923955) | `src/crypto/cngfile.ml:111` | 10 | 8 | 3 | 2 | 1 | 370.88 | 59.79 |
+| [`app.update._checkWorker`](File-src-app-update-ml-1118156502.md#function-function-app-update-checkworker-function-checkworker-delayms-src-app-update-ml-2097558106) | `src/app/update.ml:257` | 9 | 6 | 3 | 2 | 1 | 245.18 | 62.05 |
+| [`app.update._fetchRelease`](File-src-app-update-ml-1118156502.md#function-function-app-update-fetchrelease-function-fetchrelease-session-src-app-update-ml-220044387) | `src/app/update.ml:203` | 16 | 13 | 4 | 3 | 1 | 574.48 | 53.87 |
+| [`app.update._readRelease`](File-src-app-update-ml-1118156502.md#function-function-app-update-readrelease-function-readrelease-request-src-app-update-ml-1630569860) | `src/app/update.ml:162` | 38 | 35 | 12 | 17 | 3 | 1992.47 | 40.82 |
+| [`app.update._releaseInfo`](File-src-app-update-ml-1118156502.md#function-function-app-update-releaseinfo-function-releaseinfo-text-src-app-update-ml-1604406516) | `src/app/update.ml:132` | 22 | 25 | 13 | 15 | 3 | 1417.1 | 46.9 |
+| [`app.update.available`](File-src-app-update-ml-1118156502.md#function-function-app-update-available-function-available-src-app-update-ml-36947923) | `src/app/update.ml:59` | 4 | 2 | 1 | 0 | 0 | 30 | 76.39 |
+| [`app.update.compareVersions`](File-src-app-update-ml-1118156502.md#function-function-app-update-compareversions-function-compareversions-left-right-src-app-update-ml-1947658360) | `src/app/update.ml:98` | 12 | 12 | 5 | 5 | 2 | 495.51 | 56.92 |
+| [`app.update.fetchLatest`](File-src-app-update-ml-1118156502.md#function-function-app-update-fetchlatest-function-fetchlatest-src-app-update-ml-396020103) | `src/app/update.ml:220` | 7 | 6 | 2 | 1 | 1 | 224.66 | 64.83 |
+| [`app.update.normalizeDigest`](File-src-app-update-ml-1118156502.md#function-function-app-update-normalizedigest-function-normalizedigest-text-src-app-update-ml-1630088626) | `src/app/update.ml:113` | 17 | 18 | 7 | 7 | 2 | 818.36 | 51.82 |
+| [`app.update.openRelease`](File-src-app-update-ml-1118156502.md#function-function-app-update-openrelease-function-openrelease-info-src-app-update-ml-851408547) | `src/app/update.ml:286` | 6 | 5 | 2 | 1 | 1 | 206.32 | 66.55 |
+| [`app.update.parseRelease`](File-src-app-update-ml-1118156502.md#function-function-app-update-parserelease-function-parserelease-text-src-app-update-ml-1826335200) | `src/app/update.ml:155` | 5 | 4 | 3 | 2 | 1 | 127.44 | 69.61 |
+| [`app.update.parseVersion`](File-src-app-update-ml-1118156502.md#function-function-app-update-parseversion-function-parseversion-text-src-app-update-ml-2087815472) | `src/app/update.ml:64` | 31 | 32 | 16 | 19 | 3 | 1648.02 | 42.79 |
+| [`app.update.releaseUrl`](File-src-app-update-ml-1118156502.md#function-function-app-update-releaseurl-function-releaseurl-info-src-app-update-ml-1280277989) | `src/app/update.ml:276` | 9 | 10 | 4 | 3 | 1 | 471.89 | 59.92 |
+| [`app.update.startCheck`](File-src-app-update-ml-1118156502.md#function-function-app-update-startcheck-function-startcheck-delayms-2500-src-app-update-ml-1633771122) | `src/app/update.ml:267` | 8 | 8 | 3 | 2 | 1 | 206.32 | 63.69 |
+| [`app.update_linux._configure`](File-src-app-update-linux-ml-426243805.md#function-function-app-update-linux-configure-function-configure-handle-url-headers-stream-connecttimeoutms-src-app-update-linux-ml-1031698491) | `src/app/update_linux.ml:55` | 11 | 9 | 1 | 0 | 0 | 510.09 | 58.19 |
+| [`app.update_linux._initialize`](File-src-app-update-linux-ml-426243805.md#function-function-app-update-linux-initialize-synchronized-function-initialize-src-app-update-linux-ml-1736512519) | `src/app/update_linux.ml:41` | 8 | 6 | 3 | 3 | 2 | 165 | 64.37 |
+| [`app.update_linux._requireOption`](File-src-app-update-linux-ml-426243805.md#function-function-app-update-linux-requireoption-function-requireoption-result-src-app-update-linux-ml-1740713138) | `src/app/update_linux.ml:50` | 4 | 3 | 2 | 1 | 1 | 92 | 72.85 |
+| [`app.update_linux.fetchBody`](File-src-app-update-linux-ml-426243805.md#function-function-app-update-linux-fetchbody-function-fetchbody-url-limit-connecttimeoutms-src-app-update-linux-ml-829876170) | `src/app/update_linux.ml:69` | 27 | 32 | 11 | 10 | 1 | 1765.06 | 44.56 |
+| [`app.update_linux.openPage`](File-src-app-update-linux-ml-426243805.md#function-function-app-update-linux-openpage-function-openpage-url-src-app-update-linux-ml-2134926546) | `src/app/update_linux.ml:101` | 4 | 3 | 2 | 1 | 1 | 125.1 | 71.91 |
+| [`crypto.cngfile.aesCbc`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-aescbc-function-aescbc-encrypting-key-iv-input-src-crypto-cngfile-ml-1667159782) | `src/crypto/cngfile.ml:173` | 44 | 42 | 18 | 18 | 2 | 2576.21 | 37.84 |
+| [`crypto.cngfile.hmacSha1`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-hmacsha1-function-hmacsha1-key-data-src-crypto-cngfile-ml-1066354570) | `src/crypto/cngfile.ml:123` | 11 | 10 | 4 | 3 | 1 | 490.66 | 57.9 |
+| [`crypto.cngfile.pbkdf2`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-pbkdf2-function-pbkdf2-hashname-password-salt-iterations-length-src-crypto-cngfile-ml-1286113613) | `src/crypto/cngfile.ml:142` | 24 | 23 | 17 | 16 | 1 | 1393.31 | 45.59 |
+| [`crypto.cngfile.rsaSignPkcs1`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-rsasignpkcs1-function-rsasignpkcs1-n-e-d-p-q-dp-dq-qinv-digest-hashname-src-crypto-cngfile-ml-1603142781) | `src/crypto/cngfile.ml:239` | 74 | 76 | 17 | 16 | 1 | 4240.32 | 31.54 |
+| [`crypto.cngfile.sha1`](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-sha1-function-sha1-data-src-crypto-cngfile-ml-2010923955) | `src/crypto/cngfile.ml:109` | 10 | 8 | 3 | 2 | 1 | 370.88 | 59.79 |
 | [`crypto.der.bitString`](File-src-crypto-der-ml-1978921390.md#function-function-crypto-der-bitstring-function-bitstring-r-src-crypto-der-ml-1301422751) | `src/crypto/der.ml:161` | 7 | 8 | 4 | 3 | 1 | 344.92 | 63.26 |
 | [`crypto.der.context`](File-src-crypto-der-ml-1978921390.md#function-function-crypto-der-context-function-context-r-number-src-crypto-der-ml-2045708410) | `src/crypto/der.ml:181` | 9 | 11 | 8 | 7 | 1 | 557.41 | 58.88 |
 | [`crypto.der.expect`](File-src-crypto-der-ml-1978921390.md#function-function-crypto-der-expect-function-expect-r-tag-src-crypto-der-ml-691760249) | `src/crypto/der.ml:121` | 6 | 6 | 3 | 2 | 1 | 241.48 | 65.94 |
@@ -173,69 +205,94 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`crypto.pem.render`](File-src-crypto-pem-ml-1631329257.md#function-function-crypto-pem-render-function-render-label-body-src-crypto-pem-ml-786863197) | `src/crypto/pem.ml:101` | 15 | 16 | 7 | 7 | 2 | 747.94 | 53.28 |
 | [`crypto.pfx.importKey`](File-src-crypto-pfx-ml-764567697.md#function-function-crypto-pfx-importkey-function-importkey-data-password-src-crypto-pfx-ml-1917484184) | `src/crypto/pfx.ml:232` | 42 | 40 | 13 | 23 | 5 | 1789.58 | 40.07 |
 | [`crypto.pfx.isPfx`](File-src-crypto-pfx-ml-764567697.md#function-function-crypto-pfx-ispfx-function-ispfx-data-src-crypto-pfx-ml-318728227) | `src/crypto/pfx.ml:138` | 5 | 4 | 3 | 2 | 1 | 178.38 | 68.59 |
-| [`i18n.available`](File-src-i18n-ml-1091605221.md#function-function-i18n-available-function-available-src-i18n-ml-679597786) | `src/i18n.ml:219` | 4 | 2 | 1 | 0 | 0 | 44.97 | 75.16 |
-| [`i18n.directory`](File-src-i18n-ml-1091605221.md#function-function-i18n-directory-function-directory-src-i18n-ml-799138298) | `src/i18n.ml:213` | 4 | 2 | 1 | 0 | 0 | 30 | 76.39 |
-| [`i18n.f1`](File-src-i18n-ml-1091605221.md#function-function-i18n-f1-function-f1-key-a-src-i18n-ml-55336410) | `src/i18n.ml:281` | 3 | 1 | 1 | 0 | 0 | 77.71 | 76.22 |
-| [`i18n.f2`](File-src-i18n-ml-1091605221.md#function-function-i18n-f2-function-f2-key-a-b-src-i18n-ml-1594546310) | `src/i18n.ml:286` | 3 | 1 | 1 | 0 | 0 | 95.18 | 75.6 |
-| [`i18n.f3`](File-src-i18n-ml-1091605221.md#function-function-i18n-f3-function-f3-key-a-b-c-src-i18n-ml-1556276331) | `src/i18n.ml:291` | 3 | 1 | 1 | 0 | 0 | 113.3 | 75.07 |
-| [`i18n.f4`](File-src-i18n-ml-1091605221.md#function-function-i18n-f4-function-f4-key-a-b-c-d-src-i18n-ml-1424824683) | `src/i18n.ml:296` | 3 | 1 | 1 | 0 | 0 | 132 | 74.61 |
-| [`i18n.fill`](File-src-i18n-ml-1091605221.md#function-function-i18n-fill-function-fill-template-values-src-i18n-ml-205047948) | `src/i18n.ml:269` | 10 | 8 | 4 | 3 | 1 | 343.02 | 59.9 |
-| [`i18n.has`](File-src-i18n-ml-1091605221.md#function-function-i18n-has-function-has-key-src-i18n-ml-389098303) | `src/i18n.ml:260` | 7 | 7 | 5 | 4 | 1 | 199.65 | 64.79 |
-| [`i18n.init`](File-src-i18n-ml-1091605221.md#function-function-i18n-init-function-init-directory-src-i18n-ml-1174240624) | `src/i18n.ml:350` | 14 | 15 | 6 | 7 | 2 | 514.39 | 55.21 |
-| [`i18n.keysOf`](File-src-i18n-ml-1091605221.md#function-function-i18n-keysof-function-keysof-code-src-i18n-ml-1519286211) | `src/i18n.ml:302` | 12 | 11 | 5 | 5 | 2 | 403.25 | 57.54 |
-| [`i18n.language`](File-src-i18n-ml-1091605221.md#function-function-i18n-language-function-language-src-i18n-ml-310442464) | `src/i18n.ml:207` | 4 | 2 | 1 | 0 | 0 | 30 | 76.39 |
-| [`i18n.languageName`](File-src-i18n-ml-1091605221.md#function-function-i18n-languagename-function-languagename-code-src-i18n-ml-1330956871) | `src/i18n.ml:233` | 8 | 8 | 5 | 4 | 1 | 285.29 | 62.44 |
-| [`i18n.languages`](File-src-i18n-ml-1091605221.md#function-function-i18n-languages-function-languages-src-i18n-ml-877307970) | `src/i18n.ml:225` | 6 | 5 | 2 | 1 | 1 | 127.44 | 68.02 |
-| [`i18n.load`](File-src-i18n-ml-1091605221.md#function-function-i18n-load-function-load-directory-src-i18n-ml-760415600) | `src/i18n.ml:157` | 33 | 32 | 11 | 13 | 2 | 1378.12 | 43.41 |
-| [`i18n.saveCode`](File-src-i18n-ml-1091605221.md#function-function-i18n-savecode-function-savecode-code-src-i18n-ml-1472943139) | `src/i18n.ml:336` | 11 | 12 | 4 | 3 | 1 | 370 | 58.76 |
-| [`i18n.setLanguage`](File-src-i18n-ml-1091605221.md#function-function-i18n-setlanguage-function-setlanguage-code-src-i18n-ml-582711599) | `src/i18n.ml:194` | 11 | 12 | 5 | 4 | 1 | 418.76 | 58.25 |
-| [`i18n.storedCode`](File-src-i18n-ml-1091605221.md#function-function-i18n-storedcode-function-storedcode-src-i18n-ml-1166483496) | `src/i18n.ml:325` | 9 | 10 | 5 | 4 | 1 | 332.84 | 60.85 |
-| [`i18n.t`](File-src-i18n-ml-1091605221.md#function-function-i18n-t-function-t-key-src-i18n-ml-1853172167) | `src/i18n.ml:244` | 14 | 13 | 8 | 9 | 2 | 446.54 | 55.37 |
-| [`log.passwordchange._checkLog`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-checklog-function-checklog-v-id-path-src-log-passwordchange-ml-1350936307) | `src/log/passwordchange.ml:27` | 7 | 6 | 2 | 1 | 1 | 264.7 | 64.33 |
-| [`log.passwordchange._commit`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-commit-function-commit-v-directory-plan-src-log-passwordchange-ml-225691287) | `src/log/passwordchange.ml:67` | 7 | 5 | 1 | 0 | 0 | 216.84 | 65.07 |
-| [`log.passwordchange._logPath`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-logpath-function-logpath-directory-id-src-log-passwordchange-ml-629120783) | `src/log/passwordchange.ml:14` | 12 | 9 | 9 | 9 | 2 | 603.18 | 55.78 |
-| [`log.passwordchange._stage`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-stage-function-stage-v-directory-plan-src-log-passwordchange-ml-645963123) | `src/log/passwordchange.ml:54` | 12 | 9 | 4 | 4 | 2 | 654.69 | 56.2 |
-| [`log.passwordchange.change`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-change-function-change-v-directory-current-fresh-src-log-passwordchange-ml-523019483) | `src/log/passwordchange.ml:77` | 16 | 12 | 3 | 2 | 1 | 515 | 54.34 |
-| [`log.passwordchange.recover`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-recover-function-recover-v-directory-src-log-passwordchange-ml-1308621122) | `src/log/passwordchange.ml:37` | 16 | 12 | 4 | 5 | 2 | 561.53 | 53.94 |
-| [`log.sessionlog._readFrame`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-readframe-function-readframe-reader-src-log-sessionlog-ml-1220769444) | `src/log/sessionlog.ml:139` | 19 | 20 | 7 | 6 | 1 | 1376.63 | 49.19 |
-| [`log.sessionlog._rewrite`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-rewrite-function-rewrite-reader-output-newkey-src-log-sessionlog-ml-1316926216) | `src/log/sessionlog.ml:172` | 13 | 12 | 4 | 5 | 2 | 505.32 | 56.23 |
-| [`log.sessionlog._sealFrame`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-sealframe-function-sealframe-key-aad-plaintext-src-log-sessionlog-ml-580083497) | `src/log/sessionlog.ml:112` | 7 | 5 | 1 | 0 | 0 | 298.06 | 64.11 |
-| [`log.sessionlog.append`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-append-function-append-log-kind-text-src-log-sessionlog-ml-1311804390) | `src/log/sessionlog.ml:102` | 9 | 9 | 4 | 3 | 1 | 569.76 | 59.35 |
-| [`log.sessionlog.close`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-close-function-close-log-src-log-sessionlog-ml-753011337) | `src/log/sessionlog.ml:247` | 6 | 6 | 3 | 2 | 1 | 166.8 | 67.06 |
-| [`log.sessionlog.closeReader`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-closereader-function-closereader-reader-src-log-sessionlog-ml-1575429446) | `src/log/sessionlog.ml:167` | 4 | 2 | 1 | 0 | 0 | 91.38 | 73 |
-| [`log.sessionlog.nextEntry`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-nextentry-function-nextentry-reader-src-log-sessionlog-ml-817530934) | `src/log/sessionlog.ml:159` | 7 | 6 | 2 | 1 | 1 | 168.56 | 65.7 |
-| [`log.sessionlog.open`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-open-function-open-v-sessionid-path-src-log-sessionlog-ml-105102693) | `src/log/sessionlog.ml:86` | 11 | 8 | 6 | 5 | 1 | 484.26 | 57.68 |
-| [`log.sessionlog.openReader`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-openreader-function-openreader-v-sessionid-path-src-log-sessionlog-ml-822703773) | `src/log/sessionlog.ml:127` | 11 | 10 | 5 | 4 | 1 | 572.02 | 57.3 |
-| [`log.sessionlog.read`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-read-function-read-v-sessionid-path-src-log-sessionlog-ml-1250748361) | `src/log/sessionlog.ml:215` | 15 | 12 | 4 | 5 | 2 | 408.6 | 55.52 |
-| [`log.sessionlog.rekey`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-rekey-function-rekey-v-sessionid-path-outpath-newmasterkey-newsalt-src-log-sessionlog-ml-356373459) | `src/log/sessionlog.ml:187` | 25 | 22 | 7 | 7 | 2 | 1000.52 | 47.56 |
-| [`mcp.http._decimal`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-decimal-function-decimal-value-src-mcp-http-ml-1463507184) | `src/mcp/http.ml:103` | 6 | 6 | 5 | 4 | 1 | 256.76 | 65.48 |
-| [`mcp.http._error`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-error-function-error-message-src-mcp-http-ml-1328613718) | `src/mcp/http.ml:51` | 3 | 1 | 1 | 0 | 0 | 57.36 | 77.14 |
-| [`mcp.http._header`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-header-function-header-lines-name-src-mcp-http-ml-908380883) | `src/mcp/http.ml:122` | 9 | 5 | 3 | 3 | 2 | 322.09 | 61.22 |
-| [`mcp.http._readRequest`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-readrequest-function-readrequest-sock-port-src-mcp-http-ml-1136075276) | `src/mcp/http.ml:132` | 46 | 60 | 27 | 32 | 2 | 3742.81 | 35.08 |
-| [`mcp.http._reserveGeneration`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-reservegeneration-function-reservegeneration-server-src-mcp-http-ml-1119911296) | `src/mcp/http.ml:74` | 7 | 4 | 1 | 0 | 0 | 113.3 | 67.05 |
-| [`mcp.http._respond`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-respond-function-respond-sock-code-reason-body-contenttype-application-json-sessiontoken-src-mcp-http-ml-268803029) | `src/mcp/http.ml:110` | 11 | 11 | 3 | 2 | 1 | 546.99 | 57.71 |
-| [`mcp.http._running`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-running-function-running-server-src-mcp-http-ml-1063146552) | `src/mcp/http.ml:55` | 5 | 2 | 1 | 0 | 0 | 65.73 | 71.89 |
-| [`mcp.http._serve`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-serve-function-serve-server-src-mcp-http-ml-1268038552) | `src/mcp/http.ml:179` | 63 | 43 | 18 | 51 | 6 | 2746.42 | 34.25 |
-| [`mcp.http._session`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-session-function-session-server-src-mcp-http-ml-1984269932) | `src/mcp/http.ml:68` | 5 | 2 | 1 | 0 | 0 | 97.67 | 70.69 |
-| [`mcp.http._setRunning`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-setrunning-function-setrunning-server-value-src-mcp-http-ml-1256962363) | `src/mcp/http.ml:61` | 6 | 3 | 1 | 0 | 0 | 93.77 | 69.08 |
-| [`mcp.http._tokenFor`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-tokenfor-function-tokenfor-server-generation-src-mcp-http-ml-1402702444) | `src/mcp/http.ml:82` | 6 | 4 | 2 | 1 | 1 | 130.8 | 67.94 |
-| [`mcp.http.active`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-active-function-active-server-generation-src-mcp-http-ml-1240877706) | `src/mcp/http.ml:277` | 5 | 4 | 2 | 1 | 1 | 223.48 | 68.03 |
-| [`mcp.http.authorize`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-authorize-function-authorize-server-generation-src-mcp-http-ml-30539976) | `src/mcp/http.ml:91` | 11 | 10 | 3 | 2 | 1 | 320.63 | 59.33 |
-| [`mcp.http.respond`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-respond-function-respond-request-answer-src-mcp-http-ml-1610798320) | `src/mcp/http.ml:271` | 5 | 4 | 2 | 1 | 1 | 114.45 | 70.07 |
-| [`mcp.http.serveLoop`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-serveloop-function-serveloop-server-src-mcp-http-ml-429644902) | `src/mcp/http.ml:243` | 3 | 1 | 1 | 0 | 0 | 36 | 78.56 |
-| [`mcp.http.start`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-start-function-start-port-port-src-mcp-http-ml-749013506) | `src/mcp/http.ml:247` | 15 | 13 | 3 | 2 | 1 | 640.73 | 54.29 |
-| [`mcp.http.stop`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-stop-function-stop-server-src-mcp-http-ml-1059502456) | `src/mcp/http.ml:283` | 11 | 9 | 3 | 2 | 1 | 292.56 | 59.61 |
-| [`mcp.http.take`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-take-function-take-server-src-mcp-http-ml-133672708) | `src/mcp/http.ml:264` | 6 | 6 | 3 | 2 | 1 | 165.67 | 67.08 |
-| [`mcp.protocol.argumentInt`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-argumentint-function-argumentint-call-key-fallback-src-mcp-protocol-ml-1669222584) | `src/mcp/protocol.ml:242` | 5 | 4 | 2 | 1 | 1 | 137.61 | 69.51 |
-| [`mcp.protocol.argumentText`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-argumenttext-function-argumenttext-call-key-src-mcp-protocol-ml-325645118) | `src/mcp/protocol.ml:251` | 5 | 4 | 2 | 1 | 1 | 129.27 | 69.7 |
-| [`mcp.protocol.failure`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-failure-function-failure-id-code-message-src-mcp-protocol-ml-1039291810) | `src/mcp/protocol.ml:114` | 8 | 6 | 1 | 0 | 0 | 261.34 | 63.24 |
-| [`mcp.protocol.initializeResult`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-initializeresult-function-initializeresult-src-mcp-protocol-ml-756946157) | `src/mcp/protocol.ml:124` | 12 | 10 | 1 | 0 | 0 | 413.3 | 58.01 |
-| [`mcp.protocol.ok`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-ok-function-ok-id-result-src-mcp-protocol-ml-706142269) | `src/mcp/protocol.ml:104` | 5 | 3 | 1 | 0 | 0 | 122.62 | 69.99 |
-| [`mcp.protocol.parse`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-parse-function-parse-line-src-mcp-protocol-ml-181401385) | `src/mcp/protocol.ml:68` | 20 | 21 | 8 | 9 | 2 | 894.71 | 49.88 |
-| [`mcp.protocol.tabAllows`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-taballows-function-taballows-mode-grantgeneration-activegeneration-writing-src-mcp-protocol-ml-386265202) | `src/mcp/protocol.ml:54` | 5 | 5 | 5 | 4 | 1 | 230.32 | 67.54 |
-| [`mcp.protocol.textResult`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-textresult-function-textresult-text-iserror-src-mcp-protocol-ml-334853958) | `src/mcp/protocol.ml:221` | 9 | 7 | 1 | 0 | 0 | 284.98 | 61.86 |
-| [`mcp.protocol.tools`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-tools-function-tools-src-mcp-protocol-ml-845819639) | `src/mcp/protocol.ml:162` | 28 | 26 | 1 | 0 | 0 | 1969.31 | 45.23 |
-| [`mcp.protocol.toolsResult`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-toolsresult-function-toolsresult-src-mcp-protocol-ml-1505917473) | `src/mcp/protocol.ml:211` | 5 | 3 | 1 | 0 | 0 | 108 | 70.38 |
+| [`i18n.available`](File-src-i18n-ml-1091605221.md#function-function-i18n-available-function-available-src-i18n-ml-679597786) | `src/i18n.ml:222` | 4 | 2 | 1 | 0 | 0 | 44.97 | 75.16 |
+| [`i18n.directory`](File-src-i18n-ml-1091605221.md#function-function-i18n-directory-function-directory-src-i18n-ml-799138298) | `src/i18n.ml:216` | 4 | 2 | 1 | 0 | 0 | 30 | 76.39 |
+| [`i18n.f1`](File-src-i18n-ml-1091605221.md#function-function-i18n-f1-function-f1-key-a-src-i18n-ml-55336410) | `src/i18n.ml:284` | 3 | 1 | 1 | 0 | 0 | 77.71 | 76.22 |
+| [`i18n.f2`](File-src-i18n-ml-1091605221.md#function-function-i18n-f2-function-f2-key-a-b-src-i18n-ml-1594546310) | `src/i18n.ml:289` | 3 | 1 | 1 | 0 | 0 | 95.18 | 75.6 |
+| [`i18n.f3`](File-src-i18n-ml-1091605221.md#function-function-i18n-f3-function-f3-key-a-b-c-src-i18n-ml-1556276331) | `src/i18n.ml:294` | 3 | 1 | 1 | 0 | 0 | 113.3 | 75.07 |
+| [`i18n.f4`](File-src-i18n-ml-1091605221.md#function-function-i18n-f4-function-f4-key-a-b-c-d-src-i18n-ml-1424824683) | `src/i18n.ml:299` | 3 | 1 | 1 | 0 | 0 | 132 | 74.61 |
+| [`i18n.fill`](File-src-i18n-ml-1091605221.md#function-function-i18n-fill-function-fill-template-values-src-i18n-ml-205047948) | `src/i18n.ml:272` | 10 | 8 | 4 | 3 | 1 | 343.02 | 59.9 |
+| [`i18n.has`](File-src-i18n-ml-1091605221.md#function-function-i18n-has-function-has-key-src-i18n-ml-389098303) | `src/i18n.ml:263` | 7 | 7 | 5 | 4 | 1 | 199.65 | 64.79 |
+| [`i18n.init`](File-src-i18n-ml-1091605221.md#function-function-i18n-init-function-init-directory-src-i18n-ml-1174240624) | `src/i18n.ml:352` | 14 | 15 | 6 | 7 | 2 | 514.39 | 55.21 |
+| [`i18n.keysOf`](File-src-i18n-ml-1091605221.md#function-function-i18n-keysof-function-keysof-code-src-i18n-ml-1519286211) | `src/i18n.ml:305` | 12 | 11 | 5 | 5 | 2 | 403.25 | 57.54 |
+| [`i18n.language`](File-src-i18n-ml-1091605221.md#function-function-i18n-language-function-language-src-i18n-ml-310442464) | `src/i18n.ml:210` | 4 | 2 | 1 | 0 | 0 | 30 | 76.39 |
+| [`i18n.languageName`](File-src-i18n-ml-1091605221.md#function-function-i18n-languagename-function-languagename-code-src-i18n-ml-1330956871) | `src/i18n.ml:236` | 8 | 8 | 5 | 4 | 1 | 285.29 | 62.44 |
+| [`i18n.languages`](File-src-i18n-ml-1091605221.md#function-function-i18n-languages-function-languages-src-i18n-ml-877307970) | `src/i18n.ml:228` | 6 | 5 | 2 | 1 | 1 | 127.44 | 68.02 |
+| [`i18n.load`](File-src-i18n-ml-1091605221.md#function-function-i18n-load-function-load-directory-src-i18n-ml-760415600) | `src/i18n.ml:160` | 33 | 32 | 11 | 13 | 2 | 1396.26 | 43.37 |
+| [`i18n.saveCode`](File-src-i18n-ml-1091605221.md#function-function-i18n-savecode-function-savecode-code-src-i18n-ml-1472943139) | `src/i18n.ml:339` | 10 | 10 | 3 | 2 | 1 | 318.95 | 60.25 |
+| [`i18n.setLanguage`](File-src-i18n-ml-1091605221.md#function-function-i18n-setlanguage-function-setlanguage-code-src-i18n-ml-582711599) | `src/i18n.ml:197` | 11 | 12 | 5 | 4 | 1 | 418.76 | 58.25 |
+| [`i18n.storedCode`](File-src-i18n-ml-1091605221.md#function-function-i18n-storedcode-function-storedcode-src-i18n-ml-1166483496) | `src/i18n.ml:328` | 9 | 10 | 5 | 4 | 1 | 332.84 | 60.85 |
+| [`i18n.t`](File-src-i18n-ml-1091605221.md#function-function-i18n-t-function-t-key-src-i18n-ml-1853172167) | `src/i18n.ml:247` | 14 | 13 | 8 | 9 | 2 | 446.54 | 55.37 |
+| [`log.catalog._describe`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-describe-function-describe-v-directory-name-src-log-catalog-ml-635102323) | `src/log/catalog.ml:61` | 21 | 22 | 11 | 13 | 2 | 1214.09 | 48.08 |
+| [`log.catalog._firstTime`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-firsttime-function-firsttime-v-id-path-src-log-catalog-ml-1027736009) | `src/log/catalog.ml:53` | 7 | 6 | 2 | 1 | 1 | 236.84 | 64.67 |
+| [`log.catalog._newer`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-newer-function-newer-a-b-src-log-catalog-ml-854530566) | `src/log/catalog.ml:85` | 3 | 1 | 1 | 0 | 0 | 60.94 | 76.96 |
+| [`log.catalog._piece`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-piece-function-piece-text-skip-src-log-catalog-ml-1299729025) | `src/log/catalog.ml:156` | 13 | 12 | 8 | 8 | 2 | 582.52 | 55.26 |
+| [`log.catalog._two`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-two-function-two-n-src-log-catalog-ml-791844247) | `src/log/catalog.ml:133` | 4 | 3 | 2 | 1 | 1 | 83.76 | 73.13 |
+| [`log.catalog.cancelled`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-cancelled-function-cancelled-state-src-log-catalog-ml-1275180950) | `src/log/catalog.ml:100` | 6 | 4 | 2 | 1 | 1 | 109.39 | 68.48 |
+| [`log.catalog.localTime`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-localtime-function-localtime-millis-german-src-log-catalog-ml-58898869) | `src/log/catalog.ml:138` | 13 | 14 | 6 | 5 | 1 | 1015.89 | 53.84 |
+| [`log.catalog.newScan`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-newscan-function-newscan-src-log-catalog-ml-779921887) | `src/log/catalog.ml:96` | 3 | 1 | 1 | 0 | 0 | 58.81 | 77.07 |
+| [`log.catalog.profileName`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-profilename-function-profilename-v-item-candidate-src-log-catalog-ml-1958730211) | `src/log/catalog.ml:39` | 13 | 16 | 12 | 11 | 1 | 996.66 | 53.09 |
+| [`log.catalog.readPage`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-readpage-function-readpage-v-item-cursor-src-log-catalog-ml-1648180390) | `src/log/catalog.ml:172` | 26 | 23 | 8 | 10 | 2 | 1411.19 | 46 |
+| [`log.catalog.scan`](File-src-log-catalog-ml-1455983475.md#function-function-log-catalog-scan-function-scan-v-directory-state-void-src-log-catalog-ml-1286396864) | `src/log/catalog.ml:107` | 15 | 16 | 8 | 10 | 2 | 786.66 | 52.99 |
+| [`log.passwordchange._checkLog`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-checklog-function-checklog-v-id-path-src-log-passwordchange-ml-1350936307) | `src/log/passwordchange.ml:28` | 7 | 6 | 2 | 1 | 1 | 264.7 | 64.33 |
+| [`log.passwordchange._commit`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-commit-function-commit-v-directory-plan-src-log-passwordchange-ml-225691287) | `src/log/passwordchange.ml:109` | 7 | 5 | 1 | 0 | 0 | 216.84 | 65.07 |
+| [`log.passwordchange._logPath`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-logpath-function-logpath-directory-id-src-log-passwordchange-ml-629120783) | `src/log/passwordchange.ml:15` | 12 | 9 | 9 | 9 | 2 | 603.18 | 55.78 |
+| [`log.passwordchange._recoverBatch`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-recoverbatch-function-recoverbatch-v-directory-src-log-passwordchange-ml-1900605228) | `src/log/passwordchange.ml:38` | 20 | 16 | 4 | 5 | 2 | 702.96 | 51.15 |
+| [`log.passwordchange._stage`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-stage-function-stage-v-directory-plan-src-log-passwordchange-ml-645963123) | `src/log/passwordchange.ml:96` | 12 | 9 | 5 | 5 | 2 | 744.63 | 55.68 |
+| [`log.passwordchange.change`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-change-function-change-v-directory-current-fresh-src-log-passwordchange-ml-523019483) | `src/log/passwordchange.ml:119` | 16 | 12 | 3 | 2 | 1 | 515 | 54.34 |
+| [`log.passwordchange.newProgress`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-newprogress-function-newprogress-src-log-passwordchange-ml-570490975) | `src/log/passwordchange.ml:65` | 3 | 1 | 1 | 0 | 0 | 58.81 | 77.07 |
+| [`log.passwordchange.recover`](File-src-log-passwordchange-ml-855080747.md#function-function-log-passwordchange-recover-function-recover-v-directory-progress-void-src-log-passwordchange-ml-276847274) | `src/log/passwordchange.ml:71` | 24 | 17 | 6 | 8 | 2 | 835.29 | 48.63 |
+| [`log.policy._expired`](File-src-log-policy-ml-678687714.md#function-function-log-policy-expired-function-expired-v-id-path-cutoff-src-log-policy-ml-649432444) | `src/log/policy.ml:62` | 12 | 11 | 5 | 6 | 2 | 589.62 | 56.39 |
+| [`log.policy.ages`](File-src-log-policy-ml-678687714.md#function-function-log-policy-ages-function-ages-src-log-policy-ml-691744169) | `src/log/policy.ml:21` | 3 | 1 | 1 | 0 | 0 | 68.53 | 76.6 |
+| [`log.policy.expire`](File-src-log-policy-ml-678687714.md#function-function-log-policy-expire-function-expire-v-directory-days-now-src-log-policy-ml-321541797) | `src/log/policy.ml:77` | 16 | 15 | 9 | 11 | 2 | 893.56 | 51.86 |
+| [`log.policy.index`](File-src-log-policy-ml-678687714.md#function-function-log-policy-index-function-index-values-number-src-log-policy-ml-570187716) | `src/log/policy.ml:25` | 6 | 4 | 3 | 3 | 2 | 160.54 | 67.18 |
+| [`log.policy.limits`](File-src-log-policy-ml-678687714.md#function-function-log-policy-limits-function-limits-src-log-policy-ml-460405621) | `src/log/policy.ml:17` | 3 | 1 | 1 | 0 | 0 | 68.53 | 76.6 |
+| [`log.policy.load`](File-src-log-policy-ml-678687714.md#function-function-log-policy-load-function-load-v-src-log-policy-ml-2073214513) | `src/log/policy.ml:32` | 10 | 11 | 8 | 7 | 1 | 944.6 | 56.28 |
+| [`log.policy.record`](File-src-log-policy-ml-678687714.md#function-function-log-policy-record-function-record-settings-log-kind-text-src-log-policy-ml-660108867) | `src/log/policy.ml:53` | 6 | 3 | 3 | 2 | 1 | 222.91 | 66.18 |
+| [`log.policy.save`](File-src-log-policy-ml-678687714.md#function-function-log-policy-save-function-save-v-current-full-maxbytes-days-src-log-policy-ml-713961081) | `src/log/policy.ml:43` | 9 | 8 | 2 | 1 | 1 | 283.28 | 61.74 |
+| [`log.sessionlog._readFrame`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-readframe-function-readframe-reader-src-log-sessionlog-ml-1220769444) | `src/log/sessionlog.ml:171` | 19 | 20 | 7 | 6 | 1 | 1376.63 | 49.19 |
+| [`log.sessionlog._rewrite`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-rewrite-function-rewrite-reader-output-newkey-src-log-sessionlog-ml-1316926216) | `src/log/sessionlog.ml:204` | 13 | 12 | 4 | 5 | 2 | 505.32 | 56.23 |
+| [`log.sessionlog._sealFrame`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-sealframe-function-sealframe-key-aad-plaintext-src-log-sessionlog-ml-580083497) | `src/log/sessionlog.ml:144` | 7 | 5 | 1 | 0 | 0 | 298.06 | 64.11 |
+| [`log.sessionlog.append`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-append-function-append-log-kind-text-maxbytes-0-src-log-sessionlog-ml-302332852) | `src/log/sessionlog.ml:123` | 18 | 19 | 8 | 8 | 2 | 1159.88 | 50.08 |
+| [`log.sessionlog.close`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-close-function-close-log-src-log-sessionlog-ml-753011337) | `src/log/sessionlog.ml:279` | 6 | 6 | 3 | 2 | 1 | 166.8 | 67.06 |
+| [`log.sessionlog.closeReader`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-closereader-function-closereader-reader-src-log-sessionlog-ml-1575429446) | `src/log/sessionlog.ml:199` | 4 | 2 | 1 | 0 | 0 | 91.38 | 73 |
+| [`log.sessionlog.displayText`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-displaytext-function-displaytext-text-src-log-sessionlog-ml-875046774) | `src/log/sessionlog.ml:71` | 6 | 4 | 1 | 0 | 0 | 267.57 | 65.89 |
+| [`log.sessionlog.nextEntry`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-nextentry-function-nextentry-reader-src-log-sessionlog-ml-817530934) | `src/log/sessionlog.ml:191` | 7 | 6 | 2 | 1 | 1 | 168.56 | 65.7 |
+| [`log.sessionlog.open`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-open-function-open-v-sessionid-path-src-log-sessionlog-ml-105102693) | `src/log/sessionlog.ml:98` | 20 | 15 | 8 | 8 | 2 | 750.39 | 50.41 |
+| [`log.sessionlog.openReader`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-openreader-function-openreader-v-sessionid-path-src-log-sessionlog-ml-822703773) | `src/log/sessionlog.ml:159` | 11 | 10 | 5 | 4 | 1 | 572.02 | 57.3 |
+| [`log.sessionlog.read`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-read-function-read-v-sessionid-path-src-log-sessionlog-ml-1250748361) | `src/log/sessionlog.ml:247` | 15 | 12 | 4 | 5 | 2 | 408.6 | 55.52 |
+| [`log.sessionlog.rekey`](File-src-log-sessionlog-ml-149548410.md#function-function-log-sessionlog-rekey-function-rekey-v-sessionid-path-outpath-newmasterkey-newsalt-src-log-sessionlog-ml-356373459) | `src/log/sessionlog.ml:219` | 25 | 22 | 7 | 7 | 2 | 1000.52 | 47.56 |
+| [`mcp.http._decimal`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-decimal-function-decimal-value-src-mcp-http-ml-1463507184) | `src/mcp/http.ml:106` | 6 | 6 | 5 | 4 | 1 | 256.76 | 65.48 |
+| [`mcp.http._error`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-error-function-error-message-src-mcp-http-ml-1328613718) | `src/mcp/http.ml:54` | 3 | 1 | 1 | 0 | 0 | 57.36 | 77.14 |
+| [`mcp.http._header`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-header-function-header-lines-name-src-mcp-http-ml-908380883) | `src/mcp/http.ml:136` | 9 | 5 | 3 | 3 | 2 | 322.09 | 61.22 |
+| [`mcp.http._readRequest`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-readrequest-function-readrequest-sock-port-src-mcp-http-ml-1136075276) | `src/mcp/http.ml:167` | 43 | 53 | 23 | 24 | 2 | 3572.98 | 36.4 |
+| [`mcp.http._receive`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-receive-function-receive-sock-count-deadline-src-mcp-http-ml-2052759746) | `src/mcp/http.ml:146` | 8 | 8 | 3 | 2 | 1 | 325.48 | 62.3 |
+| [`mcp.http._reserveGeneration`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-reservegeneration-function-reservegeneration-server-src-mcp-http-ml-1119911296) | `src/mcp/http.ml:77` | 7 | 4 | 1 | 0 | 0 | 113.3 | 67.05 |
+| [`mcp.http._respond`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-respond-function-respond-sock-code-reason-body-contenttype-application-json-sessiontoken-src-mcp-http-ml-268803029) | `src/mcp/http.ml:113` | 11 | 11 | 3 | 2 | 1 | 546.99 | 57.71 |
+| [`mcp.http._running`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-running-function-running-server-src-mcp-http-ml-1063146552) | `src/mcp/http.ml:58` | 5 | 2 | 1 | 0 | 0 | 65.73 | 71.89 |
+| [`mcp.http._serveClient`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-serveclient-function-serveclient-server-sock-src-mcp-http-ml-248019372) | `src/mcp/http.ml:211` | 31 | 30 | 12 | 16 | 3 | 2077.5 | 42.62 |
+| [`mcp.http._session`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-session-function-session-server-src-mcp-http-ml-1984269932) | `src/mcp/http.ml:71` | 5 | 2 | 1 | 0 | 0 | 97.67 | 70.69 |
+| [`mcp.http._setRunning`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-setrunning-function-setrunning-server-value-src-mcp-http-ml-1256962363) | `src/mcp/http.ml:64` | 6 | 3 | 1 | 0 | 0 | 93.77 | 69.08 |
+| [`mcp.http._tokenFor`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-tokenfor-function-tokenfor-server-generation-src-mcp-http-ml-1402702444) | `src/mcp/http.ml:85` | 6 | 4 | 2 | 1 | 1 | 130.8 | 67.94 |
+| [`mcp.http.active`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-active-function-active-server-generation-src-mcp-http-ml-1240877706) | `src/mcp/http.ml:296` | 5 | 4 | 2 | 1 | 1 | 223.48 | 68.03 |
+| [`mcp.http.authorize`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-authorize-function-authorize-server-generation-src-mcp-http-ml-30539976) | `src/mcp/http.ml:94` | 11 | 10 | 3 | 2 | 1 | 320.63 | 59.33 |
+| [`mcp.http.respond`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-respond-function-respond-request-answer-src-mcp-http-ml-1610798320) | `src/mcp/http.ml:290` | 5 | 4 | 2 | 1 | 1 | 114.45 | 70.07 |
+| [`mcp.http.serveLoop`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-serveloop-function-serveloop-server-src-mcp-http-ml-429644902) | `src/mcp/http.ml:247` | 16 | 12 | 6 | 9 | 3 | 480.8 | 54.15 |
+| [`mcp.http.start`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-start-function-start-port-port-src-mcp-http-ml-749013506) | `src/mcp/http.ml:266` | 15 | 13 | 3 | 2 | 1 | 640.73 | 54.29 |
+| [`mcp.http.stop`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-stop-function-stop-server-src-mcp-http-ml-1059502456) | `src/mcp/http.ml:302` | 12 | 10 | 3 | 2 | 1 | 356.62 | 58.18 |
+| [`mcp.http.take`](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-take-function-take-server-src-mcp-http-ml-133672708) | `src/mcp/http.ml:283` | 6 | 6 | 3 | 2 | 1 | 165.67 | 67.08 |
+| [`mcp.protocol.argumentInt`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-argumentint-function-argumentint-call-key-fallback-src-mcp-protocol-ml-1669222584) | `src/mcp/protocol.ml:257` | 5 | 4 | 2 | 1 | 1 | 137.61 | 69.51 |
+| [`mcp.protocol.argumentText`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-argumenttext-function-argumenttext-call-key-src-mcp-protocol-ml-325645118) | `src/mcp/protocol.ml:266` | 5 | 4 | 2 | 1 | 1 | 129.27 | 69.7 |
+| [`mcp.protocol.failure`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-failure-function-failure-id-code-message-src-mcp-protocol-ml-1039291810) | `src/mcp/protocol.ml:129` | 8 | 6 | 1 | 0 | 0 | 261.34 | 63.24 |
+| [`mcp.protocol.initializeResult`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-initializeresult-function-initializeresult-src-mcp-protocol-ml-756946157) | `src/mcp/protocol.ml:139` | 12 | 10 | 1 | 0 | 0 | 427.74 | 57.9 |
+| [`mcp.protocol.ok`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-ok-function-ok-id-result-src-mcp-protocol-ml-706142269) | `src/mcp/protocol.ml:119` | 5 | 3 | 1 | 0 | 0 | 122.62 | 69.99 |
+| [`mcp.protocol.parse`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-parse-function-parse-line-src-mcp-protocol-ml-181401385) | `src/mcp/protocol.ml:83` | 20 | 21 | 8 | 9 | 2 | 894.71 | 49.88 |
+| [`mcp.protocol.tabAllows`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-taballows-function-taballows-mode-grantgeneration-activegeneration-writing-src-mcp-protocol-ml-386265202) | `src/mcp/protocol.ml:69` | 5 | 5 | 5 | 4 | 1 | 230.32 | 67.54 |
+| [`mcp.protocol.tabMode`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-tabmode-function-tabmode-globalmode-choice-src-mcp-protocol-ml-114038044) | `src/mcp/protocol.ml:54` | 7 | 9 | 7 | 6 | 1 | 241.58 | 63.94 |
+| [`mcp.protocol.tabTool`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-tabtool-function-tabtool-name-src-mcp-protocol-ml-768352262) | `src/mcp/protocol.ml:64` | 3 | 1 | 1 | 0 | 0 | 85.11 | 75.94 |
+| [`mcp.protocol.textResult`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-textresult-function-textresult-text-iserror-src-mcp-protocol-ml-334853958) | `src/mcp/protocol.ml:236` | 9 | 7 | 1 | 0 | 0 | 284.98 | 61.86 |
+| [`mcp.protocol.tools`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-tools-function-tools-src-mcp-protocol-ml-845819639) | `src/mcp/protocol.ml:177` | 28 | 26 | 1 | 0 | 0 | 1969.31 | 45.23 |
+| [`mcp.protocol.toolsResult`](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-toolsresult-function-toolsresult-src-mcp-protocol-ml-1505917473) | `src/mcp/protocol.ml:226` | 5 | 3 | 1 | 0 | 0 | 108 | 70.38 |
 | [`ssh.agent._algorithm`](File-src-ssh-agent-ml-307366409.md#function-function-ssh-agent-algorithm-function-algorithm-blob-src-ssh-agent-ml-2115946678) | `src/ssh/agent.ml:58` | 13 | 11 | 9 | 10 | 2 | 585.06 | 55.11 |
 | [`ssh.agent._all`](File-src-ssh-agent-ml-307366409.md#function-function-ssh-agent-all-function-all-handle-buffer-writing-src-ssh-agent-ml-882852085) | `src/ssh/agent.ml:32` | 9 | 7 | 4 | 4 | 2 | 349.77 | 60.83 |
 | [`ssh.agent._error`](File-src-ssh-agent-ml-307366409.md#function-function-ssh-agent-error-function-error-message-src-ssh-agent-ml-1638237418) | `src/ssh/agent.ml:28` | 3 | 1 | 1 | 0 | 0 | 57.36 | 77.14 |
@@ -274,6 +331,12 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`ssh.keyfile.scalar`](File-src-ssh-keyfile-ml-1029528877.md#function-function-ssh-keyfile-scalar-function-scalar-raw-src-ssh-keyfile-ml-1385207283) | `src/ssh/keyfile.ml:62` | 14 | 12 | 7 | 7 | 2 | 594.69 | 54.63 |
 | [`ssh.keyimport.detect`](File-src-ssh-keyimport-ml-541329316.md#function-function-ssh-keyimport-detect-function-detect-data-src-ssh-keyimport-ml-1557056343) | `src/ssh/keyimport.ml:531` | 10 | 14 | 10 | 9 | 1 | 759.55 | 56.67 |
 | [`ssh.keyimport.parse`](File-src-ssh-keyimport-ml-541329316.md#function-function-ssh-keyimport-parse-function-parse-data-passphrase-src-ssh-keyimport-ml-1680907266) | `src/ssh/keyimport.ml:546` | 24 | 30 | 13 | 18 | 2 | 1347.53 | 46.23 |
+| [`ssh.metrics.at`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-at-function-at-meter-position-src-ssh-metrics-ml-1920866915) | `src/ssh/metrics.ml:107` | 3 | 1 | 1 | 0 | 0 | 127.44 | 74.72 |
+| [`ssh.metrics.beginProbe`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-beginprobe-function-beginprobe-meter-now-src-ssh-metrics-ml-1779765454) | `src/ssh/metrics.ml:61` | 7 | 5 | 2 | 1 | 1 | 151.27 | 66.03 |
+| [`ssh.metrics.create`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-create-function-create-now-src-ssh-metrics-ml-1108992249) | `src/ssh/metrics.ml:47` | 3 | 1 | 1 | 0 | 0 | 187.65 | 73.54 |
+| [`ssh.metrics.receiveProbe`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-receiveprobe-function-receiveprobe-meter-now-src-ssh-metrics-ml-1866005914) | `src/ssh/metrics.ml:71` | 12 | 9 | 3 | 2 | 1 | 278.63 | 58.94 |
+| [`ssh.metrics.record`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-record-function-record-meter-index-amount-src-ssh-metrics-ml-1745480394) | `src/ssh/metrics.ml:53` | 7 | 5 | 3 | 2 | 1 | 227.55 | 64.66 |
+| [`ssh.metrics.sample`](File-src-ssh-metrics-ml-2110431289.md#function-function-ssh-metrics-sample-function-sample-meter-now-connected-src-ssh-metrics-ml-1633434803) | `src/ssh/metrics.ml:86` | 20 | 20 | 6 | 5 | 1 | 1391.88 | 48.8 |
 | [`ssh.rsakey.fromComponents`](File-src-ssh-rsakey-ml-1541376219.md#function-function-ssh-rsakey-fromcomponents-function-fromcomponents-n-e-d-p-q-qinv-dp-void-dq-void-src-ssh-rsakey-ml-1838372862) | `src/ssh/rsakey.ml:120` | 14 | 8 | 5 | 4 | 1 | 1041.22 | 53.2 |
 | [`ssh.rsakey.fromDer`](File-src-ssh-rsakey-ml-1541376219.md#function-function-ssh-rsakey-fromder-function-fromder-encoded-src-ssh-rsakey-ml-825705529) | `src/ssh/rsakey.ml:137` | 35 | 47 | 20 | 19 | 1 | 1992.28 | 40.53 |
 | [`ssh.rsakey.publicBlob`](File-src-ssh-rsakey-ml-1541376219.md#function-function-ssh-rsakey-publicblob-function-publicblob-key-src-ssh-rsakey-ml-344112264) | `src/ssh/rsakey.ml:187` | 4 | 3 | 3 | 2 | 1 | 272.63 | 69.41 |
@@ -282,60 +345,76 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`ssh.rsakey.sign`](File-src-ssh-rsakey-ml-1541376219.md#function-function-ssh-rsakey-sign-function-sign-key-digest-hashname-src-ssh-rsakey-ml-2128174757) | `src/ssh/rsakey.ml:213` | 5 | 4 | 2 | 1 | 1 | 340.06 | 66.76 |
 | [`ssh.rsakey.toDer`](File-src-ssh-rsakey-ml-1541376219.md#function-function-ssh-rsakey-toder-function-toder-key-src-ssh-rsakey-ml-335550536) | `src/ssh/rsakey.ml:175` | 8 | 6 | 2 | 1 | 1 | 610.5 | 60.53 |
 | [`ssh.rsakey.wipe`](File-src-ssh-rsakey-ml-1541376219.md#function-function-ssh-rsakey-wipe-function-wipe-key-src-ssh-rsakey-ml-1432219640) | `src/ssh/rsakey.ml:235` | 12 | 19 | 10 | 9 | 1 | 826.61 | 54.69 |
-| [`ssh.session.close`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-close-function-close-ch-src-ssh-session-ml-608176508) | `src/ssh/session.ml:455` | 7 | 6 | 3 | 2 | 1 | 274.02 | 64.09 |
-| [`ssh.session.consume`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-consume-function-consume-ch-count-src-ssh-session-ml-513235303) | `src/ssh/session.ml:280` | 10 | 10 | 5 | 4 | 1 | 484.26 | 58.71 |
-| [`ssh.session.open`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-open-function-open-t-src-ssh-session-ml-745445997) | `src/ssh/session.ml:126` | 48 | 52 | 22 | 41 | 3 | 3081.1 | 35.94 |
-| [`ssh.session.pendingBytes`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-pendingbytes-function-pendingbytes-ch-src-ssh-session-ml-1649280324) | `src/ssh/session.ml:357` | 4 | 3 | 2 | 1 | 1 | 89.86 | 72.92 |
-| [`ssh.session.read`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-read-function-read-ch-autocredit-true-src-ssh-session-ml-346342923) | `src/ssh/session.ml:365` | 73 | 63 | 25 | 49 | 3 | 3405.92 | 31.26 |
-| [`ssh.session.requestPty`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-requestpty-function-requestpty-ch-term-columns-rows-src-ssh-session-ml-604043432) | `src/ssh/session.ml:208` | 19 | 24 | 10 | 16 | 2 | 1294 | 48.97 |
-| [`ssh.session.requestShell`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-requestshell-function-requestshell-ch-src-ssh-session-ml-1972401256) | `src/ssh/session.ml:230` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
-| [`ssh.session.requestSubsystem`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-requestsubsystem-function-requestsubsystem-ch-name-src-ssh-session-ml-2142189167) | `src/ssh/session.ml:234` | 3 | 1 | 1 | 0 | 0 | 87.57 | 75.86 |
-| [`ssh.session.resize`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-resize-function-resize-ch-columns-rows-src-ssh-session-ml-973984098) | `src/ssh/session.ml:295` | 5 | 3 | 1 | 0 | 0 | 394.84 | 66.44 |
-| [`ssh.session.write`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-write-function-write-ch-data-src-ssh-session-ml-1268362646) | `src/ssh/session.ml:340` | 13 | 16 | 7 | 6 | 1 | 646.29 | 55.08 |
-| [`ssh.sftp._attributes`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-attributes-function-attributes-reader-src-ssh-sftp-ml-1030157004) | `src/ssh/sftp.ml:203` | 36 | 28 | 13 | 18 | 2 | 1236.59 | 42.65 |
-| [`ssh.sftp._checkCancel`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-checkcancel-function-checkcancel-transfer-src-ssh-sftp-ml-382689708) | `src/ssh/sftp.ml:107` | 6 | 4 | 2 | 1 | 1 | 116 | 68.3 |
-| [`ssh.sftp._closeHandle`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-closehandle-function-closehandle-client-handle-src-ssh-sftp-ml-1424893610) | `src/ssh/sftp.ml:199` | 3 | 1 | 1 | 0 | 0 | 112 | 75.11 |
-| [`ssh.sftp._downloadBytes`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-downloadbytes-function-downloadbytes-client-handle-local-transfer-total-src-ssh-sftp-ml-596195184) | `src/ssh/sftp.ml:312` | 23 | 22 | 12 | 20 | 4 | 1394.19 | 46.66 |
-| [`ssh.sftp._downloadOpened`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-downloadopened-function-downloadopened-client-remote-temporary-transfer-total-src-ssh-sftp-ml-104139636) | `src/ssh/sftp.ml:336` | 18 | 16 | 7 | 8 | 2 | 805.3 | 51.33 |
-| [`ssh.sftp._error`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-error-function-error-message-src-ssh-sftp-ml-362049668) | `src/ssh/sftp.ml:78` | 3 | 1 | 1 | 0 | 0 | 57.36 | 77.14 |
-| [`ssh.sftp._handle`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-handle-function-handle-reply-operation-src-ssh-sftp-ml-1109459052) | `src/ssh/sftp.ml:192` | 6 | 6 | 5 | 4 | 1 | 388.42 | 64.22 |
-| [`ssh.sftp._increment`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-increment-function-increment-transfer-count-total-src-ssh-sftp-ml-557480161) | `src/ssh/sftp.ml:99` | 7 | 4 | 1 | 0 | 0 | 143.06 | 66.34 |
-| [`ssh.sftp._installDownload`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-installdownload-function-installdownload-transfer-temporary-local-replace-src-ssh-sftp-ml-1307825572) | `src/ssh/sftp.ml:365` | 4 | 2 | 1 | 0 | 0 | 109.39 | 72.46 |
-| [`ssh.sftp._name`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-name-function-name-reader-src-ssh-sftp-ml-1191169348) | `src/ssh/sftp.ml:240` | 6 | 4 | 1 | 0 | 0 | 169.92 | 67.27 |
-| [`ssh.sftp._openFile`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-openfile-function-openfile-client-path-mode-src-ssh-sftp-ml-1579487026) | `src/ssh/sftp.ml:308` | 3 | 1 | 1 | 0 | 0 | 190.16 | 73.5 |
-| [`ssh.sftp._packet`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-packet-function-packet-client-src-ssh-sftp-ml-627186) | `src/ssh/sftp.ml:137` | 5 | 4 | 3 | 2 | 1 | 237.74 | 67.71 |
-| [`ssh.sftp._readDir`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-readdir-function-readdir-client-handle-transfer-src-ssh-sftp-ml-1825357223) | `src/ssh/sftp.ml:276` | 22 | 22 | 11 | 19 | 3 | 1061.6 | 48.05 |
-| [`ssh.sftp._readExact`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-readexact-function-readexact-client-size-src-ssh-sftp-ml-665404527) | `src/ssh/sftp.ml:114` | 22 | 20 | 7 | 13 | 3 | 850.63 | 49.26 |
-| [`ssh.sftp._rename`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-rename-function-rename-client-temporary-remote-replace-transfer-src-ssh-sftp-ml-929027430) | `src/ssh/sftp.ml:388` | 8 | 5 | 2 | 1 | 1 | 355.74 | 62.17 |
-| [`ssh.sftp._request`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-request-function-request-client-kind-body-src-ssh-sftp-ml-1630159238) | `src/ssh/sftp.ml:148` | 9 | 8 | 2 | 1 | 1 | 425 | 60.51 |
-| [`ssh.sftp._requireOk`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-requireok-function-requireok-reply-operation-src-ssh-sftp-ml-467826738) | `src/ssh/sftp.ml:186` | 5 | 4 | 2 | 1 | 1 | 153.73 | 69.17 |
-| [`ssh.sftp._send`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-send-function-send-client-payload-src-ssh-sftp-ml-455779938) | `src/ssh/sftp.ml:143` | 4 | 2 | 1 | 0 | 0 | 154.29 | 71.41 |
-| [`ssh.sftp._status`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-status-function-status-reply-src-ssh-sftp-ml-2092730483) | `src/ssh/sftp.ml:181` | 4 | 3 | 2 | 1 | 1 | 144.43 | 71.48 |
-| [`ssh.sftp._uploadBytes`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-uploadbytes-function-uploadbytes-client-local-handle-transfer-src-ssh-sftp-ml-1252081172) | `src/ssh/sftp.ml:370` | 17 | 15 | 3 | 3 | 2 | 722.57 | 52.74 |
-| [`ssh.sftp._uploadOpened`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-uploadopened-function-uploadopened-client-local-temporary-remote-replace-transfer-src-ssh-sftp-ml-17629685) | `src/ssh/sftp.ml:397` | 12 | 11 | 6 | 6 | 2 | 708.47 | 55.69 |
-| [`ssh.sftp.cancel`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-cancel-function-cancel-transfer-src-ssh-sftp-ml-1718401556) | `src/ssh/sftp.ml:86` | 6 | 3 | 1 | 0 | 0 | 83.76 | 69.43 |
-| [`ssh.sftp.childPath`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-childpath-function-childpath-directory-name-src-ssh-sftp-ml-474168879) | `src/ssh/sftp.ml:256` | 8 | 8 | 8 | 8 | 2 | 402.37 | 60.99 |
-| [`ssh.sftp.close`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-close-function-close-client-src-ssh-sftp-ml-1728441820) | `src/ssh/sftp.ml:174` | 6 | 5 | 2 | 1 | 1 | 229.06 | 66.23 |
-| [`ssh.sftp.download`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-download-function-download-client-remote-local-replace-transfer-src-ssh-sftp-ml-748286792) | `src/ssh/sftp.ml:355` | 9 | 9 | 5 | 4 | 1 | 655.44 | 58.79 |
-| [`ssh.sftp.list`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-list-function-list-client-directory-transfer-src-ssh-sftp-ml-843012406) | `src/ssh/sftp.ml:299` | 8 | 8 | 3 | 2 | 1 | 393.5 | 61.73 |
-| [`ssh.sftp.newTransfer`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-newtransfer-function-newtransfer-src-ssh-sftp-ml-1839012527) | `src/ssh/sftp.ml:82` | 3 | 1 | 1 | 0 | 0 | 89.86 | 75.78 |
-| [`ssh.sftp.open`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-open-function-open-t-src-ssh-sftp-ml-1065972701) | `src/ssh/sftp.ml:158` | 15 | 14 | 6 | 6 | 2 | 819.09 | 53.14 |
-| [`ssh.sftp.progress`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-progress-function-progress-transfer-src-ssh-sftp-ml-297930492) | `src/ssh/sftp.ml:93` | 5 | 2 | 1 | 0 | 0 | 97.67 | 70.69 |
-| [`ssh.sftp.realPath`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-realpath-function-realpath-client-path-src-ssh-sftp-ml-1423950657) | `src/ssh/sftp.ml:247` | 8 | 9 | 5 | 4 | 1 | 573.26 | 60.31 |
-| [`ssh.sftp.stat`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-stat-function-stat-client-path-src-ssh-sftp-ml-1113775801) | `src/ssh/sftp.ml:265` | 10 | 9 | 4 | 4 | 2 | 396.82 | 59.45 |
-| [`ssh.sftp.upload`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-upload-function-upload-client-local-remote-replace-transfer-src-ssh-sftp-ml-228014768) | `src/ssh/sftp.ml:410` | 16 | 17 | 7 | 8 | 2 | 974.09 | 51.87 |
-| [`ssh.transport._exchange`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-exchange-function-exchange-t-serverkex-src-ssh-transport-ml-471766396) | `src/ssh/transport.ml:425` | 50 | 50 | 14 | 14 | 2 | 2824.7 | 36.89 |
-| [`ssh.transport._exchangeKeys`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-exchangekeys-function-exchangekeys-t-privatekey-initial-selectedhost-src-ssh-transport-ml-669800012) | `src/ssh/transport.ml:480` | 23 | 19 | 8 | 7 | 1 | 1346.28 | 47.31 |
-| [`ssh.transport._finishConnect`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-finishconnect-function-finishconnect-sock-address-deadline-src-ssh-transport-ml-1757021957) | `src/ssh/transport.ml:346` | 24 | 25 | 10 | 15 | 2 | 1530.13 | 46.25 |
-| [`ssh.transport._handshake`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-handshake-function-handshake-t-src-ssh-transport-ml-1973380517) | `src/ssh/transport.ml:394` | 19 | 19 | 7 | 8 | 2 | 738.76 | 51.08 |
-| [`ssh.transport._kexRead`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-kexread-function-kexread-t-expected-src-ssh-transport-ml-2147437073) | `src/ssh/transport.ml:416` | 8 | 7 | 5 | 6 | 2 | 262.33 | 62.69 |
-| [`ssh.transport._verifiedKeys`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-verifiedkeys-function-verifiedkeys-t-hostkeyblob-signature-clientpublic-serverpublic-shared-initial-src-ssh-transport-ml-1563340732) | `src/ssh/transport.ml:505` | 13 | 9 | 2 | 1 | 1 | 703.22 | 55.5 |
-| [`ssh.transport.close`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-close-function-close-t-src-ssh-transport-ml-1475560177) | `src/ssh/transport.ml:536` | 10 | 13 | 7 | 6 | 1 | 546.81 | 58.07 |
-| [`ssh.transport.connect`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-connect-function-connect-host-port-timeoutms-15000-src-ssh-transport-ml-1917383764) | `src/ssh/transport.ml:371` | 22 | 22 | 9 | 8 | 1 | 1656.04 | 46.97 |
-| [`ssh.transport.interrupt`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-interrupt-function-interrupt-t-src-ssh-transport-ml-1722758375) | `src/ssh/transport.ml:529` | 4 | 3 | 3 | 2 | 1 | 149.34 | 71.24 |
-| [`ssh.transport.receive`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-receive-function-receive-t-src-ssh-transport-ml-1564353971) | `src/ssh/transport.ml:549` | 14 | 14 | 7 | 10 | 2 | 540.54 | 54.92 |
-| [`ssh.transport.send`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-send-function-send-t-payload-src-ssh-transport-ml-627882775) | `src/ssh/transport.ml:564` | 7 | 4 | 1 | 0 | 0 | 134.89 | 66.52 |
-| [`ssh.transport.setDeadline`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-setdeadline-function-setdeadline-t-timeoutms-src-ssh-transport-ml-2114682654) | `src/ssh/transport.ml:520` | 8 | 8 | 3 | 2 | 1 | 300.83 | 62.54 |
+| [`ssh.session.close`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-close-function-close-ch-src-ssh-session-ml-608176508) | `src/ssh/session.ml:464` | 7 | 6 | 3 | 2 | 1 | 274.02 | 64.09 |
+| [`ssh.session.consume`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-consume-function-consume-ch-count-src-ssh-session-ml-513235303) | `src/ssh/session.ml:282` | 10 | 10 | 5 | 4 | 1 | 484.26 | 58.71 |
+| [`ssh.session.open`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-open-function-open-t-src-ssh-session-ml-745445997) | `src/ssh/session.ml:128` | 48 | 52 | 22 | 41 | 3 | 3081.1 | 35.94 |
+| [`ssh.session.pendingBytes`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-pendingbytes-function-pendingbytes-ch-src-ssh-session-ml-1649280324) | `src/ssh/session.ml:360` | 4 | 3 | 2 | 1 | 1 | 89.86 | 72.92 |
+| [`ssh.session.read`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-read-function-read-ch-autocredit-true-observeprobe-false-src-ssh-session-ml-1137602921) | `src/ssh/session.ml:372` | 74 | 65 | 28 | 53 | 3 | 3650.87 | 30.51 |
+| [`ssh.session.requestPty`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-requestpty-function-requestpty-ch-term-columns-rows-src-ssh-session-ml-604043432) | `src/ssh/session.ml:210` | 19 | 24 | 10 | 16 | 2 | 1294 | 48.97 |
+| [`ssh.session.requestShell`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-requestshell-function-requestshell-ch-src-ssh-session-ml-1972401256) | `src/ssh/session.ml:232` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
+| [`ssh.session.requestSubsystem`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-requestsubsystem-function-requestsubsystem-ch-name-src-ssh-session-ml-2142189167) | `src/ssh/session.ml:236` | 3 | 1 | 1 | 0 | 0 | 87.57 | 75.86 |
+| [`ssh.session.resize`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-resize-function-resize-ch-columns-rows-src-ssh-session-ml-973984098) | `src/ssh/session.ml:297` | 5 | 3 | 1 | 0 | 0 | 394.84 | 66.44 |
+| [`ssh.session.sendProbe`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-sendprobe-function-sendprobe-ch-src-ssh-session-ml-827563628) | `src/ssh/session.ml:366` | 3 | 1 | 1 | 0 | 0 | 157.17 | 74.08 |
+| [`ssh.session.write`](File-src-ssh-session-ml-550306554.md#function-function-ssh-session-write-function-write-ch-data-src-ssh-session-ml-1268362646) | `src/ssh/session.ml:343` | 13 | 16 | 7 | 6 | 1 | 646.29 | 55.08 |
+| [`ssh.sftp._attributes`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-attributes-function-attributes-reader-src-ssh-sftp-ml-1030157004) | `src/ssh/sftp.ml:237` | 40 | 32 | 13 | 18 | 2 | 1375.96 | 41.33 |
+| [`ssh.sftp._batch`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-batch-function-batch-client-kind-bodies-transfer-src-ssh-sftp-ml-1047910639) | `src/ssh/sftp.ml:180` | 11 | 9 | 4 | 3 | 1 | 393.46 | 58.58 |
+| [`ssh.sftp._checkCancel`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-checkcancel-function-checkcancel-transfer-src-ssh-sftp-ml-382689708) | `src/ssh/sftp.ml:111` | 6 | 4 | 2 | 1 | 1 | 116 | 68.3 |
+| [`ssh.sftp._checkedUpload`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-checkedupload-function-checkedupload-client-local-temporary-handle-transfer-original-permissions-src-ssh-sftp-ml-1554827286) | `src/ssh/sftp.ml:498` | 10 | 6 | 7 | 6 | 1 | 493.48 | 58.39 |
+| [`ssh.sftp._closeHandle`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-closehandle-function-closehandle-client-handle-src-ssh-sftp-ml-1424893610) | `src/ssh/sftp.ml:233` | 3 | 1 | 1 | 0 | 0 | 112 | 75.11 |
+| [`ssh.sftp._collect`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-collect-function-collect-client-first-count-src-ssh-sftp-ml-1006252911) | `src/ssh/sftp.ml:168` | 11 | 9 | 4 | 4 | 2 | 457.69 | 58.12 |
+| [`ssh.sftp._downloadBytes`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-downloadbytes-function-downloadbytes-client-handle-local-transfer-total-src-ssh-sftp-ml-596195184) | `src/ssh/sftp.ml:368` | 41 | 40 | 15 | 39 | 5 | 2004.59 | 39.68 |
+| [`ssh.sftp._downloadOpened`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-downloadopened-function-downloadopened-client-remote-temporary-transfer-total-permissions-src-ssh-sftp-ml-1637888002) | `src/ssh/sftp.ml:413` | 18 | 16 | 7 | 8 | 2 | 838.72 | 51.2 |
+| [`ssh.sftp._error`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-error-function-error-message-src-ssh-sftp-ml-362049668) | `src/ssh/sftp.ml:82` | 3 | 1 | 1 | 0 | 0 | 57.36 | 77.14 |
+| [`ssh.sftp._handle`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-handle-function-handle-reply-operation-src-ssh-sftp-ml-1109459052) | `src/ssh/sftp.ml:226` | 6 | 6 | 5 | 4 | 1 | 388.42 | 64.22 |
+| [`ssh.sftp._increment`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-increment-function-increment-transfer-count-total-src-ssh-sftp-ml-557480161) | `src/ssh/sftp.ml:103` | 7 | 4 | 1 | 0 | 0 | 143.06 | 66.34 |
+| [`ssh.sftp._installDownload`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-installdownload-function-installdownload-transfer-temporary-local-replace-permissions-src-ssh-sftp-ml-1473001330) | `src/ssh/sftp.ml:447` | 5 | 3 | 1 | 0 | 0 | 136 | 69.68 |
+| [`ssh.sftp._issue`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-issue-function-issue-client-kind-body-src-ssh-sftp-ml-6241678) | `src/ssh/sftp.ml:150` | 6 | 4 | 1 | 0 | 0 | 218.51 | 66.51 |
+| [`ssh.sftp._name`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-name-function-name-reader-src-ssh-sftp-ml-1191169348) | `src/ssh/sftp.ml:278` | 6 | 4 | 1 | 0 | 0 | 169.92 | 67.27 |
+| [`ssh.sftp._openFile`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-openfile-function-openfile-client-path-mode-permissions-384-src-ssh-sftp-ml-1826848026) | `src/ssh/sftp.ml:346` | 5 | 4 | 2 | 1 | 1 | 354.63 | 66.63 |
+| [`ssh.sftp._packet`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-packet-function-packet-client-src-ssh-sftp-ml-627186) | `src/ssh/sftp.ml:139` | 5 | 4 | 3 | 2 | 1 | 237.74 | 67.71 |
+| [`ssh.sftp._readBody`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-readbody-function-readbody-handle-offset-count-src-ssh-sftp-ml-1651663391) | `src/ssh/sftp.ml:352` | 3 | 1 | 1 | 0 | 0 | 128 | 74.7 |
+| [`ssh.sftp._readData`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-readdata-function-readdata-reply-count-src-ssh-sftp-ml-1750665050) | `src/ssh/sftp.ml:356` | 11 | 11 | 7 | 7 | 2 | 526.15 | 57.29 |
+| [`ssh.sftp._readDir`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-readdir-function-readdir-client-handle-transfer-src-ssh-sftp-ml-1825357223) | `src/ssh/sftp.ml:314` | 22 | 22 | 11 | 19 | 3 | 1061.6 | 48.05 |
+| [`ssh.sftp._readExact`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-readexact-function-readexact-client-size-src-ssh-sftp-ml-665404527) | `src/ssh/sftp.ml:118` | 20 | 19 | 6 | 11 | 3 | 766.13 | 50.62 |
+| [`ssh.sftp._rename`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-rename-function-rename-client-temporary-remote-original-transfer-src-ssh-sftp-ml-670520351) | `src/ssh/sftp.ml:484` | 13 | 9 | 6 | 6 | 2 | 658.98 | 55.16 |
+| [`ssh.sftp._request`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-request-function-request-client-kind-body-src-ssh-sftp-ml-1630159238) | `src/ssh/sftp.ml:157` | 7 | 6 | 2 | 1 | 1 | 273.99 | 64.23 |
+| [`ssh.sftp._requireOk`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-requireok-function-requireok-reply-operation-src-ssh-sftp-ml-467826738) | `src/ssh/sftp.ml:220` | 5 | 4 | 2 | 1 | 1 | 153.73 | 69.17 |
+| [`ssh.sftp._send`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-send-function-send-client-payload-src-ssh-sftp-ml-455779938) | `src/ssh/sftp.ml:145` | 4 | 2 | 1 | 0 | 0 | 154.29 | 71.41 |
+| [`ssh.sftp._status`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-status-function-status-reply-src-ssh-sftp-ml-2092730483) | `src/ssh/sftp.ml:215` | 4 | 3 | 2 | 1 | 1 | 144.43 | 71.48 |
+| [`ssh.sftp._uploadBytes`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-uploadbytes-function-uploadbytes-client-local-handle-transfer-src-ssh-sftp-ml-1252081172) | `src/ssh/sftp.ml:458` | 25 | 21 | 6 | 9 | 3 | 1033.71 | 47.59 |
+| [`ssh.sftp._uploadOpened`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-uploadopened-function-uploadopened-client-local-temporary-remote-original-transfer-src-ssh-sftp-ml-1911247898) | `src/ssh/sftp.ml:509` | 15 | 15 | 7 | 7 | 2 | 911.39 | 52.68 |
+| [`ssh.sftp.cancel`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-cancel-function-cancel-transfer-src-ssh-sftp-ml-1718401556) | `src/ssh/sftp.ml:90` | 6 | 3 | 1 | 0 | 0 | 83.76 | 69.43 |
+| [`ssh.sftp.childPath`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-childpath-function-childpath-directory-name-src-ssh-sftp-ml-474168879) | `src/ssh/sftp.ml:294` | 8 | 8 | 8 | 8 | 2 | 402.37 | 60.99 |
+| [`ssh.sftp.close`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-close-function-close-client-src-ssh-sftp-ml-1728441820) | `src/ssh/sftp.ml:208` | 6 | 5 | 2 | 1 | 1 | 229.06 | 66.23 |
+| [`ssh.sftp.download`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-download-function-download-client-remote-local-replace-transfer-src-ssh-sftp-ml-748286792) | `src/ssh/sftp.ml:432` | 11 | 11 | 5 | 4 | 1 | 728.06 | 56.57 |
+| [`ssh.sftp.list`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-list-function-list-client-directory-transfer-src-ssh-sftp-ml-843012406) | `src/ssh/sftp.ml:337` | 8 | 8 | 3 | 2 | 1 | 393.5 | 61.73 |
+| [`ssh.sftp.newTransfer`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-newtransfer-function-newtransfer-src-ssh-sftp-ml-1839012527) | `src/ssh/sftp.ml:86` | 3 | 1 | 1 | 0 | 0 | 89.86 | 75.78 |
+| [`ssh.sftp.open`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-open-function-open-t-src-ssh-sftp-ml-1065972701) | `src/ssh/sftp.ml:192` | 15 | 14 | 6 | 6 | 2 | 819.09 | 53.14 |
+| [`ssh.sftp.prepareUpload`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-prepareupload-function-prepareupload-client-remote-transfer-src-ssh-sftp-ml-60111307) | `src/ssh/sftp.ml:525` | 6 | 4 | 1 | 0 | 0 | 110.41 | 68.59 |
+| [`ssh.sftp.progress`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-progress-function-progress-transfer-src-ssh-sftp-ml-297930492) | `src/ssh/sftp.ml:97` | 5 | 2 | 1 | 0 | 0 | 97.67 | 70.69 |
+| [`ssh.sftp.realPath`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-realpath-function-realpath-client-path-src-ssh-sftp-ml-1423950657) | `src/ssh/sftp.ml:285` | 8 | 9 | 5 | 4 | 1 | 573.26 | 60.31 |
+| [`ssh.sftp.stat`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-stat-function-stat-client-path-src-ssh-sftp-ml-1113775801) | `src/ssh/sftp.ml:303` | 10 | 9 | 4 | 4 | 2 | 396.82 | 59.45 |
+| [`ssh.sftp.upload`](File-src-ssh-sftp-ml-228722083.md#function-function-ssh-sftp-upload-function-upload-client-local-remote-replace-transfer-src-ssh-sftp-ml-228014768) | `src/ssh/sftp.ml:532` | 16 | 17 | 7 | 8 | 2 | 985.76 | 51.83 |
+| [`ssh.transport._dialHandshake`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-dialhandshake-function-dialhandshake-t-address-src-ssh-transport-ml-1198846741) | `src/ssh/transport.ml:484` | 4 | 2 | 1 | 0 | 0 | 98.99 | 72.76 |
+| [`ssh.transport._exchange`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-exchange-function-exchange-t-serverkex-src-ssh-transport-ml-471766396) | `src/ssh/transport.ml:544` | 50 | 50 | 14 | 14 | 2 | 2824.7 | 36.89 |
+| [`ssh.transport._exchangeKeys`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-exchangekeys-function-exchangekeys-t-privatekey-initial-selectedhost-src-ssh-transport-ml-669800012) | `src/ssh/transport.ml:599` | 23 | 19 | 8 | 7 | 1 | 1346.28 | 47.31 |
+| [`ssh.transport._finishConnect`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-finishconnect-function-finishconnect-sock-address-deadline-src-ssh-transport-ml-1757021957) | `src/ssh/transport.ml:411` | 25 | 26 | 10 | 15 | 2 | 1470.82 | 45.98 |
+| [`ssh.transport._handshake`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-handshake-function-handshake-t-src-ssh-transport-ml-1973380517) | `src/ssh/transport.ml:513` | 19 | 19 | 7 | 8 | 2 | 738.76 | 51.08 |
+| [`ssh.transport._kexRead`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-kexread-function-kexread-t-expected-src-ssh-transport-ml-2147437073) | `src/ssh/transport.ml:535` | 8 | 7 | 5 | 6 | 2 | 262.33 | 62.69 |
+| [`ssh.transport._readConnectOption`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-readconnectoption-function-readconnectoption-sock-data-size-src-ssh-transport-ml-389382752) | `src/ssh/transport.ml:406` | 3 | 1 | 1 | 0 | 0 | 109.39 | 75.18 |
+| [`ssh.transport._receiveTimeout`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-receivetimeout-function-receivetimeout-sock-milliseconds-src-ssh-transport-ml-166478965) | `src/ssh/transport.ml:398` | 3 | 1 | 1 | 0 | 0 | 64.53 | 76.79 |
+| [`ssh.transport._releaseDial`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-releasedial-function-releasedial-dial-src-ssh-transport-ml-2056686527) | `src/ssh/transport.ml:476` | 7 | 5 | 2 | 1 | 1 | 144.43 | 66.17 |
+| [`ssh.transport._sendTimeout`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-sendtimeout-function-sendtimeout-sock-milliseconds-src-ssh-transport-ml-2048542027) | `src/ssh/transport.ml:402` | 3 | 1 | 1 | 0 | 0 | 64.53 | 76.79 |
+| [`ssh.transport._trackDial`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-trackdial-function-trackdial-dial-sock-src-ssh-transport-ml-1098884363) | `src/ssh/transport.ml:467` | 8 | 7 | 3 | 2 | 1 | 184.48 | 64.03 |
+| [`ssh.transport._verifiedKeys`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-verifiedkeys-function-verifiedkeys-t-hostkeyblob-signature-clientpublic-serverpublic-shared-initial-src-ssh-transport-ml-1563340732) | `src/ssh/transport.ml:624` | 13 | 9 | 2 | 1 | 1 | 703.22 | 55.5 |
+| [`ssh.transport.cancelDial`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-canceldial-function-canceldial-dial-src-ssh-transport-ml-868933471) | `src/ssh/transport.ml:459` | 7 | 5 | 2 | 1 | 1 | 201.74 | 65.16 |
+| [`ssh.transport.close`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-close-function-close-t-src-ssh-transport-ml-1475560177) | `src/ssh/transport.ml:655` | 10 | 13 | 7 | 6 | 1 | 546.81 | 58.07 |
+| [`ssh.transport.connect`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-connect-function-connect-host-port-timeoutms-15000-dial-void-src-ssh-transport-ml-945367679) | `src/ssh/transport.ml:489` | 23 | 24 | 11 | 11 | 2 | 1808.03 | 46.01 |
+| [`ssh.transport.interrupt`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-interrupt-function-interrupt-t-src-ssh-transport-ml-1722758375) | `src/ssh/transport.ml:648` | 4 | 3 | 3 | 2 | 1 | 149.34 | 71.24 |
+| [`ssh.transport.newDial`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-newdial-function-newdial-src-ssh-transport-ml-785602205) | `src/ssh/transport.ml:453` | 3 | 1 | 1 | 0 | 0 | 58.81 | 77.07 |
+| [`ssh.transport.receive`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-receive-function-receive-t-src-ssh-transport-ml-1564353971) | `src/ssh/transport.ml:668` | 14 | 14 | 7 | 10 | 2 | 540.54 | 54.92 |
+| [`ssh.transport.send`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-send-function-send-t-payload-src-ssh-transport-ml-627882775) | `src/ssh/transport.ml:683` | 7 | 4 | 1 | 0 | 0 | 134.89 | 66.52 |
+| [`ssh.transport.setDeadline`](File-src-ssh-transport-ml-815528325.md#function-function-ssh-transport-setdeadline-function-setdeadline-t-timeoutms-src-ssh-transport-ml-2114682654) | `src/ssh/transport.ml:639` | 8 | 8 | 3 | 2 | 1 | 278.63 | 62.78 |
 | [`ssh.wire.bool`](File-src-ssh-wire-ml-1784833683.md#function-function-ssh-wire-bool-function-bool-value-src-ssh-wire-ml-113951798) | `src/ssh/wire.ml:78` | 4 | 3 | 2 | 1 | 1 | 78.87 | 73.32 |
 | [`ssh.wire.byte`](File-src-ssh-wire-ml-1784833683.md#function-function-ssh-wire-byte-function-byte-value-src-ssh-wire-ml-1094924454) | `src/ssh/wire.ml:70` | 5 | 3 | 1 | 0 | 0 | 102.19 | 70.55 |
 | [`ssh.wire.mpint`](File-src-ssh-wire-ml-1784833683.md#function-function-ssh-wire-mpint-function-mpint-raw-src-ssh-wire-ml-1757511315) | `src/ssh/wire.ml:106` | 11 | 11 | 6 | 5 | 1 | 549.45 | 57.29 |
@@ -366,28 +445,35 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`storage.keys.rekey`](File-src-storage-keys-ml-1654973639.md#function-function-storage-keys-rekey-function-rekey-v-plan-src-storage-keys-ml-741815178) | `src/storage/keys.ml:146` | 35 | 30 | 10 | 16 | 3 | 1885.85 | 42.04 |
 | [`storage.keys.remove`](File-src-storage-keys-ml-1654973639.md#function-function-storage-keys-remove-function-remove-v-id-src-storage-keys-ml-1331242152) | `src/storage/keys.ml:200` | 5 | 4 | 2 | 1 | 1 | 242.5 | 67.79 |
 | [`storage.keys.rename`](File-src-storage-keys-ml-1654973639.md#function-function-storage-keys-rename-function-rename-v-id-label-src-storage-keys-ml-35811692) | `src/storage/keys.ml:80` | 10 | 9 | 5 | 4 | 1 | 579.03 | 58.17 |
+| [`storage.profiles._store`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-store-function-store-v-id-name-host-port-user-method-keyid-fingerprint-mode-allowlist-seconds-password-src-storage-profiles-ml-1207253550) | `src/storage/profiles.ml:98` | 23 | 22 | 5 | 6 | 2 | 1122.2 | 48.27 |
 | [`storage.profiles.create`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-create-function-create-v-name-host-port-username-authmethod-keyid-void-agentfingerprint-src-storage-profiles-ml-2058147839) | `src/storage/profiles.ml:85` | 7 | 5 | 2 | 1 | 1 | 441.12 | 62.78 |
-| [`storage.profiles.get`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-get-function-get-v-id-src-storage-profiles-ml-23159896) | `src/storage/profiles.ml:96` | 6 | 6 | 3 | 2 | 1 | 302.21 | 65.25 |
-| [`storage.profiles.list`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-list-function-list-v-src-storage-profiles-ml-1383120415) | `src/storage/profiles.ml:113` | 27 | 21 | 8 | 14 | 3 | 1077.76 | 46.47 |
-| [`storage.profiles.remove`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-remove-function-remove-v-id-src-storage-profiles-ml-874326332) | `src/storage/profiles.ml:195` | 5 | 4 | 2 | 1 | 1 | 242.5 | 67.79 |
-| [`storage.profiles.setAuth`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-setauth-function-setauth-v-id-authmethod-keyid-agentfingerprint-src-storage-profiles-ml-25234283) | `src/storage/profiles.ml:170` | 6 | 4 | 2 | 1 | 1 | 345 | 64.99 |
-| [`storage.profiles.setConnectionInfo`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-setconnectioninfo-function-setconnectioninfo-v-id-connectedat-osid-osname-fingerprint-src-storage-profiles-ml-2028476372) | `src/storage/profiles.ml:185` | 6 | 4 | 2 | 1 | 1 | 331.93 | 65.1 |
-| [`storage.profiles.setSudoPolicy`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-setsudopolicy-function-setsudopolicy-v-id-mode-allowlist-windowseconds-src-storage-profiles-ml-1895504837) | `src/storage/profiles.ml:157` | 6 | 4 | 2 | 1 | 1 | 331.93 | 65.1 |
-| [`storage.profiles.update`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-update-function-update-v-profile-src-storage-profiles-ml-1266600832) | `src/storage/profiles.ml:144` | 6 | 4 | 2 | 1 | 1 | 537.51 | 63.64 |
-| [`storage.sqlite.changes`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-changes-function-changes-db-src-storage-sqlite-ml-469459769) | `src/storage/sqlite.ml:258` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
-| [`storage.sqlite.close`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-close-function-close-db-src-storage-sqlite-ml-781388867) | `src/storage/sqlite.ml:139` | 7 | 7 | 3 | 2 | 1 | 168 | 65.58 |
-| [`storage.sqlite.columnBlob`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-columnblob-function-columnblob-stmt-index-src-storage-sqlite-ml-182201915) | `src/storage/sqlite.ml:244` | 11 | 12 | 4 | 3 | 1 | 432.66 | 58.29 |
-| [`storage.sqlite.columnInt`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-columnint-function-columnint-stmt-index-src-storage-sqlite-ml-1907800401) | `src/storage/sqlite.ml:223` | 3 | 1 | 1 | 0 | 0 | 64.53 | 76.79 |
-| [`storage.sqlite.columnText`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-columntext-function-columntext-stmt-index-src-storage-sqlite-ml-1806795015) | `src/storage/sqlite.ml:230` | 10 | 10 | 3 | 2 | 1 | 407.27 | 59.51 |
-| [`storage.sqlite.columnType`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-columntype-function-columntype-stmt-index-src-storage-sqlite-ml-2053533667) | `src/storage/sqlite.ml:211` | 3 | 1 | 1 | 0 | 0 | 64.53 | 76.79 |
-| [`storage.sqlite.exec`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-exec-function-exec-db-sql-src-storage-sqlite-ml-663612415) | `src/storage/sqlite.ml:150` | 4 | 2 | 1 | 0 | 0 | 161.42 | 71.27 |
-| [`storage.sqlite.finalize`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-finalize-function-finalize-stmt-src-storage-sqlite-ml-588523931) | `src/storage/sqlite.ml:201` | 6 | 5 | 2 | 1 | 1 | 124 | 68.1 |
-| [`storage.sqlite.lastInsertId`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-lastinsertid-function-lastinsertid-db-src-storage-sqlite-ml-305198923) | `src/storage/sqlite.ml:264` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
-| [`storage.sqlite.open`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-open-function-open-path-src-storage-sqlite-ml-840512800) | `src/storage/sqlite.ml:123` | 13 | 11 | 3 | 3 | 2 | 612.02 | 55.78 |
-| [`storage.sqlite.prepare`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-prepare-function-prepare-db-sql-src-storage-sqlite-ml-1749141417) | `src/storage/sqlite.ml:158` | 8 | 8 | 3 | 2 | 1 | 512.68 | 60.92 |
-| [`storage.sqlite.queryRow`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-queryrow-function-queryrow-db-sql-parameters-src-storage-sqlite-ml-633997743) | `src/storage/sqlite.ml:273` | 25 | 17 | 6 | 8 | 2 | 856.15 | 48.16 |
-| [`storage.sqlite.run`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-run-function-run-db-sql-parameters-src-storage-sqlite-ml-1793898965) | `src/storage/sqlite.ml:303` | 7 | 5 | 1 | 0 | 0 | 151.24 | 66.17 |
-| [`storage.sqlite.step`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-step-function-step-stmt-src-storage-sqlite-ml-1015103371) | `src/storage/sqlite.ml:193` | 5 | 4 | 3 | 2 | 1 | 195.04 | 68.31 |
+| [`storage.profiles.get`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-get-function-get-v-id-src-storage-profiles-ml-23159896) | `src/storage/profiles.ml:133` | 6 | 6 | 3 | 2 | 1 | 302.21 | 65.25 |
+| [`storage.profiles.list`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-list-function-list-v-src-storage-profiles-ml-1383120415) | `src/storage/profiles.ml:150` | 27 | 21 | 8 | 14 | 3 | 1077.76 | 46.47 |
+| [`storage.profiles.remove`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-remove-function-remove-v-id-src-storage-profiles-ml-874326332) | `src/storage/profiles.ml:232` | 5 | 4 | 2 | 1 | 1 | 242.5 | 67.79 |
+| [`storage.profiles.sameTarget`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-sametarget-function-sametarget-a-other-src-storage-profiles-ml-1956423776) | `src/storage/profiles.ml:93` | 4 | 3 | 3 | 2 | 1 | 240.81 | 69.79 |
+| [`storage.profiles.save`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-save-function-save-v-id-name-host-port-user-method-keyid-fingerprint-mode-allowlist-seconds-password-src-storage-profiles-ml-1726368546) | `src/storage/profiles.ml:123` | 6 | 5 | 2 | 1 | 1 | 507.8 | 63.81 |
+| [`storage.profiles.setAuth`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-setauth-function-setauth-v-id-authmethod-keyid-agentfingerprint-src-storage-profiles-ml-25234283) | `src/storage/profiles.ml:207` | 6 | 4 | 2 | 1 | 1 | 345 | 64.99 |
+| [`storage.profiles.setConnectionInfo`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-setconnectioninfo-function-setconnectioninfo-v-id-connectedat-osid-osname-fingerprint-src-storage-profiles-ml-2028476372) | `src/storage/profiles.ml:222` | 6 | 4 | 2 | 1 | 1 | 331.93 | 65.1 |
+| [`storage.profiles.setSudoPolicy`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-setsudopolicy-function-setsudopolicy-v-id-mode-allowlist-windowseconds-src-storage-profiles-ml-1895504837) | `src/storage/profiles.ml:194` | 6 | 4 | 2 | 1 | 1 | 331.93 | 65.1 |
+| [`storage.profiles.update`](File-src-storage-profiles-ml-1275066173.md#function-function-storage-profiles-update-function-update-v-profile-src-storage-profiles-ml-1266600832) | `src/storage/profiles.ml:181` | 6 | 4 | 2 | 1 | 1 | 537.51 | 63.64 |
+| [`storage.publishfile._write`](File-src-storage-publishfile-ml-982633008.md#function-function-storage-publishfile-write-function-write-handle-contents-src-storage-publishfile-ml-1660076659) | `src/storage/publishfile.ml:124` | 4 | 2 | 1 | 0 | 0 | 128.93 | 71.96 |
+| [`storage.publishfile.createPrivate`](File-src-storage-publishfile-ml-982633008.md#function-function-storage-publishfile-createprivate-function-createprivate-path-permissions-384-src-storage-publishfile-ml-1630418512) | `src/storage/publishfile.ml:102` | 12 | 12 | 3 | 2 | 1 | 794.31 | 55.75 |
+| [`storage.publishfile.install`](File-src-storage-publishfile-ml-982633008.md#function-function-storage-publishfile-install-function-install-staged-destination-replace-src-storage-publishfile-ml-2118446211) | `src/storage/publishfile.ml:69` | 7 | 5 | 4 | 4 | 2 | 287.92 | 63.81 |
+| [`storage.publishfile.savePrivate`](File-src-storage-publishfile-ml-982633008.md#function-function-storage-publishfile-saveprivate-function-saveprivate-destination-contents-replace-src-storage-publishfile-ml-513639105) | `src/storage/publishfile.ml:130` | 16 | 16 | 6 | 5 | 1 | 891.73 | 52.27 |
+| [`storage.sqlite.changes`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-changes-function-changes-db-src-storage-sqlite-ml-469459769) | `src/storage/sqlite.ml:286` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
+| [`storage.sqlite.close`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-close-function-close-db-src-storage-sqlite-ml-781388867) | `src/storage/sqlite.ml:167` | 7 | 7 | 3 | 2 | 1 | 168 | 65.58 |
+| [`storage.sqlite.columnBlob`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-columnblob-function-columnblob-stmt-index-src-storage-sqlite-ml-182201915) | `src/storage/sqlite.ml:272` | 11 | 12 | 4 | 3 | 1 | 432.66 | 58.29 |
+| [`storage.sqlite.columnInt`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-columnint-function-columnint-stmt-index-src-storage-sqlite-ml-1907800401) | `src/storage/sqlite.ml:251` | 3 | 1 | 1 | 0 | 0 | 64.53 | 76.79 |
+| [`storage.sqlite.columnText`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-columntext-function-columntext-stmt-index-src-storage-sqlite-ml-1806795015) | `src/storage/sqlite.ml:258` | 10 | 10 | 3 | 2 | 1 | 407.27 | 59.51 |
+| [`storage.sqlite.columnType`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-columntype-function-columntype-stmt-index-src-storage-sqlite-ml-2053533667) | `src/storage/sqlite.ml:239` | 3 | 1 | 1 | 0 | 0 | 64.53 | 76.79 |
+| [`storage.sqlite.exec`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-exec-function-exec-db-sql-src-storage-sqlite-ml-663612415) | `src/storage/sqlite.ml:178` | 4 | 2 | 1 | 0 | 0 | 161.42 | 71.27 |
+| [`storage.sqlite.finalize`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-finalize-function-finalize-stmt-src-storage-sqlite-ml-588523931) | `src/storage/sqlite.ml:229` | 6 | 5 | 2 | 1 | 1 | 124 | 68.1 |
+| [`storage.sqlite.lastInsertId`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-lastinsertid-function-lastinsertid-db-src-storage-sqlite-ml-305198923) | `src/storage/sqlite.ml:292` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
+| [`storage.sqlite.open`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-open-function-open-path-src-storage-sqlite-ml-840512800) | `src/storage/sqlite.ml:151` | 13 | 11 | 3 | 3 | 2 | 612.02 | 55.78 |
+| [`storage.sqlite.prepare`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-prepare-function-prepare-db-sql-src-storage-sqlite-ml-1749141417) | `src/storage/sqlite.ml:186` | 8 | 8 | 3 | 2 | 1 | 512.68 | 60.92 |
+| [`storage.sqlite.queryRow`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-queryrow-function-queryrow-db-sql-parameters-src-storage-sqlite-ml-633997743) | `src/storage/sqlite.ml:301` | 25 | 17 | 6 | 8 | 2 | 856.15 | 48.16 |
+| [`storage.sqlite.run`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-run-function-run-db-sql-parameters-src-storage-sqlite-ml-1793898965) | `src/storage/sqlite.ml:331` | 11 | 8 | 2 | 1 | 1 | 279.68 | 59.88 |
+| [`storage.sqlite.step`](File-src-storage-sqlite-ml-92013215.md#function-function-storage-sqlite-step-function-step-stmt-src-storage-sqlite-ml-1015103371) | `src/storage/sqlite.ml:221` | 5 | 4 | 3 | 2 | 1 | 195.04 | 68.31 |
 | [`terminal.vt._clearGlyph`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-clearglyph-function-clearglyph-s-row-col-src-terminal-vt-ml-35076256) | `src/terminal/vt.ml:351` | 8 | 4 | 4 | 3 | 1 | 371.38 | 61.77 |
 | [`terminal.vt._putChar`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-putchar-function-putchar-s-cp-src-terminal-vt-ml-1330200597) | `src/terminal/vt.ml:360` | 26 | 22 | 11 | 10 | 1 | 1247.35 | 45.98 |
 | [`terminal.vt._resizeCells`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-resizecells-function-resizecells-cells-oldcols-oldrows-cols-rows-src-terminal-vt-ml-385545886) | `src/terminal/vt.ml:906` | 15 | 14 | 7 | 9 | 3 | 608.76 | 53.91 |
@@ -399,140 +485,258 @@ Coverage is split by documentation contract so strong API summaries cannot hide 
 | [`terminal.vt.line`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-line-function-line-s-row-src-terminal-vt-ml-647164602) | `src/terminal/vt.ml:308` | 3 | 1 | 1 | 0 | 0 | 53.15 | 77.38 |
 | [`terminal.vt.new`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-new-function-new-cols-80-rows-24-src-terminal-vt-ml-936376469) | `src/terminal/vt.ml:142` | 6 | 3 | 1 | 0 | 0 | 529.52 | 63.82 |
 | [`terminal.vt.resize`](File-src-terminal-vt-ml-1987677264.md#function-function-terminal-vt-resize-function-resize-s-cols-rows-src-terminal-vt-ml-295950320) | `src/terminal/vt.ml:926` | 20 | 23 | 10 | 11 | 2 | 1023.35 | 49.2 |
-| [`ui.app._agentKeysWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-agentkeysworker-function-agentkeysworker-ignored-src-ui-app-ml-2141995896) | `src/ui/app.ml:880` | 3 | 1 | 1 | 0 | 0 | 43.19 | 78.01 |
-| [`ui.app._aiModeText`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aimodetext-function-aimodetext-src-ui-app-ml-1032908149) | `src/ui/app.ml:3070` | 7 | 8 | 4 | 3 | 1 | 250.36 | 64.23 |
-| [`ui.app._appendMcpMenu`](File-src-ui-app-ml-813605403.md#function-function-ui-app-appendmcpmenu-function-appendmcpmenu-menu-tab-src-ui-app-ml-1138995141) | `src/ui/app.ml:2721` | 9 | 8 | 4 | 4 | 2 | 576.98 | 59.31 |
-| [`ui.app._applyGlobalTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-applyglobaltabaccess-function-applyglobaltabaccess-src-ui-app-ml-137229437) | `src/ui/app.ml:2661` | 10 | 7 | 2 | 1 | 1 | 146.95 | 62.74 |
-| [`ui.app._authenticate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-authenticate-function-authenticate-t-profile-remember-src-ui-app-ml-1501354341) | `src/ui/app.ml:2264` | 54 | 49 | 18 | 25 | 3 | 3157.04 | 35.29 |
-| [`ui.app._changeMasterPassword`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changemasterpassword-function-changemasterpassword-form-src-ui-app-ml-544041245) | `src/ui/app.ml:1609` | 54 | 41 | 11 | 11 | 2 | 2009.7 | 37.6 |
-| [`ui.app._changePasswordWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changepasswordworker-function-changepasswordworker-request-src-ui-app-ml-893975544) | `src/ui/app.ml:1601` | 3 | 1 | 1 | 0 | 0 | 130.8 | 74.64 |
-| [`ui.app._clientWidth`](File-src-ui-app-ml-813605403.md#function-function-ui-app-clientwidth-function-clientwidth-src-ui-app-ml-498236211) | `src/ui/app.ml:582` | 4 | 2 | 1 | 0 | 0 | 60.94 | 74.23 |
-| [`ui.app._closeLog`](File-src-ui-app-ml-813605403.md#function-function-ui-app-closelog-function-closelog-tab-src-ui-app-ml-50728152) | `src/ui/app.ml:2131` | 6 | 6 | 3 | 2 | 1 | 185.84 | 66.73 |
-| [`ui.app._connectionHost`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionhost-function-connectionhost-t-profile-expected-src-ui-app-ml-2033975186) | `src/ui/app.ml:2319` | 10 | 8 | 5 | 4 | 1 | 444.61 | 58.97 |
-| [`ui.app._connectionPhase`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionphase-function-connectionphase-request-src-ui-app-ml-327114312) | `src/ui/app.ml:2250` | 8 | 5 | 2 | 1 | 1 | 235.02 | 63.43 |
-| [`ui.app._connectionWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionworker-function-connectionworker-request-src-ui-app-ml-1174978710) | `src/ui/app.ml:2235` | 14 | 19 | 8 | 7 | 1 | 1252.14 | 52.23 |
-| [`ui.app._connectProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectprofile-function-connectprofile-profile-src-ui-app-ml-1132021752) | `src/ui/app.ml:2345` | 93 | 80 | 19 | 22 | 3 | 5072.75 | 28.56 |
-| [`ui.app._contentRect`](File-src-ui-app-ml-813605403.md#function-function-ui-app-contentrect-function-contentrect-src-ui-app-ml-1060915091) | `src/ui/app.ml:594` | 10 | 10 | 3 | 2 | 1 | 383.37 | 59.69 |
-| [`ui.app._databasePath`](File-src-ui-app-ml-813605403.md#function-function-ui-app-databasepath-function-databasepath-src-ui-app-ml-228419185) | `src/ui/app.ml:3588` | 9 | 6 | 3 | 2 | 1 | 290 | 61.54 |
-| [`ui.app._globalTabMode`](File-src-ui-app-ml-813605403.md#function-function-ui-app-globaltabmode-function-globaltabmode-src-ui-app-ml-1712738867) | `src/ui/app.ml:2654` | 6 | 6 | 3 | 2 | 1 | 112 | 68.27 |
-| [`ui.app._loadSettings`](File-src-ui-app-ml-813605403.md#function-function-ui-app-loadsettings-function-loadsettings-src-ui-app-ml-1661056355) | `src/ui/app.ml:411` | 13 | 12 | 3 | 2 | 1 | 387.74 | 57.17 |
-| [`ui.app._logEvent`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logevent-function-logevent-tab-text-src-ui-app-ml-581167897) | `src/ui/app.ml:2120` | 10 | 8 | 4 | 3 | 1 | 355 | 59.79 |
-| [`ui.app._logsDirectory`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logsdirectory-function-logsdirectory-src-ui-app-ml-1741607927) | `src/ui/app.ml:2097` | 7 | 6 | 3 | 2 | 1 | 280 | 64.03 |
-| [`ui.app._mcpPoll`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcppoll-function-mcppoll-src-ui-app-ml-1663387171) | `src/ui/app.ml:3516` | 34 | 30 | 12 | 15 | 3 | 1679.84 | 42.39 |
-| [`ui.app._mcpTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcptabaccess-function-mcptabaccess-tab-writing-src-ui-app-ml-706456412) | `src/ui/app.ml:2644` | 7 | 7 | 4 | 3 | 1 | 275.78 | 63.94 |
-| [`ui.app._openAuthenticated`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openauthenticated-function-openauthenticated-profile-expected-src-ui-app-ml-480457577) | `src/ui/app.ml:2330` | 14 | 13 | 4 | 4 | 2 | 682.43 | 54.62 |
-| [`ui.app._pickTabMcpAction`](File-src-ui-app-ml-813605403.md#function-function-ui-app-picktabmcpaction-function-picktabmcpaction-ui-id-src-ui-app-ml-1985477023) | `src/ui/app.ml:2697` | 3 | 1 | 1 | 0 | 0 | 34.87 | 78.66 |
-| [`ui.app._pollUpdate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pollupdate-function-pollupdate-src-ui-app-ml-2024407417) | `src/ui/app.ml:3552` | 14 | 14 | 5 | 5 | 2 | 609.33 | 54.83 |
-| [`ui.app._profileAgentKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-profileagentkeys-function-profileagentkeys-src-ui-app-ml-582809821) | `src/ui/app.ml:884` | 10 | 8 | 3 | 2 | 1 | 283.63 | 60.61 |
-| [`ui.app._recoverLogWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogworker-function-recoverlogworker-request-src-ui-app-ml-2012788286) | `src/ui/app.ml:1605` | 3 | 1 | 1 | 0 | 0 | 85.95 | 75.91 |
-| [`ui.app._refreshConnectedClock`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshconnectedclock-function-refreshconnectedclock-src-ui-app-ml-1389167799) | `src/ui/app.ml:2079` | 13 | 15 | 6 | 5 | 1 | 432.43 | 56.44 |
-| [`ui.app._revokeSudo`](File-src-ui-app-ml-813605403.md#function-function-ui-app-revokesudo-function-revokesudo-profileid-src-ui-app-ml-1471384931) | `src/ui/app.ml:2816` | 12 | 8 | 3 | 3 | 2 | 232.19 | 59.49 |
-| [`ui.app._run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-path-src-ui-app-ml-2024260914) | `src/ui/app.ml:3663` | 109 | 110 | 27 | 42 | 3 | 7032.01 | 24.99 |
-| [`ui.app._setTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-settabmcp-function-settabmcp-tab-mode-src-ui-app-ml-217289307) | `src/ui/app.ml:2672` | 24 | 18 | 5 | 4 | 1 | 680.41 | 49.38 |
-| [`ui.app._showSftpForTab`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showsftpfortab-function-showsftpfortab-tab-src-ui-app-ml-1030739776) | `src/ui/app.ml:2606` | 37 | 33 | 16 | 15 | 1 | 1910.82 | 40.66 |
-| [`ui.app._showTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmcp-function-showtabmcp-tab-src-ui-app-ml-1313191144) | `src/ui/app.ml:2701` | 19 | 19 | 8 | 8 | 2 | 1592.78 | 48.61 |
-| [`ui.app._sudoProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-sudoprofile-function-sudoprofile-tab-src-ui-app-ml-2084898470) | `src/ui/app.ml:2829` | 11 | 13 | 12 | 11 | 1 | 766.13 | 55.47 |
-| [`ui.app._tabStates`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabstates-function-tabstates-src-ui-app-ml-230932851) | `src/ui/app.ml:1876` | 12 | 7 | 3 | 3 | 2 | 204.33 | 59.88 |
-| [`ui.app._tabTitles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabtitles-function-tabtitles-src-ui-app-ml-154516499) | `src/ui/app.ml:1865` | 8 | 5 | 2 | 1 | 1 | 160.54 | 64.59 |
-| [`ui.app._waitWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-waitworker-function-waitworker-worker-pumpterminals-src-ui-app-ml-10937524) | `src/ui/app.ml:1590` | 10 | 9 | 4 | 5 | 2 | 314.04 | 60.16 |
-| [`ui.app.refreshKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshkeys-function-refreshkeys-src-ui-app-ml-1256941537) | `src/ui/app.ml:1046` | 15 | 14 | 4 | 3 | 1 | 566.19 | 54.53 |
-| [`ui.app.refreshProfiles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshprofiles-function-refreshprofiles-src-ui-app-ml-1390761205) | `src/ui/app.ml:743` | 14 | 13 | 4 | 3 | 1 | 408.6 | 56.18 |
-| [`ui.app.run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-args-src-ui-app-ml-1136260670) | `src/ui/app.ml:3643` | 16 | 13 | 2 | 1 | 1 | 656.58 | 53.74 |
-| [`ui.app.syncClientSize`](File-src-ui-app-ml-813605403.md#function-function-ui-app-syncclientsize-function-syncclientsize-src-ui-app-ml-824742931) | `src/ui/app.ml:664` | 11 | 10 | 3 | 2 | 1 | 190.16 | 60.92 |
-| [`ui.button.create`](File-src-ui-button-ml-376236744.md#function-function-ui-button-create-function-create-parent-x-y-width-height-text-kind-src-ui-button-ml-546106880) | `src/ui/button.ml:375` | 14 | 14 | 3 | 2 | 1 | 978.33 | 53.66 |
-| [`ui.button.destroy`](File-src-ui-button-ml-376236744.md#function-function-ui-button-destroy-function-destroy-state-src-ui-button-ml-187187794) | `src/ui/button.ml:463` | 12 | 9 | 4 | 3 | 1 | 246.38 | 59.17 |
-| [`ui.button.move`](File-src-ui-button-ml-376236744.md#function-function-ui-button-move-function-move-state-x-y-width-height-src-ui-button-ml-310145504) | `src/ui/button.ml:436` | 5 | 4 | 2 | 1 | 1 | 184.48 | 68.62 |
-| [`ui.button.setText`](File-src-ui-button-ml-376236744.md#function-function-ui-button-settext-function-settext-state-text-src-ui-button-ml-2038455907) | `src/ui/button.ml:395` | 6 | 5 | 2 | 1 | 1 | 148.68 | 67.55 |
-| [`ui.button.show`](File-src-ui-button-ml-376236744.md#function-function-ui-button-show-function-show-state-visible-src-ui-button-ml-20342220) | `src/ui/button.ml:445` | 9 | 6 | 3 | 2 | 1 | 181.52 | 62.96 |
-| [`ui.button.takeClick`](File-src-ui-button-ml-376236744.md#function-function-ui-button-takeclick-function-takeclick-state-src-ui-button-ml-1110834908) | `src/ui/button.ml:423` | 6 | 6 | 3 | 2 | 1 | 134.89 | 67.71 |
-| [`ui.chrome.create`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-create-function-create-parent-x-y-width-height-src-ui-chrome-ml-110318329) | `src/ui/chrome.ml:609` | 18 | 19 | 5 | 4 | 1 | 2005.58 | 48.82 |
-| [`ui.chrome.destroy`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-destroy-function-destroy-state-src-ui-chrome-ml-1857039682) | `src/ui/chrome.ml:755` | 18 | 21 | 8 | 7 | 1 | 632.72 | 51.93 |
-| [`ui.chrome.headerHeight`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-headerheight-function-headerheight-state-src-ui-chrome-ml-868262822) | `src/ui/chrome.ml:708` | 3 | 1 | 1 | 0 | 0 | 27 | 79.44 |
-| [`ui.chrome.move`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-move-function-move-state-x-y-width-height-src-ui-chrome-ml-1998559020) | `src/ui/chrome.ml:724` | 8 | 7 | 2 | 1 | 1 | 297.21 | 62.71 |
-| [`ui.chrome.setAction`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-setaction-function-setaction-state-visible-src-ui-chrome-ml-127205556) | `src/ui/chrome.ml:662` | 8 | 9 | 4 | 3 | 1 | 257.84 | 62.88 |
-| [`ui.chrome.setActive`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-setactive-function-setactive-state-active-src-ui-chrome-ml-1796423976) | `src/ui/chrome.ml:650` | 8 | 8 | 3 | 2 | 1 | 224.01 | 63.44 |
-| [`ui.chrome.setStatus`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-setstatus-function-setstatus-state-kind-text-src-ui-chrome-ml-974367875) | `src/ui/chrome.ml:675` | 8 | 7 | 2 | 1 | 1 | 226.18 | 63.55 |
-| [`ui.chrome.setTabs`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-settabs-function-settabs-state-titles-states-active-src-ui-chrome-ml-126956585) | `src/ui/chrome.ml:633` | 13 | 11 | 3 | 2 | 1 | 381.47 | 57.22 |
-| [`ui.chrome.statusHeight`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-statusheight-function-statusheight-state-src-ui-chrome-ml-1953783034) | `src/ui/chrome.ml:714` | 3 | 1 | 1 | 0 | 0 | 27 | 79.44 |
-| [`ui.chrome.takeClick`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-takeclick-function-takeclick-state-src-ui-chrome-ml-84608084) | `src/ui/chrome.ml:689` | 6 | 5 | 2 | 1 | 1 | 120 | 68.2 |
-| [`ui.chrome.takeMenu`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-takemenu-function-takemenu-state-src-ui-chrome-ml-972431298) | `src/ui/chrome.ml:699` | 6 | 5 | 2 | 1 | 1 | 122.62 | 68.13 |
-| [`ui.form.addButton`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-addbutton-function-addbutton-state-x-y-width-height-caption-kind-id-src-ui-form-ml-2105893467) | `src/ui/form.ml:1020` | 7 | 7 | 3 | 2 | 1 | 432.43 | 62.7 |
-| [`ui.form.alert`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-alert-function-alert-app-owner-title-message-src-ui-form-ml-169573906) | `src/ui/form.ml:1192` | 8 | 7 | 2 | 1 | 1 | 506.88 | 61.09 |
-| [`ui.form.ask`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-ask-function-ask-app-owner-state-handler-onidle-void-src-ui-form-ml-383021528) | `src/ui/form.ml:1093` | 45 | 40 | 19 | 32 | 4 | 1728.46 | 38.71 |
-| [`ui.form.combo`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-combo-function-combo-state-x-y-width-items-selected-src-ui-form-ml-681634808) | `src/ui/form.ml:928` | 19 | 21 | 7 | 6 | 1 | 1332.93 | 49.28 |
-| [`ui.form.comboIndex`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-comboindex-function-comboindex-handle-src-ui-form-ml-899114251) | `src/ui/form.ml:995` | 4 | 3 | 2 | 1 | 1 | 112 | 72.25 |
-| [`ui.form.confirm`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-confirm-function-confirm-app-owner-title-message-oktext-kind-src-ui-form-ml-1830800885) | `src/ui/form.ml:1156` | 9 | 8 | 2 | 1 | 1 | 714.88 | 58.93 |
-| [`ui.form.confirmDetail`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-confirmdetail-function-confirmdetail-app-owner-title-message-detail-oktext-kind-src-ui-form-ml-1069475070) | `src/ui/form.ml:1176` | 10 | 9 | 2 | 1 | 1 | 836.28 | 57.45 |
-| [`ui.form.create`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-create-function-create-owner-title-subtitle-width-height-src-ui-form-ml-1168535733) | `src/ui/form.ml:800` | 26 | 30 | 7 | 6 | 1 | 2992.41 | 43.85 |
-| [`ui.form.edit`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-edit-function-edit-state-x-y-width-height-value-kind-src-ui-form-ml-186407047) | `src/ui/form.ml:902` | 18 | 20 | 8 | 8 | 2 | 1138.24 | 50.14 |
-| [`ui.form.label`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-label-function-label-state-text-x-y-width-height-kind-src-ui-form-ml-452382967) | `src/ui/form.ml:842` | 6 | 5 | 2 | 1 | 1 | 356.7 | 64.89 |
-| [`ui.form.listbox`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-listbox-function-listbox-state-x-y-width-height-items-selected-src-ui-form-ml-1543774023) | `src/ui/form.ml:956` | 11 | 12 | 4 | 3 | 1 | 805.42 | 56.4 |
-| [`ui.form.listIndex`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-listindex-function-listindex-handle-src-ui-form-ml-656711787) | `src/ui/form.ml:988` | 4 | 3 | 2 | 1 | 1 | 112 | 72.25 |
-| [`ui.form.setLabel`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-setlabel-function-setlabel-state-index-text-src-ui-form-ml-225592161) | `src/ui/form.ml:853` | 9 | 9 | 4 | 3 | 1 | 341.32 | 60.91 |
-| [`ui.form.setLabelKind`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-setlabelkind-function-setlabelkind-state-index-kind-src-ui-form-ml-567347912) | `src/ui/form.ml:867` | 9 | 9 | 4 | 3 | 1 | 341.32 | 60.91 |
-| [`ui.form.setList`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-setlist-function-setlist-state-handle-items-selected-src-ui-form-ml-771553921) | `src/ui/form.ml:973` | 12 | 9 | 5 | 4 | 1 | 411.2 | 57.48 |
-| [`ui.form.showText`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-showtext-function-showtext-app-owner-title-subtitle-content-src-ui-form-ml-62323536) | `src/ui/form.ml:1207` | 8 | 7 | 2 | 1 | 1 | 517.66 | 61.03 |
-| [`ui.form.text`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-text-function-text-handle-src-ui-form-ml-1378906175) | `src/ui/form.ml:1002` | 8 | 8 | 3 | 2 | 1 | 296.34 | 62.59 |
-| [`ui.form.window`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-window-function-window-state-src-ui-form-ml-88745714) | `src/ui/form.ml:829` | 4 | 3 | 2 | 1 | 1 | 76.15 | 73.42 |
-| [`ui.prompt.ask`](File-src-ui-prompt-ml-211496722.md#function-function-ui-prompt-ask-function-ask-app-owner-title-prompt-password-true-src-ui-prompt-ml-1078118027) | `src/ui/prompt.ml:491` | 28 | 29 | 11 | 16 | 3 | 1254.07 | 45.26 |
-| [`ui.sftp._action`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-action-function-action-ui-id-src-ui-sftp-ml-240032670) | `src/ui/sftp.ml:219` | 6 | 5 | 2 | 1 | 1 | 192.57 | 66.76 |
-| [`ui.sftp._baseName`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-basename-function-basename-path-src-ui-sftp-ml-2075578642) | `src/ui/sftp.ml:152` | 6 | 5 | 2 | 1 | 1 | 261.34 | 65.83 |
-| [`ui.sftp._confirmUpload`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-confirmupload-function-confirmupload-browser-job-info-src-ui-sftp-ml-1791319984) | `src/ui/sftp.ml:98` | 21 | 14 | 5 | 7 | 2 | 845.1 | 49.99 |
-| [`ui.sftp._displayName`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-displayname-function-displayname-name-src-ui-sftp-ml-1773422560) | `src/ui/sftp.ml:78` | 3 | 1 | 1 | 0 | 0 | 140.65 | 74.42 |
-| [`ui.sftp._download`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-download-function-download-browser-entry-remote-src-ui-sftp-ml-419909651) | `src/ui/sftp.ml:167` | 16 | 13 | 6 | 6 | 2 | 890.57 | 52.27 |
-| [`ui.sftp._idle`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-idle-function-idle-ui-src-ui-sftp-ml-631725982) | `src/ui/sftp.ml:120` | 31 | 24 | 10 | 12 | 3 | 1370.73 | 44.16 |
-| [`ui.sftp._onAction`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-onaction-function-onaction-ui-id-src-ui-sftp-ml-847265341) | `src/ui/sftp.ml:184` | 34 | 28 | 14 | 15 | 2 | 1342.99 | 42.81 |
-| [`ui.sftp._showList`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-showlist-function-showlist-browser-result-src-ui-sftp-ml-751822666) | `src/ui/sftp.ml:82` | 15 | 15 | 6 | 8 | 2 | 1017.52 | 52.48 |
-| [`ui.sftp._start`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-start-function-start-browser-kind-remote-local-replace-false-src-ui-sftp-ml-1665261539) | `src/ui/sftp.ml:65` | 12 | 9 | 2 | 1 | 1 | 510.53 | 57.23 |
-| [`ui.sftp._status`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-status-function-status-browser-text-src-ui-sftp-ml-1390713722) | `src/ui/sftp.ml:46` | 6 | 3 | 2 | 1 | 1 | 154.29 | 67.43 |
-| [`ui.sftp._upload`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-upload-function-upload-browser-src-ui-sftp-ml-356363867) | `src/ui/sftp.ml:159` | 7 | 6 | 2 | 1 | 1 | 326.98 | 63.69 |
-| [`ui.sftp._worker`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-worker-function-worker-job-src-ui-sftp-ml-446323314) | `src/ui/sftp.ml:53` | 11 | 8 | 4 | 3 | 1 | 644.05 | 57.08 |
-| [`ui.sftp.show`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-show-function-show-app-owner-client-label-src-ui-sftp-ml-1676774902) | `src/ui/sftp.ml:226` | 34 | 29 | 4 | 4 | 2 | 2802.42 | 41.91 |
-| [`ui.table.create`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-create-function-create-parent-x-y-width-height-src-ui-table-ml-806072379) | `src/ui/table.ml:860` | 17 | 18 | 5 | 4 | 1 | 1643.75 | 49.97 |
-| [`ui.table.destroy`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-destroy-function-destroy-state-src-ui-table-ml-481008750) | `src/ui/table.ml:956` | 10 | 15 | 8 | 7 | 1 | 488.54 | 58.28 |
-| [`ui.table.move`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-move-function-move-state-x-y-width-height-src-ui-table-ml-1322315492) | `src/ui/table.ml:924` | 6 | 6 | 3 | 2 | 1 | 236.35 | 66 |
-| [`ui.table.selected`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-selected-function-selected-state-src-ui-table-ml-1127366934) | `src/ui/table.ml:898` | 4 | 3 | 2 | 1 | 1 | 79.95 | 73.27 |
-| [`ui.table.setRows`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-setrows-function-setrows-state-rows-src-ui-table-ml-711763831) | `src/ui/table.ml:881` | 14 | 11 | 5 | 4 | 1 | 527.33 | 55.27 |
-| [`ui.table.show`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-show-function-show-state-visible-src-ui-table-ml-1677832692) | `src/ui/table.ml:937` | 9 | 6 | 3 | 2 | 1 | 181.52 | 62.96 |
-| [`ui.table.takeActivated`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-takeactivated-function-takeactivated-state-src-ui-table-ml-252822342) | `src/ui/table.ml:911` | 6 | 6 | 3 | 2 | 1 | 134.89 | 67.71 |
-| [`ui.terminal._modifiers`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-modifiers-function-modifiers-src-ui-terminal-ml-633514721) | `src/ui/terminal.ml:577` | 9 | 7 | 1 | 0 | 0 | 357.23 | 61.17 |
-| [`ui.terminal.create`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-create-function-create-parent-x-y-width-height-src-ui-terminal-ml-1359302613) | `src/ui/terminal.ml:1255` | 17 | 18 | 5 | 4 | 1 | 1205.94 | 50.91 |
-| [`ui.terminal.destroy`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-destroy-function-destroy-state-src-ui-terminal-ml-1662725354) | `src/ui/terminal.ml:1470` | 20 | 15 | 6 | 5 | 1 | 437.02 | 52.32 |
-| [`ui.terminal.focus`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-focus-function-focus-state-src-ui-terminal-ml-895908398) | `src/ui/terminal.ml:1437` | 7 | 7 | 3 | 2 | 1 | 200.67 | 65.04 |
-| [`ui.terminal.move`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-move-function-move-state-x-y-width-height-src-ui-terminal-ml-836148684) | `src/ui/terminal.ml:1455` | 5 | 4 | 2 | 1 | 1 | 184.48 | 68.62 |
-| [`ui.terminal.promptLine`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-promptline-function-promptline-state-src-ui-terminal-ml-470787150) | `src/ui/terminal.ml:1312` | 8 | 9 | 5 | 4 | 1 | 286.73 | 62.42 |
-| [`ui.terminal.screen`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-screen-function-screen-state-src-ui-terminal-ml-1195927586) | `src/ui/terminal.ml:1303` | 4 | 3 | 2 | 1 | 1 | 74.01 | 73.51 |
-| [`ui.terminal.setFont`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-setfont-function-setfont-state-face-size-src-ui-terminal-ml-1398801636) | `src/ui/terminal.ml:1278` | 16 | 17 | 8 | 7 | 1 | 593.88 | 53.24 |
-| [`ui.terminal.show`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-show-function-show-state-visible-src-ui-terminal-ml-1215819272) | `src/ui/terminal.ml:1494` | 11 | 9 | 4 | 3 | 1 | 284.98 | 59.56 |
-| [`ui.terminal.takeInput`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-takeinput-function-takeinput-state-src-ui-terminal-ml-1663774536) | `src/ui/terminal.ml:1413` | 12 | 11 | 4 | 3 | 1 | 371.33 | 57.93 |
-| [`ui.terminal.takeSizeDirty`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-takesizedirty-function-takesizedirty-state-src-ui-terminal-ml-884722542) | `src/ui/terminal.ml:1428` | 6 | 5 | 2 | 1 | 1 | 112 | 68.41 |
-| [`ui.terminal.visibleText`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-visibletext-function-visibletext-state-maxlines-src-ui-terminal-ml-98390853) | `src/ui/terminal.ml:1327` | 51 | 45 | 18 | 27 | 3 | 1923.21 | 37.34 |
-| [`ui.terminal.write`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-write-function-write-state-data-src-ui-terminal-ml-300611560) | `src/ui/terminal.ml:1384` | 26 | 23 | 9 | 14 | 3 | 1040.72 | 46.8 |
-| [`ui.unlock.ask`](File-src-ui-unlock-ml-1263041860.md#function-function-ui-unlock-ask-function-ask-app-owner-createmode-title-hint-errortext-oktext-src-ui-unlock-ml-304539603) | `src/ui/unlock.ml:532` | 31 | 30 | 11 | 16 | 3 | 1382.42 | 44 |
-| [`vault.vault.create`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-create-function-create-path-password-src-vault-vault-ml-1286835969) | `src/vault/vault.ml:192` | 34 | 27 | 9 | 8 | 1 | 1624.26 | 42.9 |
-| [`vault.vault.getProfileSecret`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-getprofilesecret-function-getprofilesecret-vault-profileid-field-src-vault-vault-ml-602463601) | `src/vault/vault.ml:488` | 10 | 10 | 3 | 2 | 1 | 539.11 | 58.66 |
-| [`vault.vault.getSetting`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-getsetting-function-getsetting-vault-key-fallback-src-vault-vault-ml-1456904206) | `src/vault/vault.ml:523` | 8 | 9 | 5 | 4 | 1 | 435 | 61.15 |
-| [`vault.vault.hasProfileSecret`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-hasprofilesecret-function-hasprofilesecret-vault-profileid-field-src-vault-vault-ml-867455025) | `src/vault/vault.ml:503` | 6 | 5 | 2 | 1 | 1 | 304.23 | 65.37 |
-| [`vault.vault.lock`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-lock-function-lock-vault-src-vault-vault-ml-1356143581) | `src/vault/vault.ml:280` | 11 | 9 | 3 | 2 | 1 | 313.82 | 59.4 |
-| [`vault.vault.openWithKey`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-openwithkey-function-openwithkey-key-nonce-sealed-aad-src-vault-vault-ml-1999980015) | `src/vault/vault.ml:331` | 3 | 1 | 1 | 0 | 0 | 124 | 74.8 |
-| [`vault.vault.planPasswordChange`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-planpasswordchange-function-planpasswordchange-vault-currentpassword-newpassword-src-vault-vault-ml-86900870) | `src/vault/vault.ml:358` | 13 | 10 | 5 | 4 | 1 | 542.84 | 55.88 |
-| [`vault.vault.rekeyAbort`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeyabort-function-rekeyabort-vault-src-vault-vault-ml-423456021) | `src/vault/vault.ml:451` | 4 | 2 | 1 | 0 | 0 | 85.95 | 73.19 |
-| [`vault.vault.rekeyCommit`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeycommit-function-rekeycommit-vault-plan-src-vault-vault-ml-1277612960) | `src/vault/vault.ml:438` | 10 | 9 | 2 | 1 | 1 | 375 | 59.89 |
-| [`vault.vault.rekeyMeta`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeymeta-function-rekeymeta-vault-plan-src-vault-vault-ml-93871452) | `src/vault/vault.ml:425` | 8 | 6 | 2 | 1 | 1 | 443.97 | 61.49 |
-| [`vault.vault.rekeyProfileSecrets`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeyprofilesecrets-function-rekeyprofilesecrets-vault-plan-src-vault-vault-ml-198723126) | `src/vault/vault.ml:386` | 34 | 30 | 8 | 11 | 2 | 1818.76 | 42.69 |
-| [`vault.vault.rekeyStart`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeystart-function-rekeystart-vault-src-vault-vault-ml-852908585) | `src/vault/vault.ml:374` | 7 | 7 | 3 | 2 | 1 | 247.59 | 64.4 |
-| [`vault.vault.sealWithKey`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-sealwithkey-function-sealwithkey-key-plaintext-aad-src-vault-vault-ml-1387470741) | `src/vault/vault.ml:320` | 5 | 3 | 1 | 0 | 0 | 200.67 | 68.5 |
-| [`vault.vault.setProfileSecret`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-setprofilesecret-function-setprofilesecret-vault-profileid-field-value-src-vault-vault-ml-1640676258) | `src/vault/vault.ml:471` | 12 | 12 | 4 | 3 | 1 | 686.48 | 56.06 |
-| [`vault.vault.setSetting`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-setsetting-function-setsetting-vault-key-value-src-vault-vault-ml-886656057) | `src/vault/vault.ml:536` | 7 | 7 | 3 | 2 | 1 | 307.67 | 63.74 |
-| [`vault.vault.subkey`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-subkey-function-subkey-vault-purpose-src-vault-vault-ml-1751639813) | `src/vault/vault.ml:301` | 5 | 4 | 2 | 1 | 1 | 175.69 | 68.77 |
-| [`vault.vault.subkeyWith`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-subkeywith-function-subkeywith-masterkey-salt-purpose-src-vault-vault-ml-519918106) | `src/vault/vault.ml:312` | 3 | 1 | 1 | 0 | 0 | 105.49 | 75.29 |
-| [`vault.vault.unlock`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-unlock-function-unlock-path-password-src-vault-vault-ml-2009542561) | `src/vault/vault.ml:230` | 44 | 37 | 8 | 7 | 1 | 1838.67 | 40.22 |
+| [`ui.app._agentKeysWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-agentkeysworker-function-agentkeysworker-ignored-src-ui-app-ml-2141995896) | `src/ui/app.ml:843` | 3 | 1 | 1 | 0 | 0 | 43.19 | 78.01 |
+| [`ui.app._aiChoice`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aichoice-function-aichoice-state-current-choice-key-x-width-src-ui-app-ml-1962893647) | `src/ui/app.ml:2810` | 5 | 4 | 2 | 1 | 1 | 266.27 | 67.5 |
+| [`ui.app._aiModeText`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aimodetext-function-aimodetext-src-ui-app-ml-1032908149) | `src/ui/app.ml:3167` | 7 | 8 | 4 | 3 | 1 | 250.36 | 64.23 |
+| [`ui.app._aiSessionOpen`](File-src-ui-app-ml-813605403.md#function-function-ui-app-aisessionopen-function-aisessionopen-call-deadline-src-ui-app-ml-858755127) | `src/ui/app.ml:3372` | 22 | 21 | 5 | 4 | 1 | 1408.29 | 48 |
+| [`ui.app._authenticate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-authenticate-function-authenticate-t-profile-remember-browser-deadline-src-ui-app-ml-1530393225) | `src/ui/app.ml:2332` | 58 | 56 | 23 | 31 | 3 | 3790.23 | 33.38 |
+| [`ui.app._changeMasterPassword`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changemasterpassword-function-changemasterpassword-form-src-ui-app-ml-544041245) | `src/ui/app.ml:1636` | 48 | 37 | 10 | 10 | 2 | 1795.56 | 39.19 |
+| [`ui.app._changePasswordWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-changepasswordworker-function-changepasswordworker-request-src-ui-app-ml-893975544) | `src/ui/app.ml:1610` | 3 | 1 | 1 | 0 | 0 | 130.8 | 74.64 |
+| [`ui.app._clientWidth`](File-src-ui-app-ml-813605403.md#function-function-ui-app-clientwidth-function-clientwidth-src-ui-app-ml-498236211) | `src/ui/app.ml:566` | 4 | 2 | 1 | 0 | 0 | 41.51 | 75.4 |
+| [`ui.app._closeLog`](File-src-ui-app-ml-813605403.md#function-function-ui-app-closelog-function-closelog-tab-src-ui-app-ml-50728152) | `src/ui/app.ml:2191` | 8 | 8 | 3 | 2 | 1 | 243 | 63.19 |
+| [`ui.app._confirmHostKey`](File-src-ui-app-ml-813605403.md#function-function-ui-app-confirmhostkey-function-confirmhostkey-app-transporthandle-host-port-deadline-src-ui-app-ml-71657810) | `src/ui/app.ml:2218` | 19 | 17 | 6 | 7 | 2 | 1042.48 | 50.17 |
+| [`ui.app._connectionHost`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionhost-function-connectionhost-t-profile-expected-deadline-src-ui-app-ml-286819846) | `src/ui/app.ml:2391` | 11 | 10 | 6 | 5 | 1 | 528.54 | 57.41 |
+| [`ui.app._connectionPhase`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionphase-function-connectionphase-request-browser-void-deadline-0-src-ui-app-ml-403265720) | `src/ui/app.ml:2316` | 10 | 9 | 4 | 3 | 1 | 456.51 | 59.03 |
+| [`ui.app._connectionWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionworker-function-connectionworker-request-src-ui-app-ml-1174978710) | `src/ui/app.ml:2301` | 14 | 19 | 8 | 7 | 1 | 1279.6 | 52.17 |
+| [`ui.app._connectProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectprofile-function-connectprofile-profile-deadline-0-src-ui-app-ml-68640865) | `src/ui/app.ml:2422` | 99 | 85 | 21 | 24 | 3 | 5431.75 | 27.49 |
+| [`ui.app._contentRect`](File-src-ui-app-ml-813605403.md#function-function-ui-app-contentrect-function-contentrect-src-ui-app-ml-1060915091) | `src/ui/app.ml:578` | 10 | 10 | 3 | 2 | 1 | 383.37 | 59.69 |
+| [`ui.app._databasePath`](File-src-ui-app-ml-813605403.md#function-function-ui-app-databasepath-function-databasepath-src-ui-app-ml-228419185) | `src/ui/app.ml:3789` | 6 | 5 | 2 | 1 | 1 | 244.42 | 66.03 |
+| [`ui.app._ensureAiServer`](File-src-ui-app-ml-813605403.md#function-function-ui-app-ensureaiserver-function-ensureaiserver-src-ui-app-ml-1169655555) | `src/ui/app.ml:2754` | 11 | 9 | 3 | 2 | 1 | 294.41 | 59.59 |
+| [`ui.app._loadSettings`](File-src-ui-app-ml-813605403.md#function-function-ui-app-loadsettings-function-loadsettings-src-ui-app-ml-1661056355) | `src/ui/app.ml:395` | 13 | 12 | 3 | 2 | 1 | 387.74 | 57.17 |
+| [`ui.app._logEntry`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logentry-function-logentry-tab-kind-text-src-ui-app-ml-413072083) | `src/ui/app.ml:2166` | 12 | 11 | 5 | 4 | 1 | 437.52 | 57.29 |
+| [`ui.app._logEvent`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logevent-function-logevent-tab-text-src-ui-app-ml-581167897) | `src/ui/app.ml:2179` | 3 | 1 | 1 | 0 | 0 | 62.27 | 76.89 |
+| [`ui.app._logInterruptedTyping`](File-src-ui-app-ml-813605403.md#function-function-ui-app-loginterruptedtyping-function-loginterruptedtyping-tab-src-ui-app-ml-1623028458) | `src/ui/app.ml:2183` | 7 | 4 | 2 | 1 | 1 | 148.68 | 66.09 |
+| [`ui.app._logsDirectory`](File-src-ui-app-ml-813605403.md#function-function-ui-app-logsdirectory-function-logsdirectory-src-ui-app-ml-1741607927) | `src/ui/app.ml:2125` | 5 | 4 | 2 | 1 | 1 | 213.62 | 68.17 |
+| [`ui.app._mcpPoll`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcppoll-function-mcppoll-src-ui-app-ml-1663387171) | `src/ui/app.ml:3646` | 41 | 39 | 17 | 28 | 5 | 2200.03 | 39.13 |
+| [`ui.app._mcpTabAccess`](File-src-ui-app-ml-813605403.md#function-function-ui-app-mcptabaccess-function-mcptabaccess-tab-writing-src-ui-app-ml-706456412) | `src/ui/app.ml:2732` | 7 | 7 | 4 | 3 | 1 | 280.54 | 63.89 |
+| [`ui.app._openAuthenticated`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openauthenticated-function-openauthenticated-profile-expected-browser-void-deadline-0-src-ui-app-ml-514189725) | `src/ui/app.ml:2403` | 18 | 21 | 9 | 9 | 2 | 1190.51 | 49.87 |
+| [`ui.app._openLogs`](File-src-ui-app-ml-813605403.md#function-function-ui-app-openlogs-function-openlogs-src-ui-app-ml-1398659091) | `src/ui/app.ml:2131` | 19 | 18 | 4 | 3 | 1 | 567.9 | 52.28 |
+| [`ui.app._openSftpForBrowser`](File-src-ui-app-ml-813605403.md#function-function-ui-app-opensftpforbrowser-function-opensftpforbrowser-browser-tab-src-ui-app-ml-295063116) | `src/ui/app.ml:2687` | 28 | 25 | 15 | 14 | 1 | 1411.75 | 44.36 |
+| [`ui.app._pickAiAction`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pickaiaction-function-pickaiaction-ui-id-src-ui-app-ml-972574925) | `src/ui/app.ml:2806` | 3 | 1 | 1 | 0 | 0 | 34.87 | 78.66 |
+| [`ui.app._pollUpdate`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pollupdate-function-pollupdate-src-ui-app-ml-2024407417) | `src/ui/app.ml:3689` | 14 | 14 | 5 | 5 | 2 | 659.02 | 54.59 |
+| [`ui.app._profileAgentKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-profileagentkeys-function-profileagentkeys-src-ui-app-ml-582809821) | `src/ui/app.ml:847` | 10 | 8 | 3 | 2 | 1 | 283.63 | 60.61 |
+| [`ui.app._pumpDesktop`](File-src-ui-app-ml-813605403.md#function-function-ui-app-pumpdesktop-function-pumpdesktop-src-ui-app-ml-949482675) | `src/ui/app.ml:3710` | 49 | 46 | 32 | 52 | 5 | 2113.74 | 35.54 |
+| [`ui.app._reapSftpDial`](File-src-ui-app-ml-813605403.md#function-function-ui-app-reapsftpdial-function-reapsftpdial-src-ui-app-ml-627764035) | `src/ui/app.ml:1598` | 11 | 12 | 4 | 3 | 1 | 335.2 | 59.06 |
+| [`ui.app._recoverLogs`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogs-function-recoverlogs-directory-days-0-src-ui-app-ml-2071857018) | `src/ui/app.ml:1624` | 11 | 8 | 2 | 1 | 1 | 449.26 | 58.44 |
+| [`ui.app._recoverLogWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogworker-function-recoverlogworker-request-src-ui-app-ml-2012788286) | `src/ui/app.ml:1614` | 9 | 7 | 3 | 3 | 2 | 466.76 | 60.09 |
+| [`ui.app._refreshConnectedClock`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshconnectedclock-function-refreshconnectedclock-src-ui-app-ml-1389167799) | `src/ui/app.ml:2107` | 13 | 15 | 6 | 5 | 1 | 432.43 | 56.44 |
+| [`ui.app._refreshTabAiCaption`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshtabaicaption-function-refreshtabaicaption-src-ui-app-ml-1853146711) | `src/ui/app.ml:2750` | 3 | 1 | 1 | 0 | 0 | 74.01 | 76.37 |
+| [`ui.app._revokeSudo`](File-src-ui-app-ml-813605403.md#function-function-ui-app-revokesudo-function-revokesudo-profileid-src-ui-app-ml-1471384931) | `src/ui/app.ml:2910` | 12 | 8 | 3 | 3 | 2 | 232.19 | 59.49 |
+| [`ui.app._run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-path-src-ui-app-ml-2024260914) | `src/ui/app.ml:3867` | 96 | 103 | 29 | 45 | 3 | 6877.28 | 25.99 |
+| [`ui.app._setTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-settabmcp-function-settabmcp-tab-choice-src-ui-app-ml-1913324087) | `src/ui/app.ml:2790` | 15 | 15 | 5 | 4 | 1 | 545.94 | 54.51 |
+| [`ui.app._showSftpForTab`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showsftpfortab-function-showsftpfortab-tab-src-ui-app-ml-1030739776) | `src/ui/app.ml:2716` | 9 | 10 | 5 | 4 | 1 | 463.64 | 59.84 |
+| [`ui.app._showStatistics`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showstatistics-function-showstatistics-tab-src-ui-app-ml-1342251660) | `src/ui/app.ml:2726` | 5 | 4 | 2 | 1 | 1 | 176.42 | 68.75 |
+| [`ui.app._showTabMcp`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmcp-function-showtabmcp-tab-src-ui-app-ml-1313191144) | `src/ui/app.ml:2816` | 20 | 21 | 8 | 7 | 1 | 1629.34 | 48.05 |
+| [`ui.app._showTabMenu`](File-src-ui-app-ml-813605403.md#function-function-ui-app-showtabmenu-function-showtabmenu-tabindex-accessonly-false-src-ui-app-ml-310561260) | `src/ui/app.ml:2837` | 35 | 39 | 19 | 21 | 2 | 2474.18 | 40 |
+| [`ui.app._stopUnusedAiServer`](File-src-ui-app-ml-813605403.md#function-function-ui-app-stopunusedaiserver-function-stopunusedaiserver-src-ui-app-ml-1898674467) | `src/ui/app.ml:2768` | 21 | 19 | 7 | 7 | 2 | 496.83 | 51.34 |
+| [`ui.app._sudoProfile`](File-src-ui-app-ml-813605403.md#function-function-ui-app-sudoprofile-function-sudoprofile-tab-src-ui-app-ml-2084898470) | `src/ui/app.ml:2923` | 11 | 13 | 12 | 11 | 1 | 766.13 | 55.47 |
+| [`ui.app._tabAiCaption`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabaicaption-function-tabaicaption-tab-src-ui-app-ml-1772728710) | `src/ui/app.ml:2746` | 3 | 1 | 1 | 0 | 0 | 104 | 75.33 |
+| [`ui.app._tabMode`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabmode-function-tabmode-tab-src-ui-app-ml-1332345842) | `src/ui/app.ml:2740` | 5 | 4 | 2 | 1 | 1 | 123.19 | 69.85 |
+| [`ui.app._tabStates`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabstates-function-tabstates-src-ui-app-ml-230932851) | `src/ui/app.ml:1897` | 12 | 7 | 3 | 3 | 2 | 204.33 | 59.88 |
+| [`ui.app._tabTitles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-tabtitles-function-tabtitles-src-ui-app-ml-154516499) | `src/ui/app.ml:1886` | 8 | 5 | 2 | 1 | 1 | 160.54 | 64.59 |
+| [`ui.app._waitWorker`](File-src-ui-app-ml-813605403.md#function-function-ui-app-waitworker-function-waitworker-worker-pumpterminals-browser-void-request-void-progress-void-src-ui-app-ml-950315123) | `src/ui/app.ml:1560` | 33 | 27 | 10 | 17 | 3 | 1080.96 | 44.29 |
+| [`ui.app.refreshKeys`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshkeys-function-refreshkeys-src-ui-app-ml-1256941537) | `src/ui/app.ml:1009` | 15 | 14 | 4 | 3 | 1 | 566.19 | 54.53 |
+| [`ui.app.refreshProfiles`](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshprofiles-function-refreshprofiles-src-ui-app-ml-1390761205) | `src/ui/app.ml:740` | 14 | 13 | 4 | 3 | 1 | 408.6 | 56.18 |
+| [`ui.app.run`](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-args-src-ui-app-ml-1136260670) | `src/ui/app.ml:3846` | 17 | 14 | 2 | 1 | 1 | 715.19 | 52.9 |
+| [`ui.app.syncClientSize`](File-src-ui-app-ml-813605403.md#function-function-ui-app-syncclientsize-function-syncclientsize-src-ui-app-ml-824742931) | `src/ui/app.ml:663` | 11 | 10 | 3 | 2 | 1 | 190.16 | 60.92 |
+| [`ui.button._onClick`](File-src-ui-button-ml-376236744.md#function-function-ui-button-onclick-function-onclick-state-event-src-ui-button-ml-294001862) | `src/ui/button.ml:20` | 4 | 2 | 1 | 0 | 0 | 60.92 | 74.24 |
+| [`ui.button.applyPalette`](File-src-ui-button-ml-376236744.md#function-function-ui-button-applypalette-function-applypalette-control-kind-src-ui-button-ml-506746928) | `src/ui/button.ml:25` | 10 | 6 | 3 | 2 | 1 | 515.5 | 58.79 |
+| [`ui.button.create`](File-src-ui-button-ml-376236744.md#function-function-ui-button-create-function-create-app-parent-id-x-y-width-height-text-kind-src-ui-button-ml-1594735032) | `src/ui/button.ml:36` | 8 | 6 | 1 | 0 | 0 | 513.83 | 61.18 |
+| [`ui.button.move`](File-src-ui-button-ml-376236744.md#function-function-ui-button-move-function-move-state-x-y-width-height-src-ui-button-ml-310145504) | `src/ui/button.ml:56` | 3 | 1 | 1 | 0 | 0 | 138.97 | 74.45 |
+| [`ui.button.setText`](File-src-ui-button-ml-376236744.md#function-function-ui-button-settext-function-settext-state-text-src-ui-button-ml-2038455907) | `src/ui/button.ml:46` | 3 | 1 | 1 | 0 | 0 | 81.41 | 76.08 |
+| [`ui.button.show`](File-src-ui-button-ml-376236744.md#function-function-ui-button-show-function-show-state-visible-src-ui-button-ml-20342220) | `src/ui/button.ml:60` | 3 | 1 | 1 | 0 | 0 | 83.76 | 75.99 |
+| [`ui.button.takeClick`](File-src-ui-button-ml-376236744.md#function-function-ui-button-takeclick-function-takeclick-state-src-ui-button-ml-1110834908) | `src/ui/button.ml:50` | 5 | 3 | 1 | 0 | 0 | 68.11 | 71.78 |
+| [`ui.chrome._right`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-right-function-right-state-src-ui-chrome-ml-1924261378) | `src/ui/chrome.ml:112` | 5 | 4 | 2 | 1 | 1 | 125.1 | 69.8 |
+| [`ui.chrome._tabButton`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-tabbutton-function-tabbutton-window-x-width-caption-fill-color-pad-8-src-ui-chrome-ml-1305895171) | `src/ui/chrome.ml:125` | 6 | 4 | 1 | 0 | 0 | 479.22 | 64.12 |
+| [`ui.chrome._tabWidth`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-tabwidth-function-tabwidth-state-index-src-ui-chrome-ml-1182218302) | `src/ui/chrome.ml:118` | 6 | 6 | 3 | 2 | 1 | 237.74 | 65.98 |
+| [`ui.chrome.create`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-create-function-create-window-src-ui-chrome-ml-1695264465) | `src/ui/chrome.ml:44` | 3 | 1 | 1 | 0 | 0 | 100 | 75.45 |
+| [`ui.chrome.headerHeight`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-headerheight-function-headerheight-state-src-ui-chrome-ml-868262822) | `src/ui/chrome.ml:48` | 3 | 1 | 1 | 0 | 0 | 27 | 79.44 |
+| [`ui.chrome.move`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-move-function-move-state-x-y-width-height-src-ui-chrome-ml-1998559020) | `src/ui/chrome.ml:56` | 6 | 4 | 1 | 0 | 0 | 130.8 | 68.07 |
+| [`ui.chrome.onEvent`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-onevent-function-onevent-state-event-src-ui-chrome-ml-1165034596) | `src/ui/chrome.ml:204` | 41 | 35 | 28 | 42 | 4 | 2126.45 | 37.75 |
+| [`ui.chrome.render`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-render-function-render-state-src-ui-chrome-ml-323149062) | `src/ui/chrome.ml:132` | 70 | 73 | 23 | 38 | 3 | 4751.94 | 30.91 |
+| [`ui.chrome.setAction`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-setaction-function-setaction-state-visible-src-ui-chrome-ml-127205556) | `src/ui/chrome.ml:87` | 5 | 4 | 2 | 1 | 1 | 125.1 | 69.8 |
+| [`ui.chrome.setActive`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-setactive-function-setactive-state-active-src-ui-chrome-ml-1796423976) | `src/ui/chrome.ml:70` | 16 | 14 | 7 | 6 | 1 | 686.53 | 52.93 |
+| [`ui.chrome.setStatus`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-setstatus-function-setstatus-state-kind-text-src-ui-chrome-ml-974367875) | `src/ui/chrome.ml:93` | 6 | 5 | 3 | 2 | 1 | 182.66 | 66.79 |
+| [`ui.chrome.setTabs`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-settabs-function-settabs-state-titles-states-active-src-ui-chrome-ml-126956585) | `src/ui/chrome.ml:63` | 6 | 5 | 2 | 1 | 1 | 231.89 | 66.19 |
+| [`ui.chrome.statusHeight`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-statusheight-function-statusheight-state-src-ui-chrome-ml-1953783034) | `src/ui/chrome.ml:52` | 3 | 1 | 1 | 0 | 0 | 27 | 79.44 |
+| [`ui.chrome.takeClick`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-takeclick-function-takeclick-state-src-ui-chrome-ml-84608084) | `src/ui/chrome.ml:100` | 5 | 3 | 1 | 0 | 0 | 74.01 | 71.53 |
+| [`ui.chrome.takeMenu`](File-src-ui-chrome-ml-243430954.md#function-function-ui-chrome-takemenu-function-takemenu-state-src-ui-chrome-ml-972431298) | `src/ui/chrome.ml:106` | 5 | 3 | 1 | 0 | 0 | 74.01 | 71.53 |
+| [`ui.form._dispose`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-dispose-function-dispose-state-src-ui-form-ml-134733094) | `src/ui/form.ml:182` | 7 | 4 | 2 | 1 | 1 | 169.46 | 65.69 |
+| [`ui.form._fieldStyle`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-fieldstyle-function-fieldstyle-control-fontsize-src-ui-form-ml-1703477834) | `src/ui/form.ml:97` | 7 | 5 | 1 | 0 | 0 | 254.19 | 64.59 |
+| [`ui.form._focusField`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-focusfield-function-focusfield-state-control-src-ui-form-ml-1019609517) | `src/ui/form.ml:92` | 4 | 3 | 2 | 1 | 1 | 100 | 72.59 |
+| [`ui.form._idle`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-idle-function-idle-state-src-ui-form-ml-1774813228) | `src/ui/form.ml:156` | 17 | 14 | 7 | 8 | 2 | 564.29 | 52.95 |
+| [`ui.form._nextId`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-nextid-function-nextid-state-src-ui-form-ml-1333339052) | `src/ui/form.ml:34` | 4 | 2 | 1 | 0 | 0 | 81.41 | 73.35 |
+| [`ui.form._onAction`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-onaction-function-onaction-action-event-src-ui-form-ml-1374519097) | `src/ui/form.ml:151` | 4 | 2 | 1 | 0 | 0 | 78.14 | 73.48 |
+| [`ui.form._onDismiss`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-ondismiss-function-ondismiss-ui-event-src-ui-form-ml-1427920177) | `src/ui/form.ml:198` | 3 | 1 | 1 | 0 | 0 | 34.87 | 78.66 |
+| [`ui.form.addButton`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-addbutton-function-addbutton-state-x-y-width-height-caption-kind-id-src-ui-form-ml-2105893467) | `src/ui/form.ml:174` | 7 | 6 | 2 | 1 | 1 | 557.41 | 62.07 |
+| [`ui.form.alert`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-alert-function-alert-app-owner-title-message-src-ui-form-ml-169573906) | `src/ui/form.ml:245` | 8 | 7 | 2 | 1 | 1 | 506.88 | 61.09 |
+| [`ui.form.ask`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-ask-function-ask-app-owner-state-handler-onidle-void-src-ui-form-ml-383021528) | `src/ui/form.ml:190` | 7 | 5 | 1 | 0 | 0 | 265.93 | 64.45 |
+| [`ui.form.combo`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-combo-function-combo-state-x-y-width-items-selected-src-ui-form-ml-681634808) | `src/ui/form.ml:124` | 4 | 2 | 1 | 0 | 0 | 391.73 | 68.58 |
+| [`ui.form.comboIndex`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-comboindex-function-comboindex-control-src-ui-form-ml-907706382) | `src/ui/form.ml:143` | 3 | 1 | 1 | 0 | 0 | 55.35 | 77.25 |
+| [`ui.form.confirm`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-confirm-function-confirm-app-owner-title-message-oktext-kind-src-ui-form-ml-1830800885) | `src/ui/form.ml:209` | 9 | 8 | 2 | 1 | 1 | 714.88 | 58.93 |
+| [`ui.form.confirmDetail`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-confirmdetail-function-confirmdetail-app-owner-title-message-detail-oktext-kind-src-ui-form-ml-1069475070) | `src/ui/form.ml:229` | 10 | 9 | 2 | 1 | 1 | 836.28 | 57.45 |
+| [`ui.form.create`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-create-function-create-owner-title-subtitle-width-height-showheading-true-src-ui-form-ml-91332883) | `src/ui/form.ml:39` | 12 | 10 | 3 | 3 | 2 | 850.86 | 55.54 |
+| [`ui.form.edit`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-edit-function-edit-state-x-y-width-height-value-kind-fontsize-14-src-ui-form-ml-526709273) | `src/ui/form.ml:105` | 18 | 13 | 3 | 2 | 1 | 950.05 | 51.36 |
+| [`ui.form.label`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-label-function-label-state-value-x-y-width-height-kind-src-ui-form-ml-1773638205) | `src/ui/form.ml:56` | 23 | 16 | 8 | 7 | 1 | 908.66 | 48.5 |
+| [`ui.form.listbox`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-listbox-function-listbox-state-x-y-width-height-items-selected-src-ui-form-ml-1543774023) | `src/ui/form.ml:129` | 4 | 2 | 1 | 0 | 0 | 398.51 | 68.52 |
+| [`ui.form.listIndex`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-listindex-function-listindex-control-src-ui-form-ml-1811236462) | `src/ui/form.ml:139` | 3 | 1 | 1 | 0 | 0 | 55.35 | 77.25 |
+| [`ui.form.setLabel`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-setlabel-function-setlabel-state-control-value-src-ui-form-ml-218176208) | `src/ui/form.ml:80` | 3 | 1 | 1 | 0 | 0 | 83.76 | 75.99 |
+| [`ui.form.setLabelKind`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-setlabelkind-function-setlabelkind-state-control-kind-src-ui-form-ml-1449922941) | `src/ui/form.ml:84` | 7 | 9 | 5 | 4 | 1 | 441.84 | 62.37 |
+| [`ui.form.setList`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-setlist-function-setlist-state-control-items-selected-src-ui-form-ml-929646944) | `src/ui/form.ml:134` | 4 | 2 | 1 | 0 | 0 | 136 | 71.79 |
+| [`ui.form.showText`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-showtext-function-showtext-app-owner-title-subtitle-content-src-ui-form-ml-62323536) | `src/ui/form.ml:260` | 8 | 7 | 2 | 1 | 1 | 517.66 | 61.03 |
+| [`ui.form.text`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-text-function-text-control-src-ui-form-ml-467740386) | `src/ui/form.ml:147` | 3 | 1 | 1 | 0 | 0 | 55.35 | 77.25 |
+| [`ui.form.window`](File-src-ui-form-ml-1023373182.md#function-function-ui-form-window-function-window-state-src-ui-form-ml-88745714) | `src/ui/form.ml:52` | 3 | 1 | 1 | 0 | 0 | 41.21 | 78.15 |
+| [`ui.logs._cell`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-cell-function-cell-list-x-y-width-height-text-color-size-weight-src-ui-logs-ml-1138396696) | `src/ui/logs.ml:383` | 4 | 3 | 2 | 1 | 1 | 331.71 | 68.95 |
+| [`ui.logs._entryText`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-entrytext-function-entrytext-entry-src-ui-logs-ml-290945463) | `src/ui/logs.ml:285` | 12 | 12 | 7 | 6 | 1 | 722.57 | 55.5 |
+| [`ui.logs._field`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-field-function-field-app-parent-id-multiline-src-ui-logs-ml-1698989690) | `src/ui/logs.ml:33` | 16 | 12 | 2 | 1 | 1 | 911.65 | 52.74 |
+| [`ui.logs._filter`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-filter-function-filter-view-src-ui-logs-ml-145310780) | `src/ui/logs.ml:151` | 24 | 24 | 6 | 7 | 2 | 1284 | 47.32 |
+| [`ui.logs._header`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-header-function-header-list-width-src-ui-logs-ml-1087080419) | `src/ui/logs.ml:388` | 14 | 13 | 4 | 3 | 1 | 1044.39 | 53.32 |
+| [`ui.logs._load`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-load-function-load-view-v-profiles-src-ui-logs-ml-1464877838) | `src/ui/logs.ml:211` | 17 | 15 | 3 | 2 | 1 | 678.28 | 52.93 |
+| [`ui.logs._pollIndex`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-pollindex-function-pollindex-view-src-ui-logs-ml-800158698) | `src/ui/logs.ml:229` | 37 | 31 | 11 | 15 | 3 | 1643.75 | 41.79 |
+| [`ui.logs._read`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-read-function-read-view-v-src-ui-logs-ml-1033527996) | `src/ui/logs.ml:299` | 22 | 18 | 4 | 5 | 2 | 1224 | 48.56 |
+| [`ui.logs._row`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-row-function-row-list-row-y-widths-primary-secondary-muted-src-ui-logs-ml-724504898) | `src/ui/logs.ml:403` | 9 | 6 | 2 | 1 | 1 | 886.09 | 58.28 |
+| [`ui.logs._scanRows`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-scanrows-function-scanrows-request-src-ui-logs-ml-525812816) | `src/ui/logs.ml:178` | 32 | 28 | 8 | 13 | 3 | 1676.55 | 43.51 |
+| [`ui.logs._visibility`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-visibility-function-visibility-view-src-ui-logs-ml-1702018380) | `src/ui/logs.ml:66` | 15 | 13 | 1 | 0 | 0 | 733.49 | 54.15 |
+| [`ui.logs.create`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-create-function-create-app-parent-window-src-ui-logs-ml-1363019440) | `src/ui/logs.ml:50` | 15 | 13 | 1 | 0 | 0 | 1442.21 | 52.09 |
+| [`ui.logs.hide`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-hide-function-hide-view-src-ui-logs-ml-968686566) | `src/ui/logs.ml:82` | 28 | 25 | 3 | 2 | 1 | 960.61 | 47.14 |
+| [`ui.logs.layout`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-layout-function-layout-view-rect-src-ui-logs-ml-832844888) | `src/ui/logs.ml:111` | 39 | 40 | 9 | 9 | 2 | 2495.3 | 40.3 |
+| [`ui.logs.onEvent`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-onevent-function-onevent-view-event-src-ui-logs-ml-1797837522) | `src/ui/logs.ml:378` | 4 | 4 | 4 | 3 | 1 | 235.02 | 69.73 |
+| [`ui.logs.open`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-open-function-open-view-v-directory-profiles-rect-src-ui-logs-ml-821694239) | `src/ui/logs.ml:267` | 17 | 15 | 1 | 0 | 0 | 944.6 | 52.19 |
+| [`ui.logs.render`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-render-function-render-view-src-ui-logs-ml-625240754) | `src/ui/logs.ml:413` | 30 | 26 | 6 | 8 | 2 | 1680.06 | 44.39 |
+| [`ui.logs.tick`](File-src-ui-logs-ml-272995869.md#function-function-ui-logs-tick-function-tick-view-v-profiles-rect-settings-src-ui-logs-ml-1500596975) | `src/ui/logs.ml:322` | 55 | 52 | 20 | 24 | 2 | 3011.22 | 34.99 |
+| [`ui.logsettings._action`](File-src-ui-logsettings-ml-1496193627.md#function-function-ui-logsettings-action-function-action-ui-id-src-ui-logsettings-ml-116515240) | `src/ui/logsettings.ml:11` | 13 | 13 | 5 | 4 | 1 | 477.02 | 56.27 |
+| [`ui.logsettings.show`](File-src-ui-logsettings-ml-1496193627.md#function-function-ui-logsettings-show-function-show-app-owner-v-settings-src-ui-logsettings-ml-19814352) | `src/ui/logsettings.ml:25` | 36 | 35 | 8 | 8 | 2 | 3764.81 | 39.94 |
+| [`ui.prompt._confirm`](File-src-ui-prompt-ml-211496722.md#function-function-ui-prompt-confirm-function-confirm-state-id-src-ui-prompt-ml-893892183) | `src/ui/prompt.ml:21` | 5 | 3 | 1 | 0 | 0 | 114.45 | 70.2 |
+| [`ui.prompt.ask`](File-src-ui-prompt-ml-211496722.md#function-function-ui-prompt-ask-function-ask-app-owner-title-message-password-true-src-ui-prompt-ml-2104598426) | `src/ui/prompt.ml:27` | 15 | 15 | 3 | 2 | 1 | 1155.11 | 52.5 |
+| [`ui.sftp._action`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-action-function-action-ui-id-src-ui-sftp-ml-240032670) | `src/ui/sftp.ml:298` | 6 | 5 | 2 | 1 | 1 | 192.57 | 66.76 |
+| [`ui.sftp._baseName`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-basename-function-basename-path-src-ui-sftp-ml-2075578642) | `src/ui/sftp.ml:226` | 6 | 5 | 2 | 1 | 1 | 261.34 | 65.83 |
+| [`ui.sftp._confirmUpload`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-confirmupload-function-confirmupload-browser-job-info-src-ui-sftp-ml-1791319984) | `src/ui/sftp.ml:111` | 21 | 15 | 6 | 8 | 2 | 921.52 | 49.59 |
+| [`ui.sftp._connect`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-connect-function-connect-browser-src-ui-sftp-ml-582996967) | `src/ui/sftp.ml:147` | 18 | 13 | 6 | 6 | 2 | 796.18 | 51.5 |
+| [`ui.sftp._displayName`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-displayname-function-displayname-name-src-ui-sftp-ml-1773422560) | `src/ui/sftp.ml:91` | 3 | 1 | 1 | 0 | 0 | 140.65 | 74.42 |
+| [`ui.sftp._download`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-download-function-download-browser-entry-remote-src-ui-sftp-ml-419909651) | `src/ui/sftp.ml:241` | 16 | 13 | 6 | 6 | 2 | 890.57 | 52.27 |
+| [`ui.sftp._idle`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-idle-function-idle-ui-src-ui-sftp-ml-631725982) | `src/ui/sftp.ml:183` | 41 | 36 | 17 | 24 | 4 | 2314.15 | 38.97 |
+| [`ui.sftp._measureTransfer`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-measuretransfer-function-measuretransfer-browser-job-src-ui-sftp-ml-1660954720) | `src/ui/sftp.ml:166` | 9 | 9 | 5 | 4 | 1 | 465.29 | 59.83 |
+| [`ui.sftp._onAction`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-onaction-function-onaction-ui-id-src-ui-sftp-ml-847265341) | `src/ui/sftp.ml:258` | 39 | 32 | 16 | 17 | 2 | 1686.94 | 40.54 |
+| [`ui.sftp._showList`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-showlist-function-showlist-browser-result-src-ui-sftp-ml-751822666) | `src/ui/sftp.ml:95` | 15 | 15 | 6 | 8 | 2 | 1017.52 | 52.48 |
+| [`ui.sftp._start`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-start-function-start-browser-kind-remote-local-replace-false-progress-void-src-ui-sftp-ml-924729925) | `src/ui/sftp.ml:76` | 14 | 12 | 3 | 2 | 1 | 641.69 | 54.94 |
+| [`ui.sftp._transferIdle`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-transferidle-function-transferidle-browser-src-ui-sftp-ml-1995299475) | `src/ui/sftp.ml:176` | 6 | 4 | 1 | 0 | 0 | 102.8 | 68.8 |
+| [`ui.sftp._upload`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-upload-function-upload-browser-src-ui-sftp-ml-356363867) | `src/ui/sftp.ml:233` | 7 | 6 | 2 | 1 | 1 | 326.98 | 63.69 |
+| [`ui.sftp._worker`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-worker-function-worker-job-src-ui-sftp-ml-446323314) | `src/ui/sftp.ml:64` | 11 | 8 | 4 | 3 | 1 | 663.86 | 56.98 |
+| [`ui.sftp.openingCancelled`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-openingcancelled-function-openingcancelled-browser-src-ui-sftp-ml-1179768595) | `src/ui/sftp.ml:135` | 11 | 9 | 6 | 5 | 1 | 447.7 | 57.91 |
+| [`ui.sftp.setStatus`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-setstatus-function-setstatus-browser-text-src-ui-sftp-ml-166385560) | `src/ui/sftp.ml:57` | 6 | 3 | 2 | 1 | 1 | 154.29 | 67.43 |
+| [`ui.sftp.show`](File-src-ui-sftp-ml-53176863.md#function-function-ui-sftp-show-function-show-app-owner-label-connect-context-meter-pump-src-ui-sftp-ml-1821652203) | `src/ui/sftp.ml:305` | 38 | 34 | 5 | 5 | 2 | 3689 | 39.89 |
+| [`ui.stats._create`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-create-function-create-owner-meter-subtitle-src-ui-stats-ml-1311973885) | `src/ui/stats.ml:146` | 24 | 22 | 1 | 0 | 0 | 2919.66 | 45.49 |
+| [`ui.stats._graph`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-graph-function-graph-graph-meter-series-overlay-color-minimum-src-ui-stats-ml-1006263224) | `src/ui/stats.ml:101` | 24 | 20 | 8 | 10 | 3 | 1356 | 46.88 |
+| [`ui.stats._modalIdle`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-modalidle-function-modalidle-state-src-ui-stats-ml-498847092) | `src/ui/stats.ml:212` | 6 | 4 | 1 | 0 | 0 | 134.89 | 67.98 |
+| [`ui.stats._plot`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-plot-function-plot-graph-meter-series-limit-color-src-ui-stats-ml-1024332165) | `src/ui/stats.ml:77` | 23 | 18 | 6 | 7 | 2 | 1012.86 | 48.44 |
+| [`ui.stats._update`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-update-function-update-view-src-ui-stats-ml-1438239088) | `src/ui/stats.ml:126` | 19 | 20 | 4 | 3 | 1 | 2256.99 | 48.09 |
+| [`ui.stats._value`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-value-function-value-sample-series-src-ui-stats-ml-1523107562) | `src/ui/stats.ml:69` | 7 | 9 | 5 | 4 | 1 | 254.19 | 64.05 |
+| [`ui.stats.close`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-close-function-close-src-ui-stats-ml-495231) | `src/ui/stats.ml:171` | 8 | 7 | 2 | 1 | 1 | 162.52 | 64.55 |
+| [`ui.stats.closeFor`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-closefor-function-closefor-meter-src-ui-stats-ml-469475484) | `src/ui/stats.ml:180` | 4 | 3 | 3 | 2 | 1 | 108.42 | 72.21 |
+| [`ui.stats.open`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-open-function-open-owner-meter-subtitle-src-ui-stats-ml-1297911907) | `src/ui/stats.ml:185` | 19 | 15 | 4 | 3 | 1 | 766.36 | 51.37 |
+| [`ui.stats.rate`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-rate-function-rate-amount-src-ui-stats-ml-170651447) | `src/ui/stats.ml:65` | 3 | 1 | 1 | 0 | 0 | 46.51 | 77.78 |
+| [`ui.stats.recordToolCall`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-recordtoolcall-function-recordtoolcall-incoming-outgoing-src-ui-stats-ml-1418092137) | `src/ui/stats.ml:44` | 9 | 7 | 1 | 0 | 0 | 130.8 | 64.23 |
+| [`ui.stats.showDuringTransfer`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-showduringtransfer-function-showduringtransfer-owner-meter-subtitle-idle-context-src-ui-stats-ml-782871252) | `src/ui/stats.ml:219` | 7 | 5 | 1 | 0 | 0 | 323.33 | 63.86 |
+| [`ui.stats.tick`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-tick-function-tick-src-ui-stats-ml-953925179) | `src/ui/stats.ml:205` | 6 | 6 | 4 | 3 | 1 | 264.4 | 65.53 |
+| [`ui.stats.volume`](File-src-ui-stats-ml-709487531.md#function-function-ui-stats-volume-function-volume-amount-src-ui-stats-ml-593967415) | `src/ui/stats.ml:54` | 10 | 6 | 4 | 4 | 2 | 287.53 | 60.43 |
+| [`ui.table._badge`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-badge-function-badge-state-x-y-os-src-ui-table-ml-538726445) | `src/ui/table.ml:244` | 5 | 3 | 1 | 0 | 0 | 485.8 | 65.81 |
+| [`ui.table._badgeColor`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-badgecolor-function-badgecolor-osid-src-ui-table-ml-2083575660) | `src/ui/table.ml:141` | 13 | 21 | 11 | 10 | 1 | 998.35 | 53.22 |
+| [`ui.table._badgeLabel`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-badgelabel-function-badgelabel-osid-src-ui-table-ml-829736974) | `src/ui/table.ml:155` | 13 | 21 | 11 | 10 | 1 | 490.47 | 55.38 |
+| [`ui.table._clampFirst`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-clampfirst-function-clampfirst-state-height-src-ui-table-ml-810843839) | `src/ui/table.ml:204` | 6 | 6 | 3 | 2 | 1 | 199.65 | 66.52 |
+| [`ui.table._fill`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-fill-function-fill-state-x-y-width-height-color-src-ui-table-ml-1198201053) | `src/ui/table.ml:48` | 3 | 1 | 1 | 0 | 0 | 183.48 | 73.61 |
+| [`ui.table._fitColumns`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-fitcolumns-function-fitcolumns-state-width-src-ui-table-ml-1883540880) | `src/ui/table.ml:56` | 74 | 80 | 25 | 34 | 2 | 4120.33 | 30.55 |
+| [`ui.table._hit`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-hit-function-hit-state-x-y-src-ui-table-ml-1463881875) | `src/ui/table.ml:416` | 3 | 1 | 1 | 0 | 0 | 126.71 | 74.73 |
+| [`ui.table._maxFirst`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-maxfirst-function-maxfirst-state-height-src-ui-table-ml-1650572497) | `src/ui/table.ml:197` | 6 | 5 | 2 | 1 | 1 | 162.52 | 67.28 |
+| [`ui.table._osLabel`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-oslabel-function-oslabel-osname-osid-src-ui-table-ml-676157809) | `src/ui/table.ml:169` | 19 | 28 | 14 | 14 | 2 | 834.06 | 49.77 |
+| [`ui.table._profileHeader`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-profileheader-function-profileheader-state-availwidth-src-ui-table-ml-615430361) | `src/ui/table.ml:250` | 17 | 15 | 1 | 0 | 0 | 1344.21 | 51.12 |
+| [`ui.table._profileRow`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-profilerow-function-profilerow-state-row-y-widths-namecolor-middlecolor-lastcolor-src-ui-table-ml-1914990203) | `src/ui/table.ml:269` | 25 | 21 | 2 | 1 | 1 | 1563.21 | 46.87 |
+| [`ui.table._rgb`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-rgb-function-rgb-r-g-b-src-ui-table-ml-1716404424) | `src/ui/table.ml:44` | 3 | 1 | 1 | 0 | 0 | 95.18 | 75.6 |
+| [`ui.table._scrollBy`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-scrollby-function-scrollby-state-lines-height-src-ui-table-ml-320973272) | `src/ui/table.ml:237` | 6 | 4 | 1 | 0 | 0 | 137.61 | 67.92 |
+| [`ui.table._select`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-select-function-select-state-index-src-ui-table-ml-267792164) | `src/ui/table.ml:225` | 11 | 12 | 5 | 4 | 1 | 441.62 | 58.09 |
+| [`ui.table._text`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-text-function-text-state-x-y-width-height-text-color-size-weight-400-center-false-src-ui-table-ml-403002603) | `src/ui/table.ml:52` | 3 | 1 | 1 | 0 | 0 | 310.23 | 72.01 |
+| [`ui.table._visibleRows`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-visiblerows-function-visiblerows-height-src-ui-table-ml-91834810) | `src/ui/table.ml:191` | 5 | 4 | 2 | 1 | 1 | 114.45 | 70.07 |
+| [`ui.table.create`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-create-function-create-window-x-y-width-height-src-ui-table-ml-42659131) | `src/ui/table.ml:372` | 3 | 1 | 1 | 0 | 0 | 103.61 | 75.35 |
+| [`ui.table.move`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-move-function-move-state-x-y-width-height-src-ui-table-ml-1322315492) | `src/ui/table.ml:398` | 9 | 7 | 1 | 0 | 0 | 200.16 | 62.94 |
+| [`ui.table.onEvent`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-onevent-function-onevent-state-event-src-ui-table-ml-819155676) | `src/ui/table.ml:420` | 57 | 62 | 35 | 56 | 3 | 3778.55 | 31.94 |
+| [`ui.table.render`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-render-function-render-state-header-void-paintrow-void-emptykey-profiles-empty-src-ui-table-ml-23776739) | `src/ui/table.ml:300` | 61 | 61 | 16 | 25 | 3 | 4987.43 | 33.01 |
+| [`ui.table.scrollbarGeometry`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-scrollbargeometry-function-scrollbargeometry-rows-visible-first-trackheight-src-ui-table-ml-775219632) | `src/ui/table.ml:211` | 13 | 16 | 8 | 7 | 1 | 575 | 55.3 |
+| [`ui.table.selected`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-selected-function-selected-state-src-ui-table-ml-1127366934) | `src/ui/table.ml:388` | 3 | 1 | 1 | 0 | 0 | 33 | 78.82 |
+| [`ui.table.setRows`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-setrows-function-setrows-state-rows-src-ui-table-ml-711763831) | `src/ui/table.ml:376` | 11 | 7 | 4 | 3 | 1 | 318.58 | 59.22 |
+| [`ui.table.show`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-show-function-show-state-visible-src-ui-table-ml-1677832692) | `src/ui/table.ml:408` | 7 | 6 | 2 | 1 | 1 | 157.17 | 65.92 |
+| [`ui.table.takeActivated`](File-src-ui-table-ml-2035537134.md#function-function-ui-table-takeactivated-function-takeactivated-state-src-ui-table-ml-252822342) | `src/ui/table.ml:392` | 5 | 3 | 1 | 0 | 0 | 65.73 | 71.89 |
+| [`ui.terminal._absCell`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-abscell-function-abscell-screen-line-col-src-ui-terminal-ml-586995159) | `src/ui/terminal.ml:223` | 8 | 9 | 4 | 3 | 1 | 411.2 | 61.46 |
+| [`ui.terminal._appendInput`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-appendinput-function-appendinput-state-data-src-ui-terminal-ml-1063259678) | `src/ui/terminal.ml:127` | 5 | 4 | 3 | 2 | 1 | 187.98 | 68.43 |
+| [`ui.terminal._bgColor`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-bgcolor-function-bgcolor-cell-src-ui-terminal-ml-1827127105) | `src/ui/terminal.ml:122` | 4 | 3 | 2 | 1 | 1 | 141.78 | 71.53 |
+| [`ui.terminal._cellClass`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-cellclass-function-cellclass-cp-src-ui-terminal-ml-1866045334) | `src/ui/terminal.ml:232` | 9 | 13 | 10 | 9 | 1 | 348.29 | 60.04 |
+| [`ui.terminal._cellFor`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-cellfor-function-cellfor-screen-back-row-col-src-ui-terminal-ml-2091940848) | `src/ui/terminal.ml:207` | 11 | 10 | 4 | 4 | 2 | 464.08 | 58.07 |
+| [`ui.terminal._cellFromPoint`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-cellfrompoint-function-cellfrompoint-state-x-y-src-ui-terminal-ml-1462531897) | `src/ui/terminal.ml:533` | 6 | 5 | 3 | 2 | 1 | 532.5 | 63.53 |
+| [`ui.terminal._clamp`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-clamp-function-clamp-value-first-last-src-ui-terminal-ml-22172060) | `src/ui/terminal.ml:452` | 5 | 5 | 3 | 2 | 1 | 118.03 | 69.84 |
+| [`ui.terminal._colorRef`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-colorref-function-colorref-r-g-bl-src-ui-terminal-ml-1432934990) | `src/ui/terminal.ml:63` | 3 | 1 | 1 | 0 | 0 | 95.18 | 75.6 |
+| [`ui.terminal._colors`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-colors-function-colors-cell-src-ui-terminal-ml-1066404123) | `src/ui/terminal.ml:672` | 6 | 5 | 2 | 1 | 1 | 210.91 | 66.48 |
+| [`ui.terminal._copy`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-copy-function-copy-state-src-ui-terminal-ml-591091470) | `src/ui/terminal.ml:540` | 5 | 4 | 2 | 1 | 1 | 178.38 | 68.72 |
+| [`ui.terminal._fgColor`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-fgcolor-function-fgcolor-cell-src-ui-terminal-ml-1784485905) | `src/ui/terminal.ml:105` | 16 | 14 | 6 | 6 | 2 | 760.95 | 52.75 |
+| [`ui.terminal._indexedColor`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-indexedcolor-function-indexedcolor-index-src-ui-terminal-ml-1558269861) | `src/ui/terminal.ml:92` | 12 | 9 | 4 | 3 | 1 | 466.15 | 57.24 |
+| [`ui.terminal._key`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-key-function-key-state-event-src-ui-terminal-ml-1318925998) | `src/ui/terminal.ml:569` | 32 | 38 | 39 | 49 | 2 | 2443.41 | 38.2 |
+| [`ui.terminal._layout`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-layout-function-layout-state-src-ui-terminal-ml-244755856) | `src/ui/terminal.ml:458` | 16 | 13 | 3 | 2 | 1 | 676.53 | 53.51 |
+| [`ui.terminal._level`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-level-function-level-n-src-ui-terminal-ml-989000345) | `src/ui/terminal.ml:86` | 5 | 5 | 3 | 2 | 1 | 129.27 | 69.56 |
+| [`ui.terminal._lineAt`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-lineat-function-lineat-state-row-src-ui-terminal-ml-1026625870) | `src/ui/terminal.ml:219` | 3 | 1 | 1 | 0 | 0 | 93.77 | 75.65 |
+| [`ui.terminal._modifier`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-modifier-function-modifier-shift-ctrl-alt-src-ui-terminal-ml-1564610965) | `src/ui/terminal.ml:133` | 7 | 8 | 4 | 3 | 1 | 191.82 | 65.04 |
+| [`ui.terminal._palette`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-palette-function-palette-index-src-ui-terminal-ml-1405435303) | `src/ui/terminal.ml:67` | 18 | 31 | 16 | 15 | 1 | 1291.36 | 48.68 |
+| [`ui.terminal._paste`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-paste-function-paste-state-src-ui-terminal-ml-269319874) | `src/ui/terminal.ml:555` | 5 | 4 | 3 | 2 | 1 | 216.22 | 68 |
+| [`ui.terminal._pasteText`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-pastetext-function-pastetext-text-src-ui-terminal-ml-1754116982) | `src/ui/terminal.ml:327` | 19 | 15 | 6 | 11 | 3 | 565 | 52.03 |
+| [`ui.terminal._queue`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-queue-function-queue-state-data-src-ui-terminal-ml-1231525610) | `src/ui/terminal.ml:546` | 8 | 6 | 3 | 2 | 1 | 206.44 | 63.69 |
+| [`ui.terminal._rowEnd`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-rowend-function-rowend-screen-line-src-ui-terminal-ml-1785897639) | `src/ui/terminal.ml:361` | 8 | 6 | 3 | 3 | 2 | 210.91 | 63.62 |
+| [`ui.terminal._scroll`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-scroll-function-scroll-state-offset-src-ui-terminal-ml-1378339421) | `src/ui/terminal.ml:561` | 7 | 6 | 2 | 1 | 1 | 218.51 | 64.92 |
+| [`ui.terminal._selBounds`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-selbounds-function-selbounds-state-src-ui-terminal-ml-1862578702) | `src/ui/terminal.ml:256` | 13 | 10 | 4 | 3 | 1 | 347.83 | 57.37 |
+| [`ui.terminal._selectionColumns`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-selectioncolumns-function-selectioncolumns-state-line-src-ui-terminal-ml-1606988864) | `src/ui/terminal.ml:270` | 12 | 16 | 8 | 7 | 1 | 670.9 | 55.59 |
+| [`ui.terminal._selectionText`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-selectiontext-function-selectiontext-state-src-ui-terminal-ml-367669910) | `src/ui/terminal.ml:283` | 43 | 38 | 13 | 23 | 3 | 1579.6 | 40.22 |
+| [`ui.terminal._wordBounds`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-wordbounds-function-wordbounds-state-line-col-src-ui-terminal-ml-1217893078) | `src/ui/terminal.ml:242` | 13 | 10 | 6 | 5 | 1 | 610.37 | 55.39 |
+| [`ui.terminal.contains`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-contains-function-contains-state-x-y-src-ui-terminal-ml-1481131365) | `src/ui/terminal.ml:602` | 3 | 1 | 1 | 0 | 0 | 236.35 | 72.84 |
+| [`ui.terminal.create`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-create-function-create-window-x-y-width-height-src-ui-terminal-ml-567257573) | `src/ui/terminal.ml:475` | 5 | 3 | 1 | 0 | 0 | 269.34 | 67.6 |
+| [`ui.terminal.destroy`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-destroy-function-destroy-state-src-ui-terminal-ml-1662725354) | `src/ui/terminal.ml:525` | 7 | 6 | 2 | 1 | 1 | 146.95 | 66.12 |
+| [`ui.terminal.focus`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-focus-function-focus-state-src-ui-terminal-ml-895908398) | `src/ui/terminal.ml:508` | 6 | 5 | 2 | 1 | 1 | 129.27 | 67.97 |
+| [`ui.terminal.keyText`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-keytext-function-keytext-key-shift-ctrl-alt-src-ui-terminal-ml-820890144) | `src/ui/terminal.ml:141` | 51 | 92 | 46 | 67 | 2 | 3620.93 | 31.65 |
+| [`ui.terminal.move`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-move-function-move-state-x-y-width-height-src-ui-terminal-ml-836148684) | `src/ui/terminal.ml:498` | 9 | 9 | 6 | 5 | 1 | 347.84 | 60.58 |
+| [`ui.terminal.onEvent`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-onevent-function-onevent-state-event-src-ui-terminal-ml-546910724) | `src/ui/terminal.ml:606` | 65 | 61 | 26 | 40 | 3 | 3755.23 | 31.93 |
+| [`ui.terminal.promptLine`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-promptline-function-promptline-state-src-ui-terminal-ml-470787150) | `src/ui/terminal.ml:352` | 8 | 9 | 5 | 4 | 1 | 286.73 | 62.42 |
+| [`ui.terminal.render`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-render-function-render-state-src-ui-terminal-ml-1502955302) | `src/ui/terminal.ml:679` | 58 | 52 | 22 | 44 | 5 | 4292.5 | 33.14 |
+| [`ui.terminal.screen`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-screen-function-screen-state-src-ui-terminal-ml-1195927586) | `src/ui/terminal.ml:347` | 4 | 3 | 2 | 1 | 1 | 74.01 | 73.51 |
+| [`ui.terminal.scrollbarGeometry`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-scrollbargeometry-function-scrollbargeometry-history-rows-offset-trackheight-src-ui-terminal-ml-1624299663) | `src/ui/terminal.ml:193` | 13 | 16 | 8 | 7 | 1 | 600.28 | 55.17 |
+| [`ui.terminal.setFont`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-setfont-function-setfont-state-face-size-src-ui-terminal-ml-1398801636) | `src/ui/terminal.ml:481` | 8 | 9 | 4 | 3 | 1 | 291.43 | 62.51 |
+| [`ui.terminal.show`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-show-function-show-state-visible-src-ui-terminal-ml-1215819272) | `src/ui/terminal.ml:515` | 9 | 9 | 3 | 2 | 1 | 227.43 | 62.28 |
+| [`ui.terminal.takeInput`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-takeinput-function-takeinput-state-src-ui-terminal-ml-1663774536) | `src/ui/terminal.ml:431` | 12 | 11 | 4 | 3 | 1 | 371.33 | 57.93 |
+| [`ui.terminal.takeSizeDirty`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-takesizedirty-function-takesizedirty-state-src-ui-terminal-ml-884722542) | `src/ui/terminal.ml:444` | 6 | 5 | 2 | 1 | 1 | 112 | 68.41 |
+| [`ui.terminal.updateDpi`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-updatedpi-function-updatedpi-state-src-ui-terminal-ml-484340686) | `src/ui/terminal.ml:491` | 6 | 4 | 1 | 0 | 0 | 438.86 | 64.39 |
+| [`ui.terminal.visibleText`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-visibletext-function-visibletext-state-maxlines-maxbytes-0-src-ui-terminal-ml-2017716455) | `src/ui/terminal.ml:372` | 31 | 30 | 15 | 21 | 3 | 1347.13 | 43.54 |
+| [`ui.terminal.write`](File-src-ui-terminal-ml-503677160.md#function-function-ui-terminal-write-function-write-state-data-src-ui-terminal-ml-300611560) | `src/ui/terminal.ml:404` | 26 | 23 | 9 | 14 | 3 | 1013.76 | 46.88 |
+| [`ui.unlock._confirm`](File-src-ui-unlock-ml-1263041860.md#function-function-ui-unlock-confirm-function-confirm-state-id-src-ui-unlock-ml-1843763847) | `src/ui/unlock.ml:73` | 7 | 6 | 2 | 1 | 1 | 274.02 | 64.23 |
+| [`ui.unlock._padlock`](File-src-ui-unlock-ml-1263041860.md#function-function-ui-unlock-padlock-function-padlock-app-state-src-ui-unlock-ml-2022286637) | `src/ui/unlock.ml:36` | 12 | 10 | 1 | 0 | 0 | 1311.1 | 54.49 |
+| [`ui.unlock._rounded`](File-src-ui-unlock-ml-1263041860.md#function-function-ui-unlock-rounded-function-rounded-canvas-y-width-height-insets-color-src-ui-unlock-ml-1157788736) | `src/ui/unlock.ml:25` | 10 | 7 | 2 | 1 | 1 | 610 | 58.41 |
+| [`ui.unlock.ask`](File-src-ui-unlock-ml-1263041860.md#function-function-ui-unlock-ask-function-ask-app-owner-createmode-title-hint-errortext-oktext-src-ui-unlock-ml-304539603) | `src/ui/unlock.ml:49` | 23 | 19 | 3 | 2 | 1 | 1658.87 | 47.35 |
+| [`vault.vault.create`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-create-function-create-path-password-src-vault-vault-ml-1286835969) | `src/vault/vault.ml:217` | 34 | 27 | 9 | 8 | 1 | 1642.65 | 42.87 |
+| [`vault.vault.getProfileSecret`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-getprofilesecret-function-getprofilesecret-vault-profileid-field-src-vault-vault-ml-602463601) | `src/vault/vault.ml:513` | 10 | 10 | 3 | 2 | 1 | 539.11 | 58.66 |
+| [`vault.vault.getSetting`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-getsetting-function-getsetting-vault-key-fallback-src-vault-vault-ml-1456904206) | `src/vault/vault.ml:548` | 8 | 9 | 5 | 4 | 1 | 435 | 61.15 |
+| [`vault.vault.hasProfileSecret`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-hasprofilesecret-function-hasprofilesecret-vault-profileid-field-src-vault-vault-ml-867455025) | `src/vault/vault.ml:528` | 6 | 5 | 2 | 1 | 1 | 304.23 | 65.37 |
+| [`vault.vault.lock`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-lock-function-lock-vault-src-vault-vault-ml-1356143581) | `src/vault/vault.ml:305` | 11 | 9 | 3 | 2 | 1 | 313.82 | 59.4 |
+| [`vault.vault.openWithKey`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-openwithkey-function-openwithkey-key-nonce-sealed-aad-src-vault-vault-ml-1999980015) | `src/vault/vault.ml:356` | 3 | 1 | 1 | 0 | 0 | 124 | 74.8 |
+| [`vault.vault.planPasswordChange`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-planpasswordchange-function-planpasswordchange-vault-currentpassword-newpassword-src-vault-vault-ml-86900870) | `src/vault/vault.ml:383` | 13 | 10 | 5 | 4 | 1 | 542.84 | 55.88 |
+| [`vault.vault.rekeyAbort`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeyabort-function-rekeyabort-vault-src-vault-vault-ml-423456021) | `src/vault/vault.ml:476` | 4 | 2 | 1 | 0 | 0 | 85.95 | 73.19 |
+| [`vault.vault.rekeyCommit`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeycommit-function-rekeycommit-vault-plan-src-vault-vault-ml-1277612960) | `src/vault/vault.ml:463` | 10 | 9 | 2 | 1 | 1 | 375 | 59.89 |
+| [`vault.vault.rekeyMeta`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeymeta-function-rekeymeta-vault-plan-src-vault-vault-ml-93871452) | `src/vault/vault.ml:450` | 8 | 6 | 2 | 1 | 1 | 443.97 | 61.49 |
+| [`vault.vault.rekeyProfileSecrets`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeyprofilesecrets-function-rekeyprofilesecrets-vault-plan-src-vault-vault-ml-198723126) | `src/vault/vault.ml:411` | 34 | 30 | 8 | 11 | 2 | 1818.76 | 42.69 |
+| [`vault.vault.rekeyStart`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-rekeystart-function-rekeystart-vault-src-vault-vault-ml-852908585) | `src/vault/vault.ml:399` | 7 | 7 | 3 | 2 | 1 | 247.59 | 64.4 |
+| [`vault.vault.sealWithKey`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-sealwithkey-function-sealwithkey-key-plaintext-aad-src-vault-vault-ml-1387470741) | `src/vault/vault.ml:345` | 5 | 3 | 1 | 0 | 0 | 200.67 | 68.5 |
+| [`vault.vault.setProfileSecret`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-setprofilesecret-function-setprofilesecret-vault-profileid-field-value-src-vault-vault-ml-1640676258) | `src/vault/vault.ml:496` | 12 | 12 | 4 | 3 | 1 | 686.48 | 56.06 |
+| [`vault.vault.setSetting`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-setsetting-function-setsetting-vault-key-value-src-vault-vault-ml-886656057) | `src/vault/vault.ml:561` | 7 | 7 | 3 | 2 | 1 | 307.67 | 63.74 |
+| [`vault.vault.subkey`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-subkey-function-subkey-vault-purpose-src-vault-vault-ml-1751639813) | `src/vault/vault.ml:326` | 5 | 4 | 2 | 1 | 1 | 175.69 | 68.77 |
+| [`vault.vault.subkeyWith`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-subkeywith-function-subkeywith-masterkey-salt-purpose-src-vault-vault-ml-519918106) | `src/vault/vault.ml:337` | 3 | 1 | 1 | 0 | 0 | 105.49 | 75.29 |
+| [`vault.vault.unlock`](File-src-vault-vault-ml-1920187336.md#function-function-vault-vault-unlock-function-unlock-path-password-src-vault-vault-ml-2009542561) | `src/vault/vault.ml:255` | 44 | 37 | 8 | 7 | 1 | 1856.99 | 40.19 |
 
 ## Code duplication
 
 A clone group is an exact sequence of 6 normalized, contiguous code lines found more than once. Comments and formatting whitespace are ignored. Duplicated-line totals count overlapping windows only once.
 
-Found 211 clone group(s). At most 200 groups are shown.
+Found 46 clone group(s). At most 46 groups are shown.
 
 <details>
 <summary>Clone 1 — 2 occurrences</summary>
@@ -544,8 +748,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     _zero ( keyBytes )
     _zero ( resultLength )
 
-- [`src/crypto/cngfile.ml:206`](File-src-crypto-cngfile-ml-2092990283.md)
-- [`src/crypto/cngfile.ml:296`](File-src-crypto-cngfile-ml-2092990283.md)
+- [`src/crypto/cngfile.ml:204`](File-src-crypto-cngfile-ml-2092990283.md)
+- [`src/crypto/cngfile.ml:294`](File-src-crypto-cngfile-ml-2092990283.md)
 
 </details>
 
@@ -559,7 +763,7 @@ Found 211 clone group(s). At most 200 groups are shown.
     buffer [ offset + 3 ] = ( value >> 24 ) & 0xFF
     end function
 
-- [`src/crypto/cngfile.ml:64`](File-src-crypto-cngfile-ml-2092990283.md)
+- [`src/crypto/cngfile.ml:62`](File-src-crypto-cngfile-ml-2092990283.md)
 - [`src/crypto/pfx.ml:94`](File-src-crypto-pfx-ml-764567697.md)
 
 </details>
@@ -574,7 +778,7 @@ Found 211 clone group(s). At most 200 groups are shown.
     end for
     return value
 
-- [`src/crypto/cngfile.ml:79`](File-src-crypto-cngfile-ml-2092990283.md)
+- [`src/crypto/cngfile.ml:77`](File-src-crypto-cngfile-ml-2092990283.md)
 - [`src/crypto/pfx.ml:70`](File-src-crypto-pfx-ml-764567697.md)
 
 </details>
@@ -589,7 +793,7 @@ Found 211 clone group(s). At most 200 groups are shown.
     return value
     end function
 
-- [`src/crypto/cngfile.ml:80`](File-src-crypto-cngfile-ml-2092990283.md)
+- [`src/crypto/cngfile.ml:78`](File-src-crypto-cngfile-ml-2092990283.md)
 - [`src/crypto/pfx.ml:71`](File-src-crypto-pfx-ml-764567697.md)
 
 </details>
@@ -651,7 +855,7 @@ Found 211 clone group(s). At most 200 groups are shown.
 
 - [`src/ssh/auth.ml:244`](File-src-ssh-auth-ml-540181426.md)
 - [`src/ssh/hostkey.ml:46`](File-src-ssh-hostkey-ml-1577477113.md)
-- [`src/ssh/session.ml:73`](File-src-ssh-session-ml-550306554.md)
+- [`src/ssh/session.ml:75`](File-src-ssh-session-ml-550306554.md)
 - [`src/ssh/transport.ml:89`](File-src-ssh-transport-ml-815528325.md)
 - [`src/ssh/wire.ml:38`](File-src-ssh-wire-ml-1784833683.md)
 
@@ -669,7 +873,7 @@ Found 211 clone group(s). At most 200 groups are shown.
 
 - [`src/ssh/auth.ml:245`](File-src-ssh-auth-ml-540181426.md)
 - [`src/ssh/hostkey.ml:47`](File-src-ssh-hostkey-ml-1577477113.md)
-- [`src/ssh/session.ml:74`](File-src-ssh-session-ml-550306554.md)
+- [`src/ssh/session.ml:76`](File-src-ssh-session-ml-550306554.md)
 - [`src/ssh/transport.ml:90`](File-src-ssh-transport-ml-815528325.md)
 - [`src/ssh/wire.ml:39`](File-src-ssh-wire-ml-1784833683.md)
 
@@ -687,7 +891,7 @@ Found 211 clone group(s). At most 200 groups are shown.
 
 - [`src/ssh/auth.ml:246`](File-src-ssh-auth-ml-540181426.md)
 - [`src/ssh/hostkey.ml:48`](File-src-ssh-hostkey-ml-1577477113.md)
-- [`src/ssh/session.ml:75`](File-src-ssh-session-ml-550306554.md)
+- [`src/ssh/session.ml:77`](File-src-ssh-session-ml-550306554.md)
 - [`src/ssh/transport.ml:91`](File-src-ssh-transport-ml-815528325.md)
 - [`src/ssh/wire.ml:40`](File-src-ssh-wire-ml-1784833683.md)
 
@@ -883,8 +1087,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     if recipient != ch . localId or typeof ( amount ) != "int" then return _error ( "malformed window adjust" ) end if
     granted = _grantWindow ( ch , amount )
 
-- [`src/ssh/session.ml:103`](File-src-ssh-session-ml-550306554.md)
-- [`src/ssh/session.ml:398`](File-src-ssh-session-ml-550306554.md)
+- [`src/ssh/session.ml:105`](File-src-ssh-session-ml-550306554.md)
+- [`src/ssh/session.ml:405`](File-src-ssh-session-ml-550306554.md)
 
 </details>
 
@@ -898,8 +1102,8 @@ Found 211 clone group(s). At most 200 groups are shown.
     granted = _grantWindow ( ch , amount )
     if typeof ( granted ) == "error" then return granted end if
 
-- [`src/ssh/session.ml:104`](File-src-ssh-session-ml-550306554.md)
-- [`src/ssh/session.ml:399`](File-src-ssh-session-ml-550306554.md)
+- [`src/ssh/session.ml:106`](File-src-ssh-session-ml-550306554.md)
+- [`src/ssh/session.ml:406`](File-src-ssh-session-ml-550306554.md)
 
 </details>
 
@@ -915,7 +1119,7 @@ Found 211 clone group(s). At most 200 groups are shown.
 
 - [`src/storage/hostkeys.ml:90`](File-src-storage-hostkeys-ml-2088291033.md)
 - [`src/storage/keys.ml:113`](File-src-storage-keys-ml-1654973639.md)
-- [`src/storage/profiles.ml:115`](File-src-storage-profiles-ml-1275066173.md)
+- [`src/storage/profiles.ml:152`](File-src-storage-profiles-ml-1275066173.md)
 
 </details>
 
@@ -931,7 +1135,7 @@ Found 211 clone group(s). At most 200 groups are shown.
 
 - [`src/storage/hostkeys.ml:91`](File-src-storage-hostkeys-ml-2088291033.md)
 - [`src/storage/keys.ml:114`](File-src-storage-keys-ml-1654973639.md)
-- [`src/storage/profiles.ml:116`](File-src-storage-profiles-ml-1275066173.md)
+- [`src/storage/profiles.ml:153`](File-src-storage-profiles-ml-1275066173.md)
 
 </details>
 
@@ -948,8 +1152,8 @@ Found 211 clone group(s). At most 200 groups are shown.
 - [`src/storage/hostkeys.ml:92`](File-src-storage-hostkeys-ml-2088291033.md)
 - [`src/storage/keys.ml:115`](File-src-storage-keys-ml-1654973639.md)
 - [`src/storage/keys.ml:150`](File-src-storage-keys-ml-1654973639.md)
-- [`src/storage/profiles.ml:117`](File-src-storage-profiles-ml-1275066173.md)
-- [`src/vault/vault.ml:390`](File-src-vault-vault-ml-1920187336.md)
+- [`src/storage/profiles.ml:154`](File-src-storage-profiles-ml-1275066173.md)
+- [`src/vault/vault.ml:415`](File-src-vault-vault-ml-1920187336.md)
 
 </details>
 
@@ -966,13 +1170,43 @@ Found 211 clone group(s). At most 200 groups are shown.
 - [`src/storage/hostkeys.ml:93`](File-src-storage-hostkeys-ml-2088291033.md)
 - [`src/storage/keys.ml:116`](File-src-storage-keys-ml-1654973639.md)
 - [`src/storage/keys.ml:151`](File-src-storage-keys-ml-1654973639.md)
-- [`src/storage/profiles.ml:118`](File-src-storage-profiles-ml-1275066173.md)
-- [`src/vault/vault.ml:391`](File-src-vault-vault-ml-1920187336.md)
+- [`src/storage/profiles.ml:155`](File-src-storage-profiles-ml-1275066173.md)
+- [`src/vault/vault.ml:416`](File-src-vault-vault-ml-1920187336.md)
 
 </details>
 
 <details>
 <summary>Clone 29 — 2 occurrences</summary>
+
+    if typeof ( stmt ) == "error" then return stmt end if
+    rows = [ ]
+    while true
+    rc = try ( sqlite . step ( stmt ) )
+    if typeof ( rc ) == "error" then
+    sqlite . finalize ( stmt )
+
+- [`src/storage/keys.ml:148`](File-src-storage-keys-ml-1654973639.md)
+- [`src/vault/vault.ml:413`](File-src-vault-vault-ml-1920187336.md)
+
+</details>
+
+<details>
+<summary>Clone 30 — 2 occurrences</summary>
+
+    rows = [ ]
+    while true
+    rc = try ( sqlite . step ( stmt ) )
+    if typeof ( rc ) == "error" then
+    sqlite . finalize ( stmt )
+    return rc
+
+- [`src/storage/keys.ml:149`](File-src-storage-keys-ml-1654973639.md)
+- [`src/vault/vault.ml:414`](File-src-vault-vault-ml-1920187336.md)
+
+</details>
+
+<details>
+<summary>Clone 31 — 2 occurrences</summary>
 
     _blankSpan ( s , row , 0 , s . cols )
     row = row + 1
@@ -987,7 +1221,7 @@ Found 211 clone group(s). At most 200 groups are shown.
 </details>
 
 <details>
-<summary>Clone 30 — 2 occurrences</summary>
+<summary>Clone 32 — 2 occurrences</summary>
 
     end if
     end if
@@ -997,12 +1231,12 @@ Found 211 clone group(s). At most 200 groups are shown.
     end function
 
 - [`src/terminal/vt.ml:542`](File-src-terminal-vt-ml-1987677264.md)
-- [`src/ui/app.ml:2869`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2963`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 31 — 3 occurrences</summary>
+<summary>Clone 33 — 3 occurrences</summary>
 
     index = darkform . listIndex ( form . list )
     if index < 0 or index >= len ( form . items ) then
@@ -1011,48 +1245,31 @@ Found 211 clone group(s). At most 200 groups are shown.
     end if
     record = form . items [ index ]
 
-- [`src/ui/app.ml:1412`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1470`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1492`](File-src-ui-app-ml-813605403.md)
-
-</details>
-
-<details>
-<summary>Clone 32 — 4 occurrences</summary>
-
-    global _hint
-    global _bConnect
-    global _bNew
-    global _bEdit
-    global _bDelete
-    global _bKeys
-
-- [`src/ui/app.ml:1917`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1954`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3601`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:609`](File-src-ui-app-ml-813605403.md)
-
-</details>
-
-<details>
-<summary>Clone 33 — 3 occurrences</summary>
-
-    global _bConnect
-    global _bNew
-    global _bEdit
-    global _bDelete
-    global _bKeys
-    global _bAi
-
-- [`src/ui/app.ml:1918`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1955`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3602`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1382`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1440`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1462`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
 <summary>Clone 34 — 3 occurrences</summary>
 
+    global _bConnect
+    global _bNew
+    global _bEdit
+    global _bDelete
+    global _bKeys
+    global _bAi
+
+- [`src/ui/app.ml:1942`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1982`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3801`](File-src-ui-app-ml-813605403.md)
+
+</details>
+
+<details>
+<summary>Clone 35 — 3 occurrences</summary>
+
     global _bNew
     global _bEdit
     global _bDelete
@@ -1060,121 +1277,121 @@ Found 211 clone group(s). At most 200 groups are shown.
     global _bAi
     global _bSettings
 
-- [`src/ui/app.ml:1919`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:1956`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3603`](File-src-ui-app-ml-813605403.md)
-
-</details>
-
-<details>
-<summary>Clone 35 — 2 occurrences</summary>
-
-    global _bEdit
-    global _bDelete
-    global _bKeys
-    global _bAi
-    global _bSettings
-    global _bFiles
-
-- [`src/ui/app.ml:1920`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3604`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1943`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1983`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3802`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
 <summary>Clone 36 — 2 occurrences</summary>
 
+    global _bEdit
     global _bDelete
     global _bKeys
     global _bAi
     global _bSettings
     global _bFiles
-    global _bTabAi
 
-- [`src/ui/app.ml:1921`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3605`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1944`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3803`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 37 — 3 occurrences</summary>
+<summary>Clone 37 — 2 occurrences</summary>
 
-    global _profileList
+    global _bDelete
+    global _bKeys
+    global _bAi
+    global _bSettings
+    global _bFiles
+    global _bStats
+
+- [`src/ui/app.ml:1945`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3804`](File-src-ui-app-ml-813605403.md)
+
+</details>
+
+<details>
+<summary>Clone 38 — 3 occurrences</summary>
+
     global _hint
     global _bConnect
     global _bNew
     global _bEdit
     global _bDelete
+    global _bKeys
 
-- [`src/ui/app.ml:1953`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:3600`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:608`](File-src-ui-app-ml-813605403.md)
-
-</details>
-
-<details>
-<summary>Clone 38 — 2 occurrences</summary>
-
-    if tab is void then return 0 end if
-    profile = _profileById ( tab . profileId )
-    if profile is void then
-    _setStatus ( i18n . t ( "status.no_profile" ) , "error" )
-    return 0
-    end if
-
-- [`src/ui/app.ml:2490`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2505`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:1981`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3800`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:595`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
 <summary>Clone 39 — 2 occurrences</summary>
 
-    if not tab . closed then
     appsession . dispose ( tab . sess )
     tab . sess = void
     tab . closed = true
-    _logEvent ( tab , "disconnect" )
+    tab . title = tab . title + i18n . t ( "status.disconnected_suffix" )
     _closeLog ( tab )
+    _syncChrome ( )
 
-- [`src/ui/app.ml:2517`](File-src-ui-app-ml-813605403.md)
 - [`src/ui/app.ml:2544`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:3116`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
 <summary>Clone 40 — 2 occurrences</summary>
 
-    appsession . dispose ( tab . sess )
-    tab . sess = void
-    tab . closed = true
-    _logEvent ( tab , "disconnect" )
-    _closeLog ( tab )
+    if tab is void then return 0 end if
+    profile = _profileById ( tab . profileId )
+    if not profiles . sameTarget ( profile , tab . connectionProfile ) then
+    _setStatus ( i18n . t ( "status.profile_changed" ) , "error" )
+    return 0
     end if
 
-- [`src/ui/app.ml:2518`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:2545`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2572`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2587`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
 <summary>Clone 41 — 2 occurrences</summary>
 
-    i = 0
-    while i < len ( values )
-    if values [ i ] == value then return i end if
-    i = i + 1
-    end while
-    return 0
+    if not tab . closed then
+    appsession . dispose ( tab . sess )
+    tab . sess = void
+    tab . closed = true
+    _closeLog ( tab )
+    end if
 
-- [`src/ui/app.ml:455`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:465`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2599`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:2626`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
 <summary>Clone 42 — 2 occurrences</summary>
 
+    i = 0
+    while i < len ( values )
+    if values [ i ] == value then return i end if
+    i = i + 1
+    end while
+    return 0
+
+- [`src/ui/app.ml:439`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:449`](File-src-ui-app-ml-813605403.md)
+
+</details>
+
+<details>
+<summary>Clone 43 — 2 occurrences</summary>
+
     while i < len ( values )
     if values [ i ] == value then return i end if
     i = i + 1
@@ -1182,2569 +1399,53 @@ Found 211 clone group(s). At most 200 groups are shown.
     return 0
     end function
 
-- [`src/ui/app.ml:456`](File-src-ui-app-ml-813605403.md)
-- [`src/ui/app.ml:466`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:440`](File-src-ui-app-ml-813605403.md)
+- [`src/ui/app.ml:450`](File-src-ui-app-ml-813605403.md)
 
 </details>
 
 <details>
-<summary>Clone 43 — 7 occurrences</summary>
+<summary>Clone 44 — 2 occurrences</summary>
 
-    function _writeU32LE ( buf , off , value )
-    buf [ off ] = value & 255
-    buf [ off + 1 ] = ( value >> 8 ) & 255
-    buf [ off + 2 ] = ( value >> 16 ) & 255
-    buf [ off + 3 ] = ( value >> 24 ) & 255
-    return buf
+    nameW = widths [ 0 ]
+    middleW = widths [ 1 ]
+    lastW = widths [ 2 ]
+    osW = widths [ 3 ]
+    fpW = widths [ 4 ]
+    lastX = nameW + middleW
 
-- [`src/ui/button.ml:142`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:216`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:354`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:201`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:217`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:288`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:218`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 44 — 7 occurrences</summary>
-
-    buf [ off ] = value & 255
-    buf [ off + 1 ] = ( value >> 8 ) & 255
-    buf [ off + 2 ] = ( value >> 16 ) & 255
-    buf [ off + 3 ] = ( value >> 24 ) & 255
-    return buf
-    end function
-
-- [`src/ui/button.ml:143`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:217`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:355`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:202`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:218`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:289`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:219`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 45 — 7 occurrences</summary>
-
-    function _utf16z ( text )
-    data = bytes ( text )
-    output = bytes ( len ( data ) * 2 + 2 , 0 )
-    i = 0
-    while i < len ( data )
-    output [ i * 2 ] = data [ i ]
-
-- [`src/ui/button.ml:165`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:263`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:383`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:230`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:245`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:409`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:241`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 46 — 7 occurrences</summary>
-
-    data = bytes ( text )
-    output = bytes ( len ( data ) * 2 + 2 , 0 )
-    i = 0
-    while i < len ( data )
-    output [ i * 2 ] = data [ i ]
-    i = i + 1
-
-- [`src/ui/button.ml:166`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:264`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:384`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:231`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:246`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:410`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:242`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 47 — 7 occurrences</summary>
-
-    output = bytes ( len ( data ) * 2 + 2 , 0 )
-    i = 0
-    while i < len ( data )
-    output [ i * 2 ] = data [ i ]
-    i = i + 1
-    end while
-
-- [`src/ui/button.ml:167`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:265`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:385`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:232`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:247`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:411`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:243`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 48 — 7 occurrences</summary>
-
-    i = 0
-    while i < len ( data )
-    output [ i * 2 ] = data [ i ]
-    i = i + 1
-    end while
-    return output
-
-- [`src/ui/button.ml:168`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:266`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:386`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:233`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:248`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:412`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:244`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 49 — 7 occurrences</summary>
-
-    while i < len ( data )
-    output [ i * 2 ] = data [ i ]
-    i = i + 1
-    end while
-    return output
-    end function
-
-- [`src/ui/button.ml:169`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:267`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:387`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:234`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:249`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:413`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:245`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 50 — 7 occurrences</summary>
-
-    function _stateOf ( hwnd )
-    raw = GetWindowLongPtrW ( hwnd , GWLP_USERDATA )
-    if raw == 0 then return void end if
-    state = nativeValueFromRaw ( raw )
-    if typeof ( state ) != "struct" then return void end if
-    return state
-
-- [`src/ui/button.ml:186`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:284`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:395`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:253`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:257`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:431`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:262`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 51 — 7 occurrences</summary>
-
-    raw = GetWindowLongPtrW ( hwnd , GWLP_USERDATA )
-    if raw == 0 then return void end if
-    state = nativeValueFromRaw ( raw )
-    if typeof ( state ) != "struct" then return void end if
-    return state
-    end function
-
-- [`src/ui/button.ml:187`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:285`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:396`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:254`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:258`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:432`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:263`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 52 — 2 occurrences</summary>
-
-    function _trackLeave ( state )
-    tme = bytes ( 24 , 0 )
-    _writeU32LE ( tme , 0 , 24 )
-    _writeU32LE ( tme , 4 , TME_LEAVE )
-    _writePtrLE ( tme , 8 , state . hwnd )
-    TrackMouseEvent ( tme )
-
-- [`src/ui/button.ml:206`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:495`](File-src-ui-chrome-ml-243430954.md)
-
-</details>
-
-<details>
-<summary>Clone 53 — 2 occurrences</summary>
-
-    tme = bytes ( 24 , 0 )
-    _writeU32LE ( tme , 0 , 24 )
-    _writeU32LE ( tme , 4 , TME_LEAVE )
-    _writePtrLE ( tme , 8 , state . hwnd )
-    TrackMouseEvent ( tme )
-    return 0
-
-- [`src/ui/button.ml:207`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:496`](File-src-ui-chrome-ml-243430954.md)
-
-</details>
-
-<details>
-<summary>Clone 54 — 2 occurrences</summary>
-
-    _writeU32LE ( tme , 0 , 24 )
-    _writeU32LE ( tme , 4 , TME_LEAVE )
-    _writePtrLE ( tme , 8 , state . hwnd )
-    TrackMouseEvent ( tme )
-    return 0
-    end function
-
-- [`src/ui/button.ml:208`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:497`](File-src-ui-chrome-ml-243430954.md)
-
-</details>
-
-<details>
-<summary>Clone 55 — 4 occurrences</summary>
-
-    function _paint ( state )
-    paint = bytes ( 72 , 0 )
-    hdc = BeginPaint ( state . hwnd , paint )
-    if hdc == 0 then return 0 end if
-    rect = bytes ( 16 , 0 )
-    GetClientRect ( state . hwnd , rect )
-
-- [`src/ui/button.ml:216`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/form.ml:452`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:285`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:294`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 56 — 4 occurrences</summary>
-
-    paint = bytes ( 72 , 0 )
-    hdc = BeginPaint ( state . hwnd , paint )
-    if hdc == 0 then return 0 end if
-    rect = bytes ( 16 , 0 )
-    GetClientRect ( state . hwnd , rect )
-    width = _readI32LE ( rect , 8 )
-
-- [`src/ui/button.ml:217`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/form.ml:453`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:286`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:295`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 57 — 4 occurrences</summary>
-
-    hdc = BeginPaint ( state . hwnd , paint )
-    if hdc == 0 then return 0 end if
-    rect = bytes ( 16 , 0 )
-    GetClientRect ( state . hwnd , rect )
-    width = _readI32LE ( rect , 8 )
-    height = _readI32LE ( rect , 12 )
-
-- [`src/ui/button.ml:218`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/form.ml:454`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:287`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:296`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 58 — 5 occurrences</summary>
-
-    function _wndProc ( hwnd , msg , wParam , lParam )
-    state = _stateOf ( hwnd )
-    if state is void then return DefWindowProcW ( hwnd , msg , wParam , lParam ) end if
-    if msg == WM_ERASEBKGND then return 1 end if
-    if msg == WM_PAINT then
-    _paint ( state )
-
-- [`src/ui/button.ml:291`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:505`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:712`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:344`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:370`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 59 — 5 occurrences</summary>
-
-    state = _stateOf ( hwnd )
-    if state is void then return DefWindowProcW ( hwnd , msg , wParam , lParam ) end if
-    if msg == WM_ERASEBKGND then return 1 end if
-    if msg == WM_PAINT then
-    _paint ( state )
-    return 0
-
-- [`src/ui/button.ml:292`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:506`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:713`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:345`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:371`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 60 — 5 occurrences</summary>
-
-    if state is void then return DefWindowProcW ( hwnd , msg , wParam , lParam ) end if
-    if msg == WM_ERASEBKGND then return 1 end if
-    if msg == WM_PAINT then
-    _paint ( state )
-    return 0
-    end if
-
-- [`src/ui/button.ml:293`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:507`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:714`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:346`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:372`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 61 — 7 occurrences</summary>
-
-    function _ensureClass ( )
-    global _classRegistered
-    global _classNameBytes
-    global _procPtr
-    if _classRegistered then return true end if
-    if _procPtr == 0 then _procPtr = nativeCallback ( _wndProc , "wndproc" ) end if
-
-- [`src/ui/button.ml:341`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:577`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:752`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:376`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:828`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1221`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:402`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 62 — 7 occurrences</summary>
-
-    global _classRegistered
-    global _classNameBytes
-    global _procPtr
-    if _classRegistered then return true end if
-    if _procPtr == 0 then _procPtr = nativeCallback ( _wndProc , "wndproc" ) end if
-    if _procPtr == 0 then return false end if
-
-- [`src/ui/button.ml:342`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:578`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:753`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:377`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:829`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1222`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:403`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 63 — 7 occurrences</summary>
-
-    global _classNameBytes
-    global _procPtr
-    if _classRegistered then return true end if
-    if _procPtr == 0 then _procPtr = nativeCallback ( _wndProc , "wndproc" ) end if
-    if _procPtr == 0 then return false end if
-    _classNameBytes = _utf16z ( CLASS_NAME )
-
-- [`src/ui/button.ml:343`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:579`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:754`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:378`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:830`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1223`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:404`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 64 — 7 occurrences</summary>
-
-    global _procPtr
-    if _classRegistered then return true end if
-    if _procPtr == 0 then _procPtr = nativeCallback ( _wndProc , "wndproc" ) end if
-    if _procPtr == 0 then return false end if
-    _classNameBytes = _utf16z ( CLASS_NAME )
-    namePtr = nativeBytesPtr ( _classNameBytes )
-
-- [`src/ui/button.ml:344`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:580`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:755`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:379`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:831`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1224`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:405`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 65 — 7 occurrences</summary>
-
-    if _classRegistered then return true end if
-    if _procPtr == 0 then _procPtr = nativeCallback ( _wndProc , "wndproc" ) end if
-    if _procPtr == 0 then return false end if
-    _classNameBytes = _utf16z ( CLASS_NAME )
-    namePtr = nativeBytesPtr ( _classNameBytes )
-    if namePtr == 0 then return false end if
-
-- [`src/ui/button.ml:345`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:581`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:756`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:380`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:832`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1225`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:406`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 66 — 7 occurrences</summary>
-
-    if _procPtr == 0 then _procPtr = nativeCallback ( _wndProc , "wndproc" ) end if
-    if _procPtr == 0 then return false end if
-    _classNameBytes = _utf16z ( CLASS_NAME )
-    namePtr = nativeBytesPtr ( _classNameBytes )
-    if namePtr == 0 then return false end if
-    cls = bytes ( 72 , 0 )
-
-- [`src/ui/button.ml:346`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:582`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:757`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:381`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:833`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1226`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:407`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 67 — 5 occurrences</summary>
-
-    if _procPtr == 0 then return false end if
-    _classNameBytes = _utf16z ( CLASS_NAME )
-    namePtr = nativeBytesPtr ( _classNameBytes )
-    if namePtr == 0 then return false end if
-    cls = bytes ( 72 , 0 )
-    _writeU32LE ( cls , 0 , 0 )
-
-- [`src/ui/button.ml:347`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:583`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:758`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:382`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:408`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 68 — 5 occurrences</summary>
-
-    _classNameBytes = _utf16z ( CLASS_NAME )
-    namePtr = nativeBytesPtr ( _classNameBytes )
-    if namePtr == 0 then return false end if
-    cls = bytes ( 72 , 0 )
-    _writeU32LE ( cls , 0 , 0 )
-    _writePtrLE ( cls , 8 , _procPtr )
-
-- [`src/ui/button.ml:348`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:584`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:759`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:383`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:409`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 69 — 5 occurrences</summary>
-
-    namePtr = nativeBytesPtr ( _classNameBytes )
-    if namePtr == 0 then return false end if
-    cls = bytes ( 72 , 0 )
-    _writeU32LE ( cls , 0 , 0 )
-    _writePtrLE ( cls , 8 , _procPtr )
-    _writeU32LE ( cls , 16 , 0 )
-
-- [`src/ui/button.ml:349`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:585`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:760`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:384`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:410`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 70 — 5 occurrences</summary>
-
-    if namePtr == 0 then return false end if
-    cls = bytes ( 72 , 0 )
-    _writeU32LE ( cls , 0 , 0 )
-    _writePtrLE ( cls , 8 , _procPtr )
-    _writeU32LE ( cls , 16 , 0 )
-    _writeU32LE ( cls , 20 , 0 )
-
-- [`src/ui/button.ml:350`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:586`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:761`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:385`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:411`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 71 — 5 occurrences</summary>
-
-    cls = bytes ( 72 , 0 )
-    _writeU32LE ( cls , 0 , 0 )
-    _writePtrLE ( cls , 8 , _procPtr )
-    _writeU32LE ( cls , 16 , 0 )
-    _writeU32LE ( cls , 20 , 0 )
-    _writePtrLE ( cls , 24 , GetModuleHandleW ( void ) )
-
-- [`src/ui/button.ml:351`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:587`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:762`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:386`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:412`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 72 — 5 occurrences</summary>
-
-    _writeU32LE ( cls , 0 , 0 )
-    _writePtrLE ( cls , 8 , _procPtr )
-    _writeU32LE ( cls , 16 , 0 )
-    _writeU32LE ( cls , 20 , 0 )
-    _writePtrLE ( cls , 24 , GetModuleHandleW ( void ) )
-    _writePtrLE ( cls , 32 , 0 )
-
-- [`src/ui/button.ml:352`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:588`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:763`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:387`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:413`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 73 — 5 occurrences</summary>
-
-    _writePtrLE ( cls , 8 , _procPtr )
-    _writeU32LE ( cls , 16 , 0 )
-    _writeU32LE ( cls , 20 , 0 )
-    _writePtrLE ( cls , 24 , GetModuleHandleW ( void ) )
-    _writePtrLE ( cls , 32 , 0 )
-    _writePtrLE ( cls , 40 , 0 )
-
-- [`src/ui/button.ml:353`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:589`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:764`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:388`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:414`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 74 — 5 occurrences</summary>
-
-    _writeU32LE ( cls , 16 , 0 )
-    _writeU32LE ( cls , 20 , 0 )
-    _writePtrLE ( cls , 24 , GetModuleHandleW ( void ) )
-    _writePtrLE ( cls , 32 , 0 )
-    _writePtrLE ( cls , 40 , 0 )
-    _writePtrLE ( cls , 48 , 0 )
-
-- [`src/ui/button.ml:354`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:590`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:765`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:389`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:415`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 75 — 5 occurrences</summary>
-
-    _writeU32LE ( cls , 20 , 0 )
-    _writePtrLE ( cls , 24 , GetModuleHandleW ( void ) )
-    _writePtrLE ( cls , 32 , 0 )
-    _writePtrLE ( cls , 40 , 0 )
-    _writePtrLE ( cls , 48 , 0 )
-    _writePtrLE ( cls , 56 , 0 )
-
-- [`src/ui/button.ml:355`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:591`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:766`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:390`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:416`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 76 — 5 occurrences</summary>
-
-    _writePtrLE ( cls , 24 , GetModuleHandleW ( void ) )
-    _writePtrLE ( cls , 32 , 0 )
-    _writePtrLE ( cls , 40 , 0 )
-    _writePtrLE ( cls , 48 , 0 )
-    _writePtrLE ( cls , 56 , 0 )
-    _writePtrLE ( cls , 64 , namePtr )
-
-- [`src/ui/button.ml:356`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:592`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:767`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:391`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:417`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 77 — 5 occurrences</summary>
-
-    _writePtrLE ( cls , 32 , 0 )
-    _writePtrLE ( cls , 40 , 0 )
-    _writePtrLE ( cls , 48 , 0 )
-    _writePtrLE ( cls , 56 , 0 )
-    _writePtrLE ( cls , 64 , namePtr )
-    atom = RegisterClassW ( cls )
-
-- [`src/ui/button.ml:357`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:593`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:768`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:392`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:418`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 78 — 5 occurrences</summary>
-
-    _writePtrLE ( cls , 40 , 0 )
-    _writePtrLE ( cls , 48 , 0 )
-    _writePtrLE ( cls , 56 , 0 )
-    _writePtrLE ( cls , 64 , namePtr )
-    atom = RegisterClassW ( cls )
-    _classRegistered = atom != 0
-
-- [`src/ui/button.ml:358`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:594`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:769`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:393`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:419`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 79 — 7 occurrences</summary>
-
-    _writePtrLE ( cls , 48 , 0 )
-    _writePtrLE ( cls , 56 , 0 )
-    _writePtrLE ( cls , 64 , namePtr )
-    atom = RegisterClassW ( cls )
-    _classRegistered = atom != 0
-    return _classRegistered
-
-- [`src/ui/button.ml:359`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:595`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:770`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:394`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:846`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1241`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:420`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 80 — 7 occurrences</summary>
-
-    _writePtrLE ( cls , 56 , 0 )
-    _writePtrLE ( cls , 64 , namePtr )
-    atom = RegisterClassW ( cls )
-    _classRegistered = atom != 0
-    return _classRegistered
-    end function
-
-- [`src/ui/button.ml:360`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:596`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:771`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:395`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/table.ml:847`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1242`](File-src-ui-terminal-ml-503677160.md)
-- [`src/ui/unlock.ml:421`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 81 — 3 occurrences</summary>
-
-    function show ( state , visible )
-    if state is void then return 0 end if
-    if visible then
-    ShowWindow ( state . hwnd , SW_SHOW )
-    else
-    ShowWindow ( state . hwnd , SW_HIDE )
-
-- [`src/ui/button.ml:445`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:737`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:937`](File-src-ui-table-ml-2035537134.md)
-
-</details>
-
-<details>
-<summary>Clone 82 — 3 occurrences</summary>
-
-    if state is void then return 0 end if
-    if visible then
-    ShowWindow ( state . hwnd , SW_SHOW )
-    else
-    ShowWindow ( state . hwnd , SW_HIDE )
-    end if
-
-- [`src/ui/button.ml:446`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:738`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:938`](File-src-ui-table-ml-2035537134.md)
-
-</details>
-
-<details>
-<summary>Clone 83 — 3 occurrences</summary>
-
-    if visible then
-    ShowWindow ( state . hwnd , SW_SHOW )
-    else
-    ShowWindow ( state . hwnd , SW_HIDE )
-    end if
-    return 0
-
-- [`src/ui/button.ml:447`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:739`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:939`](File-src-ui-table-ml-2035537134.md)
-
-</details>
-
-<details>
-<summary>Clone 84 — 3 occurrences</summary>
-
-    ShowWindow ( state . hwnd , SW_SHOW )
-    else
-    ShowWindow ( state . hwnd , SW_HIDE )
-    end if
-    return 0
-    end function
-
-- [`src/ui/button.ml:448`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:740`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:940`](File-src-ui-table-ml-2035537134.md)
-
-</details>
-
-<details>
-<summary>Clone 85 — 2 occurrences</summary>
-
-    if state . font != 0 then
-    DeleteObject ( state . font )
-    state . font = 0
-    end if
-    if state . hwnd != 0 then
-    DestroyWindow ( state . hwnd )
-
-- [`src/ui/button.ml:465`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/terminal.ml:1480`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 86 — 2 occurrences</summary>
-
-    DeleteObject ( state . font )
-    state . font = 0
-    end if
-    if state . hwnd != 0 then
-    DestroyWindow ( state . hwnd )
-    state . hwnd = 0
-
-- [`src/ui/button.ml:466`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/terminal.ml:1481`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 87 — 2 occurrences</summary>
-
-    state . font = 0
-    end if
-    if state . hwnd != 0 then
-    DestroyWindow ( state . hwnd )
-    state . hwnd = 0
-    end if
-
-- [`src/ui/button.ml:467`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/terminal.ml:1482`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 88 — 2 occurrences</summary>
-
-    end if
-    if state . hwnd != 0 then
-    DestroyWindow ( state . hwnd )
-    state . hwnd = 0
-    end if
-    return 0
-
-- [`src/ui/button.ml:468`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/terminal.ml:1483`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 89 — 3 occurrences</summary>
-
-    if state . hwnd != 0 then
-    DestroyWindow ( state . hwnd )
-    state . hwnd = 0
-    end if
-    return 0
-    end function
-
-- [`src/ui/button.ml:469`](File-src-ui-button-ml-376236744.md)
-- [`src/ui/chrome.ml:767`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:1484`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 90 — 2 occurrences</summary>
-
-    data = bytes ( text )
-    count = 0
-    i = 0
-    while i < len ( data )
-    byte = data [ i ]
-    if byte < 128 then
-
-- [`src/ui/chrome.ml:240`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:385`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 91 — 2 occurrences</summary>
-
-    count = 0
-    i = 0
-    while i < len ( data )
-    byte = data [ i ]
-    if byte < 128 then
-    count = count + 1
-
-- [`src/ui/chrome.ml:241`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:386`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 92 — 2 occurrences</summary>
-
-    i = 0
-    while i < len ( data )
-    byte = data [ i ]
-    if byte < 128 then
-    count = count + 1
-    i = i + 1
-
-- [`src/ui/chrome.ml:242`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:387`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 93 — 2 occurrences</summary>
-
-    while i < len ( data )
-    byte = data [ i ]
-    if byte < 128 then
-    count = count + 1
-    i = i + 1
-    else if byte < 224 then
-
-- [`src/ui/chrome.ml:243`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:388`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 94 — 2 occurrences</summary>
-
-    byte = data [ i ]
-    if byte < 128 then
-    count = count + 1
-    i = i + 1
-    else if byte < 224 then
-    count = count + 1
-
-- [`src/ui/chrome.ml:244`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:389`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 95 — 2 occurrences</summary>
-
-    if byte < 128 then
-    count = count + 1
-    i = i + 1
-    else if byte < 224 then
-    count = count + 1
-    i = i + 2
-
-- [`src/ui/chrome.ml:245`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:390`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 96 — 2 occurrences</summary>
-
-    count = count + 1
-    i = i + 1
-    else if byte < 224 then
-    count = count + 1
-    i = i + 2
-    else if byte < 240 then
-
-- [`src/ui/chrome.ml:246`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:391`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 97 — 2 occurrences</summary>
-
-    i = i + 1
-    else if byte < 224 then
-    count = count + 1
-    i = i + 2
-    else if byte < 240 then
-    count = count + 1
-
-- [`src/ui/chrome.ml:247`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:392`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 98 — 2 occurrences</summary>
-
-    else if byte < 224 then
-    count = count + 1
-    i = i + 2
-    else if byte < 240 then
-    count = count + 1
-    i = i + 3
-
-- [`src/ui/chrome.ml:248`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:393`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 99 — 2 occurrences</summary>
-
-    count = count + 1
-    i = i + 2
-    else if byte < 240 then
-    count = count + 1
-    i = i + 3
-    else
-
-- [`src/ui/chrome.ml:249`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:394`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 100 — 2 occurrences</summary>
-
-    i = i + 2
-    else if byte < 240 then
-    count = count + 1
-    i = i + 3
-    else
-    count = count + 2
-
-- [`src/ui/chrome.ml:250`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:395`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 101 — 2 occurrences</summary>
-
-    else if byte < 240 then
-    count = count + 1
-    i = i + 3
-    else
-    count = count + 2
-    i = i + 4
-
-- [`src/ui/chrome.ml:251`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:396`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 102 — 2 occurrences</summary>
-
-    count = count + 1
-    i = i + 3
-    else
-    count = count + 2
-    i = i + 4
-    end if
-
-- [`src/ui/chrome.ml:252`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:397`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 103 — 2 occurrences</summary>
-
-    i = i + 3
-    else
-    count = count + 2
-    i = i + 4
-    end if
-    end while
-
-- [`src/ui/chrome.ml:253`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:398`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 104 — 2 occurrences</summary>
-
-    else
-    count = count + 2
-    i = i + 4
-    end if
-    end while
-    return count
-
-- [`src/ui/chrome.ml:254`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:399`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 105 — 2 occurrences</summary>
-
-    count = count + 2
-    i = i + 4
-    end if
-    end while
-    return count
-    end function
-
-- [`src/ui/chrome.ml:255`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/terminal.ml:400`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 106 — 4 occurrences</summary>
-
-    function _fill ( hdc , left , top , width , height , color )
-    brush = CreateSolidBrush ( color )
-    old = SelectObject ( hdc , brush )
-    Rectangle ( hdc , left , top , left + width , top + height )
-    SelectObject ( hdc , old )
-    DeleteObject ( brush )
-
-- [`src/ui/chrome.ml:293`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:404`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:262`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:271`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 107 — 4 occurrences</summary>
-
-    brush = CreateSolidBrush ( color )
-    old = SelectObject ( hdc , brush )
-    Rectangle ( hdc , left , top , left + width , top + height )
-    SelectObject ( hdc , old )
-    DeleteObject ( brush )
-    return 0
-
-- [`src/ui/chrome.ml:294`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:405`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:263`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:272`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 108 — 4 occurrences</summary>
-
-    old = SelectObject ( hdc , brush )
-    Rectangle ( hdc , left , top , left + width , top + height )
-    SelectObject ( hdc , old )
-    DeleteObject ( brush )
-    return 0
-    end function
-
-- [`src/ui/chrome.ml:295`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:406`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:264`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:273`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 109 — 4 occurrences</summary>
-
-    function _text ( hdc , left , top , width , height , text , color , align )
-    SetBkMode ( hdc , 1 )
-    SetTextColor ( hdc , color )
-    rect = bytes ( 16 , 0 )
-    _writeU32LE ( rect , 0 , left )
-    _writeU32LE ( rect , 4 , top )
-
-- [`src/ui/chrome.ml:317`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:414`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:272`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:281`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 110 — 5 occurrences</summary>
-
-    SetBkMode ( hdc , 1 )
-    SetTextColor ( hdc , color )
-    rect = bytes ( 16 , 0 )
-    _writeU32LE ( rect , 0 , left )
-    _writeU32LE ( rect , 4 , top )
-    _writeU32LE ( rect , 8 , left + width )
-
-- [`src/ui/chrome.ml:318`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:415`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/form.ml:428`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:273`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:282`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 111 — 5 occurrences</summary>
-
-    SetTextColor ( hdc , color )
-    rect = bytes ( 16 , 0 )
-    _writeU32LE ( rect , 0 , left )
-    _writeU32LE ( rect , 4 , top )
-    _writeU32LE ( rect , 8 , left + width )
-    _writeU32LE ( rect , 12 , top + height )
-
-- [`src/ui/chrome.ml:319`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/form.ml:416`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/form.ml:429`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:274`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:283`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 112 — 3 occurrences</summary>
-
-    function _ensureBuffer ( state , screenDc , width , height )
-    if state . memDC != 0 and state . memW == width and state . memH == height then return 0 end if
-    if state . memBmp != 0 then DeleteObject ( state . memBmp ) end if
-    if state . memDC != 0 then DeleteDC ( state . memDC ) end if
-    state . memBmp = 0
-    state . memDC = 0
-
-- [`src/ui/chrome.ml:374`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:511`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:604`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 113 — 3 occurrences</summary>
-
-    if state . memDC != 0 and state . memW == width and state . memH == height then return 0 end if
-    if state . memBmp != 0 then DeleteObject ( state . memBmp ) end if
-    if state . memDC != 0 then DeleteDC ( state . memDC ) end if
-    state . memBmp = 0
-    state . memDC = 0
-    dc = CreateCompatibleDC ( screenDc )
-
-- [`src/ui/chrome.ml:375`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:512`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:605`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 114 — 3 occurrences</summary>
-
-    if state . memBmp != 0 then DeleteObject ( state . memBmp ) end if
-    if state . memDC != 0 then DeleteDC ( state . memDC ) end if
-    state . memBmp = 0
-    state . memDC = 0
-    dc = CreateCompatibleDC ( screenDc )
-    if dc == 0 then return 0 end if
-
-- [`src/ui/chrome.ml:376`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:513`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:606`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 115 — 3 occurrences</summary>
-
-    if state . memDC != 0 then DeleteDC ( state . memDC ) end if
-    state . memBmp = 0
-    state . memDC = 0
-    dc = CreateCompatibleDC ( screenDc )
-    if dc == 0 then return 0 end if
-    bmp = CreateCompatibleBitmap ( screenDc , width , height )
-
-- [`src/ui/chrome.ml:377`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:514`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:607`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 116 — 3 occurrences</summary>
-
-    state . memBmp = 0
-    state . memDC = 0
-    dc = CreateCompatibleDC ( screenDc )
-    if dc == 0 then return 0 end if
-    bmp = CreateCompatibleBitmap ( screenDc , width , height )
-    if bmp == 0 then
-
-- [`src/ui/chrome.ml:378`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:515`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:608`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 117 — 3 occurrences</summary>
-
-    state . memDC = 0
-    dc = CreateCompatibleDC ( screenDc )
-    if dc == 0 then return 0 end if
-    bmp = CreateCompatibleBitmap ( screenDc , width , height )
-    if bmp == 0 then
-    DeleteDC ( dc )
-
-- [`src/ui/chrome.ml:379`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:516`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:609`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 118 — 3 occurrences</summary>
-
-    dc = CreateCompatibleDC ( screenDc )
-    if dc == 0 then return 0 end if
-    bmp = CreateCompatibleBitmap ( screenDc , width , height )
-    if bmp == 0 then
-    DeleteDC ( dc )
-    return 0
-
-- [`src/ui/chrome.ml:380`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:517`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:610`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 119 — 3 occurrences</summary>
-
-    if dc == 0 then return 0 end if
-    bmp = CreateCompatibleBitmap ( screenDc , width , height )
-    if bmp == 0 then
-    DeleteDC ( dc )
-    return 0
-    end if
-
-- [`src/ui/chrome.ml:381`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:518`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:611`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 120 — 3 occurrences</summary>
-
-    bmp = CreateCompatibleBitmap ( screenDc , width , height )
-    if bmp == 0 then
-    DeleteDC ( dc )
-    return 0
-    end if
-    SelectObject ( dc , bmp )
-
-- [`src/ui/chrome.ml:382`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:519`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:612`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 121 — 3 occurrences</summary>
-
-    if bmp == 0 then
-    DeleteDC ( dc )
-    return 0
-    end if
-    SelectObject ( dc , bmp )
-    state . memDC = dc
-
-- [`src/ui/chrome.ml:383`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:520`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:613`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 122 — 3 occurrences</summary>
-
-    DeleteDC ( dc )
-    return 0
-    end if
-    SelectObject ( dc , bmp )
-    state . memDC = dc
-    state . memBmp = bmp
-
-- [`src/ui/chrome.ml:384`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:521`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:614`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 123 — 3 occurrences</summary>
-
-    return 0
-    end if
-    SelectObject ( dc , bmp )
-    state . memDC = dc
-    state . memBmp = bmp
-    state . memW = width
-
-- [`src/ui/chrome.ml:385`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:522`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:615`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 124 — 3 occurrences</summary>
-
-    end if
-    SelectObject ( dc , bmp )
-    state . memDC = dc
-    state . memBmp = bmp
-    state . memW = width
-    state . memH = height
-
-- [`src/ui/chrome.ml:386`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:523`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:616`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 125 — 3 occurrences</summary>
-
-    SelectObject ( dc , bmp )
-    state . memDC = dc
-    state . memBmp = bmp
-    state . memW = width
-    state . memH = height
-    return 0
-
-- [`src/ui/chrome.ml:387`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:524`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:617`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 126 — 3 occurrences</summary>
-
-    state . memDC = dc
-    state . memBmp = bmp
-    state . memW = width
-    state . memH = height
-    return 0
-    end function
-
-- [`src/ui/chrome.ml:388`](File-src-ui-chrome-ml-243430954.md)
-- [`src/ui/table.ml:525`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:618`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 127 — 2 occurrences</summary>
-
-    rect = bytes ( 16 , 0 )
-    _writeU32LE ( rect , 0 , left )
-    _writeU32LE ( rect , 4 , top )
-    _writeU32LE ( rect , 8 , left + width )
-    _writeU32LE ( rect , 12 , top + height )
-    DrawTextTextW ( hdc , text , - 1 , rect , align | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX )
-
-- [`src/ui/form.ml:417`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/unlock.ml:284`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 128 — 2 occurrences</summary>
-
-    _writeU32LE ( rect , 0 , left )
-    _writeU32LE ( rect , 4 , top )
-    _writeU32LE ( rect , 8 , left + width )
-    _writeU32LE ( rect , 12 , top + height )
-    DrawTextTextW ( hdc , text , - 1 , rect , align | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX )
-    return 0
-
-- [`src/ui/form.ml:418`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/unlock.ml:285`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 129 — 2 occurrences</summary>
-
-    _writeU32LE ( rect , 4 , top )
-    _writeU32LE ( rect , 8 , left + width )
-    _writeU32LE ( rect , 12 , top + height )
-    DrawTextTextW ( hdc , text , - 1 , rect , align | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX )
-    return 0
-    end function
-
-- [`src/ui/form.ml:419`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/unlock.ml:286`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 130 — 3 occurrences</summary>
-
-    _fill ( hdc , 0 , 0 , width , height , _rgb ( 23 , 27 , 33 ) )
-    brush = CreateSolidBrush ( _rgb ( 23 , 27 , 33 ) )
-    pen = CreatePen ( 0 , 1 , _rgb ( 51 , 58 , 70 ) )
-    oldBrush = SelectObject ( hdc , brush )
-    oldPen = SelectObject ( hdc , pen )
-    RoundRect ( hdc , 0 , 0 , width , height , 12 , 12 )
-
-- [`src/ui/form.ml:461`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:294`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:303`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 131 — 3 occurrences</summary>
-
-    brush = CreateSolidBrush ( _rgb ( 23 , 27 , 33 ) )
-    pen = CreatePen ( 0 , 1 , _rgb ( 51 , 58 , 70 ) )
-    oldBrush = SelectObject ( hdc , brush )
-    oldPen = SelectObject ( hdc , pen )
-    RoundRect ( hdc , 0 , 0 , width , height , 12 , 12 )
-    SelectObject ( hdc , oldBrush )
-
-- [`src/ui/form.ml:462`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:295`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:304`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 132 — 3 occurrences</summary>
-
-    pen = CreatePen ( 0 , 1 , _rgb ( 51 , 58 , 70 ) )
-    oldBrush = SelectObject ( hdc , brush )
-    oldPen = SelectObject ( hdc , pen )
-    RoundRect ( hdc , 0 , 0 , width , height , 12 , 12 )
-    SelectObject ( hdc , oldBrush )
-    SelectObject ( hdc , oldPen )
-
-- [`src/ui/form.ml:463`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:296`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:305`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 133 — 3 occurrences</summary>
-
-    oldBrush = SelectObject ( hdc , brush )
-    oldPen = SelectObject ( hdc , pen )
-    RoundRect ( hdc , 0 , 0 , width , height , 12 , 12 )
-    SelectObject ( hdc , oldBrush )
-    SelectObject ( hdc , oldPen )
-    DeleteObject ( brush )
-
-- [`src/ui/form.ml:464`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:297`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:306`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 134 — 3 occurrences</summary>
-
-    oldPen = SelectObject ( hdc , pen )
-    RoundRect ( hdc , 0 , 0 , width , height , 12 , 12 )
-    SelectObject ( hdc , oldBrush )
-    SelectObject ( hdc , oldPen )
-    DeleteObject ( brush )
-    DeleteObject ( pen )
-
-- [`src/ui/form.ml:465`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:298`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:307`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 135 — 2 occurrences</summary>
-
-    pen = CreatePen ( 0 , 1 , _rgb ( 51 , 58 , 70 ) )
-    oldPen = SelectObject ( hdc , pen )
-    oldBrush = SelectObject ( hdc , GetStockObject ( NULL_BRUSH ) )
-    Rectangle ( hdc , 0 , 0 , width , height )
-    SelectObject ( hdc , oldBrush )
-    SelectObject ( hdc , oldPen )
-
-- [`src/ui/form.ml:548`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/form.ml:581`](File-src-ui-form-ml-1023373182.md)
-
-</details>
-
-<details>
-<summary>Clone 136 — 2 occurrences</summary>
-
-    oldPen = SelectObject ( hdc , pen )
-    oldBrush = SelectObject ( hdc , GetStockObject ( NULL_BRUSH ) )
-    Rectangle ( hdc , 0 , 0 , width , height )
-    SelectObject ( hdc , oldBrush )
-    SelectObject ( hdc , oldPen )
-    DeleteObject ( pen )
-
-- [`src/ui/form.ml:549`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/form.ml:582`](File-src-ui-form-ml-1023373182.md)
-
-</details>
-
-<details>
-<summary>Clone 137 — 2 occurrences</summary>
-
-    if wParam == VK_RETURN then
-    state . pressed = "ok"
-    return 0
-    end if
-    if wParam == VK_ESCAPE then
-    state . pressed = "cancel"
-
-- [`src/ui/form.ml:637`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/form.ml:735`](File-src-ui-form-ml-1023373182.md)
-
-</details>
-
-<details>
-<summary>Clone 138 — 2 occurrences</summary>
-
-    state . pressed = "ok"
-    return 0
-    end if
-    if wParam == VK_ESCAPE then
-    state . pressed = "cancel"
-    return 0
-
-- [`src/ui/form.ml:638`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/form.ml:736`](File-src-ui-form-ml-1023373182.md)
-
-</details>
-
-<details>
-<summary>Clone 139 — 2 occurrences</summary>
-
-    return 0
-    end if
-    if wParam == VK_ESCAPE then
-    state . pressed = "cancel"
-    return 0
-    end if
-
-- [`src/ui/form.ml:639`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/form.ml:737`](File-src-ui-form-ml-1023373182.md)
-
-</details>
-
-<details>
-<summary>Clone 140 — 3 occurrences</summary>
-
-    if GetWindowRect ( owner , coords ) then
-    left = _readI32LE ( coords , 0 )
-    top = _readI32LE ( coords , 4 )
-    right = _readI32LE ( coords , 8 )
-    bottom = _readI32LE ( coords , 12 )
-    x = left + ( ( right - left ) - width ) div 2
-
-- [`src/ui/form.ml:783`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:408`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:433`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 141 — 3 occurrences</summary>
-
-    left = _readI32LE ( coords , 0 )
-    top = _readI32LE ( coords , 4 )
-    right = _readI32LE ( coords , 8 )
-    bottom = _readI32LE ( coords , 12 )
-    x = left + ( ( right - left ) - width ) div 2
-    y = top + ( ( bottom - top ) - height ) div 2
-
-- [`src/ui/form.ml:784`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:409`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:434`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 142 — 3 occurrences</summary>
-
-    top = _readI32LE ( coords , 4 )
-    right = _readI32LE ( coords , 8 )
-    bottom = _readI32LE ( coords , 12 )
-    x = left + ( ( right - left ) - width ) div 2
-    y = top + ( ( bottom - top ) - height ) div 2
-    end if
-
-- [`src/ui/form.ml:785`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:410`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:435`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 143 — 3 occurrences</summary>
-
-    right = _readI32LE ( coords , 8 )
-    bottom = _readI32LE ( coords , 12 )
-    x = left + ( ( right - left ) - width ) div 2
-    y = top + ( ( bottom - top ) - height ) div 2
-    end if
-    return [ x , y ]
-
-- [`src/ui/form.ml:786`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:411`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:436`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 144 — 3 occurrences</summary>
-
-    bottom = _readI32LE ( coords , 12 )
-    x = left + ( ( right - left ) - width ) div 2
-    y = top + ( ( bottom - top ) - height ) div 2
-    end if
-    return [ x , y ]
-    end function
-
-- [`src/ui/form.ml:787`](File-src-ui-form-ml-1023373182.md)
-- [`src/ui/prompt.ml:412`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:437`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 145 — 2 occurrences</summary>
-
-    function _editProc ( hwnd , msg , wParam , lParam )
-    parent = GetParent ( hwnd )
-    state = _stateOf ( parent )
-    if state is void then return 0 end if
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-
-- [`src/ui/prompt.ml:322`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:340`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 146 — 2 occurrences</summary>
-
-    parent = GetParent ( hwnd )
-    state = _stateOf ( parent )
-    if state is void then return 0 end if
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-    state . confirmed = true
-
-- [`src/ui/prompt.ml:323`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:341`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 147 — 2 occurrences</summary>
-
-    state = _stateOf ( parent )
-    if state is void then return 0 end if
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-    state . confirmed = true
-    state . done = true
-
-- [`src/ui/prompt.ml:324`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:342`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 148 — 2 occurrences</summary>
-
-    if state is void then return 0 end if
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-    state . confirmed = true
-    state . done = true
-    return 0
-
-- [`src/ui/prompt.ml:325`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:343`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 149 — 4 occurrences</summary>
-
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-    state . confirmed = true
-    state . done = true
-    return 0
-    end if
-
-- [`src/ui/prompt.ml:326`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/prompt.ml:357`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:344`](File-src-ui-unlock-ml-1263041860.md)
-- [`src/ui/unlock.ml:383`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 150 — 4 occurrences</summary>
-
-    if wParam == VK_RETURN then
-    state . confirmed = true
-    state . done = true
-    return 0
-    end if
-    if wParam == VK_ESCAPE then
-
-- [`src/ui/prompt.ml:327`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/prompt.ml:358`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:345`](File-src-ui-unlock-ml-1263041860.md)
-- [`src/ui/unlock.ml:384`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 151 — 4 occurrences</summary>
-
-    state . confirmed = true
-    state . done = true
-    return 0
-    end if
-    if wParam == VK_ESCAPE then
-    state . done = true
-
-- [`src/ui/prompt.ml:328`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/prompt.ml:359`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:346`](File-src-ui-unlock-ml-1263041860.md)
-- [`src/ui/unlock.ml:385`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 152 — 4 occurrences</summary>
-
-    state . done = true
-    return 0
-    end if
-    if wParam == VK_ESCAPE then
-    state . done = true
-    return 0
-
-- [`src/ui/prompt.ml:329`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/prompt.ml:360`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:347`](File-src-ui-unlock-ml-1263041860.md)
-- [`src/ui/unlock.ml:386`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 153 — 4 occurrences</summary>
-
-    return 0
-    end if
-    if wParam == VK_ESCAPE then
-    state . done = true
-    return 0
-    end if
-
-- [`src/ui/prompt.ml:330`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/prompt.ml:361`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:348`](File-src-ui-unlock-ml-1263041860.md)
-- [`src/ui/unlock.ml:387`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 154 — 3 occurrences</summary>
-
-    end if
-    if wParam == VK_ESCAPE then
-    state . done = true
-    return 0
-    end if
-    end if
-
-- [`src/ui/prompt.ml:331`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/prompt.ml:362`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:388`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 155 — 2 occurrences</summary>
-
-    if msg == WM_ERASEBKGND then return 1 end if
-    if msg == WM_PAINT then
-    _paint ( state )
-    return 0
-    end if
-    if msg == WM_CTLCOLOREDIT then
-
-- [`src/ui/prompt.ml:347`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:373`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 156 — 2 occurrences</summary>
-
-    if msg == WM_PAINT then
-    _paint ( state )
-    return 0
-    end if
-    if msg == WM_CTLCOLOREDIT then
-    SetTextColor ( wParam , _rgb ( 238 , 241 , 247 ) )
-
-- [`src/ui/prompt.ml:348`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:374`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 157 — 2 occurrences</summary>
-
-    _paint ( state )
-    return 0
-    end if
-    if msg == WM_CTLCOLOREDIT then
-    SetTextColor ( wParam , _rgb ( 238 , 241 , 247 ) )
-    SetBkColor ( wParam , _rgb ( 15 , 18 , 23 ) )
-
-- [`src/ui/prompt.ml:349`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:375`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 158 — 2 occurrences</summary>
-
-    return 0
-    end if
-    if msg == WM_CTLCOLOREDIT then
-    SetTextColor ( wParam , _rgb ( 238 , 241 , 247 ) )
-    SetBkColor ( wParam , _rgb ( 15 , 18 , 23 ) )
-    return state . editBrush
-
-- [`src/ui/prompt.ml:350`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:376`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 159 — 2 occurrences</summary>
-
-    end if
-    if msg == WM_CTLCOLOREDIT then
-    SetTextColor ( wParam , _rgb ( 238 , 241 , 247 ) )
-    SetBkColor ( wParam , _rgb ( 15 , 18 , 23 ) )
-    return state . editBrush
-    end if
-
-- [`src/ui/prompt.ml:351`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:377`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 160 — 2 occurrences</summary>
-
-    if msg == WM_CTLCOLOREDIT then
-    SetTextColor ( wParam , _rgb ( 238 , 241 , 247 ) )
-    SetBkColor ( wParam , _rgb ( 15 , 18 , 23 ) )
-    return state . editBrush
-    end if
-    if msg == WM_KEYDOWN then
-
-- [`src/ui/prompt.ml:352`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:378`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 161 — 2 occurrences</summary>
-
-    SetTextColor ( wParam , _rgb ( 238 , 241 , 247 ) )
-    SetBkColor ( wParam , _rgb ( 15 , 18 , 23 ) )
-    return state . editBrush
-    end if
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-
-- [`src/ui/prompt.ml:353`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:379`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 162 — 2 occurrences</summary>
-
-    SetBkColor ( wParam , _rgb ( 15 , 18 , 23 ) )
-    return state . editBrush
-    end if
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-    state . confirmed = true
-
-- [`src/ui/prompt.ml:354`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:380`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 163 — 2 occurrences</summary>
-
-    return state . editBrush
-    end if
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-    state . confirmed = true
-    state . done = true
-
-- [`src/ui/prompt.ml:355`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:381`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 164 — 2 occurrences</summary>
-
-    end if
-    if msg == WM_KEYDOWN then
-    if wParam == VK_RETURN then
-    state . confirmed = true
-    state . done = true
-    return 0
-
-- [`src/ui/prompt.ml:356`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:382`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 165 — 2 occurrences</summary>
-
-    if wParam == VK_ESCAPE then
-    state . done = true
-    return 0
-    end if
-    end if
-    if msg == WM_CLOSE then
-
-- [`src/ui/prompt.ml:363`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:389`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 166 — 2 occurrences</summary>
-
-    state . done = true
-    return 0
-    end if
-    end if
-    if msg == WM_CLOSE then
-    state . done = true
-
-- [`src/ui/prompt.ml:364`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:390`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 167 — 2 occurrences</summary>
-
-    return 0
-    end if
-    end if
-    if msg == WM_CLOSE then
-    state . done = true
-    return 0
-
-- [`src/ui/prompt.ml:365`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:391`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 168 — 2 occurrences</summary>
-
-    end if
-    end if
-    if msg == WM_CLOSE then
-    state . done = true
-    return 0
-    end if
-
-- [`src/ui/prompt.ml:366`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:392`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 169 — 2 occurrences</summary>
-
-    end if
-    if msg == WM_CLOSE then
-    state . done = true
-    return 0
-    end if
-    return DefWindowProcW ( hwnd , msg , wParam , lParam )
-
-- [`src/ui/prompt.ml:367`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:393`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 170 — 2 occurrences</summary>
-
-    if msg == WM_CLOSE then
-    state . done = true
-    return 0
-    end if
-    return DefWindowProcW ( hwnd , msg , wParam , lParam )
-    end function
-
-- [`src/ui/prompt.ml:368`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:394`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 171 — 2 occurrences</summary>
-
-    function _center ( owner , width , height )
-    coords = bytes ( 16 , 0 )
-    x = 200
-    y = 200
-    if GetWindowRect ( owner , coords ) then
-    left = _readI32LE ( coords , 0 )
-
-- [`src/ui/prompt.ml:404`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:429`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 172 — 2 occurrences</summary>
-
-    coords = bytes ( 16 , 0 )
-    x = 200
-    y = 200
-    if GetWindowRect ( owner , coords ) then
-    left = _readI32LE ( coords , 0 )
-    top = _readI32LE ( coords , 4 )
-
-- [`src/ui/prompt.ml:405`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:430`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 173 — 2 occurrences</summary>
-
-    x = 200
-    y = 200
-    if GetWindowRect ( owner , coords ) then
-    left = _readI32LE ( coords , 0 )
-    top = _readI32LE ( coords , 4 )
-    right = _readI32LE ( coords , 8 )
-
-- [`src/ui/prompt.ml:406`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:431`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 174 — 2 occurrences</summary>
-
-    y = 200
-    if GetWindowRect ( owner , coords ) then
-    left = _readI32LE ( coords , 0 )
-    top = _readI32LE ( coords , 4 )
-    right = _readI32LE ( coords , 8 )
-    bottom = _readI32LE ( coords , 12 )
-
-- [`src/ui/prompt.ml:407`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:432`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 175 — 2 occurrences</summary>
-
-    function _dispose ( state )
-    if state is void then return 0 end if
-    button . destroy ( state . ok )
-    button . destroy ( state . cancel )
-    state . ok = void
-    state . cancel = void
-
-- [`src/ui/prompt.ml:464`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:455`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 176 — 2 occurrences</summary>
-
-    if state is void then return 0 end if
-    button . destroy ( state . ok )
-    button . destroy ( state . cancel )
-    state . ok = void
-    state . cancel = void
-    if state . editBrush != 0 then DeleteObject ( state . editBrush ) end if
-
-- [`src/ui/prompt.ml:465`](File-src-ui-prompt-ml-211496722.md)
-- [`src/ui/unlock.ml:456`](File-src-ui-unlock-ml-1263041860.md)
-
-</details>
-
-<details>
-<summary>Clone 177 — 2 occurrences</summary>
-
-    function _fillRect ( hdc , x , y , width , height , color )
-    rect = bytes ( 16 , 0 )
-    _writeU32LE ( rect , 0 , x )
-    _writeU32LE ( rect , 4 , y )
-    _writeU32LE ( rect , 8 , x + width )
-    _writeU32LE ( rect , 12 , y + height )
-
-- [`src/ui/table.ml:266`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:588`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 178 — 2 occurrences</summary>
-
-    rect = bytes ( 16 , 0 )
-    _writeU32LE ( rect , 0 , x )
-    _writeU32LE ( rect , 4 , y )
-    _writeU32LE ( rect , 8 , x + width )
-    _writeU32LE ( rect , 12 , y + height )
-    brush = CreateSolidBrush ( color )
-
-- [`src/ui/table.ml:267`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:589`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 179 — 2 occurrences</summary>
-
-    _writeU32LE ( rect , 0 , x )
-    _writeU32LE ( rect , 4 , y )
-    _writeU32LE ( rect , 8 , x + width )
-    _writeU32LE ( rect , 12 , y + height )
-    brush = CreateSolidBrush ( color )
-    FillRect ( hdc , rect , brush )
-
-- [`src/ui/table.ml:268`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:590`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 180 — 2 occurrences</summary>
-
-    _writeU32LE ( rect , 4 , y )
-    _writeU32LE ( rect , 8 , x + width )
-    _writeU32LE ( rect , 12 , y + height )
-    brush = CreateSolidBrush ( color )
-    FillRect ( hdc , rect , brush )
-    DeleteObject ( brush )
-
-- [`src/ui/table.ml:269`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:591`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 181 — 2 occurrences</summary>
-
-    _writeU32LE ( rect , 8 , x + width )
-    _writeU32LE ( rect , 12 , y + height )
-    brush = CreateSolidBrush ( color )
-    FillRect ( hdc , rect , brush )
-    DeleteObject ( brush )
-    return 0
-
+- [`src/ui/table.ml:252`](File-src-ui-table-ml-2035537134.md)
 - [`src/ui/table.ml:270`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:592`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
 <details>
-<summary>Clone 182 — 2 occurrences</summary>
+<summary>Clone 45 — 2 occurrences</summary>
 
-    _writeU32LE ( rect , 12 , y + height )
-    brush = CreateSolidBrush ( color )
-    FillRect ( hdc , rect , brush )
-    DeleteObject ( brush )
-    return 0
-    end function
+    middleW = widths [ 1 ]
+    lastW = widths [ 2 ]
+    osW = widths [ 3 ]
+    fpW = widths [ 4 ]
+    lastX = nameW + middleW
+    osX = lastX + lastW
 
+- [`src/ui/table.ml:253`](File-src-ui-table-ml-2035537134.md)
 - [`src/ui/table.ml:271`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:593`](File-src-ui-terminal-ml-503677160.md)
 
 </details>
 
 <details>
-<summary>Clone 183 — 2 occurrences</summary>
-
-    function _paint ( state )
-    screenDc = GetDC ( state . hwnd )
-    if screenDc == 0 then return 0 end if
-    rect = bytes ( 16 , 0 )
-    GetClientRect ( state . hwnd , rect )
-    width = b . readU32LE ( rect , 8 )
-
-- [`src/ui/table.ml:533`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:677`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 184 — 2 occurrences</summary>
-
-    screenDc = GetDC ( state . hwnd )
-    if screenDc == 0 then return 0 end if
-    rect = bytes ( 16 , 0 )
-    GetClientRect ( state . hwnd , rect )
-    width = b . readU32LE ( rect , 8 )
-    height = b . readU32LE ( rect , 12 )
-
-- [`src/ui/table.ml:534`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:678`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 185 — 2 occurrences</summary>
-
-    if screenDc == 0 then return 0 end if
-    rect = bytes ( 16 , 0 )
-    GetClientRect ( state . hwnd , rect )
-    width = b . readU32LE ( rect , 8 )
-    height = b . readU32LE ( rect , 12 )
-    if width <= 0 or height <= 0 then
-
-- [`src/ui/table.ml:535`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:679`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 186 — 2 occurrences</summary>
-
-    rect = bytes ( 16 , 0 )
-    GetClientRect ( state . hwnd , rect )
-    width = b . readU32LE ( rect , 8 )
-    height = b . readU32LE ( rect , 12 )
-    if width <= 0 or height <= 0 then
-    ReleaseDC ( state . hwnd , screenDc )
-
-- [`src/ui/table.ml:536`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:680`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 187 — 2 occurrences</summary>
-
-    GetClientRect ( state . hwnd , rect )
-    width = b . readU32LE ( rect , 8 )
-    height = b . readU32LE ( rect , 12 )
-    if width <= 0 or height <= 0 then
-    ReleaseDC ( state . hwnd , screenDc )
-    return 0
-
-- [`src/ui/table.ml:537`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:681`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 188 — 2 occurrences</summary>
-
-    width = b . readU32LE ( rect , 8 )
-    height = b . readU32LE ( rect , 12 )
-    if width <= 0 or height <= 0 then
-    ReleaseDC ( state . hwnd , screenDc )
-    return 0
-    end if
-
-- [`src/ui/table.ml:538`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:682`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 189 — 2 occurrences</summary>
-
-    height = b . readU32LE ( rect , 12 )
-    if width <= 0 or height <= 0 then
-    ReleaseDC ( state . hwnd , screenDc )
-    return 0
-    end if
-    _ensureBuffer ( state , screenDc , width , height )
-
-- [`src/ui/table.ml:539`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:683`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 190 — 2 occurrences</summary>
-
-    if width <= 0 or height <= 0 then
-    ReleaseDC ( state . hwnd , screenDc )
-    return 0
-    end if
-    _ensureBuffer ( state , screenDc , width , height )
-    hdc = state . memDC
-
-- [`src/ui/table.ml:540`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:684`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 191 — 2 occurrences</summary>
-
-    ReleaseDC ( state . hwnd , screenDc )
-    return 0
-    end if
-    _ensureBuffer ( state , screenDc , width , height )
-    hdc = state . memDC
-    if hdc == 0 then hdc = screenDc end if
-
-- [`src/ui/table.ml:541`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:685`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 192 — 2 occurrences</summary>
-
-    InvalidateRect ( hwnd , void , true )
-    return 0
-    end if
-    if msg == WM_SETFOCUS then
-    state . focused = true
-    InvalidateRect ( hwnd , void , false )
-
-- [`src/ui/table.ml:701`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1013`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 193 — 2 occurrences</summary>
-
-    return 0
-    end if
-    if msg == WM_SETFOCUS then
-    state . focused = true
-    InvalidateRect ( hwnd , void , false )
-    return 0
-
-- [`src/ui/table.ml:702`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1014`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 194 — 2 occurrences</summary>
-
-    end if
-    if msg == WM_SETFOCUS then
-    state . focused = true
-    InvalidateRect ( hwnd , void , false )
-    return 0
-    end if
-
-- [`src/ui/table.ml:703`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1015`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 195 — 2 occurrences</summary>
-
-    if msg == WM_SETFOCUS then
-    state . focused = true
-    InvalidateRect ( hwnd , void , false )
-    return 0
-    end if
-    if msg == WM_KILLFOCUS then
-
-- [`src/ui/table.ml:704`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1016`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 196 — 2 occurrences</summary>
-
-    state . focused = true
-    InvalidateRect ( hwnd , void , false )
-    return 0
-    end if
-    if msg == WM_KILLFOCUS then
-    state . focused = false
-
-- [`src/ui/table.ml:705`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1017`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 197 — 2 occurrences</summary>
-
-    InvalidateRect ( hwnd , void , false )
-    return 0
-    end if
-    if msg == WM_KILLFOCUS then
-    state . focused = false
-    InvalidateRect ( hwnd , void , false )
-
-- [`src/ui/table.ml:706`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1018`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 198 — 2 occurrences</summary>
-
-    return 0
-    end if
-    if msg == WM_KILLFOCUS then
-    state . focused = false
-    InvalidateRect ( hwnd , void , false )
-    return 0
-
-- [`src/ui/table.ml:707`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1019`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 199 — 2 occurrences</summary>
-
-    end if
-    if msg == WM_KILLFOCUS then
-    state . focused = false
-    InvalidateRect ( hwnd , void , false )
-    return 0
-    end if
-
-- [`src/ui/table.ml:708`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1020`](File-src-ui-terminal-ml-503677160.md)
-
-</details>
-
-<details>
-<summary>Clone 200 — 2 occurrences</summary>
-
-    _writeU32LE ( cls , 0 , CS_DBLCLKS )
-    _writePtrLE ( cls , 8 , _procPtr )
-    _writeU32LE ( cls , 16 , 0 )
-    _writeU32LE ( cls , 20 , 0 )
-    _writePtrLE ( cls , 24 , GetModuleHandleW ( void ) )
-    _writePtrLE ( cls , 32 , 0 )
-
-- [`src/ui/table.ml:839`](File-src-ui-table-ml-2035537134.md)
-- [`src/ui/terminal.ml:1234`](File-src-ui-terminal-ml-503677160.md)
+<summary>Clone 46 — 2 occurrences</summary>
+
+    lastW = widths [ 2 ]
+    osW = widths [ 3 ]
+    fpW = widths [ 4 ]
+    lastX = nameW + middleW
+    osX = lastX + lastW
+    fpX = osX + osW
+
+- [`src/ui/table.ml:254`](File-src-ui-table-ml-2035537134.md)
+- [`src/ui/table.ml:272`](File-src-ui-table-ml-2035537134.md)
 
 </details>
 

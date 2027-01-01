@@ -10,7 +10,7 @@ struct Attributes
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L60)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L62)
 
 ## Members
 
@@ -22,7 +22,27 @@ kind
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L62)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L64)
+
+<a id="field-field-ssh-sftp-attributes-owner-owner-src-ssh-sftp-ml-1006653635"></a>
+### owner
+
+```ml
+owner
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L66)
+
+<a id="field-field-ssh-sftp-attributes-permissions-permissions-src-ssh-sftp-ml-1111311339"></a>
+### permissions
+
+```ml
+permissions
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L65)
 
 <a id="field-field-ssh-sftp-attributes-size-size-src-ssh-sftp-ml-1595820693"></a>
 ### size
@@ -32,4 +52,4 @@ size
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L61)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L63)

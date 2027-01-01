@@ -9,132 +9,40 @@
 struct Form
 ```
 
-Modal form state: window, labels, fields, buttons, handler and result.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L301)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L17)
 
 ## Members
 
-<a id="field-field-ui-form-form-buttons-buttons-src-ui-form-ml-1452679830"></a>
-### buttons
+<a id="field-field-ui-form-form-context-context-src-ui-form-ml-652068106"></a>
+### context
 
 ```ml
-buttons
+context
 ```
 
-Painted buttons together with their action ids.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L24)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L317)
-
-<a id="field-field-ui-form-form-done-done-src-ui-form-ml-213764426"></a>
-### done
+<a id="field-field-ui-form-form-dialog-dialog-src-ui-form-ml-1277560762"></a>
+### dialog
 
 ```ml
-done
+dialog
 ```
 
-Flag that ends the modal message loop.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L18)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L323)
-
-<a id="field-field-ui-form-form-editbrush-editbrush-src-ui-form-ml-1610595406"></a>
-### editBrush
+<a id="field-field-ui-form-form-focus-focus-src-ui-form-ml-876601994"></a>
+### focus
 
 ```ml
-editBrush
+focus
 ```
 
-Dark background brush for EDIT and STATIC children.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L327)
-
-<a id="field-field-ui-form-form-fields-fields-src-ui-form-ml-1609378672"></a>
-### fields
-
-```ml
-fields
-```
-
-Native input controls registered as tab stops.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L315)
-
-<a id="field-field-ui-form-form-fontbody-fontbody-src-ui-form-ml-1327577068"></a>
-### fontBody
-
-```ml
-fontBody
-```
-
-GDI font of the 14 px body text and fields.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L337)
-
-<a id="field-field-ui-form-form-fonterror-fonterror-src-ui-form-ml-1816391170"></a>
-### fontError
-
-```ml
-fontError
-```
-
-GDI font of the 13 px red error text.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L341)
-
-<a id="field-field-ui-form-form-fonthead-fonthead-src-ui-form-ml-461386532"></a>
-### fontHead
-
-```ml
-fontHead
-```
-
-GDI font of the 13 px bold section headings.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L335)
-
-<a id="field-field-ui-form-form-fontnote-fontnote-src-ui-form-ml-880988596"></a>
-### fontNote
-
-```ml
-fontNote
-```
-
-GDI font of the 12 px grey note text.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L339)
-
-<a id="field-field-ui-form-form-fontsubtitle-fontsubtitle-src-ui-form-ml-332797640"></a>
-### fontSubtitle
-
-```ml
-fontSubtitle
-```
-
-GDI font of the 13 px subtitle line.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L333)
-
-<a id="field-field-ui-form-form-fonttitle-fonttitle-src-ui-form-ml-1473919578"></a>
-### fontTitle
-
-```ml
-fontTitle
-```
-
-GDI font of the 20 px headline.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L331)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L21)
 
 <a id="field-field-ui-form-form-handler-handler-src-ui-form-ml-1990386858"></a>
 ### handler
@@ -143,58 +51,28 @@ GDI font of the 20 px headline.
 handler
 ```
 
-Callback invoked with (form, id) on submit or click.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L20)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L319)
-
-<a id="field-field-ui-form-form-height-height-src-ui-form-ml-818168708"></a>
-### height
+<a id="field-field-ui-form-form-onidle-onidle-src-ui-form-ml-1832991544"></a>
+### onIdle
 
 ```ml
-height
+onIdle
 ```
 
-Form height in pixels, at least 400.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L26)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L311)
-
-<a id="field-field-ui-form-form-hwnd-hwnd-src-ui-form-ml-1550770712"></a>
-### hwnd
+<a id="field-field-ui-form-form-owner-owner-src-ui-form-ml-2007414866"></a>
+### owner
 
 ```ml
-hwnd
+owner
 ```
 
-Handle of the borderless popup form window.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L303)
-
-<a id="field-field-ui-form-form-labels-labels-src-ui-form-ml-567667768"></a>
-### labels
-
-```ml
-labels
-```
-
-Painted labels in insertion order.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L313)
-
-<a id="field-field-ui-form-form-listbrush-listbrush-src-ui-form-ml-1146168578"></a>
-### listBrush
-
-```ml
-listBrush
-```
-
-Dark background brush for LISTBOX children and combo lists.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L329)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L19)
 
 <a id="field-field-ui-form-form-pressed-pressed-src-ui-form-ml-751385034"></a>
 ### pressed
@@ -203,55 +81,25 @@ Dark background brush for LISTBOX children and combo lists.
 pressed
 ```
 
-Keyboard action queued by the hooks: ok or cancel.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L25)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L321)
-
-<a id="field-field-ui-form-form-result-result-src-ui-form-ml-696061908"></a>
-### result
+<a id="field-field-ui-form-form-secrets-secrets-src-ui-form-ml-1861166798"></a>
+### secrets
 
 ```ml
-result
+secrets
 ```
 
-Result string that ask returns once the form closes.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L22)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L325)
-
-<a id="field-field-ui-form-form-subtitle-subtitle-src-ui-form-ml-1739016466"></a>
-### subtitle
+<a id="field-field-ui-form-form-sequence-sequence-src-ui-form-ml-724939464"></a>
+### sequence
 
 ```ml
-subtitle
+sequence
 ```
 
-Optional subtitle under the title, empty to hide it.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L307)
-
-<a id="field-field-ui-form-form-title-title-src-ui-form-ml-1028903938"></a>
-### title
-
-```ml
-title
-```
-
-Title painted in the form header.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L305)
-
-<a id="field-field-ui-form-form-width-width-src-ui-form-ml-1179077438"></a>
-### width
-
-```ml
-width
-```
-
-Form width in pixels, at least 600.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L309)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L23)

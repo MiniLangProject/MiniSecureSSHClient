@@ -12,7 +12,7 @@ struct Channel
 State of one session channel: transport, ids, window credits, buffers and exit status.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L29)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L30)
 
 ## Members
 
@@ -26,7 +26,7 @@ closed
 True once the channel was closed locally or by the server.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L41)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L42)
 
 <a id="field-field-ssh-session-channel-eofseen-eofseen-src-ssh-session-ml-535981721"></a>
 ### eofSeen
@@ -38,7 +38,7 @@ eofSeen
 True after the server sent CHANNEL_EOF.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L51)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L52)
 
 <a id="field-field-ssh-session-channel-exitcode-exitcode-src-ssh-session-ml-778226463"></a>
 ### exitCode
@@ -50,7 +50,7 @@ exitCode
 Exit status reported by the server, void until it arrives.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L43)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L44)
 
 <a id="field-field-ssh-session-channel-exitsignal-exitsignal-src-ssh-session-ml-1809233705"></a>
 ### exitSignal
@@ -62,7 +62,7 @@ exitSignal
 Signal name when the remote process died from a signal, else void.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L45)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L46)
 
 <a id="field-field-ssh-session-channel-flowlock-flowlock-src-ssh-session-ml-1651779839"></a>
 ### flowLock
@@ -72,7 +72,7 @@ flowLock
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L53)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L54)
 
 <a id="field-field-ssh-session-channel-localid-localid-src-ssh-session-ml-1654787489"></a>
 ### localId
@@ -84,7 +84,7 @@ localId
 Client-side channel number the server addresses in its replies.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L33)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L34)
 
 <a id="field-field-ssh-session-channel-localwindow-localwindow-src-ssh-session-ml-308106541"></a>
 ### localWindow
@@ -94,7 +94,17 @@ localWindow
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L52)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L53)
+
+<a id="field-field-ssh-session-channel-meter-meter-void-src-ssh-session-ml-175133960"></a>
+### meter
+
+```ml
+meter = void
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L56)
 
 <a id="field-field-ssh-session-channel-outgoing-outgoing-src-ssh-session-ml-2140312369"></a>
 ### outgoing
@@ -106,7 +116,7 @@ outgoing
 Bytes queued until the server grants more window credit.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L49)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L50)
 
 <a id="field-field-ssh-session-channel-pending-pending-src-ssh-session-ml-1963356489"></a>
 ### pending
@@ -118,7 +128,7 @@ pending
 Events read while a request reply was still outstanding.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L47)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L48)
 
 <a id="field-field-ssh-session-channel-remoteid-remoteid-src-ssh-session-ml-2097435167"></a>
 ### remoteId
@@ -130,7 +140,7 @@ remoteId
 Server-side channel number used in every packet we send.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L35)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L36)
 
 <a id="field-field-ssh-session-channel-remotemaxpacket-remotemaxpacket-src-ssh-session-ml-255975817"></a>
 ### remoteMaxPacket
@@ -142,7 +152,7 @@ remoteMaxPacket
 Largest channel data packet the server accepts.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L39)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L40)
 
 <a id="field-field-ssh-session-channel-remotewindow-remotewindow-src-ssh-session-ml-1473622497"></a>
 ### remoteWindow
@@ -154,7 +164,7 @@ remoteWindow
 Bytes the server currently allows us to send before it grants more.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L37)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L38)
 
 <a id="field-field-ssh-session-channel-sendlock-sendlock-src-ssh-session-ml-158571175"></a>
 ### sendLock
@@ -164,7 +174,7 @@ sendLock
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L54)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L55)
 
 <a id="field-field-ssh-session-channel-transport-transport-src-ssh-session-ml-1296423881"></a>
 ### transport
@@ -176,4 +186,4 @@ transport
 Transport that carries this channel's packets.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L31)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L32)

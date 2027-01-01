@@ -8,6 +8,7 @@ Reachable from entry: **yes**
 
 ## Imports
 
+- `ssh/metrics.ml` as `metrics` → [src/ssh/metrics.ml](File-src-ssh-metrics-ml-2110431289.md)
 - `ssh/transport.ml` as `transport` → [src/ssh/transport.ml](File-src-ssh-transport-ml-815528325.md)
 - `ssh/wire.ml` as `wire` → [src/ssh/wire.ml](File-src-ssh-wire-ml-1784833683.md)
 - `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
@@ -30,7 +31,7 @@ Sends a channel close packet once and marks the channel closed.
 | `ch` | `dynamic` | — | The session channel. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L455)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L464)
 
 <a id="function-function-ssh-session-consume-function-consume-ch-count-src-ssh-session-ml-513235303"></a>
 ### consume
@@ -47,7 +48,7 @@ Grant back only the bytes the consumer has processed.
 | `count` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L280)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L282)
 
 - [ssh.session.Event](Type-ssh-session-event-1185591569.md) — struct
 <a id="constant-constant-ssh-session-max-outgoing-const-max-outgoing-1048576-src-ssh-session-ml-91627739"></a>
@@ -58,7 +59,7 @@ const MAX_OUTGOING = 1048576
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L24)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L25)
 
 <a id="function-function-ssh-session-open-function-open-t-src-ssh-session-ml-745445997"></a>
 ### open
@@ -74,7 +75,7 @@ Opens a session channel and waits for the server confirmation.
 | `t` | `dynamic` | — | The SSH transport. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L126)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L128)
 
 <a id="function-function-ssh-session-pendingbytes-function-pendingbytes-ch-src-ssh-session-ml-1649280324"></a>
 ### pendingBytes
@@ -90,24 +91,25 @@ Bytes still waiting for server credit. A value that never drops means the server
 | `ch` | `dynamic` | — | The session channel. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L357)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L360)
 
-<a id="function-function-ssh-session-read-function-read-ch-autocredit-true-src-ssh-session-ml-346342923"></a>
+<a id="function-function-ssh-session-read-function-read-ch-autocredit-true-observeprobe-false-src-ssh-session-ml-1137602921"></a>
 ### read
 
 ```ml
-function read(ch, autoCredit = true)
+function read(ch, autoCredit = true, observeProbe = false)
 ```
 
-Blocks until one channel event arrives. Kinds: "data", "stderr", "exit", "eof", "close". A "close" event is final.
+Blocks until one channel event arrives. A "close" event is final. A caller that sends global RTT probes can opt in to observing their replies.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `ch` | `dynamic` | — | The session channel. |
-| `autoCredit` | `dynamic` | `true` |  |
+| `ch` | `dynamic` | — |  |
+| `autoCredit` | `dynamic` | <code>true</code> |  |
+| `observeProbe` | `dynamic` | <code>false</code> |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L365)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L372)
 
 <a id="function-function-ssh-session-requestpty-function-requestpty-ch-term-columns-rows-src-ssh-session-ml-604043432"></a>
 ### requestPty
@@ -126,7 +128,7 @@ Requests a PTY with the given terminal type and window size.
 | `rows` | `dynamic` | — | Number of rows. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L208)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L210)
 
 <a id="function-function-ssh-session-requestshell-function-requestshell-ch-src-ssh-session-ml-1972401256"></a>
 ### requestShell
@@ -142,7 +144,7 @@ Starts the remote login shell on the channel.
 | `ch` | `dynamic` | — | The session channel. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L230)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L232)
 
 <a id="function-function-ssh-session-requestsubsystem-function-requestsubsystem-ch-name-src-ssh-session-ml-2142189167"></a>
 ### requestSubsystem
@@ -157,7 +159,7 @@ function requestSubsystem(ch, name)
 | `name` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L234)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L236)
 
 <a id="function-function-ssh-session-resize-function-resize-ch-columns-rows-src-ssh-session-ml-973984098"></a>
 ### resize
@@ -175,7 +177,23 @@ Sends a window-change request for the channel PTY.
 | `rows` | `dynamic` | — | Number of rows. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L295)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L297)
+
+<a id="function-function-ssh-session-sendprobe-function-sendprobe-ch-src-ssh-session-ml-827563628"></a>
+### sendProbe
+
+```ml
+function sendProbe(ch)
+```
+
+Ask for a reply on the established SSH transport without running a command.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ch` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L366)
 
 <a id="function-function-ssh-session-write-function-write-ch-data-src-ssh-session-ml-1268362646"></a>
 ### write
@@ -192,4 +210,4 @@ Queue terminal input until the peer grants enough window credit.
 | `data` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L340)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/session.ml#L343)

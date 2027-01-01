@@ -35,7 +35,7 @@ Renders the key as an unencrypted OpenSSH private key file.
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `key` | `dynamic` | — | Key to export. |
-| `comment` | `dynamic` | `""` | Comment stored inside the file. |
+| `comment` | `dynamic` | <code>&#34;&#34;</code> | Comment stored inside the file. |
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyexport.ml#L197)
@@ -68,7 +68,7 @@ Renders the key as a PKCS#8 PEM block. With an empty passphrase the block is an 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `key` | `dynamic` | — | Key to export. |
-| `passphrase` | `dynamic` | `""` | Encryption passphrase, empty for none. |
+| `passphrase` | `dynamic` | <code>&#34;&#34;</code> | Encryption passphrase, empty for none. |
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyexport.ml#L307)
@@ -85,8 +85,8 @@ Renders the key as a PuTTY PPK version 2 file. An empty passphrase writes an une
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `key` | `dynamic` | — | Key to export. |
-| `comment` | `dynamic` | `""` | Comment shown by PuTTY. |
-| `passphrase` | `dynamic` | `""` | Encryption passphrase, empty for none. |
+| `comment` | `dynamic` | <code>&#34;&#34;</code> | Comment shown by PuTTY. |
+| `passphrase` | `dynamic` | <code>&#34;&#34;</code> | Encryption passphrase, empty for none. |
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyexport.ml#L222)
@@ -103,7 +103,7 @@ Renders the OpenSSH public key line, e.g. "ssh-rsa AAAA... comment".
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `key` | `dynamic` | — | Imported or stored key. |
-| `comment` | `dynamic` | `""` | Optional comment. |
+| `comment` | `dynamic` | <code>&#34;&#34;</code> | Optional comment. |
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/keyexport.ml#L166)

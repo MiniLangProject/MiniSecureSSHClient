@@ -27,7 +27,7 @@ Returns the number of rows changed by the last statement.
 | `db` | `dynamic` | — | The open database handle. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L258)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L286)
 
 <a id="function-function-storage-sqlite-close-function-close-db-src-storage-sqlite-ml-781388867"></a>
 ### close
@@ -43,7 +43,7 @@ Closes a database handle.
 | `db` | `dynamic` | — | The open database handle. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L139)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L167)
 
 <a id="constant-constant-storage-sqlite-column-integer-const-column-integer-1-src-storage-sqlite-ml-1881096813"></a>
 ### COLUMN_INTEGER
@@ -55,7 +55,7 @@ const COLUMN_INTEGER = 1
 Column type id reported for integer values.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L78)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L106)
 
 <a id="constant-constant-storage-sqlite-column-text-const-column-text-3-src-storage-sqlite-ml-1776029735"></a>
 ### COLUMN_TEXT
@@ -67,7 +67,7 @@ const COLUMN_TEXT = 3
 Column type id reported for text values.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L82)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L110)
 
 <a id="function-function-storage-sqlite-columnblob-function-columnblob-stmt-index-src-storage-sqlite-ml-182201915"></a>
 ### columnBlob
@@ -84,7 +84,7 @@ Reads a blob result column.
 | `index` | `dynamic` | — | Zero-based index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L244)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L272)
 
 <a id="function-function-storage-sqlite-columnint-function-columnint-stmt-index-src-storage-sqlite-ml-1907800401"></a>
 ### columnInt
@@ -101,7 +101,7 @@ Reads an integer result column.
 | `index` | `dynamic` | — | Zero-based index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L223)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L251)
 
 <a id="function-function-storage-sqlite-columntext-function-columntext-stmt-index-src-storage-sqlite-ml-1806795015"></a>
 ### columnText
@@ -118,7 +118,7 @@ Reads a text result column as UTF-8.
 | `index` | `dynamic` | — | Zero-based index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L230)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L258)
 
 <a id="function-function-storage-sqlite-columntype-function-columntype-stmt-index-src-storage-sqlite-ml-2053533667"></a>
 ### columnType
@@ -135,7 +135,7 @@ Returns the SQLite type of a result column.
 | `index` | `dynamic` | — | Zero-based index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L211)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L239)
 
 - [storage.sqlite.Db](Type-storage-sqlite-db-1433913396.md) — struct
 <a id="function-function-storage-sqlite-exec-function-exec-db-sql-src-storage-sqlite-ml-663612415"></a>
@@ -153,7 +153,7 @@ Execute a statement that returns no rows (DDL, pragma, insert without result).
 | `sql` | `dynamic` | — | The SQL statement. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L150)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L178)
 
 <a id="function-function-storage-sqlite-finalize-function-finalize-stmt-src-storage-sqlite-ml-588523931"></a>
 ### finalize
@@ -169,7 +169,7 @@ Finalizes a prepared statement.
 | `stmt` | `dynamic` | — | The prepared statement. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L201)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L229)
 
 <a id="function-function-storage-sqlite-lastinsertid-function-lastinsertid-db-src-storage-sqlite-ml-305198923"></a>
 ### lastInsertId
@@ -185,7 +185,7 @@ Returns the rowid of the last insert.
 | `db` | `dynamic` | — | The open database handle. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L264)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L292)
 
 <a id="function-function-storage-sqlite-open-function-open-path-src-storage-sqlite-ml-840512800"></a>
 ### open
@@ -201,7 +201,7 @@ Open (and create) a database file. Callers get a validated handle.
 | `path` | `dynamic` | — | Filesystem path. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L123)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L151)
 
 <a id="function-function-storage-sqlite-prepare-function-prepare-db-sql-src-storage-sqlite-ml-1749141417"></a>
 ### prepare
@@ -218,7 +218,7 @@ Prepares a statement and returns it with its database.
 | `sql` | `dynamic` | — | The SQL statement. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L158)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L186)
 
 <a id="function-function-storage-sqlite-queryrow-function-queryrow-db-sql-parameters-src-storage-sqlite-ml-633997743"></a>
 ### queryRow
@@ -236,7 +236,7 @@ Convenience: run a single-row query and copy the first row into an array of colu
 | `parameters` | `dynamic` | — | Positional SQL parameters. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L273)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L301)
 
 <a id="function-function-storage-sqlite-run-function-run-db-sql-parameters-src-storage-sqlite-ml-1793898965"></a>
 ### run
@@ -254,7 +254,7 @@ Convenience: run a statement with parameters and finalize it.
 | `parameters` | `dynamic` | — | Positional SQL parameters. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L303)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L331)
 
 <a id="constant-constant-storage-sqlite-sqlite-done-const-sqlite-done-101-src-storage-sqlite-ml-1618949726"></a>
 ### SQLITE_DONE
@@ -266,7 +266,7 @@ const SQLITE_DONE = 101
 Result of `sqlite3_step` when a statement has run to completion.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L73)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L101)
 
 <a id="function-function-storage-sqlite-step-function-step-stmt-src-storage-sqlite-ml-1015103371"></a>
 ### step
@@ -282,6 +282,6 @@ function step(stmt)
 | `stmt` | `dynamic` | — | The prepared statement. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L193)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L221)
 
 - [storage.sqlite.Stmt](Type-storage-sqlite-stmt-2126078152.md) — struct

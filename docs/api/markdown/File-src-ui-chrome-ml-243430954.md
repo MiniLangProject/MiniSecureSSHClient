@@ -9,94 +9,103 @@ Reachable from entry: **yes**
 ## Imports
 
 - `i18n.ml` → [src/i18n.ml](File-src-i18n-ml-1091605221.md)
-- `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
+- `MiniGuiLib/surface.ml` as `surface` → `../MiniLangCompilerOptimization/MiniGui/MiniGuiLib/surface.ml2` — external dependency
 
 ## Declarations
 
-<a id="global-global-ui-chrome-classnamebytes-classnamebytes-src-ui-chrome-ml-1389317291"></a>
-### _classNameBytes
+<a id="function-function-ui-chrome-right-function-right-state-src-ui-chrome-ml-1924261378"></a>
+### _right
 
 ```ml
-_classNameBytes
+function _right(state)
 ```
 
-UTF-16 buffer that holds the chrome class name.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `state` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L279)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L112)
 
-<a id="global-global-ui-chrome-classregistered-classregistered-src-ui-chrome-ml-1924350805"></a>
-### _classRegistered
+<a id="function-function-ui-chrome-tabbutton-function-tabbutton-window-x-width-caption-fill-color-pad-8-src-ui-chrome-ml-1305895171"></a>
+### _tabButton
 
 ```ml
-_classRegistered
+function _tabButton(window, x, width, caption, fill, color, pad = 8)
 ```
 
-True once the chrome window class is registered.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `window` | `dynamic` | — |  |
+| `x` | `dynamic` | — |  |
+| `width` | `dynamic` | — |  |
+| `caption` | `dynamic` | — |  |
+| `fill` | `dynamic` | — |  |
+| `color` | `dynamic` | — |  |
+| `pad` | `dynamic` | <code>8</code> |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L277)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L125)
 
-<a id="global-global-ui-chrome-procptr-procptr-src-ui-chrome-ml-1127920517"></a>
-### _procPtr
+<a id="function-function-ui-chrome-tabwidth-function-tabwidth-state-index-src-ui-chrome-ml-1182218302"></a>
+### _tabWidth
 
 ```ml
-_procPtr
+function _tabWidth(state, index)
 ```
 
-Address of the chrome window procedure.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `state` | `dynamic` | — |  |
+| `index` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L281)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L118)
 
-<a id="global-global-ui-chrome-states-states-src-ui-chrome-ml-845952943"></a>
-### _states
+<a id="constant-constant-ui-chrome-action-w-const-action-w-104-src-ui-chrome-ml-126160545"></a>
+### ACTION_W
 
 ```ml
-_states
+const ACTION_W = 104
 ```
 
-State of every live chrome, in creation order.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L21)
+
+<a id="constant-constant-ui-chrome-arrow-w-const-arrow-w-30-src-ui-chrome-ml-292730497"></a>
+### ARROW_W
+
+```ml
+const ARROW_W = 30
+```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L275)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L22)
 
 - [ui.chrome.Chrome](Type-ui-chrome-chrome-566943275.md) — struct
-<a id="function-function-ui-chrome-create-function-create-parent-x-y-width-height-src-ui-chrome-ml-110318329"></a>
+<a id="function-function-ui-chrome-create-function-create-window-src-ui-chrome-ml-1695264465"></a>
 ### create
 
 ```ml
-function create(parent, x, y, width, height)
+function create(window)
 ```
-
-Creates the chrome window that paints header, tab strip and status line.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `parent` | `dynamic` | — | Handle of the parent window. |
-| `x` | `dynamic` | — | Horizontal position in pixels. |
-| `y` | `dynamic` | — | Vertical position in pixels. |
-| `width` | `dynamic` | — | Width in pixels. |
-| `height` | `dynamic` | — | Height in pixels. |
+| `window` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L609)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L44)
 
-<a id="function-function-ui-chrome-destroy-function-destroy-state-src-ui-chrome-ml-1857039682"></a>
-### destroy
+<a id="constant-constant-ui-chrome-header-h-const-header-h-84-src-ui-chrome-ml-1406462574"></a>
+### HEADER_H
 
 ```ml
-function destroy(state)
+const HEADER_H = 84
 ```
 
-Destroys the chrome window and its GDI resources.
 
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L755)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L17)
 
 <a id="function-function-ui-chrome-headerheight-function-headerheight-state-src-ui-chrome-ml-868262822"></a>
 ### headerHeight
@@ -105,14 +114,12 @@ Destroys the chrome window and its GDI resources.
 function headerHeight(state)
 ```
 
-Returns the height of the header and tab strip.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
+| `state` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L708)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L48)
 
 <a id="function-function-ui-chrome-move-function-move-state-x-y-width-height-src-ui-chrome-ml-1998559020"></a>
 ### move
@@ -121,18 +128,45 @@ Returns the height of the header and tab strip.
 function move(state, x, y, width, height)
 ```
 
-Moves and resizes the chrome and keeps it at the bottom of the z-order.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `state` | `dynamic` | — |  |
+| `x` | `dynamic` | — |  |
+| `y` | `dynamic` | — |  |
+| `width` | `dynamic` | — |  |
+| `height` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L56)
+
+<a id="function-function-ui-chrome-onevent-function-onevent-state-event-src-ui-chrome-ml-1165034596"></a>
+### onEvent
+
+```ml
+function onEvent(state, event)
+```
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-| `x` | `dynamic` | — | Horizontal position in pixels. |
-| `y` | `dynamic` | — | Vertical position in pixels. |
-| `width` | `dynamic` | — | Width in pixels. |
-| `height` | `dynamic` | — | Height in pixels. |
+| `state` | `dynamic` | — |  |
+| `event` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L724)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L204)
+
+<a id="function-function-ui-chrome-render-function-render-state-src-ui-chrome-ml-323149062"></a>
+### render
+
+```ml
+function render(state)
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `state` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L132)
 
 <a id="function-function-ui-chrome-setaction-function-setaction-state-visible-src-ui-chrome-ml-127205556"></a>
 ### setAction
@@ -141,15 +175,13 @@ Moves and resizes the chrome and keeps it at the bottom of the z-order.
 function setAction(state, visible)
 ```
 
-Shows or hides the disconnect action in the tab row.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-| `visible` | `dynamic` | — | True to show, false to hide. |
+| `state` | `dynamic` | — |  |
+| `visible` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L662)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L87)
 
 <a id="function-function-ui-chrome-setactive-function-setactive-state-active-src-ui-chrome-ml-1796423976"></a>
 ### setActive
@@ -158,15 +190,13 @@ Shows or hides the disconnect action in the tab row.
 function setActive(state, active)
 ```
 
-Selects the active tab and repaints the tab strip.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-| `active` | `dynamic` | — | Index of the active tab. |
+| `state` | `dynamic` | — |  |
+| `active` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L650)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L70)
 
 <a id="function-function-ui-chrome-setstatus-function-setstatus-state-kind-text-src-ui-chrome-ml-974367875"></a>
 ### setStatus
@@ -175,16 +205,14 @@ Selects the active tab and repaints the tab strip.
 function setStatus(state, kind, text)
 ```
 
-Updates the status text and colour and mirrors it into the window title.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-| `kind` | `dynamic` | — | The control, status or event kind. |
-| `text` | `dynamic` | — | The text to display or inspect. |
+| `state` | `dynamic` | — |  |
+| `kind` | `dynamic` | — |  |
+| `text` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L675)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L93)
 
 <a id="function-function-ui-chrome-settabs-function-settabs-state-titles-states-active-src-ui-chrome-ml-126956585"></a>
 ### setTabs
@@ -193,17 +221,25 @@ Updates the status text and colour and mirrors it into the window title.
 function setTabs(state, titles, states, active)
 ```
 
-Replaces the tab titles, their lamp states and the active tab.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
-| `titles` | `dynamic` | — | The tab titles. |
-| `states` | `dynamic` | — | Per-tab lamp states. |
-| `active` | `dynamic` | — | Index of the active tab. |
+| `state` | `dynamic` | — |  |
+| `titles` | `dynamic` | — |  |
+| `states` | `dynamic` | — |  |
+| `active` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L633)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L63)
+
+<a id="constant-constant-ui-chrome-status-h-const-status-h-26-src-ui-chrome-ml-474833980"></a>
+### STATUS_H
+
+```ml
+const STATUS_H = 26
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L18)
 
 <a id="function-function-ui-chrome-statusheight-function-statusheight-state-src-ui-chrome-ml-1953783034"></a>
 ### statusHeight
@@ -212,14 +248,32 @@ Replaces the tab titles, their lamp states and the active tab.
 function statusHeight(state)
 ```
 
-Returns the height of the status line.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
+| `state` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L714)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L52)
+
+<a id="constant-constant-ui-chrome-tab-h-const-tab-h-30-src-ui-chrome-ml-899826897"></a>
+### TAB_H
+
+```ml
+const TAB_H = 30
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L20)
+
+<a id="constant-constant-ui-chrome-tab-y-const-tab-y-46-src-ui-chrome-ml-1312622570"></a>
+### TAB_Y
+
+```ml
+const TAB_Y = 46
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L19)
 
 <a id="function-function-ui-chrome-takeclick-function-takeclick-state-src-ui-chrome-ml-84608084"></a>
 ### takeClick
@@ -228,14 +282,12 @@ Returns the height of the status line.
 function takeClick(state)
 ```
 
-Returns the pending click: >= 0 is a tab index, -2 is the disconnect action, -1 means nothing happened. The value is consumed.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
+| `state` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L689)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L100)
 
 <a id="function-function-ui-chrome-takemenu-function-takemenu-state-src-ui-chrome-ml-972431298"></a>
 ### takeMenu
@@ -244,11 +296,9 @@ Returns the pending click: >= 0 is a tab index, -2 is the disconnect action, -1 
 function takeMenu(state)
 ```
 
-Returns the pending menu request: >= 0 is a tab index, -1 means nothing happened. The value is consumed.
-
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — | The control state. |
+| `state` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L699)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/chrome.ml#L106)

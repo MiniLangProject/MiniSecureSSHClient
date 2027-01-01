@@ -32,7 +32,7 @@ function _readFrame(reader)
 | `reader` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L139)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L171)
 
 <a id="function-function-log-sessionlog-rewrite-function-rewrite-reader-output-newkey-src-log-sessionlog-ml-1316926216"></a>
 ### _rewrite
@@ -48,7 +48,7 @@ function _rewrite(reader, output, newKey)
 | `newKey` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L172)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L204)
 
 <a id="function-function-log-sessionlog-sealframe-function-sealframe-key-aad-plaintext-src-log-sessionlog-ml-580083497"></a>
 ### _sealFrame
@@ -64,25 +64,26 @@ function _sealFrame(key, aad, plaintext)
 | `plaintext` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L112)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L144)
 
-<a id="function-function-log-sessionlog-append-function-append-log-kind-text-src-log-sessionlog-ml-1311804390"></a>
+<a id="function-function-log-sessionlog-append-function-append-log-kind-text-maxbytes-0-src-log-sessionlog-ml-302332852"></a>
 ### append
 
 ```ml
-function append(log, kind, text)
+function append(log, kind, text, maxBytes = 0)
 ```
 
-Appends one entry. The application supplies event metadata for new logs.
+Appends one entry. Only the text field may contain arbitrary user content.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `log` | `dynamic` | — | The open session log. |
 | `kind` | `dynamic` | — | The control, status or event kind. |
 | `text` | `dynamic` | — | The text to display or inspect. |
+| `maxBytes` | `dynamic` | <code>0</code> |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L102)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L123)
 
 <a id="function-function-log-sessionlog-close-function-close-log-src-log-sessionlog-ml-753011337"></a>
 ### close
@@ -98,7 +99,7 @@ Wipes the key. Safe to call twice.
 | `log` | `dynamic` | — | The open session log. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L247)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L279)
 
 <a id="function-function-log-sessionlog-closereader-function-closereader-reader-src-log-sessionlog-ml-1575429446"></a>
 ### closeReader
@@ -112,9 +113,35 @@ function closeReader(reader)
 | `reader` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L167)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L199)
+
+<a id="function-function-log-sessionlog-displaytext-function-displaytext-text-src-log-sessionlog-ml-875046774"></a>
+### displayText
+
+```ml
+function displayText(text)
+```
+
+Keep the encrypted text intact. Render control bytes that could terminate a native text box or introduce an escape sequence in the console reader.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `text` | `dynamic` | — |  |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L71)
 
 - [log.sessionlog.Entry](Type-log-sessionlog-entry-2080641261.md) — struct
+<a id="constant-constant-log-sessionlog-limit-event-const-limit-event-logging-stopped-at-session-size-limit-src-log-sessionlog-ml-580396399"></a>
+### LIMIT_EVENT
+
+```ml
+const LIMIT_EVENT = "logging stopped at session size limit"
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L44)
+
 <a id="constant-constant-log-sessionlog-max-legacy-entry-bytes-const-max-legacy-entry-bytes-4-max-entry-bytes-src-log-sessionlog-ml-2146551147"></a>
 ### MAX_LEGACY_ENTRY_BYTES
 
@@ -123,7 +150,7 @@ const MAX_LEGACY_ENTRY_BYTES = 4 * MAX_ENTRY_BYTES
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L44)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L45)
 
 <a id="function-function-log-sessionlog-nextentry-function-nextentry-reader-src-log-sessionlog-ml-817530934"></a>
 ### nextEntry
@@ -137,7 +164,7 @@ function nextEntry(reader)
 | `reader` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L159)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L191)
 
 <a id="function-function-log-sessionlog-open-function-open-v-sessionid-path-src-log-sessionlog-ml-105102693"></a>
 ### open
@@ -155,7 +182,7 @@ Starts (or resumes) the log for one session. The caller owns the key and must ca
 | `path` | `dynamic` | — | Filesystem path. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L86)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L98)
 
 <a id="function-function-log-sessionlog-openreader-function-openreader-v-sessionid-path-src-log-sessionlog-ml-822703773"></a>
 ### openReader
@@ -171,7 +198,7 @@ function openReader(v, sessionId, path)
 | `path` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L127)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L159)
 
 <a id="function-function-log-sessionlog-read-function-read-v-sessionid-path-src-log-sessionlog-ml-1250748361"></a>
 ### read
@@ -189,7 +216,7 @@ The logdump entry point uses nextEntry directly. This convenience API keeps the 
 | `path` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L215)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L247)
 
 - [log.sessionlog.Reader](Type-log-sessionlog-reader-1996251132.md) — struct
 <a id="function-function-log-sessionlog-rekey-function-rekey-v-sessionid-path-outpath-newmasterkey-newsalt-src-log-sessionlog-ml-356373459"></a>
@@ -211,6 +238,6 @@ Stage a replacement alongside the old log. Keep the existing frame format.
 | `newSalt` | `dynamic` | — |  |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L187)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L219)
 
 - [log.sessionlog.SessionLog](Type-log-sessionlog-sessionlog-1652706553.md) — struct

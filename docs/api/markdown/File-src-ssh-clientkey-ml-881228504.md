@@ -61,7 +61,7 @@ Generates a new ECDSA P-256 key pair with label and comment.
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `label` | `dynamic` | — | The key label. |
-| `comment` | `dynamic` | `""` | The public key comment. |
+| `comment` | `dynamic` | <code>&#34;&#34;</code> | The public key comment. |
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/clientkey.ml#L73)

@@ -10,7 +10,7 @@ struct Client
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L47)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L49)
 
 ## Members
 
@@ -22,7 +22,7 @@ channel
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L48)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L50)
 
 <a id="field-field-ssh-sftp-client-nextid-nextid-src-ssh-sftp-ml-1958388405"></a>
 ### nextId
@@ -32,7 +32,7 @@ nextId
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L51)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L53)
 
 <a id="field-field-ssh-sftp-client-offset-offset-src-ssh-sftp-ml-794481535"></a>
 ### offset
@@ -42,7 +42,7 @@ offset
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L50)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L52)
 
 <a id="field-field-ssh-sftp-client-pending-pending-src-ssh-sftp-ml-86500269"></a>
 ### pending
@@ -52,7 +52,7 @@ pending
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L49)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L51)
 
 <a id="field-field-ssh-sftp-client-posixrename-posixrename-src-ssh-sftp-ml-535828625"></a>
 ### posixRename
@@ -62,4 +62,4 @@ posixRename
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L52)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L54)

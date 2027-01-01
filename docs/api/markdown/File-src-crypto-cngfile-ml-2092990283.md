@@ -6,10 +6,6 @@ Package: [`crypto.cngfile`](Package-crypto-cngfile-548786062.md)
 
 Reachable from entry: **yes**
 
-## Imports
-
-- `std/crypto.ml` as `crypto` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto.ml` — external dependency
-
 ## Declarations
 
 <a id="function-function-crypto-cngfile-aescbc-function-aescbc-encrypting-key-iv-input-src-crypto-cngfile-ml-1667159782"></a>
@@ -29,7 +25,7 @@ AES-CBC without padding. The caller applies and removes PKCS#7 padding, so the e
 | `input` | `dynamic` | — | Whole AES blocks. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L175)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L173)
 
 <a id="function-function-crypto-cngfile-hmacsha1-function-hmacsha1-key-data-src-crypto-cngfile-ml-1066354570"></a>
 ### hmacSha1
@@ -46,7 +42,7 @@ HMAC-SHA-1 of the input. Used only by the PuTTY PPK v2 file format.
 | `data` | `dynamic` | — | Bytes to authenticate. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L125)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L123)
 
 <a id="function-function-crypto-cngfile-pbkdf2-function-pbkdf2-hashname-password-salt-iterations-length-src-crypto-cngfile-ml-1286113613"></a>
 ### pbkdf2
@@ -66,7 +62,7 @@ PBKDF2 for the PKCS#8 PBES2 key derivation. The hash name is SHA1, SHA256, SHA38
 | `length` | `dynamic` | — | Requested output length in bytes. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L144)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L142)
 
 <a id="function-function-crypto-cngfile-rsasignpkcs1-function-rsasignpkcs1-n-e-d-p-q-dp-dq-qinv-digest-hashname-src-crypto-cngfile-ml-1603142781"></a>
 ### rsaSignPkcs1
@@ -91,7 +87,7 @@ Sign a digest with an RSA PKCS#1 v1.5 key through CNG. The private key exists on
 | `hashName` | `dynamic` | — | SHA256 or SHA512. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L241)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L239)
 
 <a id="function-function-crypto-cngfile-sha1-function-sha1-data-src-crypto-cngfile-ml-2010923955"></a>
 ### sha1
@@ -107,4 +103,4 @@ SHA-1 of the input. Used only by the PuTTY PPK v2 file format.
 | `data` | `dynamic` | — | Bytes to hash. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L111)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L109)

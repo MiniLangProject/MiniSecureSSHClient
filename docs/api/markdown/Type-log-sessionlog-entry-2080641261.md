@@ -12,7 +12,7 @@ struct Entry
 One decrypted log entry: timestamp, event kind and text.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L57)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L60)
 
 ## Members
 
@@ -26,7 +26,7 @@ atMillis
 Entry time as Unix milliseconds UTC.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L59)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L62)
 
 <a id="field-field-log-sessionlog-entry-kind-kind-src-log-sessionlog-ml-1965306336"></a>
 ### kind
@@ -35,10 +35,10 @@ Entry time as Unix milliseconds UTC.
 kind
 ```
 
-Entry kind: "input", "output" or "event".
+Event, MCP console action with its limit/count, or legacy input/output.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L61)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L64)
 
 <a id="field-field-log-sessionlog-entry-text-text-src-log-sessionlog-ml-1023997890"></a>
 ### text
@@ -50,4 +50,4 @@ text
 Logged text as it was shown on screen.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L63)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L66)

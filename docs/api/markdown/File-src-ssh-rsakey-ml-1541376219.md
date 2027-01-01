@@ -12,7 +12,7 @@ Reachable from entry: **yes**
 - `crypto/der.ml` as `der` → [src/crypto/der.ml](File-src-crypto-der-ml-1978921390.md)
 - `ssh/wire.ml` as `wire` → [src/ssh/wire.ml](File-src-ssh-wire-ml-1784833683.md)
 - `std/bytes.ml` as `b` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/bytes.ml` — external dependency
-- `std/crypto.ml` as `crypto` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto.ml` — external dependency
+- `std/crypto.ml` as `crypt` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto.ml` — external dependency
 - `std/crypto/rsa.ml` as `rsa` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/crypto/rsa.ml` — external dependency
 - `std/math/bigint.ml` as `bigint` → `../MiniLangCompilerOptimization/MiniLangCompilerML/std/math/bigint.ml` — external dependency
 
@@ -35,8 +35,8 @@ Builds a key from the PKCS#1 components and fills in dp, dq when they are missin
 | `p` | `dynamic` | — | First prime. |
 | `q` | `dynamic` | — | Second prime. |
 | `qinv` | `dynamic` | — | q^-1 mod p. |
-| `dp` | `dynamic` | `void` | d mod (p-1), or void to compute it. |
-| `dq` | `dynamic` | `void` | d mod (q-1), or void to compute it. |
+| `dp` | `dynamic` | <code>void</code> | d mod (p-1), or void to compute it. |
+| `dq` | `dynamic` | <code>void</code> | d mod (q-1), or void to compute it. |
 
 
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/rsakey.ml#L120)

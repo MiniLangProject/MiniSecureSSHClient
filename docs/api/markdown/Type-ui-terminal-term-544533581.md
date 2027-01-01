@@ -9,10 +9,8 @@
 struct Term
 ```
 
-Terminal control state: window, screen model, font metrics, input and scroll state.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L225)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L34)
 
 ## Members
 
@@ -23,10 +21,8 @@ Terminal control state: window, screen model, font metrics, input and scroll sta
 cellH
 ```
 
-Character cell height in pixels plus two pixels of leading.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L235)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L42)
 
 <a id="field-field-ui-terminal-term-cellw-cellw-src-ui-terminal-ml-911046330"></a>
 ### cellW
@@ -35,10 +31,8 @@ Character cell height in pixels plus two pixels of leading.
 cellW
 ```
 
-Character cell width in pixels derived from the "M" glyph.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L233)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L41)
 
 <a id="field-field-ui-terminal-term-cols-cols-src-ui-terminal-ml-2037524436"></a>
 ### cols
@@ -47,142 +41,78 @@ Character cell width in pixels derived from the "M" glyph.
 cols
 ```
 
-Number of visible columns in the current grid.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L44)
+
+<a id="field-field-ui-terminal-term-dirty-dirty-true-src-ui-terminal-ml-996724943"></a>
+### dirty
+
+```ml
+dirty = true
+```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L237)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L49)
 
-<a id="field-field-ui-terminal-term-dragging-dragging-src-ui-terminal-ml-16923668"></a>
+<a id="field-field-ui-terminal-term-dragging-dragging-false-src-ui-terminal-ml-1170782136"></a>
 ### dragging
 
 ```ml
-dragging
+dragging = false
 ```
 
-True while a left-button drag extends the selection.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L56)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L271)
-
-<a id="field-field-ui-terminal-term-face-face-src-ui-terminal-ml-1284874184"></a>
+<a id="field-field-ui-terminal-term-face-face-monospace-src-ui-terminal-ml-490848654"></a>
 ### face
 
 ```ml
-face
+face = "monospace"
 ```
 
-Font face name, "Consolas" unless changed.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L60)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L279)
-
-<a id="field-field-ui-terminal-term-focused-focused-src-ui-terminal-ml-2057855558"></a>
-### focused
-
-```ml
-focused
-```
-
-True while the control owns the keyboard focus.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L249)
-
-<a id="field-field-ui-terminal-term-font-font-src-ui-terminal-ml-2050893108"></a>
-### font
-
-```ml
-font
-```
-
-GDI font handle, or 0 when no font has been created yet.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L231)
-
-<a id="field-field-ui-terminal-term-fontheight-fontheight-src-ui-terminal-ml-1989561606"></a>
+<a id="field-field-ui-terminal-term-fontheight-fontheight-16-src-ui-terminal-ml-2042985182"></a>
 ### fontHeight
 
 ```ml
-fontHeight
+fontHeight = 16
 ```
 
-Font size in points, clamped to 8 through 32.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L59)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L277)
-
-<a id="field-field-ui-terminal-term-hwnd-hwnd-src-ui-terminal-ml-1149245500"></a>
-### hwnd
+<a id="field-field-ui-terminal-term-glyphsize-glyphsize-src-ui-terminal-ml-1151668910"></a>
+### glyphSize
 
 ```ml
-hwnd
+glyphSize
 ```
 
-Native handle of the terminal window; 0 when destroyed.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L43)
+
+<a id="field-field-ui-terminal-term-height-height-src-ui-terminal-ml-388516600"></a>
+### height
+
+```ml
+height
+```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L227)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L40)
 
-<a id="field-field-ui-terminal-term-input-input-src-ui-terminal-ml-308799542"></a>
+<a id="field-field-ui-terminal-term-input-input-src-ui-terminal-ml-348998435"></a>
 ### input
 
 ```ml
-input
+input = []
 ```
 
-Queue of input byte chunks waiting for the PTY.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L241)
-
-<a id="field-field-ui-terminal-term-membmp-membmp-src-ui-terminal-ml-472556330"></a>
-### memBmp
-
-```ml
-memBmp
-```
-
-Bitmap currently selected into the memory DC.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L255)
-
-<a id="field-field-ui-terminal-term-memdc-memdc-src-ui-terminal-ml-1760389318"></a>
-### memDC
-
-```ml
-memDC
-```
-
-Off-screen memory DC used for flicker-free painting.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L253)
-
-<a id="field-field-ui-terminal-term-memh-memh-src-ui-terminal-ml-1774094632"></a>
-### memH
-
-```ml
-memH
-```
-
-Height in pixels the memory bitmap was created for.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L259)
-
-<a id="field-field-ui-terminal-term-memw-memw-src-ui-terminal-ml-1712542594"></a>
-### memW
-
-```ml
-memW
-```
-
-Width in pixels the memory bitmap was created for.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L257)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L46)
 
 <a id="field-field-ui-terminal-term-rows-rows-src-ui-terminal-ml-1447857416"></a>
 ### rows
@@ -191,142 +121,108 @@ Width in pixels the memory bitmap was created for.
 rows
 ```
 
-Number of visible rows in the current grid.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L45)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L239)
-
-<a id="field-field-ui-terminal-term-sbdragging-sbdragging-src-ui-terminal-ml-1714917066"></a>
+<a id="field-field-ui-terminal-term-sbdragging-sbdragging-false-src-ui-terminal-ml-1703196046"></a>
 ### sbDragging
 
 ```ml
-sbDragging
+sbDragging = false
 ```
 
-True while the scrollbar thumb is being dragged.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L57)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L273)
-
-<a id="field-field-ui-terminal-term-sbgrab-sbgrab-src-ui-terminal-ml-1504784560"></a>
+<a id="field-field-ui-terminal-term-sbgrab-sbgrab-0-src-ui-terminal-ml-1004326633"></a>
 ### sbGrab
 
 ```ml
-sbGrab
+sbGrab = 0
 ```
 
-Pixel offset of the grab point inside the scrollbar thumb.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L58)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L275)
-
-<a id="field-field-ui-terminal-term-scrolloffset-scrolloffset-src-ui-terminal-ml-1015383238"></a>
+<a id="field-field-ui-terminal-term-scrolloffset-scrolloffset-0-src-ui-terminal-ml-2074862543"></a>
 ### scrollOffset
 
 ```ml
-scrollOffset
+scrollOffset = 0
 ```
 
-Scrollback lines scrolled up from the live screen.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L47)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L245)
-
-<a id="field-field-ui-terminal-term-selactive-selactive-src-ui-terminal-ml-379426986"></a>
+<a id="field-field-ui-terminal-term-selactive-selactive-false-src-ui-terminal-ml-2008541934"></a>
 ### selActive
 
 ```ml
-selActive
+selActive = false
 ```
 
-True once a drag covers more than the anchor cell.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L51)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L261)
-
-<a id="field-field-ui-terminal-term-selanchorcol-selanchorcol-src-ui-terminal-ml-1722591884"></a>
+<a id="field-field-ui-terminal-term-selanchorcol-selanchorcol-0-src-ui-terminal-ml-214466173"></a>
 ### selAnchorCol
 
 ```ml
-selAnchorCol
+selAnchorCol = 0
 ```
 
-Column index where the selection started.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L53)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L265)
-
-<a id="field-field-ui-terminal-term-selanchorline-selanchorline-src-ui-terminal-ml-956530618"></a>
+<a id="field-field-ui-terminal-term-selanchorline-selanchorline-0-src-ui-terminal-ml-1739835339"></a>
 ### selAnchorLine
 
 ```ml
-selAnchorLine
+selAnchorLine = 0
 ```
 
-Absolute line index where the selection started.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L52)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L263)
-
-<a id="field-field-ui-terminal-term-selcol-selcol-src-ui-terminal-ml-1040554938"></a>
+<a id="field-field-ui-terminal-term-selcol-selcol-0-src-ui-terminal-ml-297509835"></a>
 ### selCol
 
 ```ml
-selCol
+selCol = 0
 ```
 
-Column index of the moving selection end.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L55)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L269)
-
-<a id="field-field-ui-terminal-term-selline-selline-src-ui-terminal-ml-1663512074"></a>
+<a id="field-field-ui-terminal-term-selline-selline-0-src-ui-terminal-ml-1637336027"></a>
 ### selLine
 
 ```ml
-selLine
+selLine = 0
 ```
 
-Absolute line index of the moving selection end.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L54)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L267)
-
-<a id="field-field-ui-terminal-term-sizedirty-sizedirty-src-ui-terminal-ml-505784958"></a>
+<a id="field-field-ui-terminal-term-sizedirty-sizedirty-true-src-ui-terminal-ml-1794144559"></a>
 ### sizeDirty
 
 ```ml
-sizeDirty
+sizeDirty = true
 ```
 
-Flag set when a grid resize still has to be reported.
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L48)
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L247)
-
-<a id="field-field-ui-terminal-term-skipchar-skipchar-src-ui-terminal-ml-1181635168"></a>
-### skipChar
+<a id="field-field-ui-terminal-term-visible-visible-false-src-ui-terminal-ml-798226446"></a>
+### visible
 
 ```ml
-skipChar
+visible = false
 ```
 
-One-shot flag that swallows the WM_CHAR after Shift+Tab.
 
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L251)
-
-<a id="field-field-ui-terminal-term-title-title-src-ui-terminal-ml-2030951978"></a>
-### title
-
-```ml
-title
-```
-
-Title text assigned through setTitle by the owner.
-
-
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L243)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L50)
 
 <a id="field-field-ui-terminal-term-vt-vt-src-ui-terminal-ml-1954985314"></a>
 ### vt
@@ -335,7 +231,45 @@ Title text assigned through setTitle by the owner.
 vt
 ```
 
-VT/xterm screen model holding cells, scrollback and cursor.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L36)
+
+<a id="field-field-ui-terminal-term-width-width-src-ui-terminal-ml-1789053254"></a>
+### width
+
+```ml
+width
+```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L229)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L39)
+
+<a id="field-field-ui-terminal-term-window-window-src-ui-terminal-ml-1789786634"></a>
+### window
+
+```ml
+window
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L35)
+
+<a id="field-field-ui-terminal-term-x-x-src-ui-terminal-ml-1796079546"></a>
+### x
+
+```ml
+x
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L37)
+
+<a id="field-field-ui-terminal-term-y-y-src-ui-terminal-ml-652109630"></a>
+### y
+
+```ml
+y
+```
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L38)

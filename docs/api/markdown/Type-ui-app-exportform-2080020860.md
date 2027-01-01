@@ -12,7 +12,7 @@ struct ExportForm
 Controls of the export format dialog.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L225)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L203)
 
 ## Members
 
@@ -26,7 +26,7 @@ combo
 Combo box choosing the output format.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L229)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L207)
 
 <a id="field-field-ui-app-exportform-form-form-src-ui-app-ml-2098698820"></a>
 ### form
@@ -38,4 +38,4 @@ form
 Handle of the export dialog that owns the controls.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L227)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L205)

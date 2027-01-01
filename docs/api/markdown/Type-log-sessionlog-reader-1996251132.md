@@ -10,7 +10,7 @@ struct Reader
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L120)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L152)
 
 ## Members
 
@@ -22,7 +22,7 @@ aad
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L123)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L155)
 
 <a id="field-field-log-sessionlog-reader-input-input-src-log-sessionlog-ml-871960113"></a>
 ### input
@@ -32,7 +32,7 @@ input
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L121)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L153)
 
 <a id="field-field-log-sessionlog-reader-key-key-src-log-sessionlog-ml-1865650841"></a>
 ### key
@@ -42,7 +42,7 @@ key
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L122)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L154)
 
 <a id="field-field-log-sessionlog-reader-offset-offset-src-log-sessionlog-ml-926940995"></a>
 ### offset
@@ -52,4 +52,4 @@ offset
 ```
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L124)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L156)

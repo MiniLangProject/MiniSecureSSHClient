@@ -1,6 +1,6 @@
 [project]
 name = "MiniSecureSSHClient"
-description = "A deliberately small, security-focused SSH client for Windows, written in MiniLang with MiniGui: encrypted SQLite vault, interactive terminal tabs, ECDSA key login, encrypted session logs, and an MCP tool layer that never receives credentials."
+description = "MiniSecureSSHClient is an SSH and SFTP client for Windows, Linux and MinUX. Its MiniLang modules cover the MiniGui desktop, terminal tabs, SSH keys, encrypted credentials and session logs, transfer statistics and per-tab MCP permissions."
 entry = "src/app/main.ml"
 source_roots = ["src"]
 include = ["src"]
@@ -34,4 +34,3 @@ hide_empty = true
 [links]
 repository = "https://github.com/MiniLangProject/MiniSecureSSHClient"
 ref = "main"
-revision = "main"
