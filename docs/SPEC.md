@@ -565,14 +565,17 @@ executable; any file present in the repository's `lang` directory is packaged,
 so a new language needs no change to the installer script.
 
 The updater fetches bounded metadata from the official GitHub Releases
-endpoint over HTTPS, using WinHTTP on Windows and libcurl on Linux. It
+endpoint over HTTPS using WinHTTP on Windows, libcurl on Linux and
+std.net.http with Mbed TLS and system CA roots on MinUX. It
 rejects redirects and requires an SHA-256 digest on the expected x64 asset.
 A newer stable release can offer the canonical GitHub release page. Windows
 selects `MiniSecureSSHClient-<version>-win-x64-setup.exe` and opens the page
 through the Windows shell. The Linux backend selects
 `MiniSecureSSHClient-<version>-linux-x64.tar.gz` and uses the GIO default URI
-handler. A Windows-only release leaves the Linux updater idle. The operator
-chooses whether to download and install the package in the browser.
+handler. MinUX selects `MiniSecureSSHClient-<version>-minux-x64.tar.gz` and
+shows the canonical release URL and filename in the dialog. A release
+without a matching package leaves the updater idle. The operator controls
+downloads and installation. The MinUX console client skips this check.
 
 ### 7.10 Localization
 
@@ -670,8 +673,9 @@ terminal contents.
   approval separately.
 - Visible AI indicator: when the MCP endpoint is active, the window shows a state
   (for example a coloured status LED) plus the currently running AI action.
-- Update prompt: name the installed and offered versions and ask whether to
-  open the official release page in the browser.
+- The update prompt names the installed and offered versions. Windows and
+  Linux offer to open the official release page. MinUX shows the URL and
+  archive name because the desktop has no external URI handler.
 
 - Dialogs: host key confirmation (fingerprint, algorithm, first/last seen),
   sudo approval, export confirmation, delete confirmation.

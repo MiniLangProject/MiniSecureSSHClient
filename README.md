@@ -153,6 +153,12 @@ On Ubuntu 24.04, install any missing runtime packages with
 sudo apt install libgtk-3-0t64 libgtksourceview-4-0 libayatana-appindicator3-1 libsqlite3-0 libssl3t64 libcurl4t64
 ```
 
+### MinUX x64
+
+Use the [MinUX installation guide](docs/MINUX.md) to add the desktop and
+console clients to a copy of a MinUX disk. Boot the copy and double-click
+**SSH**. Keep the disk private because it inherits local accounts.
+
 ### Application data
 
 The client stores `vault.db`, the `logs` directory and the language preference
@@ -162,6 +168,7 @@ in a per-user directory.
 | --- | --- |
 | Windows | `%APPDATA%\MiniSecureSSHClient` |
 | Linux | `$XDG_DATA_HOME/MiniSecureSSHClient`, normally `~/.local/share/MiniSecureSSHClient` |
+| MinUX | `~/.local/share/MiniSecureSSHClient` |
 
 The Windows uninstaller keeps these files unless you request removal.
 On Linux the client requests private directories (`0700`) and files (`0600`).
@@ -169,17 +176,26 @@ Use a filesystem that enforces POSIX permissions.
 
 ## Updates
 
-On Windows and Linux a background check offers to open the GitHub release page when a newer build
-for your platform is available. Run the new Windows installer or extract the
-new Linux archive. The vault directory is separate from the application files.
+After you unlock the vault, the desktop checks GitHub once in the background.
+It only reports newer stable releases with a matching package and SHA-256
+digest for your platform. You choose when to download and install them.
+
+- Windows and Linux offer to open the official release page in your browser.
+- Starting with 1.8.1, MinUX shows the installed and available versions, the
+  official release URL and the exact archive name. Open the URL on a device
+  with a browser and follow the [MinUX upgrade instructions](docs/MINUX.md#updates).
+
+If you use MinUX 1.8.0, [download the first update manually](https://github.com/MiniLangProject/MiniSecureSSHClient/releases/latest).
+The text console client makes no update requests.
 
 ## Requirements
 
 - Windows 10/11 x64 uses system SQLite and the MiniGui Windows runtime.
 - Linux x64 uses SQLite, OpenSSL, libcurl, and the MiniGui GTK 3 runtime.
 - MinUX x64 requires the graphical desktop for msssh-gui. The archive
-  includes SQLite, the MiniGui bridge and the MiniLang runtime.
-- The v1.8.0 builds use MiniLangCompilerML 1.3.49
+  includes SQLite, the MiniGui bridge, the MiniLang runtime and the MinUX
+  CA bundle for disks without a system trust store.
+- The v1.8.1 builds use MiniLangCompilerML 1.3.49
   ([source revision](https://github.com/MiniLangProject/MiniLangCompilerML/commit/57ccf4a))
   and [MiniGui 0.7.0](https://github.com/MiniLangProject/MiniGui/releases/tag/v0.7.0).
 - Use MiniDoc 0.4.7 to regenerate the [API reference](#documentation).

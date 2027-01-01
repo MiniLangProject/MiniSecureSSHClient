@@ -14,7 +14,7 @@ directory and run the bundled installer with explicit paths, for example
 
     sha256sum --check SHA256SUMS
     python3 stage-minux.py --base /path/to/MinUX_disk.img \
-      --bundle ../MiniSecureSSHClient-1.8.0-minux-x64.tar.gz --out MinUX-SSH.img
+      --bundle ../MiniSecureSSHClient-1.8.1-minux-x64.tar.gz --out MinUX-SSH.img
 
 From the source checkout, after building the package, run
 
@@ -22,7 +22,10 @@ From the source checkout, after building the package, run
 
 The default base is ../MinUX/MinUX_disk.img. The script checks the bundle
 members, grows the single ext2 partition in a temporary directory, installs
-both executables and libraries and adds an SSH launcher. It writes a new
+both executables and libraries and adds an SSH launcher. If the disk lacks
+/etc/ssl/certs/ca-certificates.crt, the installer also supplies the standard
+MinUX CA bundle for system-wide HTTPS verification. It preserves any existing
+file at that path. It writes a new
 build/minux-x64/MinUX-SSH.img and refuses to replace an existing output.
 Use --base, --bundle and --out to change the paths. The disk inherits the
 accounts and settings of the input image. Keep the disk local.
@@ -46,6 +49,12 @@ files use /lib/ld-minux.so and libc.so.1. Install msssh and msssh-gui into
 compatibility before updating existing libraries. Install english.json and german.json in
 /usr/share/msssh/lang and keep the license files with the distribution. A terminal-only
 package needs just msssh and libminilang_minux.so.
+
+For desktop update checks, make sure the system clock is accurate and
+/etc/ssl/certs/ca-certificates.crt contains current trusted roots. On a
+stock disk without a CA store, install the included ca-certificates.crt
+there as a root-owned file with mode 0644. Keep CA-NOTICE.txt with the
+distribution. Administrators maintain the trust store separately.
 
 Register /bin/msssh-gui as a desktop launcher in /etc/minux.ini with the
 console icon and no arguments. See launcher() in tools/stage-minux.py for
@@ -73,8 +82,26 @@ application window and uses Roboto for proportional text. Glyph metrics
 differ slightly from Windows. Clipboard text is local to the window.
 Enter an absolute path in the file prompts. Some system prompts use English.
 The terminal uses the MinUX fixed-width font and accepts printable ASCII.
-The local SSH agent, automatic updates and the system tray are unavailable
-on this target.
+The local SSH agent and the system tray are unavailable on this target.
+
+### Updates
+
+Starting with 1.8.1, the desktop checks the official GitHub release metadata
+once per launch after vault unlock. The check runs in the background over
+HTTPS. A newer stable release needs a matching MinUX x64 archive and SHA-256
+digest. The dialog shows both versions, the official address and the file
+name. Offline or unverified responses leave the desktop undisturbed.
+The console client does not contact GitHub.
+
+Open the displayed address on a computer with a browser. For the first
+upgrade from 1.8.0, go directly to
+[GitHub Releases](https://github.com/MiniLangProject/MiniSecureSSHClient/releases/latest).
+Download the MinUX archive and SHA256SUMS.txt. Verify the archive before
+extracting it. Shut down the guest and back up your disk. To retain your
+vault and settings, follow [manual installation](#manual-installation)
+on a copy of that disk and replace the client files, including both language
+catalogues. Keep the existing launcher and home directory. The staging
+script is for fresh disks. The client never installs updates automatically.
 
 ### Terminal
 
@@ -110,6 +137,9 @@ verifies the upstream archive against a pinned SHA256 digest.
 
     (cd ../MiniLangCompilerOptimization/MiniGui && python3 tools/build_minux_native.py --minux-root ../../MinUX)
 
+The desktop build expects ca-certificates.crt in the native runtime
+directory. The compiler copies this from the MinUX toolchain. The packager
+checks the file against the SHA-256 in [CA-NOTICE.txt](CA-NOTICE.txt).
 Then build the package on the host running the compiler.
 
     python tools/build-minux.py

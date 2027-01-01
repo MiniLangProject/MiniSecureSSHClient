@@ -5140,3 +5140,193 @@ for file in MiniGui-0.7.0.zip MiniGui-0.7.0.zip.sha256; do
   echo "$file OK"
 done
 ```
+
+## 2027-01-01 - MinUX update discovery and 1.8.1 release checks
+
+The checks directory was created under build/release-181 for test output.
+The builds used the 1.3.49 self-hosted compiler, standard library at
+57ccf4a and MiniGui 0.7.0 from the 1.8.0 validation. Run the PowerShell
+commands in MiniSecureSSHClient. The local packaging helper is the same
+one used for 1.8.0. The live test define enables the network path only in
+the test executable because the guest harness passes no arguments.
+
+```powershell
+$ErrorActionPreference='Stop'
+$root=(Resolve-Path ../MiniLangCompilerOptimization).Path
+$cc="$root/MiniLangCompilerPy/build/minux-audit/checked.exe"
+$gui="$root/MiniGui"
+$std="$root/MiniLangCompilerML"
+$out="$PWD/build/release-181"
+$v=(Get-Content VERSION -Raw).Trim()
+if ($v -ne '1.8.1' -or !(Select-String -Quiet -SimpleMatch ('const APP_VERSION = "'+$v+'"') src/app/version.ml)) {throw 'App version mismatch'}
+New-Item -ItemType Directory -Path "$out/checks" -Force | Out-Null
+foreach($dir in @('assets','win-build/lang','linux-build','linux-native','minux','public')){ New-Item -ItemType Directory -Path "$out/$dir" | Out-Null }
+Copy-Item lang/*.json "$out/win-build/lang"
+Copy-Item README.md,VERSION "$out/win-build"
+Copy-Item build/release-180/package-linux.py "$out"
+Copy-Item "$gui/build/native/linux-x64/libminigui_gtk.so" "$out/linux-native"
+& $cc src/app/main.ml "$out/win-build/msssh.exe" -I src -I $gui -I $std --subsystem windows --no-object-pipeline --pack
+if ($LASTEXITCODE){throw 'Windows compile failed'}
+Copy-Item "$gui/build/native/windows-x64/*.dll" "$out/win-build"
+$iscc=Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
+& $iscc "/DAppVersion=$v" "/DAppVersionInfo=$v.0" "/DSourceDir=$out/win-build" "/DOutputDir=$out/assets" "$PWD/installer/MiniSecureSSHClient.iss" *> "$out/iscc.log"
+Get-Content "$out/iscc.log" -Tail 4; if ($LASTEXITCODE){throw 'Installer failed'}
+(Get-Item "$out/assets/MiniSecureSSHClient-$v-win-x64-setup.exe").VersionInfo | Select-Object ProductVersion,FileVersion
+& $cc src/app/main.ml "$out/linux-build/msssh" -I src -I $gui -I $std --target linux-x64 --no-object-pipeline
+if ($LASTEXITCODE){throw 'Linux compile failed'}
+python -B "$out/package-linux.py" $PWD.Path $gui $out
+if ($LASTEXITCODE){throw 'Package failed'}
+python -B tools/build-minux.py --out "$out/minux"
+if ($LASTEXITCODE){throw 'MinUX compile failed'}
+Copy-Item "$out/minux/MiniSecureSSHClient-minux-x64.tar.gz" "$out/assets/MiniSecureSSHClient-$v-minux-x64.tar.gz"
+foreach($target in 'win','linux','minux'){
+  $file="$out/checks/update-$target"
+  $extra=@()
+  if($target -eq 'win'){$file+='.exe'}else{$extra=@('--target',"$target-x64")}
+  & $cc tests/test_update.ml $file -I src -I $gui -I $std --no-object-pipeline @extra
+  if($LASTEXITCODE){throw 'build failed'}
+  if($target -eq 'minux'){continue}
+  if($target -eq 'win'){& $file > "$file.log"}else{wsl.exe -d Ubuntu --exec ./build/release-181/checks/update-linux > "$file.log"}
+  if($LASTEXITCODE -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$file.log")){Get-Content "$file.log" -Tail 4; throw 'updater test'}
+  Get-Content "$file.log" -Tail 1
+}
+& $cc tests/test_update.ml "$out/checks/update-live" -I src -I $gui -I $std --no-object-pipeline --target minux-x64 --pack -DMSSSH_TEST_LIVE
+Copy-Item src "$out/checks/oldsrc" -Recurse
+$versionFile="$out/checks/oldsrc/app/version.ml"
+[IO.File]::WriteAllText($versionFile,[IO.File]::ReadAllText($versionFile).Replace('1.8.1','1.7.3'))
+& $cc "$out/checks/oldsrc/app/main.ml" "$out/checks/msssh-gui-old" -I "$out/checks/oldsrc" -I $gui -I $std --target minux-x64 --no-object-pipeline --pack
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/verify-installer.ps1 -PublishDir "$out/win-build" -WorkDir "$out/checks/installer" *> "$out/checks/installer.log"
+$result=$LASTEXITCODE; Get-Content "$out/checks/installer.log" -Tail 8;exit $result
+```
+
+The offline Windows and Linux test suites passed, as did the isolated
+installer test including launch, upgrade and removal. The unsigned installer
+reported product version 1.8.1 and file version 1.8.1.0. Both languages
+have the same keys and all four update placeholders. A mismatched CA
+bundle stopped the packager before compilation. Run this in another shell
+using the same PowerShell variables.
+
+```powershell
+python -B -c "import json,pathlib,re; langs=[json.loads(pathlib.Path(f'lang/{x}.json').read_text(encoding='utf-8-sig')) for x in ('english','german')]; assert langs[0].keys()==langs[1].keys(); assert all(sorted(re.findall(r'{[0-9]}',x['update.minux']))==['{0}','{1}','{2}','{3}'] for x in langs)"
+if($LASTEXITCODE){throw 'language mismatch'}
+New-Item -ItemType Directory -Path "$out/checks/bad-native" -Force | Out-Null
+Set-Content "$out/checks/bad-native/ca-certificates.crt" 'deliberately invalid fixture'
+python -B tools/build-minux.py --native "$out/checks/bad-native" --out "$out/checks/bad-build" 2> "$out/checks/ca-guard.log"
+if($LASTEXITCODE -ne 2 -or !(Select-String -Quiet -SimpleMatch 'Expected the pinned' "$out/checks/ca-guard.log")){throw 'bad bundle test failed'}
+Get-Content "$out/checks/ca-guard.log" -Tail 1
+exit 0
+```
+
+The following commands ran in Ubuntu WSL, starting in MiniSecureSSHClient.
+The temporary directory retains the desktop helper scripts and the local
+1.8.0 image rel.img from the preceding checks. The outer and inner
+checksums passed. The stock disk copy contained the toolchain CA bundle
+owned by root with mode 0644. The MinUX offline and live suites passed.
+The live check selected MiniSecureSSHClient-1.8.0-minux-x64.tar.gz with
+a 64-character digest and rejected a response over the test limit of
+64 bytes. A second disk copy retained a pre-existing empty CA file and
+its mode 0600. The same live test then failed closed with TLS error 267
+and the expected exit code 1. The Linux package launched in Xvfb with
+the 1.8.1 title.
+
+```bash
+WS=$PWD
+T=/tmp/msssh-common-6Mk3mI
+cd "$T"
+set -e
+py="$WS/../MiniLangCompilerOptimization/MiniLangCompilerPy"
+out="$WS/build/release-181"
+(cd "$out/assets"; sha256sum MiniSecureSSHClient-1.8.1-* > SHA256SUMS.txt; sha256sum -c SHA256SUMS.txt; cat SHA256SUMS.txt)
+bundle="$out/assets/MiniSecureSSHClient-1.8.1-minux-x64.tar.gz"
+base="$WS/../MinUX/MinUX_disk.img"
+mkdir -p minux181
+(cd minux181; tar -xzf "$bundle"; sha256sum -c SHA256SUMS; test "$(cat VERSION)" = 1.8.1; python3 -B stage-minux.py --base "$base" --bundle "$bundle" --out "$T/rel181.img")
+cp rel181.img "$out/MinUX-Desktop-1.8.1.img"
+dd if=rel181.img of=rel181.ext2 bs=1M skip=1 status=none
+ca=/etc/ssl/certs/ca-certificates.crt
+debugfs -R "cat $ca" rel181.ext2 | cmp - minux181/ca-certificates.crt
+debugfs -R "stat $ca" rel181.ext2 | head -4
+python3 -B "$py/tests/run_minux_guest.py" --minux-root "$WS/../MinUX" --work "$T/final181" --image "$T/rel181.img" --expected-exit 0 "$out/checks/update-minux" "$out/checks/update-live" >final181.log 2>&1 || { tail -18 final181.log; exit 1; }; tail -13 final181.log
+bundle="$out/assets/MiniSecureSSHClient-1.8.1-minux-x64.tar.gz"
+base="$WS/../MinUX/MinUX_disk.img"
+ca=/etc/ssl/certs/ca-certificates.crt
+dd if="$base" of=existing181.ext2 bs=1M skip=1 status=none
+: > empty181
+printf 'mkdir /etc/ssl\nmkdir /etc/ssl/certs\nwrite empty181 %s\nset_inode_field %s mode 0100600\n' "$ca" "$ca" | debugfs -w -f - existing181.ext2
+(head -c 1048576 "$base" && cat existing181.ext2) > existing181.img
+python3 -B minux181/stage-minux.py --base existing181.img --bundle "$bundle" --out keep181.img
+dd if=keep181.img of=keep181.ext2 bs=1M skip=1 status=none
+debugfs -R "stat $ca" keep181.ext2 | grep 'Mode:  0600'
+debugfs -R "cat $ca" keep181.ext2 | cmp - empty181
+python3 -B "$py/tests/run_minux_guest.py" --minux-root "$WS/../MinUX" --work "$T/reject181" --image "$T/keep181.img" --expected-exit 1 "$out/checks/update-live" >reject181.log 2>&1 || { tail -18 reject181.log; exit 1; }; tail -13 reject181.log
+mkdir -p "$T/linux181"
+cd "$T/linux181"
+tar -xzf "$out/assets/MiniSecureSSHClient-1.8.1-linux-x64.tar.gz"
+cd MiniSecureSSHClient-1.8.1-linux-x64
+XDG_DATA_HOME="$T/linux181/appdata" GDK_BACKEND=x11 GSETTINGS_BACKEND=memory xvfb-run -a bash -c '
+ ./msssh > ../launch.log 2>&1 &
+ app=$!
+ trap "kill $app 2>/dev/null || true" EXIT
+ for i in {1..100}; do
+   if xdotool search --onlyvisible --name "MiniSecureSSHClient 1\.8\.1" getwindowname; then exit 0; fi
+   kill -0 "$app" || break
+   sleep 0.15
+ done
+ tail -5 ../launch.log
+ exit 1'
+```
+
+To check the visible notification before publication, the desktop test
+used a copy of the current application source reporting 1.7.3. The only
+application change in that copy was APP_VERSION. The service and the
+1.8.0 release were real. The following ran from the WSL test directory
+with the same variables.
+
+```bash
+dd if=rel.img of=rel-audit.ext2 bs=1M skip=1 status=none
+cp "$py/build/minux-audit/native/ca-certificates.crt" roots181
+cp rel-audit.ext2 probe181.ext2
+printf 'mkdir /etc/ssl\nmkdir /etc/ssl/certs\nwrite roots181 /etc/ssl/certs/ca-certificates.crt\n' | debugfs -w -f - probe181.ext2
+(head -c 1048576 rel.img && cat probe181.ext2) > probe181.img
+cp probe181.ext2 demo181.ext2
+cp "$out/checks/msssh-gui-old" old181
+cp "$WS"/lang/{german,english}.json .
+printf 'rm /bin/msssh-gui\nwrite old181 /bin/msssh-gui\nset_inode_field /bin/msssh-gui mode 0100755\nrm /usr/share/msssh/lang/german.json\nwrite german.json /usr/share/msssh/lang/german.json\nrm /usr/share/msssh/lang/english.json\nwrite english.json /usr/share/msssh/lang/english.json\n' | debugfs -w -f - demo181.ext2 >/dev/null
+(head -c 1048576 rel.img && cat demo181.ext2) > demo181.img
+bash desk.sh demo181
+```
+
+In the local QEMU snapshot, sign in, double-click SSH, press Enter to
+create a vault and supply a disposable password twice. The German update
+dialog appeared without a manual check and displayed installed version
+1.7.3, available version 1.8.0, the official tag URL and the exact MinUX
+archive name. The local screenshot is in build/release-181/checks.
+The desktop helper issues QMP input-send-event and screendump.
+
+```bash
+python3 shot.py demo181 snap:minux-update-dialog
+python3 shot.py demo181 key:ret sleep:0.6 quit
+```
+
+The packaged desktop was also started from rel181.img. After login,
+launching SSH and creating a disposable vault, the title showed 1.8.1 and
+there was no prompt for the older 1.8.0 release. The image stays local.
+
+```bash
+bash desk.sh rel181
+# In a separate shell in the same directory
+python3 shot.py rel181 login
+for i in {1..100}; do if grep -q 'desktop main start' rel181.log; then break; fi; sleep .4; done
+python3 shot.py rel181 sleep:1 move:155,452 click click
+for i in {1..100}; do if grep -q 'registered id=' rel181.log; then break; fi; sleep .4; done
+tail -6 rel181.log
+python3 shot.py rel181 sleep:3 key:ret sleep:2
+python3 - <<'PY'
+import sys,secrets
+value=secrets.token_hex(6)
+sys.argv=["shot.py","rel181","write:"+value,"key:tab","write:"+value,"key:ret"]
+exec(open('shot.py').read())
+PY
+python3 shot.py rel181 snap:rel181-ready
+python3 shot.py rel181 quit
+```

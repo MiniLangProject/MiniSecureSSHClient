@@ -3693,11 +3693,17 @@ function _pollUpdate()
   info = update.available()
   if typeof(info) != "struct" then return 0 end if
   _updatePrompted = true
+#if TARGET_OS == "minux"
+  // MinUX has no external URL handler. Show the trusted address in the dialog.
+  message = i18n.f4("update.minux", info.version, version.APP_VERSION, update.releaseUrl(info), info.assetName)
+  MiniGui.Dialog.showInfo(_app, i18n.t("update.title"), message)
+#else
   message = i18n.f2("update.body", info.version, version.APP_VERSION)
   if MiniGui.Dialog.showMessage(_app, i18n.t("update.title"), message, "yesNo", "question") == "yes" then
     opened = try(surface.openExternal(_surface, update.releaseUrl(info)))
     if typeof(opened) == "error" then _setStatus(opened.message, "error") end if
   end if
+#endif
   return 0
 end function
 

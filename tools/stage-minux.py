@@ -22,7 +22,8 @@ FILES = {
     "english.json": "/usr/share/msssh/lang/english.json",
     "german.json": "/usr/share/msssh/lang/german.json",
 }
-NOTICES = ("LICENSE", "Roboto-NOTICE.txt", "MiniGui-LICENSE", "LICENSE-MinUX-Interface.txt",
+CA_PATH = "/etc/ssl/certs/ca-certificates.crt"
+NOTICES = ("LICENSE", "CA-NOTICE.txt", "Roboto-NOTICE.txt", "MiniGui-LICENSE", "LICENSE-MinUX-Interface.txt",
            "MiniLang-NOTICES.md", "Mbed-TLS-3.6.5-LICENSE", "README.md")
 
 
@@ -47,6 +48,10 @@ def install(work, bundle):
     config = debug("cat /etc/minux.ini").decode().replace("\r\n", "\n")
     (work / "minux.ini").write_text(launcher(config))
     files = dict(FILES)
+    # A stock desktop disk lacks the toolchain trust store. Preserve even
+    # an empty store if an administrator has already configured this disk.
+    if not debug("stat " + CA_PATH):
+        files["ca-certificates.crt"] = CA_PATH
     files.update({name: "/usr/share/msssh/" + name for name in NOTICES})
     with tarfile.open(bundle, "r:gz") as archive:
         def read(name):
@@ -63,6 +68,10 @@ def install(work, bundle):
             (work / name).write_bytes(data)
 
     commands = ["mkdir /usr/share/msssh", "mkdir /usr/share/msssh/lang", "rm /etc/minux.ini"]
+    if "ca-certificates.crt" in files:
+        for directory in ("/etc/ssl", "/etc/ssl/certs"):
+            if not debug("stat " + directory):
+                commands.append("mkdir " + directory)
     files["minux.ini"] = "/etc/minux.ini"
     for name, dest in files.items():
         mode = "0100755" if dest.startswith("/bin/") else "0100644"

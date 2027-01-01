@@ -3,6 +3,15 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## MinUX release discovery (2027-01-01)
+
+Version 1.8.1 uses the shared background worker and stable-release parser
+for MinUX. The client requests bounded metadata over verified HTTPS from
+the GitHub API. Staging preserves an installed CA store. The desktop shows
+the canonical release URL and archive name because MinUX has no external
+URI handler. The user controls downloads and installation. See the
+[guest validation](VALIDATION.md) for the live check and notification.
+
 ## 1.8.0 release (2026-12-31)
 
 Ship the desktop on Windows, Linux and MinUX x64 from the same sources
@@ -20,7 +29,7 @@ available on headless systems. See [the port guide](MINUX.md) and
 [guest checks](VALIDATION.md).
 
 Remaining platform work includes a local agent transport, tray support,
-native file picking, the system clipboard and an update channel. The MinUX
+native file picking, and the system clipboard. The MinUX
 title bar, bundled fonts and in-window dialogs still differ from Windows.
 
 ## MinUX x64 port (2026-12-31)
@@ -365,9 +374,10 @@ they decide M6.
 
 ## Packaging and updates
 
-The Inno Setup package replaces its managed files. The GUI checks GitHub
-release metadata with WinHTTP and offers the official release page in the
-browser. Authenticode signing requires a publisher signing identity.
+The Inno Setup package replaces its managed files. All desktop builds check
+GitHub release metadata after vault unlock. Windows and Linux offer the
+official release page in the browser. MinUX displays the release URL and
+archive name. Authenticode signing requires a publisher signing identity.
 
 ## Immediate next steps
 

@@ -71,12 +71,18 @@ function main(args)
 
   // --- release parsing ------------------------------------------------------
   name = "MiniSecureSSHClient-1.0.1" + update.ASSET_SUFFIX
+#if TARGET_OS == "minux"
+  expect(name == "MiniSecureSSHClient-1.0.1-minux-x64.tar.gz", "MinUX selects its x64 archive")
+  win = "MiniSecureSSHClient-1.0.1-win-x64-setup.exe"
+  expect(update.parseRelease(_releaseJson("1.0.1", win, _digest())) is void, "Windows-only release is ignored")
+#endif
   parsed = update.parseRelease(_releaseJson("1.0.1", name, _digest()))
   expect(typeof(parsed) == "struct", "release JSON parses")
   expect(typeof(update.parseRelease(_releaseJson("1.0.1", OTHER_ASSET, _digest()))) == "void", "other-platform release is ignored")
   if typeof(parsed) == "struct" then
     expect(parsed.version == "1.0.1", "release version is extracted")
-    expect(parsed.assetName == name, "setup asset is selected")
+    expect(parsed.assetName == name, "platform asset is selected")
+    expect(update.releaseUrl(parsed) == update.RELEASE_ROOT + "/tag/v1.0.1", "canonical release URL")
     expect(parsed.digest == _digest(), "asset digest is extracted")
     expect(str.contains(parsed.htmlUrl, "/releases/tag/"), "release page is kept")
   end if
@@ -96,7 +102,12 @@ function main(args)
   print "update tests for " + version.APP_VERSION + ": all checks passed"
 
   // --- live check (network) -------------------------------------------------
-  if len(args) > 0 and args[0] == "--live" then
+  liveCheck = len(args) > 0 and args[0] == "--live"
+#if TARGET_OS == "minux" and defined(MSSSH_TEST_LIVE)
+  // The compiler's MinUX guest runner starts test programs without arguments.
+  liveCheck = true
+#endif
+  if liveCheck then
     print "live check against " + update.API_URL
     live = update.fetchLatest()
     if typeof(live) == "error" then
@@ -110,6 +121,10 @@ function main(args)
       print "[OK]   live release metadata has no matching Linux asset"
       return 0
     end if
+#endif
+#if TARGET_OS == "minux"
+    limited = try(update._minuxBody(64))
+    expect(typeof(limited) == "error" and limited.message == "body exceeds configured limit", "live response exceeding the buffer is rejected")
 #endif
     expect(typeof(live) == "struct", "live release has a platform asset")
     print "[OK]   live release " + live.version + " asset=" + live.assetName + " digest=" + len(live.digest) + " chars"

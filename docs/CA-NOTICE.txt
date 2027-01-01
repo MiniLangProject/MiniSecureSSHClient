@@ -1,0 +1,12 @@
+Mozilla CA certificates for MinUX
+
+The unmodified ca-certificates.crt in the MinUX desktop package is the
+Mozilla CA extract distributed by curl and selected by the MinUX toolchain.
+Its source in PEM format is https://curl.se/ca/cacert-2026-08-13.pem
+SHA-256 f66dff1bdf8f96060b8177976f8b7d9254bc89bc4db933d769f7384d28480bc9
+
+The Mozilla certificate data is subject to the Mozilla Public License,
+version 2.0. A copy of the license is available at
+https://www.mozilla.org/MPL/2.0/
+The extraction process and links to the original NSS certificate database
+are documented at https://curl.se/docs/caextract.html and in the PEM header.

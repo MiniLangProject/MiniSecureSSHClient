@@ -364,6 +364,7 @@
   "sudo.status.inserted": "sudo: Passwort eingefügt ({0}).",
 
   "update.title": "Update verfügbar",
+  "update.minux": "Version {0} ist verfügbar. Installiert ist {1}.\n\nLade das MinUX-Archiv im Browser von dieser Seite herunter.\n{2}\n\n{3}",
   "update.body": "Version {0} ist verfügbar. Installiert ist {1}.\n\nDie offizielle GitHub-Release-Seite im Browser öffnen?",
 
   "stats.title": "Statistiken",

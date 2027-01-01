@@ -13,6 +13,8 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT.parent / "MiniLangCompilerOptimization"
 AUDIT = TOOLS / "MiniLangCompilerPy/build/minux-audit"
+# Match MinUX ports/toolchain/manifest.json, ca_bundle 2026-08-13.
+CA_SHA256 = "f66dff1bdf8f96060b8177976f8b7d9254bc89bc4db933d769f7384d28480bc9"
 
 
 def bundle(path, files):
@@ -57,6 +59,11 @@ def main():
                         "--pack"], check=True)
         return target
 
+    if not args.terminal_only:
+        ca = args.native / "ca-certificates.crt"
+        if not ca.is_file() or hashlib.sha256(ca.read_bytes()).hexdigest() != CA_SHA256:
+            parser.error("Expected the pinned MinUX CA bundle in --native (see docs/MINUX.md)")
+
     files = {
         "msssh": compile_client("main.ml", "msssh", ["-DMSSSH_TERMINAL"]),
         "libminilang_minux.so": args.native / "libminilang_minux.so",
@@ -70,6 +77,8 @@ def main():
         native = args.minigui / "build/native/minux-x64"
         files.update({
             "stage-minux.py": ROOT / "tools/stage-minux.py",
+            "ca-certificates.crt": ca,
+            "CA-NOTICE.txt": ROOT / "docs/CA-NOTICE.txt",
             "msssh-gui": compile_client("main.ml", "msssh-gui", ["-I", args.minigui]),
             "libminigui_minux.so": native / "libminigui_minux.so",
             "libsqlite3.so.0": args.sqlite,

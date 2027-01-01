@@ -1,7 +1,7 @@
 // Copyright 2026 Nils Kopal
 // Licensed under the Apache License, Version 2.0
 //
-// Fetch release metadata on the current platform. The browser handles downloads.
+// Discover platform releases. Downloads and installation remain manual.
 package app.update
 
 import std.bytes as b
@@ -10,7 +10,9 @@ import std.string as str
 import std.threading as threading
 import std.time as time
 import app.version as version
-#if TARGET_OS == "linux"
+#if TARGET_OS == "minux"
+import std.net.http as http
+#elif TARGET_OS == "linux"
 import app.update_linux as linux
 #endif
 
@@ -222,9 +224,25 @@ function fetchLatest()
   WinHttpCloseHandle(session)
   return result
 end function
-#elif TARGET_OS == "linux"
+#elif TARGET_OS == "linux" or TARGET_OS == "minux"
+#if TARGET_OS == "minux"
+// std.net.http makes one request with peer and hostname verification.
+// Do not follow redirects or read an error response as a release.
+function _minuxBody(limit)
+  headers = [["User-Agent", "MiniSecureSSHClient-Updater"], ["Accept", "application/vnd.github+json"]]
+  response = http.open("GET", API_URL, headers, void, TIMEOUT_MS)
+  defer response.close()
+  if response.status != 200 then return error(4907, "GitHub antwortet mit HTTP " + response.status + ".") end if
+  return b.decodeUtf8(response.readAll(limit))
+end function
+#endif
+
 function fetchLatest()
+#if TARGET_OS == "minux"
+  text = _minuxBody(MAX_JSON_BYTES)
+#else
   text = linux.fetchBody(API_URL, MAX_JSON_BYTES, TIMEOUT_MS)
+#endif
   info = _releaseInfo(text)
   if info is void then return error(4910, "Release-Angaben sind unvollständig.") end if
   if info.digest == "" then return void end if
@@ -248,9 +266,6 @@ end function
 
 function startCheck(delayMs = 2500)
   global _started
-#if TARGET_OS == "minux"
-  return 0
-#endif
   if _started then return 0 end if
   _started = true
   worker = Thread(_checkWorker, "update-check")
