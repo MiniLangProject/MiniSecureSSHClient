@@ -27,14 +27,16 @@ Reachable from entry: **yes**
 function _checkLog(v, id, path)
 ```
 
+Read through an encrypted log to check that its entries can be opened.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `id` | `dynamic` | — |  |
-| `path` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `id` | `dynamic` | — | Session identifier used to derive the log key. |
+| `path` | `dynamic` | — | Path to the encrypted session log. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L28)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L35)
 
 <a id="function-function-log-passwordchange-commit-function-commit-v-directory-plan-src-log-passwordchange-ml-225691287"></a>
 ### _commit
@@ -43,14 +45,16 @@ function _checkLog(v, id, path)
 function _commit(v, directory, plan)
 ```
 
+Stage logs and rotate stored secrets before committing the new vault key.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `directory` | `dynamic` | — |  |
-| `plan` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `directory` | `dynamic` | — | Directory containing the session log files. |
+| `plan` | `dynamic` | — | Vault password change plan containing the replacement key and salt. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L109)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L134)
 
 <a id="function-function-log-passwordchange-logpath-function-logpath-directory-id-src-log-passwordchange-ml-629120783"></a>
 ### _logPath
@@ -59,13 +63,15 @@ function _commit(v, directory, plan)
 function _logPath(directory, id)
 ```
 
+Resolve the encrypted session filename in the log directory.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `directory` | `dynamic` | — |  |
-| `id` | `dynamic` | — |  |
+| `directory` | `dynamic` | — | Directory containing the session log files. |
+| `id` | `dynamic` | — | Session identifier used to derive the log key. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L15)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L18)
 
 <a id="function-function-log-passwordchange-recoverbatch-function-recoverbatch-v-directory-src-log-passwordchange-ml-1900605228"></a>
 ### _recoverBatch
@@ -78,11 +84,11 @@ Once the journal is visible, the vault uses the new key. A missing stage can onl
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `directory` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `directory` | `dynamic` | — | Directory containing the session log files. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L38)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L47)
 
 <a id="function-function-log-passwordchange-stage-function-stage-v-directory-plan-src-log-passwordchange-ml-645963123"></a>
 ### _stage
@@ -91,14 +97,16 @@ Once the journal is visible, the vault uses the new key. A missing stage can onl
 function _stage(v, directory, plan)
 ```
 
+Write re-encrypted log copies and register pending replacements in SQLite.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `directory` | `dynamic` | — |  |
-| `plan` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `directory` | `dynamic` | — | Directory containing the session log files. |
+| `plan` | `dynamic` | — | Vault password change plan containing the replacement key and salt. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L96)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L117)
 
 <a id="function-function-log-passwordchange-change-function-change-v-directory-current-fresh-src-log-passwordchange-ml-523019483"></a>
 ### change
@@ -111,13 +119,13 @@ The encrypted replacements are flushed before SQLite commits the verifier and jo
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `directory` | `dynamic` | — |  |
-| `current` | `dynamic` | — |  |
-| `fresh` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `directory` | `dynamic` | — | Directory containing the session log files. |
+| `current` | `dynamic` | — | Existing master password to verify. |
+| `fresh` | `dynamic` | — | New master password to apply. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L119)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L148)
 
 <a id="function-function-log-passwordchange-newprogress-function-newprogress-src-log-passwordchange-ml-570490975"></a>
 ### newProgress
@@ -126,8 +134,10 @@ The encrypted replacements are flushed before SQLite commits the verifier and jo
 function newProgress()
 ```
 
+Allocate synchronized recovery counters initialized to zero.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L65)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L79)
 
 - [log.passwordchange.Progress](Type-log-passwordchange-progress-1511827469.md) — struct
 <a id="function-function-log-passwordchange-recover-function-recover-v-directory-progress-void-src-log-passwordchange-ml-276847274"></a>
@@ -141,9 +151,9 @@ A crash can replay an entire batch. Already moved files are verified under the n
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `directory` | `dynamic` | — |  |
-| `progress` | `dynamic` | <code>void</code> |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `directory` | `dynamic` | — | Directory containing the session log files. |
+| `progress` | `dynamic` | <code>void</code> | Optional counters updated as pending files are installed. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L71)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L88)

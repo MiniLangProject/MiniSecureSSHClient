@@ -9,8 +9,10 @@
 struct Dashboard
 ```
 
+Controls and live data for one statistics window.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L25)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L32)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Dashboard
 displayedAt = -1
 ```
 
+Sample time most recently rendered in the dashboard.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L36)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L54)
 
 <a id="field-field-ui-stats-dashboard-downloadgraph-downloadgraph-src-ui-stats-ml-1969566760"></a>
 ### downloadGraph
@@ -31,8 +35,10 @@ displayedAt = -1
 downloadGraph
 ```
 
+Canvas comparing total and SFTP download rates.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L33)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L48)
 
 <a id="field-field-ui-stats-dashboard-downloadtext-downloadtext-src-ui-stats-ml-1221105894"></a>
 ### downloadText
@@ -41,8 +47,10 @@ downloadGraph
 downloadText
 ```
 
+Label showing the current download rate.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L32)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L46)
 
 <a id="field-field-ui-stats-dashboard-mcptext-mcptext-src-ui-stats-ml-1582339824"></a>
 ### mcpText
@@ -51,8 +59,10 @@ downloadText
 mcpText
 ```
 
+Label reporting tool calls and request and response volumes.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L35)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L52)
 
 <a id="field-field-ui-stats-dashboard-meter-meter-src-ui-stats-ml-109997324"></a>
 ### meter
@@ -61,8 +71,10 @@ mcpText
 meter
 ```
 
+Session meter supplying history and cumulative byte counts.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L27)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L36)
 
 <a id="field-field-ui-stats-dashboard-pinggraph-pinggraph-src-ui-stats-ml-1664036968"></a>
 ### pingGraph
@@ -71,8 +83,10 @@ meter
 pingGraph
 ```
 
+Canvas for latency over time.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L29)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L40)
 
 <a id="field-field-ui-stats-dashboard-pingtext-pingtext-src-ui-stats-ml-23863894"></a>
 ### pingText
@@ -81,8 +95,10 @@ pingGraph
 pingText
 ```
 
+Caption showing the latest SSH round-trip measurement.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L28)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L38)
 
 <a id="field-field-ui-stats-dashboard-state-state-src-ui-stats-ml-1092768548"></a>
 ### state
@@ -91,8 +107,10 @@ pingText
 state
 ```
 
+Form that owns the statistics labels and canvases.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L26)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L34)
 
 <a id="field-field-ui-stats-dashboard-totalstext-totalstext-src-ui-stats-ml-2116955212"></a>
 ### totalsText
@@ -101,8 +119,10 @@ state
 totalsText
 ```
 
+Label reporting accumulated terminal and SFTP traffic.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L34)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L50)
 
 <a id="field-field-ui-stats-dashboard-uploadgraph-uploadgraph-src-ui-stats-ml-1885043196"></a>
 ### uploadGraph
@@ -111,8 +131,10 @@ totalsText
 uploadGraph
 ```
 
+Canvas comparing total and SFTP upload rates.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L31)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L44)
 
 <a id="field-field-ui-stats-dashboard-uploadtext-uploadtext-src-ui-stats-ml-1690832496"></a>
 ### uploadText
@@ -121,5 +143,7 @@ uploadGraph
 uploadText
 ```
 
+Label showing the current upload rate.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L30)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/stats.ml#L42)

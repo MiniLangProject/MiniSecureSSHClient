@@ -20,13 +20,15 @@ Reachable from entry: **yes**
 function _confirm(state, id)
 ```
 
+Collect the prompt value for the selected action.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — |  |
-| `id` | `dynamic` | — |  |
+| `state` | `dynamic` | — | Prompt form containing the answer context. |
+| `id` | `dynamic` | — | Identifier of the selected prompt action. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L21)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L27)
 
 - [ui.prompt.Answer](Type-ui-prompt-answer-449904579.md) — struct
 <a id="function-function-ui-prompt-ask-function-ask-app-owner-title-message-password-true-src-ui-prompt-ml-2104598426"></a>
@@ -36,13 +38,15 @@ function _confirm(state, id)
 function ask(app, owner, title, message, password = true)
 ```
 
+Open a single-field prompt with optional password masking.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `app` | `dynamic` | — |  |
-| `owner` | `dynamic` | — |  |
-| `title` | `dynamic` | — |  |
-| `message` | `dynamic` | — |  |
-| `password` | `dynamic` | <code>true</code> |  |
+| `app` | `dynamic` | — | MiniGui application owning the controls and dialogs. |
+| `owner` | `dynamic` | — | Window that owns the dialog. |
+| `title` | `dynamic` | — | Localized dialog title. |
+| `message` | `dynamic` | — | Prompt displayed above the entry field. |
+| `password` | `dynamic` | <code>true</code> | Whether the text field must mask its input. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L27)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L39)

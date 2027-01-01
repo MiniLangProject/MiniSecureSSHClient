@@ -27,13 +27,15 @@ Reachable from entry: **yes**
 function _dialHandshake(t, address)
 ```
 
+Complete TCP connection setup and begin the SSH handshake.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `address` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `address` | `dynamic` | — | Resolved socket address for the remote endpoint. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L484)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L551)
 
 <a id="function-function-ssh-transport-exchange-function-exchange-t-serverkex-src-ssh-transport-ml-471766396"></a>
 ### _exchange
@@ -42,13 +44,15 @@ function _dialHandshake(t, address)
 function _exchange(t, serverKex)
 ```
 
+Negotiate transport algorithms and activate the agreed packet keys.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `serverKex` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `serverKex` | `dynamic` | — | Server negotiation payload, or void when initiating the exchange. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L544)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L624)
 
 <a id="function-function-ssh-transport-exchangekeys-function-exchangekeys-t-privatekey-initial-selectedhost-src-ssh-transport-ml-669800012"></a>
 ### _exchangeKeys
@@ -57,15 +61,17 @@ function _exchange(t, serverKex)
 function _exchangeKeys(t, privateKey, initial, selectedHost)
 ```
 
+Process the peer's key exchange reply and return verified transport keys.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `privateKey` | `dynamic` | — |  |
-| `initial` | `dynamic` | — |  |
-| `selectedHost` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `privateKey` | `dynamic` | — | Ephemeral client key for this exchange. |
+| `initial` | `dynamic` | — | True for the first exchange and false for a later rekey. |
+| `selectedHost` | `dynamic` | — | Negotiated host key algorithm name. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L599)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L684)
 
 <a id="function-function-ssh-transport-finishconnect-function-finishconnect-sock-address-deadline-src-ssh-transport-ml-1757021957"></a>
 ### _finishConnect
@@ -74,14 +80,16 @@ function _exchangeKeys(t, privateKey, initial, selectedHost)
 function _finishConnect(sock, address, deadline)
 ```
 
+Complete a nonblocking connection within the remaining time budget.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sock` | `dynamic` | — |  |
-| `address` | `dynamic` | — |  |
-| `deadline` | `dynamic` | — |  |
+| `sock` | `dynamic` | — | TCP socket used for the SSH connection. |
+| `address` | `dynamic` | — | Resolved socket address for the remote endpoint. |
+| `deadline` | `dynamic` | — | Absolute connection deadline in monotonic milliseconds. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L411)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L464)
 
 <a id="function-function-ssh-transport-handshake-function-handshake-t-src-ssh-transport-ml-1973380517"></a>
 ### _handshake
@@ -90,12 +98,14 @@ function _finishConnect(sock, address, deadline)
 function _handshake(t)
 ```
 
+Exchange SSH version strings and begin initial key negotiation.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L513)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L587)
 
 <a id="function-function-ssh-transport-kexread-function-kexread-t-expected-src-ssh-transport-ml-2147437073"></a>
 ### _kexRead
@@ -104,13 +114,15 @@ function _handshake(t)
 function _kexRead(t, expected)
 ```
 
+Read the expected key exchange message while handling transport control packets.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `expected` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `expected` | `dynamic` | — | SSH packet type required at this step. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L535)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L612)
 
 <a id="function-function-ssh-transport-receivetimeout-function-receivetimeout-sock-milliseconds-src-ssh-transport-ml-166478965"></a>
 ### _receiveTimeout
@@ -119,13 +131,15 @@ function _kexRead(t, expected)
 function _receiveTimeout(sock, milliseconds)
 ```
 
+Map an unlimited receive wait to a finite MinUX socket timeout after polling.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sock` | `dynamic` | — |  |
-| `milliseconds` | `dynamic` | — |  |
+| `sock` | `dynamic` | — | TCP socket used for the SSH connection. |
+| `milliseconds` | `dynamic` | — | Timeout to apply in milliseconds. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L384)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L418)
 
 <a id="function-function-ssh-transport-releasedial-function-releasedial-dial-src-ssh-transport-ml-2056686527"></a>
 ### _releaseDial
@@ -134,12 +148,14 @@ function _receiveTimeout(sock, milliseconds)
 function _releaseDial(dial)
 ```
 
+Clear the tracked socket when the connection attempt finishes.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `dial` | `dynamic` | — |  |
+| `dial` | `dynamic` | — | Optional connection attempt state shared with the cancelling thread. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L476)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L540)
 
 <a id="function-function-ssh-transport-sendtimeout-function-sendtimeout-sock-milliseconds-src-ssh-transport-ml-2048542027"></a>
 ### _sendTimeout
@@ -148,13 +164,15 @@ function _releaseDial(dial)
 function _sendTimeout(sock, milliseconds)
 ```
 
+Configure the MinUX transmission timeout.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sock` | `dynamic` | — |  |
-| `milliseconds` | `dynamic` | — |  |
+| `sock` | `dynamic` | — | TCP socket used for the SSH connection. |
+| `milliseconds` | `dynamic` | — | Timeout to apply in milliseconds. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L391)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L428)
 
 <a id="function-function-ssh-transport-trackdial-function-trackdial-dial-sock-src-ssh-transport-ml-1098884363"></a>
 ### _trackDial
@@ -163,13 +181,15 @@ function _sendTimeout(sock, milliseconds)
 function _trackDial(dial, sock)
 ```
 
+Register the pending socket unless cancellation has already been requested.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `dial` | `dynamic` | — |  |
-| `sock` | `dynamic` | — |  |
+| `dial` | `dynamic` | — | Optional connection attempt state shared with the cancelling thread. |
+| `sock` | `dynamic` | — | TCP socket used for the SSH connection. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L467)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L529)
 
 <a id="function-function-ssh-transport-verifiedkeys-function-verifiedkeys-t-hostkeyblob-signature-clientpublic-serverpublic-shared-initial-src-ssh-transport-ml-1563340732"></a>
 ### _verifiedKeys
@@ -178,18 +198,20 @@ function _trackDial(dial, sock)
 function _verifiedKeys(t, hostKeyBlob, signature, clientPublic, serverPublic, shared, initial)
 ```
 
+Verify the host signature over the exchange transcript before deriving session keys.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `hostKeyBlob` | `dynamic` | — |  |
-| `signature` | `dynamic` | — |  |
-| `clientPublic` | `dynamic` | — |  |
-| `serverPublic` | `dynamic` | — |  |
-| `shared` | `dynamic` | — |  |
-| `initial` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `hostKeyBlob` | `dynamic` | — | Server host public key in SSH wire format. |
+| `signature` | `dynamic` | — | Server signature over the exchange hash. |
+| `clientPublic` | `dynamic` | — | Client's ephemeral public value. |
+| `serverPublic` | `dynamic` | — | Server's ephemeral public value. |
+| `shared` | `dynamic` | — | Shared value supplied by the negotiated exchange. |
+| `initial` | `dynamic` | — | True for the first exchange and false for a later rekey. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L624)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L717)
 
 <a id="extern_function-extern-function-ssh-transport-waitinput-extern-function-waitinput-fds-as-bytes-count-as-u64-timeout-as-i32-from-libc-so-1-symbol-poll-returns-i32-src-ssh-transport-ml-705374144"></a>
 ### _waitInput
@@ -198,14 +220,18 @@ function _verifiedKeys(t, hostKeyBlob, signature, clientPublic, serverPublic, sh
 extern function _waitInput(fds as bytes, count as u64, timeout as i32) from "libc.so.1" symbol "poll" returns i32
 ```
 
+Wait for inbound socket activity using MinUX poll.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `fds` | `bytes` | — |  |
-| `count` | `u64` | — |  |
-| `timeout` | `i32` | — |  |
+| `fds` | `bytes` | — | Array of poll descriptors and their requested events. |
+| `count` | `u64` | — | Number of descriptors in the poll array. |
+| `timeout` | `i32` | — | Maximum poll wait in milliseconds. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L382)
+**Returns:** Ready descriptor count, zero on timeout or a negative error.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L413)
 
 <a id="function-function-ssh-transport-canceldial-function-canceldial-dial-src-ssh-transport-ml-868933471"></a>
 ### cancelDial
@@ -218,10 +244,10 @@ Shutdown only while the worker still owns this socket. A canceled DNS lookup can
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `dial` | `dynamic` | — |  |
+| `dial` | `dynamic` | — | Optional connection attempt state shared with the cancelling thread. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L459)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L518)
 
 <a id="function-function-ssh-transport-close-function-close-t-src-ssh-transport-ml-1475560177"></a>
 ### close
@@ -237,7 +263,7 @@ Closes the socket and wipes the transport key material.
 | `t` | `dynamic` | — | The SSH transport. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L655)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L752)
 
 <a id="function-function-ssh-transport-connect-function-connect-host-port-timeoutms-15000-dial-void-src-ssh-transport-ml-945367679"></a>
 ### connect
@@ -246,15 +272,17 @@ Closes the socket and wipes the transport key material.
 function connect(host, port, timeoutMs = 15000, dial = void)
 ```
 
+Open an SSH transport with a configurable timeout and optional cancellation handle.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `host` | `dynamic` | — |  |
-| `port` | `dynamic` | — |  |
-| `timeoutMs` | `dynamic` | <code>15000</code> |  |
-| `dial` | `dynamic` | <code>void</code> |  |
+| `host` | `dynamic` | — | SSH server hostname or IP address. |
+| `port` | `dynamic` | — | TCP port of the SSH service. |
+| `timeoutMs` | `dynamic` | <code>15000</code> | Time budget for connection setup in milliseconds. |
+| `dial` | `dynamic` | <code>void</code> | Optional connection attempt state shared with the cancelling thread. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L489)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L561)
 
 - [ssh.transport.Dial](Type-ssh-transport-dial-565102558.md) — struct
 <a id="function-function-ssh-transport-interrupt-function-interrupt-t-src-ssh-transport-ml-1722758375"></a>
@@ -264,12 +292,14 @@ function connect(host, port, timeoutMs = 15000, dial = void)
 function interrupt(t)
 ```
 
+Interrupt blocked transport operations by shutting down the socket.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L648)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L745)
 
 - [ssh.transport.KexInit](Type-ssh-transport-kexinit-1997239834.md) — struct
 <a id="function-function-ssh-transport-newdial-function-newdial-src-ssh-transport-ml-785602205"></a>
@@ -279,8 +309,10 @@ function interrupt(t)
 function newDial()
 ```
 
+Create an independent cancellation handle for a new connection.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L453)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L511)
 
 <a id="function-function-ssh-transport-receive-function-receive-t-src-ssh-transport-ml-1564353971"></a>
 ### receive
@@ -293,10 +325,10 @@ Handle peer-initiated re-exchange in the read path. Application writes wait on t
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L668)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L766)
 
 <a id="function-function-ssh-transport-send-function-send-t-payload-src-ssh-transport-ml-627882775"></a>
 ### send
@@ -305,13 +337,15 @@ Handle peer-initiated re-exchange in the read path. Application writes wait on t
 function send(t, payload)
 ```
 
+Serialize an outgoing SSH payload with other transport writes.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `payload` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `payload` | `dynamic` | — | Encoded SSH message before packet framing. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L683)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L784)
 
 <a id="function-function-ssh-transport-setdeadline-function-setdeadline-t-timeoutms-src-ssh-transport-ml-2114682654"></a>
 ### setDeadline
@@ -324,10 +358,10 @@ Reset the phase timer after a local dialog. A live session has idle reads.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `timeoutMs` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `timeoutMs` | `dynamic` | — | New phase timeout in milliseconds, zero to clear the deadline. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L639)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L734)
 
 - [ssh.transport.Transport](Type-ssh-transport-transport-1465202537.md) — struct

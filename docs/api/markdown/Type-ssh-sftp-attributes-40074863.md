@@ -9,8 +9,10 @@
 struct Attributes
 ```
 
+Subset of remote file metadata used when browsing or replacing files.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L62)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L100)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Attributes
 kind
 ```
 
+File category inferred from the remote mode bits.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L64)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L104)
 
 <a id="field-field-ssh-sftp-attributes-owner-owner-src-ssh-sftp-ml-1006653635"></a>
 ### owner
@@ -31,8 +35,10 @@ kind
 owner
 ```
 
+Numeric owner ID from the attributes, when present.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L66)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L108)
 
 <a id="field-field-ssh-sftp-attributes-permissions-permissions-src-ssh-sftp-ml-1111311339"></a>
 ### permissions
@@ -41,8 +47,10 @@ owner
 permissions
 ```
 
+Remote permission bits used for replacement checks.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L65)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L106)
 
 <a id="field-field-ssh-sftp-attributes-size-size-src-ssh-sftp-ml-1595820693"></a>
 ### size
@@ -51,5 +59,7 @@ permissions
 size
 ```
 
+File length in bytes, when supplied by the server.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L63)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L102)

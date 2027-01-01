@@ -26,14 +26,16 @@ Reachable from entry: **yes**
 function _describe(v, directory, name)
 ```
 
+Collect file metadata and infer the session start from the name or first entry.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `directory` | `dynamic` | — |  |
-| `name` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `directory` | `dynamic` | — | Directory containing the session log files. |
+| `name` | `dynamic` | — | Candidate log filename without the directory prefix. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L61)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L85)
 
 <a id="function-function-log-catalog-firsttime-function-firsttime-v-id-path-src-log-catalog-ml-1027736009"></a>
 ### _firstTime
@@ -42,14 +44,16 @@ function _describe(v, directory, name)
 function _firstTime(v, id, path)
 ```
 
+Read the timestamp of the first encrypted entry or zero for an empty log.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `id` | `dynamic` | — |  |
-| `path` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `id` | `dynamic` | — | Session identifier used to derive the log key. |
+| `path` | `dynamic` | — | Path to the encrypted session log. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L53)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L73)
 
 <a id="extern_function-extern-function-log-catalog-localtime-extern-function-localtime-result-as-bytes-stamp-as-bytes-from-ucrtbase-dll-symbol-localtime64-s-returns-i32-src-log-catalog-ml-1088570461"></a>
 ### _localTime
@@ -58,15 +62,17 @@ function _firstTime(v, id, path)
 extern function _localTime(result as bytes, stamp as bytes) from "ucrtbase.dll" symbol "_localtime64_s" returns i32
 ```
 
-Convert the actual instant, including its historical daylight-saving offset. Both x64 runtimes start struct tm with the same six integers.
+Convert a Unix timestamp to local calendar time using the Windows CRT.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `result` | `bytes` | — |  |
-| `stamp` | `bytes` | — |  |
+| `result` | `bytes` | — | Writable buffer for the local calendar fields. |
+| `stamp` | `bytes` | — | Buffer containing a 64-bit Unix timestamp in seconds. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L126)
+**Returns:** Zero on success or a C runtime error code.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L168)
 
 <a id="function-function-log-catalog-newer-function-newer-a-b-src-log-catalog-ml-854530566"></a>
 ### _newer
@@ -75,13 +81,15 @@ Convert the actual instant, including its historical daylight-saving offset. Bot
 function _newer(a, b)
 ```
 
+Order two log files by descending start time.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `a` | `dynamic` | — |  |
-| `b` | `dynamic` | — |  |
+| `a` | `dynamic` | — | First log record to compare. |
+| `b` | `dynamic` | — | Second log record to compare. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L85)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L112)
 
 <a id="function-function-log-catalog-piece-function-piece-text-skip-src-log-catalog-ml-1299729025"></a>
 ### _piece
@@ -90,13 +98,15 @@ function _newer(a, b)
 function _piece(text, skip)
 ```
 
+Take a page-sized slice without splitting a UTF-8 character.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `text` | `dynamic` | — |  |
-| `skip` | `dynamic` | — |  |
+| `text` | `dynamic` | — | Decoded text of the oversized entry. |
+| `skip` | `dynamic` | — | Number of UTF-8 bytes already consumed. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L156)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L214)
 
 <a id="function-function-log-catalog-two-function-two-n-src-log-catalog-ml-791844247"></a>
 ### _two
@@ -105,12 +115,14 @@ function _piece(text, skip)
 function _two(n)
 ```
 
+Pad single-digit date and time components with a leading zero.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `n` | `dynamic` | — |  |
+| `n` | `dynamic` | — | Numeric date or time component. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L133)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L185)
 
 <a id="function-function-log-catalog-cancelled-function-cancelled-state-src-log-catalog-ml-1275180950"></a>
 ### cancelled
@@ -119,12 +131,14 @@ function _two(n)
 function cancelled(state)
 ```
 
+Check for a cancellation request, treating an absent scan as active.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — |  |
+| `state` | `dynamic` | — | Shared scan state, optional for synchronous enumeration. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L100)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L135)
 
 - [log.catalog.Cursor](Type-log-catalog-cursor-1022945576.md) — struct
 <a id="function-function-log-catalog-localtime-function-localtime-millis-german-src-log-catalog-ml-58898869"></a>
@@ -134,13 +148,15 @@ function cancelled(state)
 function localTime(millis, german)
 ```
 
+Format an epoch timestamp in the local time zone for the selected language.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `millis` | `dynamic` | — |  |
-| `german` | `dynamic` | — |  |
+| `millis` | `dynamic` | — | UTC timestamp in milliseconds since the Unix epoch. |
+| `german` | `dynamic` | — | True for day-month-year order, false for year-month-day. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L138)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L193)
 
 - [log.catalog.LogFile](Type-log-catalog-logfile-1369031590.md) — struct
 <a id="function-function-log-catalog-newscan-function-newscan-src-log-catalog-ml-779921887"></a>
@@ -150,8 +166,10 @@ function localTime(millis, german)
 function newScan()
 ```
 
+Create an empty, cancellable log scan.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L96)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L129)
 
 - [log.catalog.Page](Type-log-catalog-page-1385857953.md) — struct
 <a id="constant-constant-log-catalog-page-bytes-const-page-bytes-16384-src-log-catalog-ml-153386720"></a>
@@ -161,8 +179,10 @@ function newScan()
 const PAGE_BYTES = 16384
 ```
 
+Byte budget for the text shown on one page.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L15)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L17)
 
 <a id="constant-constant-log-catalog-page-entries-const-page-entries-48-src-log-catalog-ml-965563170"></a>
 ### PAGE_ENTRIES
@@ -171,8 +191,10 @@ const PAGE_BYTES = 16384
 const PAGE_ENTRIES = 48
 ```
 
+Maximum number of entries returned on a log viewer page.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L14)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L15)
 
 <a id="function-function-log-catalog-profilename-function-profilename-v-item-candidate-src-log-catalog-ml-1958730211"></a>
 ### profileName
@@ -185,12 +207,12 @@ Only trust the encrypted identity. Old logs can share a numeric ID with a later 
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `item` | `dynamic` | — |  |
-| `candidate` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `item` | `dynamic` | — | Catalog record for the encrypted log. |
+| `candidate` | `dynamic` | — | Current profile with the identifier inferred from the log name, if any. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L39)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L55)
 
 <a id="function-function-log-catalog-readpage-function-readpage-v-item-cursor-src-log-catalog-ml-1648180390"></a>
 ### readPage
@@ -203,12 +225,12 @@ The file is open only for this page. In particular it must never prevent a concu
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `item` | `dynamic` | — |  |
-| `cursor` | `dynamic` | — |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `item` | `dynamic` | — | Catalog record for the encrypted log. |
+| `cursor` | `dynamic` | — | Starting frame and intra-entry offset, or void for the first page. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L172)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L233)
 
 <a id="function-function-log-catalog-scan-function-scan-v-directory-state-void-src-log-catalog-ml-1286396864"></a>
 ### scan
@@ -217,13 +239,15 @@ The file is open only for this page. In particular it must never prevent a concu
 function scan(v, directory, state = void)
 ```
 
+List session logs newest first, stopping early on cancellation.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `v` | `dynamic` | — |  |
-| `directory` | `dynamic` | — |  |
-| `state` | `dynamic` | <code>void</code> |  |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `directory` | `dynamic` | — | Directory containing the session log files. |
+| `state` | `dynamic` | <code>void</code> | Shared scan state, optional for synchronous enumeration. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L107)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L146)
 
 - [log.catalog.ScanState](Type-log-catalog-scanstate-226250304.md) — struct

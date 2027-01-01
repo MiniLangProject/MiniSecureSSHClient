@@ -12,7 +12,7 @@ struct Tab
 One tab: title, session, terminal control, log handle and pending input.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L102)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L108)
 
 ## Members
 
@@ -26,7 +26,7 @@ closed
 True once the session ended or the user closed the tab.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L110)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L116)
 
 <a id="field-field-ui-app-tab-connectedat-connectedat-src-ui-app-ml-1096396259"></a>
 ### connectedAt
@@ -38,7 +38,7 @@ connectedAt
 Unix time in ms when the shell request succeeded; 0 before that.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L131)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L140)
 
 <a id="field-field-ui-app-tab-connectionprofile-connectionprofile-src-ui-app-ml-183813379"></a>
 ### connectionProfile
@@ -50,7 +50,7 @@ connectionProfile
 Snapshot of the profile used for the authenticated connection.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L126)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L134)
 
 <a id="field-field-ui-app-tab-diagnostic-diagnostic-src-ui-app-ml-35120549"></a>
 ### diagnostic
@@ -62,7 +62,7 @@ diagnostic
 Technical close reason retained after the SSH handle is disposed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L119)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L126)
 
 <a id="field-field-ui-app-tab-index-index-src-ui-app-ml-113212383"></a>
 ### index
@@ -74,7 +74,7 @@ index
 One-based position of the tab in the tab strip and session list.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L112)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L118)
 
 <a id="field-field-ui-app-tab-log-log-src-ui-app-ml-1046993667"></a>
 ### log
@@ -86,7 +86,7 @@ log
 Encrypted audit event log and write failure state.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L121)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L128)
 
 <a id="field-field-ui-app-tab-logfailed-logfailed-src-ui-app-ml-2140726223"></a>
 ### logFailed
@@ -95,8 +95,10 @@ Encrypted audit event log and write failure state.
 logFailed
 ```
 
+Whether a session log write has already failed.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L122)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L130)
 
 <a id="field-field-ui-app-tab-mcpchoice-mcpchoice-src-ui-app-ml-1642255215"></a>
 ### mcpChoice
@@ -108,7 +110,7 @@ mcpChoice
 "inherit" or an explicit tab choice, independent of client approval.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L116)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L122)
 
 <a id="field-field-ui-app-tab-mcpgeneration-mcpgeneration-src-ui-app-ml-236826779"></a>
 ### mcpGeneration
@@ -117,8 +119,10 @@ mcpChoice
 mcpGeneration
 ```
 
+Approved client generation associated with the tab's AI grant.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L117)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L124)
 
 <a id="field-field-ui-app-tab-meter-meter-src-ui-app-ml-788528927"></a>
 ### meter
@@ -127,8 +131,10 @@ mcpGeneration
 meter
 ```
 
+Latency and throughput counters shared with this tab's file transfers.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L154)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L164)
 
 <a id="field-field-ui-app-tab-osdeadline-osdeadline-src-ui-app-ml-1746512891"></a>
 ### osDeadline
@@ -140,7 +146,7 @@ osDeadline
 Deadline in unix ms to refine the OS badge from the MOTD; 0 disables it.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L153)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L162)
 
 <a id="field-field-ui-app-tab-pendingcommand-pendingcommand-src-ui-app-ml-1076014611"></a>
 ### pendingCommand
@@ -152,7 +158,7 @@ pendingCommand
 Characters of the line being typed, kept until Enter arrives.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L135)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L144)
 
 <a id="field-field-ui-app-tab-profileid-profileid-src-ui-app-ml-647868703"></a>
 ### profileId
@@ -164,7 +170,7 @@ profileId
 Database id of the profile this session was opened from.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L124)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L132)
 
 <a id="field-field-ui-app-tab-sess-sess-src-ui-app-ml-1937689139"></a>
 ### sess
@@ -176,7 +182,7 @@ sess
 Handle of the SSH application session; void after the session ends.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L106)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L112)
 
 <a id="field-field-ui-app-tab-sessionid-sessionid-src-ui-app-ml-511431127"></a>
 ### sessionId
@@ -188,7 +194,7 @@ sessionId
 Stable process-local tool ID, independent of the tab strip's positions.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L114)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L120)
 
 <a id="field-field-ui-app-tab-sudoalloweduntil-sudoalloweduntil-src-ui-app-ml-658835685"></a>
 ### sudoAllowedUntil
@@ -200,7 +206,7 @@ sudoAllowedUntil
 End in unix ms of the approval window for inserting sudo passwords.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L147)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L156)
 
 <a id="field-field-ui-app-tab-sudoexpectat-sudoexpectat-src-ui-app-ml-142986785"></a>
 ### sudoExpectAt
@@ -212,7 +218,7 @@ sudoExpectAt
 Deadline in unix ms for an armed sudo prompt; 0 when not armed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L137)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L146)
 
 <a id="field-field-ui-app-tab-sudoexpectcommand-sudoexpectcommand-src-ui-app-ml-679403639"></a>
 ### sudoExpectCommand
@@ -224,7 +230,7 @@ sudoExpectCommand
 sudo command whose password prompt is expected.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L139)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L148)
 
 <a id="field-field-ui-app-tab-sudoexpectorigin-sudoexpectorigin-src-ui-app-ml-330353627"></a>
 ### sudoExpectOrigin
@@ -236,7 +242,7 @@ sudoExpectOrigin
 Who typed the sudo line: "user" or "ai".
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L141)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L150)
 
 <a id="field-field-ui-app-tab-sudoprivate-sudoprivate-src-ui-app-ml-1556857971"></a>
 ### sudoPrivate
@@ -245,8 +251,10 @@ Who typed the sudo line: "user" or "ai".
 sudoPrivate
 ```
 
+Keeps console output private from MCP when sudo password assistance is enabled.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L129)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L138)
 
 <a id="field-field-ui-app-tab-sudoprofile-sudoprofile-src-ui-app-ml-1113088547"></a>
 ### sudoProfile
@@ -258,7 +266,7 @@ sudoProfile
 Revocable profile binding for sudo assistance.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L128)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L136)
 
 <a id="field-field-ui-app-tab-sudoseenrow-sudoseenrow-src-ui-app-ml-1448305659"></a>
 ### sudoSeenRow
@@ -270,7 +278,7 @@ sudoSeenRow
 Cursor row of the last handled sudo prompt; -1 when none was seen.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L143)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L152)
 
 <a id="field-field-ui-app-tab-sudoseentext-sudoseentext-src-ui-app-ml-127336741"></a>
 ### sudoSeenText
@@ -282,7 +290,7 @@ sudoSeenText
 Prompt text of the last handled sudo prompt; "" when none was seen.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L145)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L154)
 
 <a id="field-field-ui-app-tab-sudosendat-sudosendat-src-ui-app-ml-2026083351"></a>
 ### sudoSendAt
@@ -294,7 +302,7 @@ sudoSendAt
 Time in unix ms when the queued sudo password may be typed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L149)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L158)
 
 <a id="field-field-ui-app-tab-sudosendcommand-sudosendcommand-src-ui-app-ml-747330263"></a>
 ### sudoSendCommand
@@ -306,7 +314,7 @@ sudoSendCommand
 sudo command the queued password belongs to.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L151)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L160)
 
 <a id="field-field-ui-app-tab-summary-summary-src-ui-app-ml-1253438219"></a>
 ### summary
@@ -318,7 +326,7 @@ summary
 "user@host:port" text shown in the status line while connected.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L133)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L142)
 
 <a id="field-field-ui-app-tab-term-term-src-ui-app-ml-588883299"></a>
 ### term
@@ -330,7 +338,7 @@ term
 Handle of the embedded terminal widget that renders the output.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L108)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L114)
 
 <a id="field-field-ui-app-tab-title-title-src-ui-app-ml-1914560011"></a>
 ### title
@@ -342,7 +350,7 @@ title
 Tab caption: the profile name, plus " (getrennt)" after a disconnect.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L104)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L110)
 
 <a id="field-field-ui-app-tab-typingbytes-typingbytes-0-src-ui-app-ml-1050258336"></a>
 ### typingBytes
@@ -351,5 +359,7 @@ Tab caption: the profile name, plus " (getrennt)" after a disconnect.
 typingBytes = 0
 ```
 
+Number of bytes queued so far during a simulated AI typing operation.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L155)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L166)

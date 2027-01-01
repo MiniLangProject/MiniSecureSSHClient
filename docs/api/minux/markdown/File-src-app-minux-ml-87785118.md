@@ -27,13 +27,15 @@ Reachable from entry: **no**
 function _authenticate(t, user)
 ```
 
+Prompt for the user's password and authenticate the MinUX session.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `user` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `user` | `dynamic` | — | Remote login name. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L92)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L123)
 
 <a id="function-function-app-minux-dimensions-function-dimensions-src-app-minux-ml-1998427527"></a>
 ### _dimensions
@@ -42,8 +44,10 @@ function _authenticate(t, user)
 function _dimensions()
 ```
 
+Query the local terminal size and fall back to a usable default.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L21)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L42)
 
 <a id="extern_function-extern-function-app-minux-ioctl-extern-function-ioctl-fd-as-i32-request-as-u64-data-as-bytes-from-libc-so-1-symbol-ioctl-returns-i32-src-app-minux-ml-181609628"></a>
 ### _ioctl
@@ -52,14 +56,18 @@ function _dimensions()
 extern function _ioctl(fd as i32, request as u64, data as bytes) from "libc.so.1" symbol "ioctl" returns i32
 ```
 
+Read or update the MinUX terminal settings through a device request.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `fd` | `i32` | — |  |
-| `request` | `u64` | — |  |
-| `data` | `bytes` | — |  |
+| `fd` | `i32` | — | Local terminal file descriptor. |
+| `request` | `u64` | — | Terminal operation code. |
+| `data` | `bytes` | — | Buffer containing the device settings to read or change. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L16)
+**Returns:** The driver result, negative on failure.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L21)
 
 <a id="function-function-app-minux-output-function-output-data-src-app-minux-ml-1241681767"></a>
 ### _output
@@ -68,12 +76,14 @@ extern function _ioctl(fd as i32, request as u64, data as bytes) from "libc.so.1
 function _output(data)
 ```
 
+Write remote output to the local terminal, handling partial writes.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `data` | `dynamic` | — |  |
+| `data` | `dynamic` | — | Output bytes received from the SSH channel. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L31)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L54)
 
 <a id="extern_function-extern-function-app-minux-poll-extern-function-poll-items-as-bytes-count-as-u64-timeout-as-i32-from-libc-so-1-symbol-poll-returns-i32-src-app-minux-ml-928807245"></a>
 ### _poll
@@ -82,14 +92,18 @@ function _output(data)
 extern function _poll(items as bytes, count as u64, timeout as i32) from "libc.so.1" symbol "poll" returns i32
 ```
 
+Wait for activity on MinUX file descriptors.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | `bytes` | — |  |
-| `count` | `u64` | — |  |
-| `timeout` | `i32` | — |  |
+| `items` | `bytes` | — | Array of poll descriptors and their readiness flags. |
+| `count` | `u64` | — | Number of descriptors in the poll array. |
+| `timeout` | `i32` | — | Maximum poll wait in milliseconds. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L17)
+**Returns:** The number of ready descriptors, zero on timeout or a negative error.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L27)
 
 <a id="function-function-app-minux-port-function-port-text-src-app-minux-ml-151291416"></a>
 ### _port
@@ -98,12 +112,14 @@ extern function _poll(items as bytes, count as u64, timeout as i32) from "libc.s
 function _port(text)
 ```
 
+Parse a decimal TCP port and return zero for invalid input.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `text` | `dynamic` | — |  |
+| `text` | `dynamic` | — | Port argument supplied on the command line. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L119)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L155)
 
 <a id="function-function-app-minux-pump-function-pump-sess-size-src-app-minux-ml-1121800002"></a>
 ### _pump
@@ -112,13 +128,15 @@ function _port(text)
 function _pump(sess, size)
 ```
 
+Relay terminal input and SSH output while tracking size changes.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sess` | `dynamic` | — |  |
-| `size` | `dynamic` | — |  |
+| `sess` | `dynamic` | — | Interactive SSH session shared by the reader and writer. |
+| `size` | `dynamic` | — | Current terminal dimensions used to detect a resize. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L41)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L67)
 
 <a id="extern_function-extern-function-app-minux-read-extern-function-read-fd-as-i32-data-as-bytes-count-as-u64-from-libc-so-1-symbol-read-returns-i64-src-app-minux-ml-1713040544"></a>
 ### _read
@@ -127,14 +145,18 @@ function _pump(sess, size)
 extern function _read(fd as i32, data as bytes, count as u64) from "libc.so.1" symbol "read" returns i64
 ```
 
+Read a block of terminal input from a MinUX descriptor.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `fd` | `i32` | — |  |
-| `data` | `bytes` | — |  |
-| `count` | `u64` | — |  |
+| `fd` | `i32` | — | Local terminal file descriptor. |
+| `data` | `bytes` | — | Destination address for terminal input. |
+| `count` | `u64` | — | Maximum number of bytes to transfer. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L18)
+**Returns:** Bytes read, zero at EOF or a negative error.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L33)
 
 <a id="function-function-app-minux-run-function-run-args-port-src-app-minux-ml-1675047441"></a>
 ### _run
@@ -143,13 +165,15 @@ extern function _read(fd as i32, data as bytes, count as u64) from "libc.so.1" s
 function _run(args, port)
 ```
 
+Connect to a pinned host and run the requested shell or file transfer.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `args` | `dynamic` | — |  |
-| `port` | `dynamic` | — |  |
+| `args` | `dynamic` | — | Command arguments starting with host, port, user and pinned fingerprint. |
+| `port` | `dynamic` | — | Validated TCP port for the SSH server. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L102)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L136)
 
 <a id="function-function-app-minux-shell-function-shell-t-src-app-minux-ml-856164969"></a>
 ### _shell
@@ -158,12 +182,14 @@ function _run(args, port)
 function _shell(t)
 ```
 
+Start an interactive shell and restore the local terminal mode on exit.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L73)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L101)
 
 <a id="function-function-app-minux-usage-function-usage-src-app-minux-ml-1430647335"></a>
 ### _usage
@@ -172,8 +198,10 @@ function _shell(t)
 function _usage()
 ```
 
+Print the accepted command forms and return the usage exit code.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L130)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L167)
 
 <a id="extern_function-extern-function-app-minux-write-extern-function-write-fd-as-i32-data-as-ptr-count-as-u64-from-libc-so-1-symbol-write-returns-i64-src-app-minux-ml-1949705764"></a>
 ### _write
@@ -182,14 +210,18 @@ function _usage()
 extern function _write(fd as i32, data as ptr, count as u64) from "libc.so.1" symbol "write" returns i64
 ```
 
+Write a block of terminal output to a MinUX descriptor.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `fd` | `i32` | — |  |
-| `data` | `ptr` | — |  |
-| `count` | `u64` | — |  |
+| `fd` | `i32` | — | Local terminal file descriptor. |
+| `data` | `ptr` | — | Address of the terminal output bytes. |
+| `count` | `u64` | — | Maximum number of bytes to transfer. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L19)
+**Returns:** Bytes written or a negative error.
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L39)
 
 <a id="function-function-app-minux-run-function-run-args-src-app-minux-ml-859618852"></a>
 ### run
@@ -198,9 +230,11 @@ extern function _write(fd as i32, data as ptr, count as u64) from "libc.so.1" sy
 function run(args)
 ```
 
+Validate MinUX console arguments and return the command exit status.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `args` | `dynamic` | — |  |
+| `args` | `dynamic` | — | Command arguments starting with host, port, user and pinned fingerprint. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L138)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/minux.ml#L177)

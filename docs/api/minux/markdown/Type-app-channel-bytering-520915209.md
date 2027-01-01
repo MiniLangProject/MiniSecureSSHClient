@@ -9,8 +9,10 @@
 struct ByteRing
 ```
 
+Fixed-capacity FIFO with wraparound reads and writes.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L34)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L51)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct ByteRing
 data
 ```
 
+Backing storage whose length determines the capacity.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L35)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L53)
 
 <a id="field-field-app-channel-bytering-start-start-src-app-channel-ml-58419802"></a>
 ### start
@@ -31,8 +35,10 @@ data
 start
 ```
 
+Offset of the first unread byte.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L36)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L55)
 
 <a id="field-field-app-channel-bytering-used-used-src-app-channel-ml-377836064"></a>
 ### used
@@ -41,5 +47,7 @@ start
 used
 ```
 
+Number of queued bytes, including any wrapped segment.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L37)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/channel.ml#L57)

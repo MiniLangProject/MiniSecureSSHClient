@@ -9,8 +9,10 @@
 struct ActionButton
 ```
 
+Button control with a click flag consumed by the application loop.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L15)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L16)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct ActionButton
 control
 ```
 
+MiniGui button hosted in the parent window.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L16)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L18)
 
 <a id="field-field-ui-button-actionbutton-pending-pending-src-ui-button-ml-1337326286"></a>
 ### pending
@@ -31,5 +35,7 @@ control
 pending
 ```
 
+Whether a click has arrived since the last poll.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L17)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/button.ml#L20)

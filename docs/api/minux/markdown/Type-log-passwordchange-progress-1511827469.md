@@ -9,8 +9,10 @@
 struct Progress
 ```
 
+Tracks completion of pending log replacements after a password change.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L59)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L69)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Progress
 done = 0
 ```
 
+Number of replacements already processed.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L62)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L75)
 
 <a id="field-field-log-passwordchange-progress-lock-lock-src-log-passwordchange-ml-1530733607"></a>
 ### lock
@@ -31,8 +35,10 @@ done = 0
 lock
 ```
 
+Protects the progress counters shared with the UI.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L60)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L71)
 
 <a id="field-field-log-passwordchange-progress-total-total-0-src-log-passwordchange-ml-1423493850"></a>
 ### total
@@ -41,5 +47,7 @@ lock
 total = 0
 ```
 
+Number of replacements to complete.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L61)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/passwordchange.ml#L73)

@@ -27,15 +27,17 @@ Non-Windows builds keep the module importable but refuse the file formats.
 function aesCbc(encrypting, key, iv, input)
 ```
 
+Report that CNG file encryption is unavailable on this platform.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `encrypting` | `dynamic` | — |  |
-| `key` | `dynamic` | — |  |
-| `iv` | `dynamic` | — |  |
-| `input` | `dynamic` | — |  |
+| `encrypting` | `dynamic` | — | True for encryption and false for decryption. |
+| `key` | `dynamic` | — | AES key bytes for the file operation. |
+| `iv` | `dynamic` | — | Initialization vector for the cipher. |
+| `input` | `dynamic` | — | Input block sequence. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L334)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L350)
 
 <a id="function-function-crypto-cngfile-hmacsha1-function-hmacsha1-key-data-src-crypto-cngfile-ml-1066354570"></a>
 ### hmacSha1
@@ -44,13 +46,15 @@ function aesCbc(encrypting, key, iv, input)
 function hmacSha1(key, data)
 ```
 
+Report that the CNG file authentication provider is unavailable on this target.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `key` | `dynamic` | — |  |
-| `data` | `dynamic` | — |  |
+| `key` | `dynamic` | — | Authentication key bytes. |
+| `data` | `dynamic` | — | Bytes supplied to the file hash operation. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L326)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L331)
 
 <a id="function-function-crypto-cngfile-pbkdf2-function-pbkdf2-hashname-password-salt-iterations-length-src-crypto-cngfile-ml-1286113613"></a>
 ### pbkdf2
@@ -59,16 +63,18 @@ function hmacSha1(key, data)
 function pbkdf2(hashName, password, salt, iterations, length)
 ```
 
+Reject CNG password derivation on targets without the Windows provider.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `hashName` | `dynamic` | — |  |
-| `password` | `dynamic` | — |  |
-| `salt` | `dynamic` | — |  |
-| `iterations` | `dynamic` | — |  |
-| `length` | `dynamic` | — |  |
+| `hashName` | `dynamic` | — | Digest algorithm requested by the caller. |
+| `password` | `dynamic` | — | Password bytes for the key file. |
+| `salt` | `dynamic` | — | Salt bytes stored with the encrypted key. |
+| `iterations` | `dynamic` | — | Requested derivation round count. |
+| `length` | `dynamic` | — | Requested output length in bytes. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L330)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L341)
 
 <a id="function-function-crypto-cngfile-rsasignpkcs1-function-rsasignpkcs1-n-e-d-p-q-dp-dq-qinv-digest-hashname-src-crypto-cngfile-ml-1603142781"></a>
 ### rsaSignPkcs1
@@ -77,21 +83,23 @@ function pbkdf2(hashName, password, salt, iterations, length)
 function rsaSignPkcs1(n, e, d, p, q, dp, dq, qinv, digest, hashName)
 ```
 
+Return the provider error for a CNG signing request outside Windows.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `n` | `dynamic` | — |  |
-| `e` | `dynamic` | — |  |
-| `d` | `dynamic` | — |  |
-| `p` | `dynamic` | — |  |
-| `q` | `dynamic` | — |  |
-| `dp` | `dynamic` | — |  |
-| `dq` | `dynamic` | — |  |
-| `qinv` | `dynamic` | — |  |
-| `digest` | `dynamic` | — |  |
-| `hashName` | `dynamic` | — |  |
+| `n` | `dynamic` | — | RSA modulus. |
+| `e` | `dynamic` | — | Public exponent. |
+| `d` | `dynamic` | — | Private exponent. |
+| `p` | `dynamic` | — | First RSA prime factor. |
+| `q` | `dynamic` | — | Second RSA prime factor. |
+| `dp` | `dynamic` | — | Reduced exponent for the first prime. |
+| `dq` | `dynamic` | — | Reduced exponent for the second prime. |
+| `qinv` | `dynamic` | — | CRT coefficient for the second prime. |
+| `digest` | `dynamic` | — | Precomputed message digest. |
+| `hashName` | `dynamic` | — | Digest algorithm requested by the caller. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L338)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L365)
 
 <a id="function-function-crypto-cngfile-sha1-function-sha1-data-src-crypto-cngfile-ml-2010923955"></a>
 ### sha1
@@ -100,9 +108,11 @@ function rsaSignPkcs1(n, e, d, p, q, dp, dq, qinv, digest, hashName)
 function sha1(data)
 ```
 
+Report that the CNG file hash provider is unavailable on this target.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `data` | `dynamic` | — |  |
+| `data` | `dynamic` | — | Bytes supplied to the file hash operation. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L322)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/cngfile.ml#L324)

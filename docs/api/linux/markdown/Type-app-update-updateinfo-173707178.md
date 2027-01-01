@@ -9,8 +9,10 @@
 struct UpdateInfo
 ```
 
+Release metadata and the asset selected for this platform.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L49)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L137)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct UpdateInfo
 assetName
 ```
 
+Matching package filename, empty when no usable asset was found.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L51)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L141)
 
 <a id="field-field-app-update-updateinfo-digest-digest-src-app-update-ml-434634587"></a>
 ### digest
@@ -31,8 +35,10 @@ assetName
 digest
 ```
 
+Normalized SHA-256 checksum of the selected package.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L52)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L143)
 
 <a id="field-field-app-update-updateinfo-htmlurl-htmlurl-src-app-update-ml-973637999"></a>
 ### htmlUrl
@@ -41,8 +47,10 @@ digest
 htmlUrl
 ```
 
+Canonical release page built from the repository and validated tag.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L53)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L145)
 
 <a id="field-field-app-update-updateinfo-version-version-src-app-update-ml-1588756955"></a>
 ### version
@@ -51,5 +59,7 @@ htmlUrl
 version
 ```
 
+Release version with the tag prefix removed.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L50)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/update.ml#L139)

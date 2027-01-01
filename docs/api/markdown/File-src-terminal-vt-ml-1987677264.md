@@ -23,12 +23,12 @@ Clear both cells of an overwritten wide glyph.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `s` | `dynamic` | — |  |
-| `row` | `dynamic` | — |  |
-| `col` | `dynamic` | — |  |
+| `s` | `dynamic` | — | Terminal emulator state to update. |
+| `row` | `dynamic` | — | Row containing the glyph to clear. |
+| `col` | `dynamic` | — | Column occupied by either half of the glyph. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L351)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L358)
 
 <a id="function-function-terminal-vt-putchar-function-putchar-s-cp-src-terminal-vt-ml-1330200597"></a>
 ### _putChar
@@ -37,13 +37,15 @@ Clear both cells of an overwritten wide glyph.
 function _putChar(s, cp)
 ```
 
+Write a Unicode code point at the cursor with the active rendition and wrapping rules.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `s` | `dynamic` | — |  |
-| `cp` | `dynamic` | — |  |
+| `s` | `dynamic` | — | Terminal emulator state to update. |
+| `cp` | `dynamic` | — | Unicode code point to place at the cursor. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L360)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L370)
 
 <a id="function-function-terminal-vt-resizecells-function-resizecells-cells-oldcols-oldrows-cols-rows-src-terminal-vt-ml-385545886"></a>
 ### _resizeCells
@@ -52,16 +54,18 @@ function _putChar(s, cp)
 function _resizeCells(cells, oldCols, oldRows, cols, rows)
 ```
 
+Resize a terminal cell grid, preserving the overlapping rectangle and filling blanks.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `cells` | `dynamic` | — |  |
-| `oldCols` | `dynamic` | — |  |
-| `oldRows` | `dynamic` | — |  |
-| `cols` | `dynamic` | — |  |
-| `rows` | `dynamic` | — |  |
+| `cells` | `dynamic` | — | Existing row-major terminal grid. |
+| `oldCols` | `dynamic` | — | Width of the old grid in cells. |
+| `oldRows` | `dynamic` | — | Height of the old grid in cells. |
+| `cols` | `dynamic` | — | New terminal grid width. |
+| `rows` | `dynamic` | — | New terminal grid height. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L906)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L922)
 
 <a id="function-function-terminal-vt-blankcell-function-blankcell-src-terminal-vt-ml-168442705"></a>
 ### blankCell
@@ -73,7 +77,7 @@ function blankCell()
 Returns a blank cell with default attributes.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L978)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L994)
 
 - [terminal.vt.Cell](Type-terminal-vt-cell-2072211855.md) — struct
 <a id="constant-constant-terminal-vt-default-bg-const-default-bg-257-src-terminal-vt-ml-2024357568"></a>
@@ -110,7 +114,7 @@ const F_BOLD = 1
 Cell attribute bit for bold text.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L29)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L30)
 
 <a id="constant-constant-terminal-vt-f-dim-const-f-dim-8-src-terminal-vt-ml-602454730"></a>
 ### F_DIM
@@ -122,7 +126,7 @@ const F_DIM = 8
 Cell attribute bit for dimmed text.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L35)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L36)
 
 <a id="constant-constant-terminal-vt-f-reverse-const-f-reverse-4-src-terminal-vt-ml-102896654"></a>
 ### F_REVERSE
@@ -134,7 +138,7 @@ const F_REVERSE = 4
 Cell attribute bit for reverse video.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L33)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L34)
 
 <a id="constant-constant-terminal-vt-f-underline-const-f-underline-2-src-terminal-vt-ml-1818930468"></a>
 ### F_UNDERLINE
@@ -146,7 +150,7 @@ const F_UNDERLINE = 2
 Cell attribute bit for underlined text.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L31)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L32)
 
 <a id="function-function-terminal-vt-feed-function-feed-s-data-src-terminal-vt-ml-1184844878"></a>
 ### feed
@@ -163,7 +167,7 @@ Feeds raw bytes from the SSH channel into the screen.
 | `data` | `dynamic` | — | The byte payload. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L834)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L844)
 
 <a id="function-function-terminal-vt-glyphtext-function-glyphtext-cp-src-terminal-vt-ml-1627126980"></a>
 ### glyphText
@@ -179,7 +183,7 @@ UTF-8 text of one cell, used by the GDI renderer.
 | `cp` | `dynamic` | — | Unicode code point. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L984)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L1000)
 
 <a id="function-function-terminal-vt-historycell-function-historycell-s-index-col-src-terminal-vt-ml-1711641928"></a>
 ### historyCell
@@ -197,7 +201,7 @@ Returns one cell from the scrollback history.
 | `col` | `dynamic` | — | The column index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L970)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L986)
 
 <a id="function-function-terminal-vt-inputbytes-function-inputbytes-code-src-terminal-vt-ml-1717691800"></a>
 ### inputBytes
@@ -213,7 +217,7 @@ UTF-8 bytes for one UTF-16 code unit as delivered by WM_CHAR/WM_SYSCHAR.
 | `code` | `dynamic` | — | Numeric result or error code. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L990)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L1006)
 
 <a id="function-function-terminal-vt-line-function-line-s-row-src-terminal-vt-ml-647164602"></a>
 ### line
@@ -230,7 +234,7 @@ Returns the text of one visible row.
 | `row` | `dynamic` | — | The row index. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L308)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L312)
 
 <a id="constant-constant-terminal-vt-max-csi-params-const-max-csi-params-32-src-terminal-vt-ml-1677288955"></a>
 ### MAX_CSI_PARAMS
@@ -239,8 +243,10 @@ Returns the text of one visible row.
 const MAX_CSI_PARAMS = 32
 ```
 
+Maximum parameter count accepted for a terminal control sequence.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L24)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L25)
 
 <a id="function-function-terminal-vt-new-function-new-cols-80-rows-24-src-terminal-vt-ml-936376469"></a>
 ### new
@@ -257,7 +263,7 @@ Creates a blank screen with the given grid size.
 | `rows` | `dynamic` | <code>24</code> | Number of rows. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L142)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L146)
 
 <a id="function-function-terminal-vt-resize-function-resize-s-cols-rows-src-terminal-vt-ml-295950320"></a>
 ### resize
@@ -275,7 +281,7 @@ Resizes the grid, keeping the top-left content that still fits.
 | `rows` | `dynamic` | — | Number of rows. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L926)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L942)
 
 - [terminal.vt.Screen](Type-terminal-vt-screen-1206161679.md) — struct
 <a id="constant-constant-terminal-vt-st-text-const-st-text-0-src-terminal-vt-ml-2054581106"></a>
@@ -288,7 +294,7 @@ const ST_TEXT = 0
 Parser states.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L52)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L53)
 
 <a id="constant-constant-terminal-vt-wide-tail-const-wide-tail-0-src-terminal-vt-ml-1509761674"></a>
 ### WIDE_TAIL
@@ -300,4 +306,4 @@ const WIDE_TAIL = 0
 Occupied by the preceding double-width glyph.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L26)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/terminal/vt.ml#L27)

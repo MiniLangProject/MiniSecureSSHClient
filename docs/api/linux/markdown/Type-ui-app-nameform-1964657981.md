@@ -12,7 +12,7 @@ struct NameForm
 Controls of the name dialog shared by "new key", "import" and "rename".
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L211)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L222)
 
 ## Members
 
@@ -26,7 +26,7 @@ edit
 Edit field carrying the proposed or current label.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L215)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L226)
 
 <a id="field-field-ui-app-nameform-form-form-src-ui-app-ml-835766321"></a>
 ### form
@@ -38,7 +38,7 @@ form
 Handle of the dialog that owns the controls.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L213)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L224)
 
 <a id="field-field-ui-app-nameform-statusindex-statusindex-src-ui-app-ml-1870178977"></a>
 ### statusIndex
@@ -50,4 +50,4 @@ statusIndex
 Label index used for the validation error.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L217)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L228)

@@ -9,8 +9,10 @@
 struct Dial
 ```
 
+Shared state for cancelling a connection attempt from another thread.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L447)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L501)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Dial
 cancelled = false
 ```
 
+Whether cancellation was requested before the handshake completed.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L450)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L507)
 
 <a id="field-field-ssh-transport-dial-lock-lock-src-ssh-transport-ml-1339253864"></a>
 ### lock
@@ -31,8 +35,10 @@ cancelled = false
 lock
 ```
 
+Serializes socket registration, cancellation and release.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L448)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L503)
 
 <a id="field-field-ssh-transport-dial-socket-socket-void-src-ssh-transport-ml-581421041"></a>
 ### socket
@@ -41,5 +47,7 @@ lock
 socket = void
 ```
 
+Socket currently owned by the connection attempt, if any.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L449)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L505)

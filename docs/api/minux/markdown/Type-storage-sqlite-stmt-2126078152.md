@@ -12,7 +12,7 @@ struct Stmt
 Prepared SQLite statement and its database.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L123)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L218)
 
 ## Members
 
@@ -26,7 +26,7 @@ db
 Database handle the statement was prepared on.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L127)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L222)
 
 <a id="field-field-storage-sqlite-stmt-handle-handle-src-storage-sqlite-ml-1530957784"></a>
 ### handle
@@ -38,4 +38,4 @@ handle
 Native sqlite3_stmt pointer; reset to 0 by finalize.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L125)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L220)

@@ -9,8 +9,10 @@
 struct Client
 ```
 
+State of a negotiated SFTP subsystem on a single SSH channel.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L49)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L78)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Client
 channel
 ```
 
+SSH session channel carrying the binary SFTP stream.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L50)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L80)
 
 <a id="field-field-ssh-sftp-client-nextid-nextid-src-ssh-sftp-ml-1958388405"></a>
 ### nextId
@@ -31,8 +35,10 @@ channel
 nextId
 ```
 
+Request identifier to assign to the next outgoing operation.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L53)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L86)
 
 <a id="field-field-ssh-sftp-client-offset-offset-src-ssh-sftp-ml-794481535"></a>
 ### offset
@@ -41,8 +47,10 @@ nextId
 offset
 ```
 
+First unread byte in the pending input buffer.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L52)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L84)
 
 <a id="field-field-ssh-sftp-client-pending-pending-src-ssh-sftp-ml-86500269"></a>
 ### pending
@@ -51,8 +59,10 @@ offset
 pending
 ```
 
+Received channel bytes awaiting packet decoding.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L51)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L82)
 
 <a id="field-field-ssh-sftp-client-posixrename-posixrename-src-ssh-sftp-ml-535828625"></a>
 ### posixRename
@@ -61,5 +71,7 @@ pending
 posixRename
 ```
 
+Whether the server advertised the POSIX rename extension.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L54)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L88)

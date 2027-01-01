@@ -9,8 +9,10 @@
 struct Reader
 ```
 
+Sequential reader that authenticates encrypted session entries.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L152)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L163)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Reader
 aad
 ```
 
+Associated data binding each frame to the session identity.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L155)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L169)
 
 <a id="field-field-log-sessionlog-reader-input-input-src-log-sessionlog-ml-871960113"></a>
 ### input
@@ -31,8 +35,10 @@ aad
 input
 ```
 
+Open input stream for the session log.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L153)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L165)
 
 <a id="field-field-log-sessionlog-reader-key-key-src-log-sessionlog-ml-1865650841"></a>
 ### key
@@ -41,8 +47,10 @@ input
 key
 ```
 
+Derived key for this session's encrypted frames.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L154)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L167)
 
 <a id="field-field-log-sessionlog-reader-offset-offset-src-log-sessionlog-ml-926940995"></a>
 ### offset
@@ -51,5 +59,7 @@ key
 offset
 ```
 
+Byte offset of the next frame in the encrypted file.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L156)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/sessionlog.ml#L171)

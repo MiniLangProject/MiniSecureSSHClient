@@ -9,8 +9,10 @@
 struct Answer
 ```
 
+Input field and submitted result of a single-value prompt.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L16)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L17)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Answer
 field
 ```
 
+Text or password control holding the current input.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L17)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L19)
 
 <a id="field-field-ui-prompt-answer-value-value-src-ui-prompt-ml-503675186"></a>
 ### value
@@ -31,5 +35,7 @@ field
 value
 ```
 
+Result retained after the prompt closes.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L18)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/prompt.ml#L21)

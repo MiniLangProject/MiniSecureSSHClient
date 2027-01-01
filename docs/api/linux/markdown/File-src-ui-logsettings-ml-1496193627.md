@@ -21,13 +21,15 @@ Reachable from entry: **yes**
 function _action(ui, id)
 ```
 
+Validate a settings action and persist the selected logging policy.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `ui` | `dynamic` | — |  |
-| `id` | `dynamic` | — |  |
+| `ui` | `dynamic` | — | Form hosting the log settings controls. |
+| `id` | `dynamic` | — | Identifier of the selected settings action. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logsettings.ml#L11)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logsettings.ml#L15)
 
 <a id="global-global-ui-logsettings-dialog-dialog-src-ui-logsettings-ml-164493757"></a>
 ### _dialog
@@ -36,8 +38,10 @@ function _action(ui, id)
 _dialog
 ```
 
+Controls and selections of the current log settings dialog.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logsettings.ml#L9)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logsettings.ml#L10)
 
 <a id="function-function-ui-logsettings-show-function-show-app-owner-v-settings-src-ui-logsettings-ml-19814352"></a>
 ### show
@@ -46,12 +50,14 @@ _dialog
 function show(app, owner, v, settings)
 ```
 
+Present the content, size limit and retention choices for session logs.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `app` | `dynamic` | — |  |
-| `owner` | `dynamic` | — |  |
-| `v` | `dynamic` | — |  |
-| `settings` | `dynamic` | — |  |
+| `app` | `dynamic` | — | MiniGui application owning the controls and dialogs. |
+| `owner` | `dynamic` | — | Window that owns the dialog. |
+| `v` | `dynamic` | — | Unlocked vault providing the database and session key material. |
+| `settings` | `dynamic` | — | In-memory logging policy to display and update. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logsettings.ml#L25)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logsettings.ml#L34)

@@ -20,13 +20,15 @@ Reachable from entry: **yes**
 function importKey(data, password)
 ```
 
+Report that PKCS#12 import needs the Windows certificate store on this target.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `data` | `dynamic` | — |  |
-| `password` | `dynamic` | — |  |
+| `data` | `dynamic` | — | Encoded key container bytes. |
+| `password` | `dynamic` | — | Passphrase for the key container. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/pfx.ml#L283)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/pfx.ml#L287)
 
 <a id="function-function-crypto-pfx-ispfx-function-ispfx-data-src-crypto-pfx-ml-318728227"></a>
 ### isPfx
@@ -39,7 +41,7 @@ Non-Windows builds refuse PFX.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `data` | `dynamic` | — |  |
+| `data` | `dynamic` | — | Encoded key container bytes. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/pfx.ml#L279)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/crypto/pfx.ml#L280)

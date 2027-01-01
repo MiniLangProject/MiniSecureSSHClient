@@ -9,8 +9,10 @@
 struct Row
 ```
 
+Searchable presentation of a session log in the overview.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L18)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L19)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Row
 date
 ```
 
+Formatted local date and time shown in the list.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L21)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L25)
 
 <a id="field-field-ui-logs-row-file-file-src-ui-logs-ml-389307210"></a>
 ### file
@@ -31,8 +35,10 @@ date
 file
 ```
 
+Encrypted file metadata used when opening the selected log.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L19)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L21)
 
 <a id="field-field-ui-logs-row-profile-profile-src-ui-logs-ml-1122926926"></a>
 ### profile
@@ -41,8 +47,10 @@ file
 profile
 ```
 
+Profile label associated with the session.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L20)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L23)
 
 <a id="field-field-ui-logs-row-search-search-src-ui-logs-ml-1922942170"></a>
 ### search
@@ -51,8 +59,10 @@ profile
 search
 ```
 
+Combined search text used to filter this row.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L23)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L29)
 
 <a id="field-field-ui-logs-row-size-size-src-ui-logs-ml-474985460"></a>
 ### size
@@ -61,5 +71,7 @@ search
 size
 ```
 
+Human-readable file size shown in the size column.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L22)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/logs.ml#L27)

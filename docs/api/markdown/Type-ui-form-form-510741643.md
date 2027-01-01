@@ -9,8 +9,10 @@
 struct Form
 ```
 
+Shared state and controls for a MiniGui modal form.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L17)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L18)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Form
 context
 ```
 
+Caller data available to action and idle callbacks.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L24)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L32)
 
 <a id="field-field-ui-form-form-dialog-dialog-src-ui-form-ml-1277560762"></a>
 ### dialog
@@ -31,8 +35,10 @@ context
 dialog
 ```
 
+Custom dialog hosting the form controls.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L18)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L20)
 
 <a id="field-field-ui-form-form-focus-focus-src-ui-form-ml-876601994"></a>
 ### focus
@@ -41,8 +47,10 @@ dialog
 focus
 ```
 
+First input control to receive focus when the form opens.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L21)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L26)
 
 <a id="field-field-ui-form-form-handler-handler-src-ui-form-ml-1990386858"></a>
 ### handler
@@ -51,8 +59,10 @@ focus
 handler
 ```
 
+Callback that interprets the selected action.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L20)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L24)
 
 <a id="field-field-ui-form-form-onidle-onidle-src-ui-form-ml-1832991544"></a>
 ### onIdle
@@ -61,8 +71,10 @@ handler
 onIdle
 ```
 
+Optional handler invoked while waiting for user input.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L26)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L36)
 
 <a id="field-field-ui-form-form-owner-owner-src-ui-form-ml-2007414866"></a>
 ### owner
@@ -71,8 +83,10 @@ onIdle
 owner
 ```
 
+Window that owns the modal dialog.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L19)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L22)
 
 <a id="field-field-ui-form-form-pressed-pressed-src-ui-form-ml-751385034"></a>
 ### pressed
@@ -81,8 +95,10 @@ owner
 pressed
 ```
 
+Identifier of the queued button action.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L25)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L34)
 
 <a id="field-field-ui-form-form-secrets-secrets-src-ui-form-ml-1861166798"></a>
 ### secrets
@@ -91,8 +107,10 @@ pressed
 secrets
 ```
 
+Password controls whose contents must be cleared on disposal.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L22)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L28)
 
 <a id="field-field-ui-form-form-sequence-sequence-src-ui-form-ml-724939464"></a>
 ### sequence
@@ -101,5 +119,7 @@ secrets
 sequence
 ```
 
+Counter for generating unique control identifiers within the form.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L23)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L30)

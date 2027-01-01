@@ -9,8 +9,10 @@
 struct Meter
 ```
 
+Per-session transfer counters, sample history and latency state.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L34)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L51)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Meter
 count = 0
 ```
 
+Number of valid history slots, capped at the ring capacity.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L41)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L65)
 
 <a id="field-field-ssh-metrics-meter-history-history-src-ssh-metrics-ml-179884567"></a>
 ### history
@@ -31,8 +35,10 @@ count = 0
 history
 ```
 
+Fixed-size ring of recent throughput and latency samples.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L39)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L61)
 
 <a id="field-field-ssh-metrics-meter-lock-lock-src-ssh-metrics-ml-1868189873"></a>
 ### lock
@@ -41,8 +47,10 @@ history
 lock
 ```
 
+Protects worker updates to byte counters and pending probes.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L35)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L53)
 
 <a id="field-field-ssh-metrics-meter-next-next-0-src-ssh-metrics-ml-743463340"></a>
 ### next
@@ -51,8 +59,10 @@ lock
 next = 0
 ```
 
+Slot that will receive the next measurement.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L40)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L63)
 
 <a id="field-field-ssh-metrics-meter-previous-previous-src-ssh-metrics-ml-1411134805"></a>
 ### previous
@@ -61,8 +71,10 @@ next = 0
 previous
 ```
 
+Counter values used as the baseline for the next sample.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L37)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L57)
 
 <a id="field-field-ssh-metrics-meter-probeat-probeat-1-src-ssh-metrics-ml-1212630268"></a>
 ### probeAt
@@ -71,8 +83,10 @@ previous
 probeAt = -1
 ```
 
+Send time of the outstanding SSH probe, negative when idle.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L42)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L67)
 
 <a id="field-field-ssh-metrics-meter-replyat-replyat-1-src-ssh-metrics-ml-360196500"></a>
 ### replyAt
@@ -81,8 +95,10 @@ probeAt = -1
 replyAt = -1
 ```
 
+Time of the most recent usable probe reply.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L43)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L69)
 
 <a id="field-field-ssh-metrics-meter-rtt-rtt-void-src-ssh-metrics-ml-1535713352"></a>
 ### rtt
@@ -91,8 +107,10 @@ replyAt = -1
 rtt = void
 ```
 
+Latest valid round-trip duration in milliseconds.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L44)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L71)
 
 <a id="field-field-ssh-metrics-meter-sampledat-sampledat-src-ssh-metrics-ml-2006195239"></a>
 ### sampledAt
@@ -101,8 +119,10 @@ rtt = void
 sampledAt
 ```
 
+Monotonic timestamp of the last accepted sample.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L38)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L59)
 
 <a id="field-field-ssh-metrics-meter-totals-totals-src-ssh-metrics-ml-1095932901"></a>
 ### totals
@@ -111,5 +131,7 @@ sampledAt
 totals
 ```
 
+Cumulative bytes for each terminal and SFTP direction.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L36)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/metrics.ml#L55)

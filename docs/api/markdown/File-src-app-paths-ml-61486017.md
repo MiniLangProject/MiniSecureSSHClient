@@ -27,7 +27,7 @@ function dataDirectory()
 This path is also used before the vault has been opened.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L59)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L79)
 
 <a id="function-function-app-paths-ensuredirectory-function-ensuredirectory-directory-src-app-paths-ml-729665344"></a>
 ### ensureDirectory
@@ -36,12 +36,14 @@ This path is also used before the vault has been opened.
 function ensureDirectory(directory)
 ```
 
+Create a missing directory and report any failure to make it available.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `directory` | `dynamic` | — |  |
+| `directory` | `dynamic` | — | Directory to create along with missing parents. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L80)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L102)
 
 <a id="function-function-app-paths-privatedefaults-function-privatedefaults-src-app-paths-ml-1319609675"></a>
 ### privateDefaults
@@ -53,7 +55,7 @@ function privateDefaults()
 Set before any workers start, including SQLite journal and log creation.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L23)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L38)
 
 <a id="function-function-app-paths-privatedirectory-function-privatedirectory-directory-src-app-paths-ml-501003214"></a>
 ### privateDirectory
@@ -62,12 +64,14 @@ Set before any workers start, including SQLite journal and log creation.
 function privateDirectory(directory)
 ```
 
+Ensure the application's private directory exists and apply owner access where supported.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `directory` | `dynamic` | — |  |
+| `directory` | `dynamic` | — | Private application directory to prepare. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L30)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L47)
 
 <a id="function-function-app-paths-protectexisting-function-protectexisting-path-src-app-paths-ml-952172334"></a>
 ### protectExisting
@@ -76,12 +80,14 @@ function privateDirectory(directory)
 function protectExisting(path)
 ```
 
+Apply owner-only file permissions to an existing path on supported systems.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `path` | `dynamic` | — |  |
+| `path` | `dynamic` | — | Existing application file to protect. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L38)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L57)
 
 <a id="function-function-app-paths-protectlogs-function-protectlogs-directory-src-app-paths-ml-1435619502"></a>
 ### protectLogs
@@ -94,7 +100,7 @@ Do not change arbitrary parent directories or follow links. The private director
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `directory` | `dynamic` | — |  |
+| `directory` | `dynamic` | — | Directory containing encrypted logs and pending replacements. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L47)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/app/paths.ml#L67)

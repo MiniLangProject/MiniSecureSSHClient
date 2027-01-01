@@ -9,8 +9,10 @@
 struct Entry
 ```
 
+One remote directory row derived from an SFTP name record.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L69)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L112)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Entry
 kind
 ```
 
+Category used to distinguish directories, files and other entries.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L72)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L118)
 
 <a id="field-field-ssh-sftp-entry-name-name-src-ssh-sftp-ml-599058380"></a>
 ### name
@@ -31,8 +35,10 @@ kind
 name
 ```
 
+Filename returned by the server.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L70)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L114)
 
 <a id="field-field-ssh-sftp-entry-size-size-src-ssh-sftp-ml-868654940"></a>
 ### size
@@ -41,5 +47,7 @@ name
 size
 ```
 
+Reported byte length of the directory entry.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L71)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L116)

@@ -9,8 +9,10 @@
 struct Browser
 ```
 
+Modal file browser and the connection dedicated to its operations.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L35)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L46)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Browser
 active
 ```
 
+Current background operation, or void when idle.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L45)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L66)
 
 <a id="field-field-ui-sftp-browser-app-app-src-ui-sftp-ml-1749139350"></a>
 ### app
@@ -31,8 +35,10 @@ active
 app
 ```
 
+MiniGui application hosting the browser.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L36)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L48)
 
 <a id="field-field-ui-sftp-browser-cancelled-cancelled-src-ui-sftp-ml-1237452330"></a>
 ### cancelled
@@ -41,8 +47,10 @@ app
 cancelled
 ```
 
+Whether the user cancelled the initial connection.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L49)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L74)
 
 <a id="field-field-ui-sftp-browser-client-client-src-ui-sftp-ml-158133072"></a>
 ### client
@@ -51,8 +59,10 @@ cancelled
 client
 ```
 
+Active SFTP client after connection setup succeeds.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L38)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L52)
 
 <a id="field-field-ui-sftp-browser-commands-commands-src-ui-sftp-ml-60420170"></a>
 ### commands
@@ -61,8 +71,10 @@ client
 commands
 ```
 
+Browser controls enabled after the connection is ready.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L48)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L72)
 
 <a id="field-field-ui-sftp-browser-connectioncontext-connectioncontext-src-ui-sftp-ml-17562674"></a>
 ### connectionContext
@@ -71,8 +83,10 @@ commands
 connectionContext
 ```
 
+Session information passed to the connector.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L47)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L70)
 
 <a id="field-field-ui-sftp-browser-connector-connector-src-ui-sftp-ml-356341342"></a>
 ### connector
@@ -81,8 +95,10 @@ connectionContext
 connector
 ```
 
+One-shot callback that establishes the dedicated SFTP connection.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L46)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L68)
 
 <a id="field-field-ui-sftp-browser-directory-directory-src-ui-sftp-ml-376729346"></a>
 ### directory
@@ -91,8 +107,10 @@ connector
 directory
 ```
 
+Remote path currently shown in the directory listing.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L39)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L54)
 
 <a id="field-field-ui-sftp-browser-entries-entries-src-ui-sftp-ml-2099666510"></a>
 ### entries
@@ -101,8 +119,10 @@ directory
 entries
 ```
 
+Remote entries corresponding to the visible list rows.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L44)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L64)
 
 <a id="field-field-ui-sftp-browser-label-label-src-ui-sftp-ml-353260626"></a>
 ### label
@@ -111,8 +131,10 @@ entries
 label
 ```
 
+Tab description used by the transfer statistics window.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L51)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L78)
 
 <a id="field-field-ui-sftp-browser-list-list-src-ui-sftp-ml-843904058"></a>
 ### list
@@ -121,8 +143,10 @@ label
 list
 ```
 
+List box displaying remote directory entries.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L40)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L56)
 
 <a id="field-field-ui-sftp-browser-meter-meter-src-ui-sftp-ml-469403478"></a>
 ### meter
@@ -131,8 +155,10 @@ list
 meter
 ```
 
+Session counter receiving uploaded and downloaded byte deltas.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L50)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L76)
 
 <a id="field-field-ui-sftp-browser-pathlabel-pathlabel-src-ui-sftp-ml-1896895606"></a>
 ### pathLabel
@@ -141,8 +167,10 @@ meter
 pathLabel
 ```
 
+Control showing the canonical directory path.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L41)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L58)
 
 <a id="field-field-ui-sftp-browser-pump-pump-src-ui-sftp-ml-267234386"></a>
 ### pump
@@ -151,8 +179,10 @@ pathLabel
 pump
 ```
 
+Callback keeping the main desktop responsive during file operations.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L52)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L80)
 
 <a id="field-field-ui-sftp-browser-state-state-src-ui-sftp-ml-2084974174"></a>
 ### state
@@ -161,8 +191,10 @@ pump
 state
 ```
 
+Modal form containing the file browser controls.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L37)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L50)
 
 <a id="field-field-ui-sftp-browser-status-status-src-ui-sftp-ml-455179362"></a>
 ### status
@@ -171,8 +203,10 @@ state
 status
 ```
 
+Last status text sent to the display.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L43)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L62)
 
 <a id="field-field-ui-sftp-browser-statuslabel-statuslabel-src-ui-sftp-ml-1719904582"></a>
 ### statusLabel
@@ -181,5 +215,7 @@ status
 statusLabel
 ```
 
+Control displaying connection or transfer progress.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L42)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/sftp.ml#L60)

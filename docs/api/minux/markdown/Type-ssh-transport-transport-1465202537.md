@@ -59,8 +59,10 @@ True after close() released the socket and wiped the key material.
 deadline
 ```
 
+Absolute deadline for the current transport operation in monotonic milliseconds.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L79)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L80)
 
 <a id="field-field-ssh-transport-transport-decryptiv-decryptiv-src-ssh-transport-ml-1049373927"></a>
 ### decryptIv
@@ -201,8 +203,10 @@ Number of packets sent on this transport so far.
 sendLock
 ```
 
+Serializes writes to the SSH packet stream.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L80)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L82)
 
 <a id="field-field-ssh-transport-transport-serverkexinit-serverkexinit-src-ssh-transport-ml-1456947891"></a>
 ### serverKexInit

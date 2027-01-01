@@ -9,8 +9,10 @@
 struct Credentials
 ```
 
+Input controls and result for the vault unlock or creation form.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/unlock.ml#L17)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/unlock.ml#L18)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Credentials
 answer
 ```
 
+Submission flag and password values returned to the caller.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/unlock.ml#L20)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/unlock.ml#L24)
 
 <a id="field-field-ui-unlock-credentials-first-first-src-ui-unlock-ml-1426888788"></a>
 ### first
@@ -31,8 +35,10 @@ answer
 first
 ```
 
+Primary master password input field.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/unlock.ml#L18)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/unlock.ml#L20)
 
 <a id="field-field-ui-unlock-credentials-second-second-src-ui-unlock-ml-1230016892"></a>
 ### second
@@ -41,5 +47,7 @@ first
 second
 ```
 
+Confirmation field present only while creating a vault.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/unlock.ml#L19)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/unlock.ml#L22)

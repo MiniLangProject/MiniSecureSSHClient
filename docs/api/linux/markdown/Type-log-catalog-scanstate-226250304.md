@@ -9,8 +9,10 @@
 struct ScanState
 ```
 
+Shared cancellation and result state for a background log scan.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L89)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L117)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct ScanState
 cancelled = false
 ```
 
+Whether the caller has abandoned this scan.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L91)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L121)
 
 <a id="field-field-log-catalog-scanstate-lock-lock-src-log-catalog-ml-942854196"></a>
 ### lock
@@ -31,8 +35,10 @@ cancelled = false
 lock
 ```
 
+Guards cancellation and publication of the scan result.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L90)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L119)
 
 <a id="field-field-log-catalog-scanstate-ready-ready-0-src-log-catalog-ml-694837575"></a>
 ### ready
@@ -41,8 +47,10 @@ lock
 ready = 0
 ```
 
+Number of rows published so far for display while the scan continues.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L93)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L125)
 
 <a id="field-field-log-catalog-scanstate-rows-rows-src-log-catalog-ml-1397655959"></a>
 ### rows
@@ -51,5 +59,7 @@ ready = 0
 rows = []
 ```
 
+Log rows prepared by the scan worker.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L92)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L123)

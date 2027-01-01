@@ -9,8 +9,10 @@
 struct Page
 ```
 
+Decoded entries and the continuation for the log viewer.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L32)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L43)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Page
 entries
 ```
 
+Entries displayed in file order.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L33)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L45)
 
 <a id="field-field-log-catalog-page-following-following-src-log-catalog-ml-1404983241"></a>
 ### following
@@ -31,5 +35,7 @@ entries
 following
 ```
 
+Cursor for the next page, or void at the end of the file.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L34)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/log/catalog.ml#L47)

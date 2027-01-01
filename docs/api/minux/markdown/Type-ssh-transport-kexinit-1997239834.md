@@ -12,7 +12,7 @@ struct KexInit
 Parsed KEXINIT name-lists for kex, host key, ciphers, MACs and compression.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L284)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L286)
 
 ## Members
 
@@ -26,7 +26,7 @@ cipherClientToServer
 Ciphers the server offers for client-to-server packets.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L290)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L292)
 
 <a id="field-field-ssh-transport-kexinit-cipherservertoclient-cipherservertoclient-src-ssh-transport-ml-2039629094"></a>
 ### cipherServerToClient
@@ -38,7 +38,7 @@ cipherServerToClient
 Ciphers the server offers for server-to-client packets.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L292)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L294)
 
 <a id="field-field-ssh-transport-kexinit-compressionclienttoserver-compressionclienttoserver-src-ssh-transport-ml-2063833182"></a>
 ### compressionClientToServer
@@ -50,7 +50,7 @@ compressionClientToServer
 Compression algorithms offered for client-to-server packets.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L298)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L300)
 
 <a id="field-field-ssh-transport-kexinit-compressionservertoclient-compressionservertoclient-src-ssh-transport-ml-266338654"></a>
 ### compressionServerToClient
@@ -62,7 +62,7 @@ compressionServerToClient
 Compression algorithms offered for server-to-client packets.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L300)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L302)
 
 <a id="field-field-ssh-transport-kexinit-follows-follows-src-ssh-transport-ml-2045892566"></a>
 ### follows
@@ -71,8 +71,10 @@ Compression algorithms offered for server-to-client packets.
 follows
 ```
 
+Whether the peer included a speculative first key exchange packet.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L301)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L304)
 
 <a id="field-field-ssh-transport-kexinit-hostkey-hostkey-src-ssh-transport-ml-233367214"></a>
 ### hostKey
@@ -84,7 +86,7 @@ hostKey
 Server's host key algorithm name-list.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L288)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L290)
 
 <a id="field-field-ssh-transport-kexinit-kex-kex-src-ssh-transport-ml-42146986"></a>
 ### kex
@@ -96,7 +98,7 @@ kex
 Server's key exchange algorithm name-list.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L286)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L288)
 
 <a id="field-field-ssh-transport-kexinit-macclienttoserver-macclienttoserver-src-ssh-transport-ml-2079093934"></a>
 ### macClientToServer
@@ -108,7 +110,7 @@ macClientToServer
 MAC algorithms the server offers for client-to-server packets.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L294)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L296)
 
 <a id="field-field-ssh-transport-kexinit-macservertoclient-macservertoclient-src-ssh-transport-ml-357463822"></a>
 ### macServerToClient
@@ -120,4 +122,4 @@ macServerToClient
 MAC algorithms the server offers for server-to-client packets.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L296)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/transport.ml#L298)

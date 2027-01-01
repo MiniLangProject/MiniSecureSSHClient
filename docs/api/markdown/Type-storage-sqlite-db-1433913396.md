@@ -12,7 +12,7 @@ struct Db
 Open SQLite database handle.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L117)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L212)
 
 ## Members
 
@@ -26,4 +26,4 @@ handle
 Native sqlite3 pointer as an unsigned 64-bit address; 0 when closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L119)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/storage/sqlite.ml#L214)

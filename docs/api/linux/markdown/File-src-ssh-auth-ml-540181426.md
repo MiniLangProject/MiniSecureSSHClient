@@ -30,13 +30,13 @@ PK_OK echoes the exact algorithm and key. A refusal keeps the server's offered m
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `user` | `dynamic` | — |  |
-| `algorithm` | `dynamic` | — |  |
-| `keyBlob` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `user` | `dynamic` | — | Remote login name. |
+| `algorithm` | `dynamic` | — | SSH authentication algorithm name. |
+| `keyBlob` | `dynamic` | — | Encoded SSH public key used for the login attempt. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L293)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L297)
 
 <a id="function-function-ssh-auth-sendsigned-function-sendsigned-t-user-algorithm-keyblob-signatureblob-src-ssh-auth-ml-827749852"></a>
 ### _sendSigned
@@ -45,16 +45,18 @@ PK_OK echoes the exact algorithm and key. A refusal keeps the server's offered m
 function _sendSigned(t, user, algorithm, keyBlob, signatureBlob)
 ```
 
+Submit a signed SSH public-key authentication request.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `user` | `dynamic` | — |  |
-| `algorithm` | `dynamic` | — |  |
-| `keyBlob` | `dynamic` | — |  |
-| `signatureBlob` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `user` | `dynamic` | — | Remote login name. |
+| `algorithm` | `dynamic` | — | SSH authentication algorithm name. |
+| `keyBlob` | `dynamic` | — | Encoded SSH public key used for the login attempt. |
+| `signatureBlob` | `dynamic` | — | Encoded signature returned for this authentication request. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L315)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L325)
 
 <a id="function-function-ssh-auth-agentlogin-function-agentlogin-t-user-fingerprint-src-ssh-auth-ml-2115848038"></a>
 ### agentLogin
@@ -67,12 +69,12 @@ Call only after the application's mandatory host-key decision. The local agent i
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `user` | `dynamic` | — |  |
-| `fingerprint` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `user` | `dynamic` | — | Remote login name. |
+| `fingerprint` | `dynamic` | — | Public key fingerprint selected in the profile. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L323)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/auth.ml#L336)
 
 - [ssh.auth.Attempt](Type-ssh-auth-attempt-356647416.md) — struct
 <a id="function-function-ssh-auth-login-function-login-t-user-privatekey-publickey-src-ssh-auth-ml-954946890"></a>

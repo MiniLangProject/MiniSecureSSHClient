@@ -5460,3 +5460,75 @@ if($LASTEXITCODE){throw 'Generated documentation check failed'}
 git -c core.safecrlf=false add -- minidoc.toml README.md docs/api
 git diff --cached --check
 ```
+
+## 2027-01-01 — Full English API reference coverage
+
+MiniDoc 0.5.0 generated HTML and Markdown from `f5d41a0b5e03` in strict
+mode. Each target includes all 55 project files. Each category in Metrics
+kept its original item count from `c235a47`. The generator checks the raw
+documented and total counts to catch a percentage rounded up to 100%.
+
+| Desktop | Previous coverage | Documented / total | Coverage | Warnings | Public signatures |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Windows x64 | 32.07% | 2,925 / 2,925 | 100% | 0 | 1,449 |
+| Linux x64 | 31.03% | 2,926 / 2,926 | 100% | 0 | 1,455 |
+| MinUX x64 | 31.56% | 2,887 / 2,887 | 100% | 0 | 1,445 |
+
+The local comparison script checked public signatures in the file and
+type pages against the previous reference. They all matched. It also
+compared the original and updated source trees after skipping comment
+lines and normalizing the grouped fields in `ui/logs.ml`. The code and
+field order matched. A second local script checked the six output
+manifests, source inventories, revision labels, SVG syntax and 33,589
+local links including fragments. It found no errors. External URLs were
+outside this check.
+
+MiniLang 1.3.49 compiled the Windows and Linux clients. The unpacked
+MinUX image exceeded the loader's 16 MiB limit. Repeating the build with
+the project's standard `--pack` option succeeded at 6,289,366 bytes.
+These checks did not launch the clients.
+
+The PowerShell commands below use the temporary source snapshot and
+comparison scripts from this run. The first generation used a temporary
+output directory. The final generation followed the source commit.
+
+```powershell
+$ErrorActionPreference='Stop'
+$toolsRoot=Join-Path (Split-Path -Parent $PWD) 'MiniLangCompilerOptimization'
+$gui=Join-Path $toolsRoot 'MiniGui'
+$compiler=Join-Path $toolsRoot 'MiniLangCompilerML'
+$prev=Join-Path $env:TEMP 'msssh-minidoc-181-102a'
+$exe="$prev\minidoc.exe"
+$work=Join-Path $env:TEMP 'msssh-docs-100-860d'
+$cc="$toolsRoot/MiniLangCompilerPy/build/minux-audit/checked.exe"
+& $exe --version
+& $cc --version
+pwsh -NoProfile -File tools/generate-minidoc.ps1 -MiniDoc $exe -CompilerRoot $compiler -MiniGuiRoot $gui -OutputRoot "$work/reference"
+if ($LASTEXITCODE) {throw 'Reference generation failed'}
+py -3.14 -X utf8 "$work/verify.py" "$work/reference" docs/api
+if($LASTEXITCODE){throw 'Source or documentation mismatch'}
+& $cc src/app/main.ml "$work/client-windows.exe" -I src -I $gui -I $compiler --subsystem windows --no-object-pipeline *> "$work/windows.build.log"
+$rc=$LASTEXITCODE; Get-Content "$work/windows.build.log" -Tail 4; if ($rc){throw 'Compile failed'}
+& $cc src/app/main.ml "$work/client-linux" -I src -I $gui -I $compiler --target linux-x64 --no-object-pipeline *> "$work/linux.build.log"
+$rc=$LASTEXITCODE; Get-Content "$work/linux.build.log" -Tail 4; if ($rc){throw 'Compile failed'}
+# The unpacked MinUX check exited with the loader size diagnostic.
+& $cc src/app/main.ml "$work/client-minux" -I src -I $gui -I $compiler --target minux-x64 --no-object-pipeline *> "$work/minux.build.log"
+Get-Content "$work/minux.build.log" -Tail 4
+& $cc src/app/main.ml "$work/client-minux-packed" -I src -I $gui -I $compiler --target minux-x64 --no-object-pipeline --pack *> "$work/minux-packed.build.log"
+$rc=$LASTEXITCODE; Get-Content "$work/minux-packed.build.log" -Tail 4; if ($rc){throw 'Compile failed'}
+(Get-Item "$work/client-minux-packed").Length
+pwsh -NoProfile -File tools/generate-minidoc.ps1 -MiniDoc $exe -CompilerRoot $compiler -MiniGuiRoot $gui
+if ($LASTEXITCODE) {throw 'MiniDoc failed'}
+git archive --format=zip -o "$work/baseline.zip" c235a47 docs/api
+if ($LASTEXITCODE) {throw 'Failed to read the old API reference'}
+py -3.14 -m zipfile -e "$work/baseline.zip" "$work/baseline"
+if ($LASTEXITCODE) {throw 'Could not extract old documentation'}
+py -3.14 -X utf8 "$work/verify.py" docs/api "$work/baseline/docs/api"
+if($LASTEXITCODE){throw 'Source or documentation mismatch'}
+py -3.14 -X utf8 "$work/links.py" (git rev-parse HEAD)
+if($LASTEXITCODE){throw 'Generated documentation check failed'}
+git -c core.safecrlf=false diff --check
+if($LASTEXITCODE){throw 'Whitespace errors'}
+git -c core.safecrlf=false add -- docs/api docs/VALIDATION.md
+git diff --cached --check
+```

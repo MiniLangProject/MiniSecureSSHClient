@@ -9,8 +9,10 @@
 struct Transfer
 ```
 
+Cancellation flag and progress counters shared with the transfer UI.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L75)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L122)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Transfer
 canceled
 ```
 
+Whether the user has asked the operation to stop.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L77)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L126)
 
 <a id="field-field-ssh-sftp-transfer-lock-lock-src-ssh-sftp-ml-1090618319"></a>
 ### lock
@@ -31,8 +35,10 @@ canceled
 lock
 ```
 
+Protects progress and cancellation across worker and UI threads.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L76)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L124)
 
 <a id="field-field-ssh-sftp-transfer-total-total-src-ssh-sftp-ml-1053506921"></a>
 ### total
@@ -41,8 +47,10 @@ lock
 total
 ```
 
+Expected payload size in bytes when known.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L79)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L130)
 
 <a id="field-field-ssh-sftp-transfer-transferred-transferred-src-ssh-sftp-ml-1632186737"></a>
 ### transferred
@@ -51,5 +59,7 @@ total
 transferred
 ```
 
+Number of payload bytes processed so far.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L78)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/sftp.ml#L128)

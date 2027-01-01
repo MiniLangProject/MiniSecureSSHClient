@@ -9,8 +9,10 @@
 struct Term
 ```
 
+Terminal viewport, keyboard queue and selection state of a session tab.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L34)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L49)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Term
 cellH
 ```
 
+Vertical pitch of a terminal row in pixels.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L42)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L65)
 
 <a id="field-field-ui-terminal-term-cellw-cellw-src-ui-terminal-ml-911046330"></a>
 ### cellW
@@ -31,8 +35,10 @@ cellH
 cellW
 ```
 
+Measured advance of one monospaced character in pixels.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L41)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L63)
 
 <a id="field-field-ui-terminal-term-cols-cols-src-ui-terminal-ml-2037524436"></a>
 ### cols
@@ -41,8 +47,10 @@ cellW
 cols
 ```
 
+Number of character columns that fit the current viewport.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L44)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L69)
 
 <a id="field-field-ui-terminal-term-dirty-dirty-true-src-ui-terminal-ml-996724943"></a>
 ### dirty
@@ -51,8 +59,10 @@ cols
 dirty = true
 ```
 
+Whether the terminal surface needs repainting.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L49)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L79)
 
 <a id="field-field-ui-terminal-term-dragging-dragging-false-src-ui-terminal-ml-1170782136"></a>
 ### dragging
@@ -61,8 +71,10 @@ dirty = true
 dragging = false
 ```
 
+Whether pointer motion currently extends a text selection.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L56)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L93)
 
 <a id="field-field-ui-terminal-term-face-face-monospace-src-ui-terminal-ml-490848654"></a>
 ### face
@@ -71,8 +83,10 @@ dragging = false
 face = "monospace"
 ```
 
+Selected terminal typeface.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L60)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L101)
 
 <a id="field-field-ui-terminal-term-fontheight-fontheight-16-src-ui-terminal-ml-2042985182"></a>
 ### fontHeight
@@ -81,8 +95,10 @@ face = "monospace"
 fontHeight = 16
 ```
 
+Configured font height before display scaling.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L59)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L99)
 
 <a id="field-field-ui-terminal-term-glyphsize-glyphsize-src-ui-terminal-ml-1151668910"></a>
 ### glyphSize
@@ -91,8 +107,10 @@ fontHeight = 16
 glyphSize
 ```
 
+DPI-adjusted font size used to paint terminal glyphs.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L43)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L67)
 
 <a id="field-field-ui-terminal-term-height-height-src-ui-terminal-ml-388516600"></a>
 ### height
@@ -101,8 +119,10 @@ glyphSize
 height
 ```
 
+Pixel height available for displaying terminal rows.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L40)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L61)
 
 <a id="field-field-ui-terminal-term-input-input-src-ui-terminal-ml-348998435"></a>
 ### input
@@ -111,8 +131,10 @@ height
 input = []
 ```
 
+Queued byte sequences awaiting delivery to the SSH channel.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L46)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L73)
 
 <a id="field-field-ui-terminal-term-rows-rows-src-ui-terminal-ml-1447857416"></a>
 ### rows
@@ -121,8 +143,10 @@ input = []
 rows
 ```
 
+Number of full lines that fit the current viewport.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L45)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L71)
 
 <a id="field-field-ui-terminal-term-sbdragging-sbdragging-false-src-ui-terminal-ml-1703196046"></a>
 ### sbDragging
@@ -131,8 +155,10 @@ rows
 sbDragging = false
 ```
 
+Whether the pointer is dragging the scrollback thumb.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L57)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L95)
 
 <a id="field-field-ui-terminal-term-sbgrab-sbgrab-0-src-ui-terminal-ml-1004326633"></a>
 ### sbGrab
@@ -141,8 +167,10 @@ sbDragging = false
 sbGrab = 0
 ```
 
+Offset of the pointer within the grabbed scrollback thumb.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L58)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L97)
 
 <a id="field-field-ui-terminal-term-scrolloffset-scrolloffset-0-src-ui-terminal-ml-2074862543"></a>
 ### scrollOffset
@@ -151,8 +179,10 @@ sbGrab = 0
 scrollOffset = 0
 ```
 
+Lines scrolled back from the live display, zero at the bottom.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L47)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L75)
 
 <a id="field-field-ui-terminal-term-selactive-selactive-false-src-ui-terminal-ml-2008541934"></a>
 ### selActive
@@ -161,8 +191,10 @@ scrollOffset = 0
 selActive = false
 ```
 
+Whether a text range is selected.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L51)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L83)
 
 <a id="field-field-ui-terminal-term-selanchorcol-selanchorcol-0-src-ui-terminal-ml-214466173"></a>
 ### selAnchorCol
@@ -171,8 +203,10 @@ selActive = false
 selAnchorCol = 0
 ```
 
+Character column where the current selection began.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L53)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L87)
 
 <a id="field-field-ui-terminal-term-selanchorline-selanchorline-0-src-ui-terminal-ml-1739835339"></a>
 ### selAnchorLine
@@ -181,8 +215,10 @@ selAnchorCol = 0
 selAnchorLine = 0
 ```
 
+Absolute line where the current selection began.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L52)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L85)
 
 <a id="field-field-ui-terminal-term-selcol-selcol-0-src-ui-terminal-ml-297509835"></a>
 ### selCol
@@ -191,8 +227,10 @@ selAnchorLine = 0
 selCol = 0
 ```
 
+Character column at the moving end of the selection.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L55)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L91)
 
 <a id="field-field-ui-terminal-term-selline-selline-0-src-ui-terminal-ml-1637336027"></a>
 ### selLine
@@ -201,8 +239,10 @@ selCol = 0
 selLine = 0
 ```
 
+Absolute line at the moving end of the selection.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L54)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L89)
 
 <a id="field-field-ui-terminal-term-sizedirty-sizedirty-true-src-ui-terminal-ml-1794144559"></a>
 ### sizeDirty
@@ -211,8 +251,10 @@ selLine = 0
 sizeDirty = true
 ```
 
+Whether the remote terminal size needs to be updated.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L48)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L77)
 
 <a id="field-field-ui-terminal-term-visible-visible-false-src-ui-terminal-ml-798226446"></a>
 ### visible
@@ -221,8 +263,10 @@ sizeDirty = true
 visible = false
 ```
 
+Whether this terminal can receive input and be painted.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L50)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L81)
 
 <a id="field-field-ui-terminal-term-vt-vt-src-ui-terminal-ml-1954985314"></a>
 ### vt
@@ -231,8 +275,10 @@ visible = false
 vt
 ```
 
+Virtual terminal model containing the screen, cursor and scrollback.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L36)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L53)
 
 <a id="field-field-ui-terminal-term-width-width-src-ui-terminal-ml-1789053254"></a>
 ### width
@@ -241,8 +287,10 @@ vt
 width
 ```
 
+Width of the terminal area including its scrollbar.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L39)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L59)
 
 <a id="field-field-ui-terminal-term-window-window-src-ui-terminal-ml-1789786634"></a>
 ### window
@@ -251,8 +299,10 @@ width
 window
 ```
 
+MiniGui drawing surface shared with the host window.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L35)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L51)
 
 <a id="field-field-ui-terminal-term-x-x-src-ui-terminal-ml-1796079546"></a>
 ### x
@@ -261,8 +311,10 @@ window
 x
 ```
 
+Horizontal origin of the terminal area in surface pixels.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L37)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L55)
 
 <a id="field-field-ui-terminal-term-y-y-src-ui-terminal-ml-652109630"></a>
 ### y
@@ -271,5 +323,7 @@ x
 y
 ```
 
+Vertical origin of the terminal area in surface pixels.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L38)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/terminal.ml#L57)

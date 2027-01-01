@@ -9,8 +9,10 @@
 struct FormAction
 ```
 
+Callback payload associating a button identifier with its containing form.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L29)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L40)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct FormAction
 form
 ```
 
+Form receiving the button action.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L30)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L42)
 
 <a id="field-field-ui-form-formaction-id-id-src-ui-form-ml-1112927546"></a>
 ### id
@@ -31,5 +35,7 @@ form
 id
 ```
 
+Application-defined action identifier.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L31)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/form.ml#L44)

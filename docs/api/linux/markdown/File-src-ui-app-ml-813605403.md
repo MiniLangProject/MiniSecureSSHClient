@@ -70,7 +70,7 @@ _active
 Index of the active tab, -1 before the window is built.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L288)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L301)
 
 <a id="function-function-ui-app-agentkeysworker-function-agentkeysworker-ignored-src-ui-app-ml-2141995896"></a>
 ### _agentKeysWorker
@@ -79,12 +79,14 @@ Index of the active tab, -1 before the window is built.
 function _agentKeysWorker(_ignored)
 ```
 
+Read public identities from the local SSH agent on a background thread.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `_ignored` | `dynamic` | — |  |
+| `_ignored` | `dynamic` | — | Unused argument required by the worker entry point. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L843)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L867)
 
 <a id="function-function-ui-app-aichoice-function-aichoice-state-current-choice-key-x-width-src-ui-app-ml-1962893647"></a>
 ### _aiChoice
@@ -93,17 +95,19 @@ function _agentKeysWorker(_ignored)
 function _aiChoice(state, current, choice, key, x, width)
 ```
 
+Add one permission choice and highlight the current selection.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `dynamic` | — |  |
-| `current` | `dynamic` | — |  |
-| `choice` | `dynamic` | — |  |
-| `key` | `dynamic` | — |  |
-| `x` | `dynamic` | — |  |
-| `width` | `dynamic` | — |  |
+| `state` | `dynamic` | — | Form containing the permission buttons. |
+| `current` | `dynamic` | — | Identifier of the currently selected permission. |
+| `choice` | `dynamic` | — | Permission identifier returned by this button. |
+| `key` | `dynamic` | — | Translation key for the button label. |
+| `x` | `dynamic` | — | Horizontal position in parent pixels. |
+| `width` | `dynamic` | — | Available width in pixels. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2810)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2924)
 
 <a id="global-global-ui-app-aiconnection-aiconnection-src-ui-app-ml-91947089"></a>
 ### _aiConnection
@@ -112,8 +116,10 @@ function _aiChoice(state, current, choice, key, x, width)
 _aiConnection
 ```
 
+Generation of the currently approved local AI client.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L350)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L371)
 
 <a id="global-global-ui-app-aideniedconnection-aideniedconnection-src-ui-app-ml-99151933"></a>
 ### _aiDeniedConnection
@@ -122,8 +128,10 @@ _aiConnection
 _aiDeniedConnection
 ```
 
+Previously rejected generation for which approval should not be requested again.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L351)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L373)
 
 <a id="global-global-ui-app-aimode-aimode-src-ui-app-ml-1836627689"></a>
 ### _aiMode
@@ -135,7 +143,7 @@ _aiMode
 Default for tabs without an explicit choice. Each launch starts with AI off.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L346)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L365)
 
 <a id="function-function-ui-app-aimodetext-function-aimodetext-src-ui-app-ml-1032908149"></a>
 ### _aiModeText
@@ -147,7 +155,7 @@ function _aiModeText()
 --------------------------------------------------------------------------- MCP tool layer (direct loopback HTTP) --------------------------------------------------------------------------- The AI never talks to the vault directly. The loopback HTTP listener queues JSON-RPC requests; this dispatcher runs on the UI thread, so every AI action is visible in the tab and written to the session log. The tool catalogue in mcp.protocol is a fixed allowlist without secret getters.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3167)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3290)
 
 <a id="global-global-ui-app-aiserver-aiserver-src-ui-app-ml-1608011741"></a>
 ### _aiServer
@@ -159,7 +167,7 @@ _aiServer
 Loopback MCP HTTP server, void while AI access is not started.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L348)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L367)
 
 <a id="function-function-ui-app-aisessionopen-function-aisessionopen-call-deadline-src-ui-app-ml-858755127"></a>
 ### _aiSessionOpen
@@ -168,13 +176,15 @@ Loopback MCP HTTP server, void while AI access is not started.
 function _aiSessionOpen(call, deadline)
 ```
 
+Handle an AI request to open a saved session before the request expires.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `call` | `dynamic` | — |  |
-| `deadline` | `dynamic` | — |  |
+| `call` | `dynamic` | — | Parsed MCP session request. |
+| `deadline` | `dynamic` | — | Absolute monotonic request deadline, or zero without a deadline. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3372)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3498)
 
 <a id="global-global-ui-app-app-app-src-ui-app-ml-608757193"></a>
 ### _app
@@ -186,7 +196,7 @@ _app
 UI state. The shell is single threaded; the SSH reader threads only touch the session queues in app.channel.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L272)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L283)
 
 <a id="function-function-ui-app-authenticate-function-authenticate-t-profile-remember-browser-deadline-src-ui-app-ml-1530393225"></a>
 ### _authenticate
@@ -195,16 +205,18 @@ UI state. The shell is single threaded; the SSH reader threads only touch the se
 function _authenticate(t, profile, remember, browser, deadline)
 ```
 
+Authenticate the profile while honoring cancellation and the connection deadline.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `profile` | `dynamic` | — |  |
-| `remember` | `dynamic` | — |  |
-| `browser` | `dynamic` | — |  |
-| `deadline` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `profile` | `dynamic` | — | Saved server profile selected for the connection. |
+| `remember` | `dynamic` | — | Whether this login may save a successfully used password in the vault. |
+| `browser` | `dynamic` | — | File browser coordinating the connection or transfer. |
+| `deadline` | `dynamic` | — | Absolute monotonic request deadline, or zero without a deadline. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2332)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2404)
 
 <a id="global-global-ui-app-bai-bai-src-ui-app-ml-733068375"></a>
 ### _bAi
@@ -216,7 +228,7 @@ _bAi
 Toolbar button that cycles the AI permission mode.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L308)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L321)
 
 <a id="global-global-ui-app-bconnect-bconnect-src-ui-app-ml-1460173725"></a>
 ### _bConnect
@@ -228,7 +240,7 @@ _bConnect
 Toolbar button that connects the selected profile.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L298)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L311)
 
 <a id="global-global-ui-app-bdelete-bdelete-src-ui-app-ml-658210949"></a>
 ### _bDelete
@@ -240,7 +252,7 @@ _bDelete
 Toolbar button that deletes the selected profile.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L304)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L317)
 
 <a id="global-global-ui-app-bedit-bedit-src-ui-app-ml-1920315423"></a>
 ### _bEdit
@@ -252,7 +264,7 @@ _bEdit
 Toolbar button that edits the selected profile.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L302)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L315)
 
 <a id="global-global-ui-app-bfiles-bfiles-src-ui-app-ml-1996925489"></a>
 ### _bFiles
@@ -261,8 +273,10 @@ Toolbar button that edits the selected profile.
 _bFiles
 ```
 
+Active session button for remote file transfers.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L314)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L331)
 
 <a id="global-global-ui-app-bkeys-bkeys-src-ui-app-ml-1218951515"></a>
 ### _bKeys
@@ -274,7 +288,7 @@ _bKeys
 Toolbar button that opens the key manager.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L306)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L319)
 
 <a id="global-global-ui-app-blogs-blogs-src-ui-app-ml-1313717889"></a>
 ### _bLogs
@@ -283,8 +297,10 @@ Toolbar button that opens the key manager.
 _bLogs
 ```
 
+Profiles toolbar button that opens the session log browser.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L311)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L325)
 
 <a id="global-global-ui-app-bnew-bnew-src-ui-app-ml-623907525"></a>
 ### _bNew
@@ -296,7 +312,7 @@ _bNew
 Toolbar button that opens the new-profile dialog.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L300)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L313)
 
 <a id="global-global-ui-app-bsettings-bsettings-src-ui-app-ml-446344657"></a>
 ### _bSettings
@@ -308,7 +324,7 @@ _bSettings
 Toolbar button that switches to the settings page.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L310)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L323)
 
 <a id="global-global-ui-app-bstats-bstats-src-ui-app-ml-354412129"></a>
 ### _bStats
@@ -317,8 +333,10 @@ Toolbar button that switches to the settings page.
 _bStats
 ```
 
+Active session button for the statistics window.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L315)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L333)
 
 <a id="global-global-ui-app-btabai-btabai-src-ui-app-ml-776170929"></a>
 ### _bTabAi
@@ -327,8 +345,10 @@ _bStats
 _bTabAi
 ```
 
+Session toolbar button displaying the effective AI permission.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L316)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L335)
 
 <a id="global-global-ui-app-cancelledsftpdial-cancelledsftpdial-src-ui-app-ml-84184047"></a>
 ### _cancelledSftpDial
@@ -340,7 +360,7 @@ _cancelledSftpDial
 A canceled SFTP connection worker awaiting cleanup.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L355)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L377)
 
 <a id="function-function-ui-app-changemasterpassword-function-changemasterpassword-form-src-ui-app-ml-544041245"></a>
 ### _changeMasterPassword
@@ -349,12 +369,14 @@ A canceled SFTP connection worker awaiting cleanup.
 function _changeMasterPassword(form)
 ```
 
+Collect the password change inputs and track the background vault update.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `form` | `dynamic` | — |  |
+| `form` | `dynamic` | — | Password change form containing the submitted fields. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1636)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1677)
 
 <a id="function-function-ui-app-changepasswordworker-function-changepasswordworker-request-src-ui-app-ml-893975544"></a>
 ### _changePasswordWorker
@@ -363,12 +385,14 @@ function _changeMasterPassword(form)
 function _changePasswordWorker(request)
 ```
 
+Rotate the master password and protected records outside the UI thread.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | `dynamic` | — |  |
+| `request` | `dynamic` | — | Vault, log directory, current password and replacement password. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1610)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1644)
 
 <a id="global-global-ui-app-chrome-chrome-src-ui-app-ml-1463881341"></a>
 ### _chrome
@@ -380,7 +404,7 @@ _chrome
 Chrome control that paints the header, tabs and status line.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L278)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L291)
 
 <a id="function-function-ui-app-clientwidth-function-clientwidth-src-ui-app-ml-498236211"></a>
 ### _clientWidth
@@ -392,7 +416,7 @@ function _clientWidth()
 --------------------------------------------------------------------------- Layout ---------------------------------------------------------------------------
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L566)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L588)
 
 <a id="global-global-ui-app-clocktick-clocktick-src-ui-app-ml-1443974241"></a>
 ### _clockTick
@@ -404,7 +428,7 @@ _clockTick
 Minute counter that triggers tab strip repaints.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L344)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L363)
 
 <a id="function-function-ui-app-closelog-function-closelog-tab-src-ui-app-ml-50728152"></a>
 ### _closeLog
@@ -413,12 +437,14 @@ Minute counter that triggers tab strip repaints.
 function _closeLog(tab)
 ```
 
+Finish and release the session's encrypted log.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2191)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2243)
 
 <a id="function-function-ui-app-confirmhostkey-function-confirmhostkey-app-transporthandle-host-port-deadline-src-ui-app-ml-71657810"></a>
 ### _confirmHostKey
@@ -427,16 +453,18 @@ function _closeLog(tab)
 function _confirmHostKey(app, transportHandle, host, port, deadline)
 ```
 
+Ask the user to confirm the presented host key within the connection deadline.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `app` | `dynamic` | — |  |
-| `transportHandle` | `dynamic` | — |  |
-| `host` | `dynamic` | — |  |
-| `port` | `dynamic` | — |  |
-| `deadline` | `dynamic` | — |  |
+| `app` | `dynamic` | — | MiniGui application owning the controls and dialogs. |
+| `transportHandle` | `dynamic` | — | SSH connection presenting the server's host key. |
+| `host` | `dynamic` | — | SSH server hostname or IP address. |
+| `port` | `dynamic` | — | TCP port of the SSH service. |
+| `deadline` | `dynamic` | — | Absolute monotonic request deadline, or zero without a deadline. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2218)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2276)
 
 <a id="function-function-ui-app-connectionhost-function-connectionhost-t-profile-expected-deadline-src-ui-app-ml-286819846"></a>
 ### _connectionHost
@@ -445,15 +473,17 @@ function _confirmHostKey(app, transportHandle, host, port, deadline)
 function _connectionHost(t, profile, expected, deadline)
 ```
 
+Check the negotiated host identity against the profile and any expected fingerprint.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `t` | `dynamic` | — |  |
-| `profile` | `dynamic` | — |  |
-| `expected` | `dynamic` | — |  |
-| `deadline` | `dynamic` | — |  |
+| `t` | `dynamic` | — | SSH transport for the connection. |
+| `profile` | `dynamic` | — | Saved server profile selected for the connection. |
+| `expected` | `dynamic` | — | Required host key fingerprint, empty for normal profile verification. |
+| `deadline` | `dynamic` | — | Absolute monotonic request deadline, or zero without a deadline. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2391)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2468)
 
 <a id="function-function-ui-app-connectionphase-function-connectionphase-request-browser-void-deadline-0-src-ui-app-ml-403265720"></a>
 ### _connectionPhase
@@ -462,14 +492,16 @@ function _connectionHost(t, profile, expected, deadline)
 function _connectionPhase(request, browser = void, deadline = 0)
 ```
 
+Run one connection phase while monitoring its deadline and browser cancellation.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | `dynamic` | — |  |
-| `browser` | `dynamic` | <code>void</code> |  |
-| `deadline` | `dynamic` | <code>0</code> |  |
+| `request` | `dynamic` | — | Connection phase name followed by its transport or login arguments. |
+| `browser` | `dynamic` | <code>void</code> | File browser coordinating the connection or transfer. |
+| `deadline` | `dynamic` | <code>0</code> | Absolute monotonic request deadline, or zero without a deadline. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2316)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2379)
 
 <a id="function-function-ui-app-connectionworker-function-connectionworker-request-src-ui-app-ml-1174978710"></a>
 ### _connectionWorker
@@ -482,10 +514,10 @@ Opens a session for a stored profile. Used by "Verbinden" and by the tab context
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | `dynamic` | — |  |
+| `request` | `dynamic` | — | Connection phase name followed by its transport or login arguments. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2301)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2360)
 
 <a id="function-function-ui-app-connectprofile-function-connectprofile-profile-deadline-0-src-ui-app-ml-68640865"></a>
 ### _connectProfile
@@ -494,13 +526,15 @@ Opens a session for a stored profile. Used by "Verbinden" and by the tab context
 function _connectProfile(profile, deadline = 0)
 ```
 
+Connect a saved profile and add its terminal session to the desktop.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `profile` | `dynamic` | — |  |
-| `deadline` | `dynamic` | <code>0</code> |  |
+| `profile` | `dynamic` | — | Saved server profile selected for the connection. |
+| `deadline` | `dynamic` | <code>0</code> | Absolute monotonic request deadline, or zero without a deadline. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2422)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2507)
 
 <a id="function-function-ui-app-contentrect-function-contentrect-src-ui-app-ml-1060915091"></a>
 ### _contentRect
@@ -512,7 +546,7 @@ function _contentRect()
 Content area shared by the profile page and every terminal.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L578)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L600)
 
 <a id="function-function-ui-app-databasepath-function-databasepath-src-ui-app-ml-228419185"></a>
 ### _databasePath
@@ -524,7 +558,7 @@ function _databasePath()
 --------------------------------------------------------------------------- Shell ---------------------------------------------------------------------------
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3789)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3916)
 
 <a id="global-global-ui-app-dbpath-dbpath-src-ui-app-ml-265397801"></a>
 ### _dbPath
@@ -536,7 +570,7 @@ _dbPath
 Path of the vault database that was opened.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L282)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L295)
 
 <a id="function-function-ui-app-ensureaiserver-function-ensureaiserver-src-ui-app-ml-1169655555"></a>
 ### _ensureAiServer
@@ -545,8 +579,10 @@ Path of the vault database that was opened.
 function _ensureAiServer()
 ```
 
+Start the local MCP listener on demand or reuse the running server.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2754)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2855)
 
 <a id="global-global-ui-app-exportform-exportform-src-ui-app-ml-1450325477"></a>
 ### _exportForm
@@ -558,7 +594,7 @@ _exportForm
 Open export format dialog, void when closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L322)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L341)
 
 <a id="global-global-ui-app-exportpassform-exportpassform-src-ui-app-ml-1515290849"></a>
 ### _exportPassForm
@@ -570,7 +606,7 @@ _exportPassForm
 Open export passphrase dialog, void when closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L324)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L343)
 
 <a id="global-global-ui-app-hint-hint-src-ui-app-ml-652743121"></a>
 ### _hint
@@ -582,7 +618,7 @@ _hint
 Hint label below the profile table.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L292)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L305)
 
 <a id="global-global-ui-app-keyform-keyform-src-ui-app-ml-661231713"></a>
 ### _keyForm
@@ -594,7 +630,7 @@ _keyForm
 Open key manager dialog, void when closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L320)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L339)
 
 <a id="global-global-ui-app-lastheight-lastheight-src-ui-app-ml-1698356969"></a>
 ### _lastHeight
@@ -606,7 +642,7 @@ _lastHeight
 Client height of the last layout pass.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L296)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L309)
 
 <a id="global-global-ui-app-lastwidth-lastwidth-src-ui-app-ml-2041739183"></a>
 ### _lastWidth
@@ -618,7 +654,7 @@ _lastWidth
 Client width of the last layout pass.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L294)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L307)
 
 <a id="function-function-ui-app-loadsettings-function-loadsettings-src-ui-app-ml-1661056355"></a>
 ### _loadSettings
@@ -630,7 +666,7 @@ function _loadSettings()
 Reads the stored preferences after unlock. Unknown or out-of-range values fall back to the conservative defaults, so a hand-edited database cannot disable a safety limit.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L395)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L417)
 
 <a id="function-function-ui-app-logentry-function-logentry-tab-kind-text-src-ui-app-ml-413072083"></a>
 ### _logEntry
@@ -643,12 +679,12 @@ Only the two authorized MCP console handlers supply a content entry. Never recor
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
-| `kind` | `dynamic` | — |  |
-| `text` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
+| `kind` | `dynamic` | — | Event category used by the session logging policy. |
+| `text` | `dynamic` | — | Text to record in the session log. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2166)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2211)
 
 <a id="function-function-ui-app-logevent-function-logevent-tab-text-src-ui-app-ml-581167897"></a>
 ### _logEvent
@@ -657,13 +693,15 @@ Only the two authorized MCP console handlers supply a content entry. Never recor
 function _logEvent(tab, text)
 ```
 
+Record a session lifecycle event using the tab's current log policy.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
-| `text` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
+| `text` | `dynamic` | — | Text to record in the session log. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2179)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2227)
 
 <a id="function-function-ui-app-loginterruptedtyping-function-loginterruptedtyping-tab-src-ui-app-ml-1623028458"></a>
 ### _logInterruptedTyping
@@ -672,12 +710,14 @@ function _logEvent(tab, text)
 function _logInterruptedTyping(tab)
 ```
 
+Log how many bytes reached the queue before simulated typing was interrupted.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2183)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2233)
 
 <a id="function-function-ui-app-logsdirectory-function-logsdirectory-src-ui-app-ml-1741607927"></a>
 ### _logsDirectory
@@ -689,7 +729,7 @@ function _logsDirectory()
 --------------------------------------------------------------------------- Encrypted session log ---------------------------------------------------------------------------
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2125)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2166)
 
 <a id="global-global-ui-app-logsettings-logsettings-src-ui-app-ml-1043266865"></a>
 ### _logSettings
@@ -698,8 +738,10 @@ function _logsDirectory()
 _logSettings
 ```
 
+Current console recording, size and retention preferences.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L313)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L329)
 
 <a id="global-global-ui-app-logview-logview-src-ui-app-ml-1662744889"></a>
 ### _logView
@@ -708,8 +750,10 @@ _logSettings
 _logView
 ```
 
+Embedded session log browser, created on demand.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L312)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L327)
 
 <a id="function-function-ui-app-mcppoll-function-mcppoll-src-ui-app-ml-1663387171"></a>
 ### _mcpPoll
@@ -721,7 +765,7 @@ function _mcpPoll()
 Called from the UI pump: drains at most one queued AI request per pass so terminal input and repaints keep their share of the loop.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3646)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3772)
 
 <a id="function-function-ui-app-mcptabaccess-function-mcptabaccess-tab-writing-src-ui-app-ml-706456412"></a>
 ### _mcpTabAccess
@@ -730,13 +774,15 @@ Called from the UI pump: drains at most one queued AI request per pass so termin
 function _mcpTabAccess(tab, writing)
 ```
 
+Check the effective tab permission and whether its client generation is active.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
-| `writing` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
+| `writing` | `dynamic` | — | True for a console write and false for a read. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2732)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2827)
 
 <a id="global-global-ui-app-nameform-nameform-src-ui-app-ml-2137260285"></a>
 ### _nameForm
@@ -748,7 +794,7 @@ _nameForm
 Open name dialog for a new, imported or renamed key, void when closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L326)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L345)
 
 <a id="global-global-ui-app-nextsessionid-nextsessionid-src-ui-app-ml-976319139"></a>
 ### _nextSessionId
@@ -757,8 +803,10 @@ Open name dialog for a new, imported or renamed key, void when closed.
 _nextSessionId
 ```
 
+Next session identifier allocated independently of the visible tab index.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L349)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L369)
 
 <a id="function-function-ui-app-openauthenticated-function-openauthenticated-profile-expected-browser-void-deadline-0-src-ui-app-ml-514189725"></a>
 ### _openAuthenticated
@@ -767,15 +815,17 @@ _nextSessionId
 function _openAuthenticated(profile, expected = "", browser = void, deadline = 0)
 ```
 
+Establish and authenticate a transport for an interactive tab or SFTP browser.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `profile` | `dynamic` | — |  |
-| `expected` | `dynamic` | <code>&#34;&#34;</code> |  |
-| `browser` | `dynamic` | <code>void</code> |  |
-| `deadline` | `dynamic` | <code>0</code> |  |
+| `profile` | `dynamic` | — | Saved server profile selected for the connection. |
+| `expected` | `dynamic` | <code>&#34;&#34;</code> | Required host key fingerprint, empty for normal profile verification. |
+| `browser` | `dynamic` | <code>void</code> | File browser coordinating the connection or transfer. |
+| `deadline` | `dynamic` | <code>0</code> | Absolute monotonic request deadline, or zero without a deadline. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2403)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2485)
 
 <a id="function-function-ui-app-openlogs-function-openlogs-src-ui-app-ml-1398659091"></a>
 ### _openLogs
@@ -784,8 +834,10 @@ function _openAuthenticated(profile, expected = "", browser = void, deadline = 0
 function _openLogs()
 ```
 
+Open the encrypted log browser within the main client area.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2131)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2173)
 
 <a id="function-function-ui-app-opensftpforbrowser-function-opensftpforbrowser-browser-tab-src-ui-app-ml-295063116"></a>
 ### _openSftpForBrowser
@@ -794,13 +846,15 @@ function _openLogs()
 function _openSftpForBrowser(browser, tab)
 ```
 
+Create a separate SFTP connection for the browser bound to the selected tab.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `browser` | `dynamic` | — |  |
-| `tab` | `dynamic` | — |  |
+| `browser` | `dynamic` | — | File browser coordinating the connection or transfer. |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2687)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2775)
 
 <a id="global-global-ui-app-passwordform-passwordform-src-ui-app-ml-1589373921"></a>
 ### _passwordForm
@@ -812,7 +866,7 @@ _passwordForm
 Open master-password dialog, void when closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L330)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L349)
 
 <a id="function-function-ui-app-pickaiaction-function-pickaiaction-ui-id-src-ui-app-ml-972574925"></a>
 ### _pickAiAction
@@ -821,13 +875,15 @@ Open master-password dialog, void when closed.
 function _pickAiAction(_ui, id)
 ```
 
+Return the permission action chosen in the dialog.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `_ui` | `dynamic` | — |  |
-| `id` | `dynamic` | — |  |
+| `_ui` | `dynamic` | — | Form supplied by the dialog callback. |
+| `id` | `dynamic` | — | Identifier of the selected AI permission. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2806)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2913)
 
 <a id="function-function-ui-app-pollupdate-function-pollupdate-src-ui-app-ml-2024407417"></a>
 ### _pollUpdate
@@ -839,7 +895,7 @@ function _pollUpdate()
 Offer the official release page after the background metadata check.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3689)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3815)
 
 <a id="function-function-ui-app-profileagentkeys-function-profileagentkeys-src-ui-app-ml-582809821"></a>
 ### _profileAgentKeys
@@ -848,8 +904,10 @@ Offer the official release page after the background metadata check.
 function _profileAgentKeys()
 ```
 
+Load the agent identities offered by the profile editor.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L847)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L872)
 
 <a id="global-global-ui-app-profileform-profileform-src-ui-app-ml-1051879809"></a>
 ### _profileForm
@@ -861,7 +919,7 @@ _profileForm
 Open profile editor dialog, void when closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L318)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L337)
 
 <a id="global-global-ui-app-profilelist-profilelist-src-ui-app-ml-1123672081"></a>
 ### _profileList
@@ -873,7 +931,7 @@ _profileList
 Table control shown on the profile page.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L290)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L303)
 
 <a id="global-global-ui-app-profiles-profiles-src-ui-app-ml-1901306873"></a>
 ### _profiles
@@ -885,7 +943,7 @@ _profiles
 Profiles loaded from the vault, in display order.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L284)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L297)
 
 <a id="function-function-ui-app-pumpdesktop-function-pumpdesktop-src-ui-app-ml-949482675"></a>
 ### _pumpDesktop
@@ -894,8 +952,10 @@ Profiles loaded from the vault, in display order.
 function _pumpDesktop()
 ```
 
+Dispatch desktop events and redraw changed tabs, log views and terminal content.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3710)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3837)
 
 <a id="function-function-ui-app-reapsftpdial-function-reapsftpdial-src-ui-app-ml-627764035"></a>
 ### _reapSftpDial
@@ -904,8 +964,10 @@ function _pumpDesktop()
 function _reapSftpDial()
 ```
 
+Finish cleanup of a cancelled SFTP connection attempt once its worker stops.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1598)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1630)
 
 <a id="function-function-ui-app-recoverlogs-function-recoverlogs-directory-days-0-src-ui-app-ml-2071857018"></a>
 ### _recoverLogs
@@ -914,13 +976,15 @@ function _reapSftpDial()
 function _recoverLogs(directory, days = 0)
 ```
 
+Complete pending log recovery and apply the configured retention period.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `directory` | `dynamic` | — |  |
-| `days` | `dynamic` | <code>0</code> |  |
+| `directory` | `dynamic` | — | Directory containing pending and completed session logs. |
+| `days` | `dynamic` | <code>0</code> | Retention period in days, zero to keep all logs. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1624)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1663)
 
 <a id="function-function-ui-app-recoverlogworker-function-recoverlogworker-request-src-ui-app-ml-2012788286"></a>
 ### _recoverLogWorker
@@ -929,12 +993,14 @@ function _recoverLogs(directory, days = 0)
 function _recoverLogWorker(request)
 ```
 
+Resume interrupted log replacements on a background worker.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | `dynamic` | — |  |
+| `request` | `dynamic` | — | Vault, log directory, retention period and recovery progress. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1614)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1650)
 
 <a id="function-function-ui-app-refreshconnectedclock-function-refreshconnectedclock-src-ui-app-ml-1389167799"></a>
 ### _refreshConnectedClock
@@ -946,7 +1012,7 @@ function _refreshConnectedClock()
 Keeps the duration of the active session ticking. It only touches the status line while the last message was an informational one, so errors and input warnings stay visible.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2107)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2148)
 
 <a id="function-function-ui-app-refreshtabaicaption-function-refreshtabaicaption-src-ui-app-ml-1853146711"></a>
 ### _refreshTabAiCaption
@@ -955,8 +1021,10 @@ Keeps the duration of the active session ticking. It only touches the status lin
 function _refreshTabAiCaption()
 ```
 
+Refresh the AI access button for the active terminal.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2750)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2850)
 
 <a id="function-function-ui-app-revokesudo-function-revokesudo-profileid-src-ui-app-ml-1471384931"></a>
 ### _revokeSudo
@@ -965,14 +1033,14 @@ function _refreshTabAiCaption()
 function _revokeSudo(profileId)
 ```
 
-Moves reader output into the visible terminal, forwards typing and keeps the remote terminal size in sync. --------------------------------------------------------------------------- sudo delegation (`assist`) --------------------------------------------------------------------------- The expectation is armed only by a locally typed line whose shell segment starts with `sudo`. A fake prompt printed by `echo` therefore cannot request the password. The password is sent straight to the PTY, never logged, never written into the terminal and masked out of AI console reads.
+Clear pending sudo assistance and remembered approvals in every tab for a profile.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `profileId` | `dynamic` | — |  |
+| `profileId` | `dynamic` | — | Identifier of the profile whose cached approval must be cleared. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2910)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3031)
 
 <a id="function-function-ui-app-run-function-run-path-src-ui-app-ml-2024260914"></a>
 ### _run
@@ -981,12 +1049,14 @@ Moves reader output into the visible terminal, forwards typing and keeps the rem
 function _run(path)
 ```
 
+Run the MiniGui desktop against the selected vault and release resources on exit.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `path` | `dynamic` | — |  |
+| `path` | `dynamic` | — | Path of the local vault database. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3867)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3996)
 
 <a id="global-global-ui-app-sessions-sessions-src-ui-app-ml-489967909"></a>
 ### _sessions
@@ -998,7 +1068,7 @@ _sessions
 Open terminal tabs; index 0 is the profile page.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L286)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L299)
 
 <a id="function-function-ui-app-settabmcp-function-settabmcp-tab-choice-src-ui-app-ml-1913324087"></a>
 ### _setTabMcp
@@ -1007,13 +1077,15 @@ Open terminal tabs; index 0 is the profile page.
 function _setTabMcp(tab, choice)
 ```
 
+Apply a per-session permission choice and refresh the listener and tab indicator.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
-| `choice` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
+| `choice` | `dynamic` | — | Explicit AI permission or the option to inherit the global default. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2790)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2894)
 
 <a id="global-global-ui-app-settingsfontface-settingsfontface-src-ui-app-ml-673251241"></a>
 ### _settingsFontFace
@@ -1025,7 +1097,7 @@ _settingsFontFace
 Stored terminal font face for new terminals.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L332)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L351)
 
 <a id="global-global-ui-app-settingsfontsize-settingsfontsize-src-ui-app-ml-1614093921"></a>
 ### _settingsFontSize
@@ -1037,7 +1109,7 @@ _settingsFontSize
 Stored terminal font size in pixels.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L334)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L353)
 
 <a id="global-global-ui-app-settingsform-settingsform-src-ui-app-ml-1836216113"></a>
 ### _settingsForm
@@ -1049,7 +1121,7 @@ _settingsForm
 Open settings dialog, void when closed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L328)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L347)
 
 <a id="global-global-ui-app-settingstimeoutseconds-settingstimeoutseconds-src-ui-app-ml-290635253"></a>
 ### _settingsTimeoutSeconds
@@ -1061,7 +1133,7 @@ _settingsTimeoutSeconds
 Stored connect timeout for new sessions.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L336)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L355)
 
 <a id="global-global-ui-app-shellopen-shellopen-src-ui-app-ml-1107760443"></a>
 ### _shellOpen
@@ -1070,8 +1142,10 @@ Stored connect timeout for new sessions.
 _shellOpen
 ```
 
+Whether the desktop can still process events and accept completed operations.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L276)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L289)
 
 <a id="function-function-ui-app-showsftpfortab-function-showsftpfortab-tab-src-ui-app-ml-1030739776"></a>
 ### _showSftpForTab
@@ -1080,12 +1154,14 @@ _shellOpen
 function _showSftpForTab(tab)
 ```
 
+Open the file browser and keep terminal and statistics updates running.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2716)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2806)
 
 <a id="function-function-ui-app-showstatistics-function-showstatistics-tab-src-ui-app-ml-1342251660"></a>
 ### _showStatistics
@@ -1094,12 +1170,14 @@ function _showSftpForTab(tab)
 function _showStatistics(tab)
 ```
 
+Display the metrics collected by the selected session.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2726)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2818)
 
 <a id="function-function-ui-app-showtabmcp-function-showtabmcp-tab-src-ui-app-ml-1313191144"></a>
 ### _showTabMcp
@@ -1108,12 +1186,14 @@ function _showStatistics(tab)
 function _showTabMcp(tab)
 ```
 
+Show the AI access choices for one terminal tab.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2816)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2932)
 
 <a id="function-function-ui-app-showtabmenu-function-showtabmenu-tabindex-accessonly-false-src-ui-app-ml-310561260"></a>
 ### _showTabMenu
@@ -1122,13 +1202,15 @@ function _showTabMcp(tab)
 function _showTabMenu(tabIndex, accessOnly = false)
 ```
 
+Present actions for a valid session tab or just its access controls.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tabIndex` | `dynamic` | — |  |
-| `accessOnly` | `dynamic` | <code>false</code> |  |
+| `tabIndex` | `dynamic` | — | Session tab number with the Profiles tab at zero. |
+| `accessOnly` | `dynamic` | <code>false</code> | True to open the permission controls directly. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2837)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2956)
 
 <a id="global-global-ui-app-statuskind-statuskind-src-ui-app-ml-371032841"></a>
 ### _statusKind
@@ -1140,7 +1222,7 @@ _statusKind
 Severity of the text in the status line.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L342)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L361)
 
 <a id="function-function-ui-app-stopunusedaiserver-function-stopunusedaiserver-src-ui-app-ml-1898674467"></a>
 ### _stopUnusedAiServer
@@ -1152,7 +1234,7 @@ function _stopUnusedAiServer()
 Also called from the main pump after a disconnect or a closed tab. Never tear down the server inside a running console.write or session.close.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2768)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2869)
 
 <a id="function-function-ui-app-sudoprofile-function-sudoprofile-tab-src-ui-app-ml-2084898470"></a>
 ### _sudoProfile
@@ -1161,12 +1243,14 @@ Also called from the main pump after a disconnect or a closed tab. Never tear do
 function _sudoProfile(tab)
 ```
 
+Resolve the profile still eligible for sudo assistance on this live tab.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2923)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3046)
 
 <a id="global-global-ui-app-surface-surface-src-ui-app-ml-1285525089"></a>
 ### _surface
@@ -1175,8 +1259,10 @@ function _sudoProfile(tab)
 _surface
 ```
 
+MiniGui drawing surface for the main desktop window.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L275)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L287)
 
 <a id="function-function-ui-app-tabaicaption-function-tabaicaption-tab-src-ui-app-ml-1772728710"></a>
 ### _tabAiCaption
@@ -1185,12 +1271,14 @@ _surface
 function _tabAiCaption(tab)
 ```
 
+Build the localized caption for the effective AI access level.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2746)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2845)
 
 <a id="function-function-ui-app-tabmode-function-tabmode-tab-src-ui-app-ml-1332345842"></a>
 ### _tabMode
@@ -1199,12 +1287,14 @@ function _tabAiCaption(tab)
 function _tabMode(tab)
 ```
 
+Resolve the tab's explicit AI choice against the global default.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `tab` | `dynamic` | — |  |
+| `tab` | `dynamic` | — | Terminal tab whose session and permissions are in scope. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2740)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L2837)
 
 <a id="function-function-ui-app-tabstates-function-tabstates-src-ui-app-ml-230932851"></a>
 ### _tabStates
@@ -1216,7 +1306,7 @@ function _tabStates()
 One lamp state per tab: the profile tab has none, a live session is green and an ended one is red.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1897)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1938)
 
 <a id="function-function-ui-app-tabtitles-function-tabtitles-src-ui-app-ml-154516499"></a>
 ### _tabTitles
@@ -1228,7 +1318,7 @@ function _tabTitles()
 --------------------------------------------------------------------------- Tabs and pages ---------------------------------------------------------------------------
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1886)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1927)
 
 <a id="global-global-ui-app-typingmode-typingmode-src-ui-app-ml-1278775773"></a>
 ### _typingMode
@@ -1240,7 +1330,7 @@ _typingMode
 True when AI input is typed character by character so it can be watched.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L338)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L357)
 
 <a id="global-global-ui-app-typingseed-typingseed-src-ui-app-ml-815305013"></a>
 ### _typingSeed
@@ -1252,7 +1342,7 @@ _typingSeed
 Linear generator state for the pause between two typed characters.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L340)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L359)
 
 <a id="global-global-ui-app-updateprompted-updateprompted-src-ui-app-ml-1446136513"></a>
 ### _updatePrompted
@@ -1264,7 +1354,7 @@ _updatePrompted
 True once the offer dialog for an available update was shown this run.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L353)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L375)
 
 <a id="global-global-ui-app-vault-vault-src-ui-app-ml-373252335"></a>
 ### _vault
@@ -1276,7 +1366,7 @@ _vault
 Unlocked vault handle, void while the vault is locked.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L280)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L293)
 
 <a id="function-function-ui-app-waitworker-function-waitworker-worker-pumpterminals-browser-void-request-void-progress-void-src-ui-app-ml-950315123"></a>
 ### _waitWorker
@@ -1285,16 +1375,18 @@ Unlocked vault handle, void while the vault is locked.
 function _waitWorker(worker, pumpTerminals, browser = void, request = void, progress = void)
 ```
 
+Wait for a worker while processing desktop events, cancellation and progress updates.
+
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `worker` | `dynamic` | — |  |
-| `pumpTerminals` | `dynamic` | — |  |
-| `browser` | `dynamic` | <code>void</code> |  |
-| `request` | `dynamic` | <code>void</code> |  |
-| `progress` | `dynamic` | <code>void</code> |  |
+| `worker` | `dynamic` | — | Background thread whose result is awaited. |
+| `pumpTerminals` | `dynamic` | — | Whether to service terminal output during the wait. |
+| `browser` | `dynamic` | <code>void</code> | Optional SFTP browser whose cancellation requests should be monitored. |
+| `request` | `dynamic` | <code>void</code> | Optional setup request carrying cancellation information. |
+| `progress` | `dynamic` | <code>void</code> | Optional log recovery counters to display. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1560)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1591)
 
 <a id="global-global-ui-app-win-win-src-ui-app-ml-1280105147"></a>
 ### _win
@@ -1306,7 +1398,7 @@ _win
 Handle of the main window.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L274)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L285)
 
 - [ui.app.Authenticated](Type-ui-app-authenticated-2058994079.md) — struct
 <a id="constant-constant-ui-app-cmd-mcp-inherit-const-cmd-mcp-inherit-1009-src-ui-app-ml-1701739510"></a>
@@ -1316,8 +1408,10 @@ Handle of the main window.
 const CMD_MCP_INHERIT = 1009
 ```
 
+Tab command restoring the global AI permission default.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L99)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L105)
 
 <a id="constant-constant-ui-app-cmd-mcp-none-const-cmd-mcp-none-1006-src-ui-app-ml-632485065"></a>
 ### CMD_MCP_NONE
@@ -1326,8 +1420,10 @@ const CMD_MCP_INHERIT = 1009
 const CMD_MCP_NONE = 1006
 ```
 
+Tab command denying AI access on this session.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L96)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L99)
 
 <a id="constant-constant-ui-app-cmd-mcp-read-const-cmd-mcp-read-1007-src-ui-app-ml-2063858794"></a>
 ### CMD_MCP_READ
@@ -1336,8 +1432,10 @@ const CMD_MCP_NONE = 1006
 const CMD_MCP_READ = 1007
 ```
 
+Tab command granting read-only console access.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L97)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L101)
 
 <a id="constant-constant-ui-app-cmd-mcp-write-const-cmd-mcp-write-1008-src-ui-app-ml-233110981"></a>
 ### CMD_MCP_WRITE
@@ -1346,8 +1444,10 @@ const CMD_MCP_READ = 1007
 const CMD_MCP_WRITE = 1008
 ```
 
+Tab command granting console reads and writes.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L98)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L103)
 
 <a id="constant-constant-ui-app-cmd-sftp-const-cmd-sftp-1005-src-ui-app-ml-228144000"></a>
 ### CMD_SFTP
@@ -1356,8 +1456,10 @@ const CMD_MCP_WRITE = 1008
 const CMD_SFTP = 1005
 ```
 
+Tab command that opens the SFTP browser.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L95)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L97)
 
 - [ui.app.ExportForm](Type-ui-app-exportform-2080020860.md) — struct
 - [ui.app.ExportPassForm](Type-ui-app-exportpassform-1897975913.md) — struct
@@ -1375,7 +1477,7 @@ function refreshKeys()
 --------------------------------------------------------------------------- Key manager ---------------------------------------------------------------------------
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1009)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L1034)
 
 <a id="function-function-ui-app-refreshprofiles-function-refreshprofiles-src-ui-app-ml-1390761205"></a>
 ### refreshProfiles
@@ -1387,7 +1489,7 @@ function refreshProfiles()
 --------------------------------------------------------------------------- Profiles ---------------------------------------------------------------------------
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L740)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L762)
 
 <a id="function-function-ui-app-run-function-run-args-src-ui-app-ml-1136260670"></a>
 ### run
@@ -1403,7 +1505,7 @@ Starts the GUI, opens the vault and runs the message loop until the window close
 | `args` | `dynamic` | — | Command-line arguments. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3846)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L3973)
 
 - [ui.app.SettingsForm](Type-ui-app-settingsform-1686874539.md) — struct
 <a id="function-function-ui-app-syncclientsize-function-syncclientsize-src-ui-app-ml-824742931"></a>
@@ -1416,7 +1518,7 @@ function syncClientSize()
 Keep the hosted controls and terminal viewport aligned to the surface.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L663)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L685)
 
 - [ui.app.Tab](Type-ui-app-tab-1379355963.md) — struct
 <a id="constant-constant-ui-app-tab-ai-button-w-const-tab-ai-button-w-240-src-ui-app-ml-4626290"></a>
@@ -1426,5 +1528,7 @@ Keep the hosted controls and terminal viewport aligned to the surface.
 const TAB_AI_BUTTON_W = 240
 ```
 
+Width reserved for the tab's localized AI permission label.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L72)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L73)

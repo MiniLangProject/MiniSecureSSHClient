@@ -9,8 +9,10 @@
 struct Identity
 ```
 
+Public identity advertised by a local SSH agent.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L21)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L28)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Identity
 algorithm
 ```
 
+SSH algorithm name decoded from the public key.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L22)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L30)
 
 <a id="field-field-ssh-agent-identity-blob-blob-src-ssh-agent-ml-1618741588"></a>
 ### blob
@@ -31,8 +35,10 @@ algorithm
 blob
 ```
 
+Complete public key in SSH wire format.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L23)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L32)
 
 <a id="field-field-ssh-agent-identity-comment-comment-src-ssh-agent-ml-749500446"></a>
 ### comment
@@ -41,8 +47,10 @@ blob
 comment
 ```
 
+Descriptive label supplied by the agent.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L25)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L36)
 
 <a id="field-field-ssh-agent-identity-fingerprint-fingerprint-src-ssh-agent-ml-1777715354"></a>
 ### fingerprint
@@ -51,5 +59,7 @@ comment
 fingerprint
 ```
 
+Fingerprint used to find the same key on a later connection.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L24)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ssh/agent.ml#L34)

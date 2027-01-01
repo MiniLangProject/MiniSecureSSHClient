@@ -9,8 +9,10 @@
 struct Request
 ```
 
+One local MCP invocation awaiting a decision on the UI thread.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L34)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L40)
 
 ## Members
 
@@ -21,8 +23,10 @@ struct Request
 client
 ```
 
+Display label for the local caller in approval prompts.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L37)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L46)
 
 <a id="field-field-mcp-http-request-deadline-deadline-src-mcp-http-ml-1697327649"></a>
 ### deadline
@@ -31,8 +35,10 @@ client
 deadline
 ```
 
+Monotonic time in milliseconds after which the request expires.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L39)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L50)
 
 <a id="field-field-mcp-http-request-generation-generation-src-mcp-http-ml-768872345"></a>
 ### generation
@@ -41,8 +47,10 @@ deadline
 generation
 ```
 
+Client generation associated with this invocation.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L38)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L48)
 
 <a id="field-field-mcp-http-request-line-line-src-mcp-http-ml-753731969"></a>
 ### line
@@ -51,8 +59,10 @@ generation
 line
 ```
 
+JSON request body passed to the protocol dispatcher.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L35)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L42)
 
 <a id="field-field-mcp-http-request-reply-reply-src-mcp-http-ml-1059888669"></a>
 ### reply
@@ -61,5 +71,7 @@ line
 reply
 ```
 
+One-shot channel for the UI's response.
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L36)
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/http.ml#L44)
