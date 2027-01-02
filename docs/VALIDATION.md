@@ -6460,3 +6460,77 @@ Get-Content "$out/SHA256SUMS.txt"
 wsl.exe -d Ubuntu -- bash -c 'cd build/release-191 && sha256sum --check SHA256SUMS.txt'
 if ($LASTEXITCODE){throw 'Digest check failed'}
 ```
+
+## 2027-01-02 — 1.9.1 public release verification
+
+Tag `v1.9.1` points to client commit `908ea8b66fd8ce70e53261de0f5c069b48459fe0`.
+GitHub marked it as the latest stable release. The four asset sizes
+and SHA-256 digests matched the local files. Anonymous downloads of all
+three packages and SHA256SUMS.txt matched the originals. The first
+Windows update request still returned 1.9.0 just after publication.
+The public API then returned 1.9.1. Repeating the check succeeded on
+Windows and Linux. The MinUX guest updater also found the correct 1.9.1
+asset and 64-character digest and exited with status 0. This guest test
+covered the updater only.
+
+After retirement of the four earlier client releases, the release list
+contained only v1.9.1 and all five Git tags remained available. MiniGui
+workflow 53303619854 completed verification and publication. The commands
+below reuse the paths, staged image and test binaries in the preceding
+entry.
+
+```powershell
+$latest=gh api "repos/$slug/releases/latest" | ConvertFrom-Json
+if ($LASTEXITCODE -or $latest.tag_name -ne $tag -or $latest.draft -or $latest.prerelease -or $latest.assets.Count -ne 4 -or $latest.target_commitish -ne (git rev-parse "$tag^{}")){throw 'Latest release mismatch'}
+$latest.html_url
+foreach($a in $latest.assets){
+  $file=Get-Item -LiteralPath (Join-Path $out $a.name)
+  if($a.state -ne 'uploaded' -or $a.size -ne $file.Length -or $a.digest -ne ('sha256:'+(Get-FileHash $file.FullName).Hash)){throw $a.name}
+  Write-Output "Published $($file.Name) $($a.size)"
+}
+$public=Join-Path $work 'public'
+New-Item -ItemType Directory -Path $public -Force|Out-Null
+foreach($file in Get-ChildItem -LiteralPath $out -File){
+  $url="https://github.com/$slug/releases/download/$tag/$($file.Name)"
+  curl.exe -fsSL --retry 3 --max-time 100 -o "$public/$($file.Name)" $url
+  if ($LASTEXITCODE -or (Get-FileHash "$public/$($file.Name)").Hash -ne (Get-FileHash $file.FullName).Hash){throw $file.Name}
+  Write-Output "Verified $($file.Name)"
+}
+curl.exe -fsSL -D "$work/latest.headers" -o "$work/latest.json" "https://api.github.com/repos/$slug/releases/latest"
+if($LASTEXITCODE){throw 'Public metadata unavailable'}
+(Get-Content -Raw "$work/latest.json" | ConvertFrom-Json).tag_name
+Get-Content "$work/latest.headers" | Select-String 'cache-control:|^age:|^date:|^last-modified:|^expires:'
+foreach($os in 'windows','linux'){
+  if($os -eq 'windows'){
+    & "$work/test_update-windows.exe" --live *> "$work/$os-public.log"
+    $asset='win-x64-setup.exe'
+  }else{
+    wsl.exe -d Ubuntu --exec '/tmp/msssh-release-191-8d9f/test_update-linux' --live *> "$work/$os-public.log"
+    $asset='linux-x64.tar.gz'
+  }
+  $rc=$LASTEXITCODE
+  Get-Content "$work/$os-public.log" -Tail 6
+  if($rc -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$work/$os-public.log") -or !(Select-String -Quiet -SimpleMatch "live release 1.9.1 asset=MiniSecureSSHClient-1.9.1-$asset digest=64 chars" "$work/$os-public.log")){throw $os}
+}
+```
+
+```bash
+d=/tmp/msssh-release-191-8d9f
+win=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' </dev/null | tr -d '\r')")/msssh-release-191-8d9f
+mkdir -p "$d"
+py=../MiniLangCompilerOptimization/MiniLangCompilerPy
+cp "$win/update-minux" "$d/update-minux"
+python3 -B "$py/tests/run_minux_guest.py" --minux-root ../MinUX --work "$d/live" --image "$d/release.img" --expected-exit 0 "$d/update-minux" > "$d/test-live.log" 2>&1 || { tail -18 "$d/test-live.log"; exit 1; }
+tail -13 "$d/test-live.log"
+grep -Fq 'live release 1.9.1 asset=MiniSecureSSHClient-1.9.1-minux-x64.tar.gz digest=64 chars' "$d/test-live.log"
+```
+
+```powershell
+$remaining=@(gh api "repos/$slug/releases?per_page=100" --paginate --jq '.[].tag_name')
+if($LASTEXITCODE -or $remaining.Count -ne 1 -or $remaining[0] -ne $tag){throw "Unexpected releases $remaining"}
+Write-Output "Only release $remaining"
+$tags=@(git ls-remote origin refs/tags/v1.9.0 refs/tags/v1.8.1 refs/tags/v1.8.0 refs/tags/v1.7.3 "refs/tags/$tag")
+if($LASTEXITCODE -or $tags.Count -ne 5){throw 'Check tags'}
+$tags
+gh run view 53303619854 --repo MiniLangProject/MiniGui --json jobs,conclusion --jq '.conclusion, (.jobs[]|[.name,.status,.conclusion])'
+```
