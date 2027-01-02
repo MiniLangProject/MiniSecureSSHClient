@@ -25,7 +25,7 @@
 | [src/log/policy.ml](File-src-log-policy-ml-678687714.md) | `log.policy` | yes | 12 |
 | [src/log/sessionlog.ml](File-src-log-sessionlog-ml-149548410.md) | `log.sessionlog` | yes | 37 |
 | [src/mcp/http.ml](File-src-mcp-http-ml-1663551526.md) | `mcp.http` | yes | 41 |
-| [src/mcp/protocol.ml](File-src-mcp-protocol-ml-2110800522.md) | `mcp.protocol` | yes | 30 |
+| [src/mcp/protocol.ml](File-src-mcp-protocol-ml-2110800522.md) | `mcp.protocol` | yes | 33 |
 | [src/ssh/agent.ml](File-src-ssh-agent-ml-307366409.md) | `ssh.agent` | yes | 19 |
 | [src/ssh/agentio.ml](File-src-ssh-agentio-ml-1737395705.md) | `ssh.agentio` | yes | 21 |
 | [src/ssh/auth.ml](File-src-ssh-auth-ml-540181426.md) | `ssh.auth` | yes | 41 |
@@ -48,7 +48,7 @@
 | [src/storage/sqlite.ml](File-src-storage-sqlite-ml-92013215.md) | `storage.sqlite` | yes | 58 |
 | [src/terminal/vt.ml](File-src-terminal-vt-ml-1987677264.md) | `terminal.vt` | yes | 101 |
 | [src/tools/logdump.ml](File-src-tools-logdump-ml-1680894957.md) | `(global)` | no | 2 |
-| [src/ui/app.ml](File-src-ui-app-ml-813605403.md) | `ui.app` | yes | 337 |
+| [src/ui/app.ml](File-src-ui-app-ml-813605403.md) | `ui.app` | yes | 355 |
 | [src/ui/button.ml](File-src-ui-button-ml-376236744.md) | `ui.button` | yes | 10 |
 | [src/ui/chrome.ml](File-src-ui-chrome-ml-243430954.md) | `ui.chrome` | yes | 39 |
 | [src/ui/form.ml](File-src-ui-form-ml-1023373182.md) | `ui.form` | yes | 38 |

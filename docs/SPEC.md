@@ -144,7 +144,7 @@ These are testable requirements, not aspirations:
   text of successful MCP console reads and writes. Metadata-only mode
   suppresses the text. Interrupted typing records a queued byte count. Do not log raw terminal streams, manual
   keystrokes or stored credentials. Console text can itself contain
-  sensitive data. The local AI approval dialog discloses this recording.
+  sensitive data. The connection settings and approval prompt disclose this recording.
 - **N5** Host key verification is mandatory. Unknown key: interactive confirmation
   with fingerprint (TOFU). Changed key: connection is refused, no bypass flag.
 - **N6** The master password is never stored, never logged and never sent to the
@@ -498,7 +498,7 @@ copy. The log viewer is local to the GUI and adds no MCP tools.
 
 Transport (O4 revised 2026-12-21): the running GUI hosts Streamable HTTP at
 `http://127.0.0.1:42871/mcp`. It binds only to IPv4 loopback, validates
-`Host` and `Origin`, and accepts bounded JSON-RPC POST requests. Each newly
+`Host` and `Origin`, and accepts bounded JSON-RPC POST requests. By default each newly
 initialized MCP client requires one GUI approval. The approved session receives
 a cryptographically random `Mcp-Session-Id` header that is required for later
 requests. Approving another client replaces the previous session.
@@ -510,8 +510,8 @@ follows every tool through approval, connection setup and typing. A late
 confirmation cannot start an action. Already queued input may reach the
 server. Never blindly retry a timed-out write.
 The GUI executes every tool call on its UI thread, so the action is visible in
-the tab. The operator enables the endpoint after unlock and approves local
-access. Requests are serialized. New tabs inherit the global default. An
+the tab. The operator enables the endpoint after unlock and controls local
+connection approval. Requests are serialized. New tabs inherit the global default. An
 individual permission can be set before client approval. It survives global
 changes and replacement of the approved client until the user restores
 inheritance or the SSH tab is closed. Every actual operation requires
@@ -543,7 +543,25 @@ runs only while live tabs have explicit grants. Only `session.list`,
 `session.close`, `console.read` and `console.write` can act on those tabs.
 Closing a session requires confirmation. Removing the last such grant
 invalidates the token and stops the listener. **Block all** switches the
-default off, resets all overrides and ends the approved connection.
+default off, resets all overrides, restores **Ask first** and ends the
+approved connection.
+
+Connection approval is a separate, in-memory choice. Every launch starts
+with **Ask first**. Each new tab inherits that choice independently of its
+access level. An explicit tab override lasts until the tab closes, the user
+restores inheritance or **Block all** resets the choices. Automatic approval
+never starts the endpoint by itself. Any local program can take the single
+client slot if global tools or a live shared tab accept automatic connections.
+
+When no scope accepts automatic connections, the initial confirmation
+covers the connection as a whole. Otherwise, initialization only binds
+automatic scopes to the new generation. A listing returns authorized tabs
+only. A targeted operation may request approval for one accessible tab.
+Global tool approval includes tabs inheriting the connection setting and
+does not authorize explicit **Ask first** tabs. A waiting tab can also be
+approved locally for this generation only. Returning to **Ask first**
+withdraws automatic grants in the affected scope. Approval and execution
+must both meet the request deadline.
 
 In `allow-read`, session changes require confirmation. In `ask-always`
 every call requires confirmation. The operator must explicitly select

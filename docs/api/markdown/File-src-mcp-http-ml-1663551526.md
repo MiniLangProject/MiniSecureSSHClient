@@ -248,7 +248,7 @@ Check that a generation still has a token on a running listener.
 function authorize(server, generation)
 ```
 
-Called only after the user accepts a GUI connection prompt. A new approved client replaces the old token; tab grants follow its new generation.
+Issue a fresh token after the UI applies the connection policy. The UI binds each authorized scope separately to this new generation.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |

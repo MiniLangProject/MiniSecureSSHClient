@@ -124,8 +124,8 @@ function _tokenFor(server, generation)
   return ""
 end function
 
-// Called only after the user accepts a GUI connection prompt. A new approved
-// client replaces the old token; tab grants follow its new generation.
+// Issue a fresh token after the UI applies the connection policy. The UI
+// binds each authorized scope separately to this new generation.
 // @param server Local MCP server whose state is shared with the UI.
 // @param generation Client generation assigned during initialization.
 function authorize(server, generation)

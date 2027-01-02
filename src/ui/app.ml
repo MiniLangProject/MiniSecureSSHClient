@@ -121,6 +121,8 @@ struct Tab
   sessionId,
   // "inherit" or an explicit tab choice, independent of client approval.
   mcpChoice,
+  // Local connection policy, independent of the read and write settings.
+  mcpPrompt,
   // Approved client generation associated with the tab's AI grant.
   mcpGeneration,
   // Technical close reason retained after the SSH handle is disposed.
@@ -172,6 +174,22 @@ end struct
 // @internal
 struct ForwardForm
   localEdit, hostEdit, portEdit, status, choice = void
+end struct
+
+// In-place controls for global and per-tab AI settings.
+struct AiAccessForm
+  // Target SSH tab, or void for global settings.
+  tab,
+  // Live caption of the effective access mode.
+  subtitle,
+  // Choice controls keyed by their unique action IDs.
+  choices,
+  // Highlighted access and connection choices, in row order.
+  selected,
+  // Tab connection status shown when no approval is pending.
+  hint,
+  // Optional one-client grant button on the tab dialog.
+  grant
 end struct
 
 // Controls of the profile editor dialog.
@@ -381,6 +399,10 @@ _statusKind = "idle"
 _clockTick = 0
 // Default for tabs without an explicit choice. Each launch starts with AI off.
 _aiMode = "disabled"
+// Ask before connecting unless the operator opts in for this run.
+_aiPrompt = "ask"
+// Current generation authorized for global tools and inherited connections.
+_aiGlobalGrant = 0
 // Loopback MCP HTTP server, void while AI access is not started.
 _aiServer = void
 // Next session identifier allocated independently of the visible tab index.
@@ -2147,9 +2169,9 @@ end function
 function _newTab(title, sess, term, profile)
   global _sessions
   global _nextSessionId
-  global _aiConnection
+  global _aiGlobalGrant
   index = len(_sessions) + 1
-  tab = Tab(title, sess, term, false, index, _nextSessionId, "inherit", _aiConnection, "", void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0, sess.channel.meter)
+  tab = Tab(title, sess, term, false, index, _nextSessionId, "inherit", "inherit", _aiGlobalGrant, "", void, false, profile.id, profile, profile, profile.sudoMode == "assist", 0, "", "", 0, "", "", -1, "", 0, 0, "", 0, sess.channel.meter)
   _nextSessionId = _nextSessionId + 1
   _sessions = _sessions + [tab]
   return tab
@@ -3056,6 +3078,7 @@ function _stopUnusedAiServer()
   global _aiServer
   global _aiConnection
   global _aiDeniedConnection
+  global _aiGlobalGrant
   global _sessions
   global _bAi
   if _aiServer is void or _aiMode != "disabled" then return 0 end if
@@ -3065,6 +3088,7 @@ function _stopUnusedAiServer()
   mcpHttp.stop(_aiServer)
   _aiServer = void
   _aiConnection = 0
+  _aiGlobalGrant = 0
   _aiDeniedConnection = 0
   for each tab in _sessions
     tab.mcpGeneration = 0
@@ -3078,13 +3102,11 @@ end function
 // @param choice Explicit AI permission or the option to inherit the global default.
 function _setTabMcp(tab, choice)
   global _aiMode
-  global _aiConnection
   global _bAi
   if tab is void or tab.closed then return 0 end if
   mode = mcp.tabMode(_aiMode, choice)
   if mode != "none" and not _ensureAiServer() then return 0 end if
   tab.mcpChoice = choice
-  tab.mcpGeneration = _aiConnection
   _refreshTabAiCaption()
   button.setText(_bAi, _aiModeLabel())
   _logEvent(tab, "mcp access " + mode + " (" + choice + ")")
@@ -3092,46 +3114,174 @@ function _setTabMcp(tab, choice)
   return 0
 end function
 
-// Return the permission action chosen in the dialog.
-// @param _ui Form supplied by the dialog callback.
-// @param id Identifier of the selected AI permission.
-function _pickAiAction(_ui, id)
-  return id
+// Create a persistent view of the current AI choices.
+// @param tab Terminal tab to edit or void for the global settings.
+// @param title Translation key for the dialog title.
+// @param height Height of the dialog in pixels.
+function _aiForm(tab, title, height)
+  global _win
+  state = darkform.create(_win, i18n.t(title), "", 620, height)
+  subtitle = darkform.label(state, "", 24, 46, 572, 22, "note")
+  state.context = AiAccessForm(tab, subtitle, hm.HashMap.new(), [], void, void)
+  return state
 end function
 
-// Add one permission choice and highlight the current selection.
+// Add a choice and retain its control for in-place selection changes.
 // @param state Form containing the permission buttons.
-// @param current Identifier of the currently selected permission.
-// @param choice Permission identifier returned by this button.
+// @param id Action identifier unique across both rows.
 // @param key Translation key for the button label.
 // @param x Horizontal position in parent pixels.
 // @param width Available width in pixels.
-function _aiChoice(state, current, choice, key, x, width)
-  kind = "normal"
-  if current == choice then kind = "primary" end if
-  return darkform.addButton(state, x, 114, width, 36, i18n.t(key), kind, choice)
+// @param y Vertical position in parent pixels.
+function _aiChoice(state, id, key, x, width, y = 114)
+  control = darkform.addButton(state, x, y, width, 36, i18n.t(key), "normal", id)
+  state.context.choices.set(id, control)
+  return control
+end function
+
+// Check whether the operator can grant this client access to the tab.
+// @param tab Terminal tab displayed by the access dialog.
+function _canGrantClient(tab)
+  global _aiServer
+  global _aiConnection
+  return not tab.closed and _tabMode(tab) != "none" and tab.mcpGeneration != _aiConnection and mcpHttp.active(_aiServer, _aiConnection)
+end function
+
+// Read back the applied settings, including listener failures and resets.
+// @param state Open global or per-tab AI form.
+function _refreshAiForm(state)
+  global _aiMode
+  global _aiPrompt
+  global _aiServer
+  global _aiConnection
+  form = state.context
+  tab = form.tab
+  selected = [_aiMode, _aiPrompt]
+  caption = i18n.f1("ai.access.default", _aiModeText())
+  if tab is not void then
+    selected = [tab.mcpChoice, tab.mcpPrompt]
+    if tab.mcpPrompt == "inherit" then selected[1] = "prompt-default" end if
+    caption = tab.title + " · " + _tabAiCaption(tab)
+    waiting = _canGrantClient(tab)
+    hint = "ai.access.note"
+    if mcpHttp.active(_aiServer, _aiConnection) then hint = "ai.access.connected" end if
+    darkform.setLabel(state, form.hint, i18n.t(hint))
+    MiniGui.Control.setVisible(form.grant, waiting)
+    MiniGui.Control.setVisible(form.hint, not waiting)
+  end if
+  darkform.setLabel(state, form.subtitle, caption)
+  for i = 0 to 1
+    if len(form.selected) > 0 then
+      if form.selected[i] == selected[i] then continue end if
+      button.applyPalette(form.choices.get(form.selected[i]), "normal")
+    end if
+    button.applyPalette(form.choices.get(selected[i]), "primary")
+  end for
+  form.selected = selected
+  return 0
+end function
+
+// Apply the action without ending the modal loop. Close and Escape are
+// handled by the shared dialog code.
+// @param state Open global or per-tab AI form.
+// @param id Identifier of the selected button.
+function _pickAiAction(state, id)
+  global _aiConnection
+  tab = state.context.tab
+  if id == "ask" or id == "auto" then
+    _setConnectionPrompt(tab, id)
+  else if tab is void then
+    _setAiMode(id)
+  else if id == "prompt-default" then
+    _setConnectionPrompt(tab, "inherit")
+  else if id == "grant" then
+    if _canGrantClient(tab) then
+      tab.mcpGeneration = _aiConnection
+      _logEvent(tab, "mcp connection approved for this tab")
+      _setStatus(_tabAiCaption(tab), "ok")
+    end if
+  else if id == "inherit" or id == "none" or id == "read" or id == "write" then
+    _setTabMcp(tab, id)
+    if tab.typingBytes == 0 then _stopUnusedAiServer() end if
+  end if
+  _refreshAiForm(state)
+  return ""
+end function
+
+// Add the connection policy row below the existing access controls.
+// @param state Form containing the access choices.
+// @param tab A live tab, or void for the global settings.
+// @param top Vertical position of the section heading.
+function _connectionChoices(state, tab, top)
+  global _aiPrompt
+  heading = i18n.t("ai.prompt.title")
+  if tab is not void then
+    heading = i18n.f1("ai.prompt.tab", i18n.t("ai.prompt." + _aiPrompt))
+  end if
+  darkform.label(state, heading, 24, top, 572, 22, "head")
+  y = top + 29
+  if tab is void then
+    _aiChoice(state, "ask", "ai.prompt.ask", 24, 281, y)
+    _aiChoice(state, "auto", "ai.prompt.auto", 315, 281, y)
+  else
+    _aiChoice(state, "prompt-default", "ai.access.inherit", 24, 166, y)
+    _aiChoice(state, "ask", "ai.prompt.ask", 200, 156, y)
+    _aiChoice(state, "auto", "ai.prompt.auto", 366, 230, y)
+  end if
+  darkform.label(state, i18n.t("ai.prompt.note"), 24, y + 46, 572, 38, "note")
+  return 0
+end function
+
+// Update only the connection policy. Changing access alone never authorizes
+// a waiting client. Changing back to Ask withdraws automatic grants.
+// @param tab A live tab, or void for the global settings.
+// @param choice Selected connection policy, ask, auto or inherit.
+function _setConnectionPrompt(tab, choice)
+  global _aiPrompt
+  global _aiConnection
+  global _aiGlobalGrant
+  global _sessions
+  if tab is void then
+    if choice == _aiPrompt then return 0 end if
+    _aiPrompt = choice
+    _aiGlobalGrant = mcp.connectionGrant(_aiPrompt, "inherit", _aiConnection, false)
+    for each item in _sessions
+      if item.mcpPrompt == "inherit" then
+        item.mcpGeneration = 0
+        if not item.closed then item.mcpGeneration = _aiGlobalGrant end if
+      end if
+    end for
+  else
+    if tab.closed or choice == tab.mcpPrompt then return 0 end if
+    tab.mcpPrompt = choice
+    tab.mcpGeneration = mcp.connectionGrant(_aiPrompt, choice, _aiConnection, false)
+    if choice == "inherit" then tab.mcpGeneration = _aiGlobalGrant end if
+    _logEvent(tab, "mcp connection policy " + choice)
+  end if
+  policy = "ask"
+  if mcp.automaticConnection(_aiPrompt, choice) then policy = "auto" end if
+  _setStatus(i18n.f1("ai.prompt.status", i18n.t("ai.prompt." + policy)), "ok")
+  return 0
 end function
 
 // Show the AI access choices for one terminal tab.
 // @param tab Terminal tab whose session and permissions are in scope.
 function _showTabMcp(tab)
-  global _aiServer
-  global _aiConnection
   global _app
   global _win
   if tab is void or tab.closed then return 0 end if
-  state = darkform.create(_win, i18n.t("ai.access.title"), tab.title + " · " + _tabAiCaption(tab), 620, 232)
+  state = _aiForm(tab, "ai.access.title", 364)
   darkform.label(state, i18n.f1("ai.access.default", _aiModeText()), 24, 76, 572, 26, "message")
-  _aiChoice(state, tab.mcpChoice, "inherit", "ai.access.inherit", 24, 166)
-  _aiChoice(state, tab.mcpChoice, "none", "ai.access.none", 200, 104)
-  _aiChoice(state, tab.mcpChoice, "read", "ai.access.read", 314, 100)
-  _aiChoice(state, tab.mcpChoice, "write", "ai.access.write", 424, 172)
-  hint = "ai.access.note"
-  if mcpHttp.active(_aiServer, _aiConnection) then hint = "ai.access.connected" end if
-  darkform.label(state, i18n.t(hint), 24, 171, 422, 40, "note")
-  darkform.addButton(state, 472, 172, 124, 34, i18n.t("common.close"), "normal", "cancel")
-  result = darkform.ask(_app, _win, state, _pickAiAction)
-  if result == "inherit" or result == "none" or result == "read" or result == "write" then return _setTabMcp(tab, result) end if
+  _aiChoice(state, "inherit", "ai.access.inherit", 24, 166)
+  _aiChoice(state, "none", "ai.access.none", 200, 104)
+  _aiChoice(state, "read", "ai.access.read", 314, 100)
+  _aiChoice(state, "write", "ai.access.write", 424, 172)
+  _connectionChoices(state, tab, 174)
+  state.context.hint = darkform.label(state, "", 24, 304, 422, 40, "note")
+  state.context.grant = darkform.addButton(state, 24, 306, 280, 34, i18n.t("ai.prompt.grant"), "normal", "grant")
+  darkform.addButton(state, 472, 306, 124, 34, i18n.t("common.close"), "normal", "cancel")
+  _refreshAiForm(state)
+  darkform.ask(_app, _win, state, _pickAiAction)
   return 0
 end function
 
@@ -3496,22 +3646,34 @@ end function
 function _showAiMode()
   global _app
   global _win
+  state = _aiForm(void, "ai.mode.title", 408)
+  darkform.label(state, i18n.t("ai.mode.note"), 24, 73, 572, 40, "message")
+  _aiChoice(state, "disabled", "ai.mode.disabled", 24, 90)
+  _aiChoice(state, "allow-read", "ai.access.read", 124, 108)
+  _aiChoice(state, "allow-all", "ai.access.write", 242, 174)
+  _aiChoice(state, "ask-always", "ai.mode.ask", 426, 170)
+  darkform.label(state, i18n.t("ai.mode.details"), 24, 164, 572, 58, "note")
+  _connectionChoices(state, void, 220)
+  darkform.addButton(state, 24, 348, 212, 36, i18n.t("ai.mode.revoke_all"), "danger", "revoke")
+  darkform.addButton(state, 472, 348, 124, 36, i18n.t("common.close"), "normal", "cancel")
+  _refreshAiForm(state)
+  darkform.ask(_app, _win, state, _pickAiAction)
+  return 0
+end function
+
+// Apply the global permission or reset all grants and prompt choices.
+// @param choice Global access mode or the revoke action.
+function _setAiMode(choice)
   global _aiMode
+  global _aiPrompt
   global _sessions
   global _bAi
-  state = darkform.create(_win, i18n.t("ai.mode.title"), i18n.f1("ai.access.default", _aiModeText()), 620, 294)
-  darkform.label(state, i18n.t("ai.mode.note"), 24, 73, 572, 40, "message")
-  _aiChoice(state, _aiMode, "disabled", "ai.mode.disabled", 24, 90)
-  _aiChoice(state, _aiMode, "allow-read", "ai.access.read", 124, 108)
-  _aiChoice(state, _aiMode, "allow-all", "ai.access.write", 242, 174)
-  _aiChoice(state, _aiMode, "ask-always", "ai.mode.ask", 426, 170)
-  darkform.label(state, i18n.t("ai.mode.details"), 24, 164, 572, 58, "note")
-  darkform.addButton(state, 24, 234, 212, 36, i18n.t("ai.mode.revoke_all"), "danger", "revoke")
-  darkform.addButton(state, 472, 234, 124, 36, i18n.t("common.close"), "normal", "cancel")
-  choice = darkform.ask(_app, _win, state, _pickAiAction)
   if choice == "revoke" then
+    _aiPrompt = "ask"
     for each tab in _sessions
       tab.mcpChoice = "inherit"
+      tab.mcpPrompt = "inherit"
+      tab.mcpGeneration = 0
     end for
     choice = "disabled"
   else if choice == "allow-read" or choice == "allow-all" or choice == "ask-always" then
@@ -3908,12 +4070,62 @@ function _aiReadDetail(name)
   return i18n.t("ai.read_detail.default")
 end function
 
+// Ask once for the indicated connection scope, including the logging policy.
+// @param scope Local client label or description of the requested scope.
+function _confirmConnection(scope)
+  global _app
+  global _logSettings
+  key = "ai.connection.body"
+  if not _logSettings.full then key = "ai.connection.metadata" end if
+  return MiniGui.Dialog.showMessage(_app, i18n.t("ai.connection.title"), i18n.f1(key, scope), "yesNo", "question") == "yes"
+end function
+
+// A mixed-policy client can initialize for an automatic tab without gaining
+// access to a protected tab or global tools. Do not prompt just to list the
+// already authorized tabs. Check the target before asking for a wider grant.
+// @param call Parsed MCP tool request.
+// @param deadline Monotonic deadline including any time in the prompt.
+function _confirmConnectionScope(call, deadline)
+  global _aiServer
+  global _aiConnection
+  global _aiGlobalGrant
+  global _sessions
+  generation = _aiConnection
+  if _expired(deadline) or not mcpHttp.active(_aiServer, generation) then return false end if
+  name = call.name
+  if name == "session.list" then return true end if
+  if mcp.tabTool(name) then
+    tab = _aiSessionById(mcp.argumentInt(call, "session_id", -1))
+    if tab is void or tab.closed then return false end if
+    mode = _tabMode(tab)
+    if mode == "none" or (name != "console.read" and mode != "write") then return false end if
+    if tab.mcpGeneration == generation then return true end if
+    if not _confirmConnection(i18n.f1("ai.prompt.scope.tab", tab.title)) then return false end if
+    if _expired(deadline) or tab.closed or not mcpHttp.active(_aiServer, generation) then return false end if
+    tab.mcpGeneration = generation
+    _logEvent(tab, "mcp connection approved for this tab")
+    return true
+  end if
+  if _aiGlobalGrant == generation then return true end if
+  if not _aiIsReadTool(name) and name != "session.open" then return false end if
+  if not _confirmConnection(i18n.t("ai.prompt.scope.global")) then return false end if
+  if _expired(deadline) or not mcpHttp.active(_aiServer, generation) then return false end if
+  _aiGlobalGrant = generation
+  for each item in _sessions
+    if not item.closed and item.mcpPrompt == "inherit" then item.mcpGeneration = generation end if
+  end for
+  return true
+end function
+
 // @internal
 function _aiCall(call, deadline)
   global _aiMode
   name = call.name
   if _aiMode == "disabled" and not mcp.tabTool(name) then
     return mcp.textResult("Only explicitly shared tabs are accessible while global AI access is off.", true)
+  end if
+  if not _confirmConnectionScope(call, deadline) then
+    return mcp.textResult("This client does not have the requested access.", true)
   end if
   // `ask-always` covers read tools too; write tools ask inside their handler
   // because only there is the detail (profile name, exact console text) known.
@@ -3956,8 +4168,9 @@ end function
 // Called from the UI pump: drains at most one queued AI request per pass so
 // terminal input and repaints keep their share of the loop.
 function _mcpPoll()
-  global _logSettings
-  global _app
+  global _aiMode
+  global _aiPrompt
+  global _aiGlobalGrant
   global _aiServer
   global _aiConnection
   global _aiDeniedConnection
@@ -3968,13 +4181,15 @@ function _mcpPoll()
   if typeof(request) != "struct" then return 0 end if
   if time.ticks() >= request.deadline then return 0 end if
   if request.generation != _aiConnection and request.generation != _aiDeniedConnection then
-    message = i18n.f1("ai.connection.body", request.client)
-    if not _logSettings.full then message = i18n.f1("ai.connection.metadata", request.client) end if
-    if MiniGui.Dialog.showMessage(_app, i18n.t("ai.connection.title"), message, "yesNo", "question") == "yes" then
-      if time.ticks() < request.deadline and mcpHttp.authorize(_aiServer, request.generation) then
+    automatic = mcp.canAutoConnect(_aiMode, _aiPrompt, _sessions)
+    if automatic or _confirmConnection(request.client) then
+      if not _expired(request.deadline) and mcpHttp.authorize(_aiServer, request.generation) then
         _aiConnection = request.generation
+        _aiGlobalGrant = mcp.connectionGrant(_aiPrompt, "inherit", _aiConnection, not automatic)
         for each tab in _sessions
-          if not tab.closed then tab.mcpGeneration = _aiConnection end if
+          if not tab.closed then
+            tab.mcpGeneration = mcp.connectionGrant(_aiPrompt, tab.mcpPrompt, _aiConnection, not automatic)
+          end if
         end for
       else
         _aiDeniedConnection = request.generation

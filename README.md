@@ -92,7 +92,7 @@ interactive terminal sessions, file transfers and visible automation.
 | Statistics | Live SSH latency and upload/download graphs, separate SFTP rates, session totals and MCP activity |
 | Settings | Terminal font and size, connection timeout, typing mode for AI input, host-key removal and master-password change |
 | Languages | German and English, switchable at runtime |
-| AI over MCP | Fixed nine-tool catalogue over loopback HTTP, one local-client approval, global permissions inherited by every tab and optional per-tab overrides |
+| AI over MCP | Fixed nine-tool catalogue over loopback HTTP. Set connection approval and access permissions independently for all tabs or for one tab. |
 | sudo delegation | `manual` (default), `assist` with approval per invocation or per window and restricted console access, `nopasswd` for server-side rules; AI-only command allowlist |
 
 SSH responds to peer-initiated rekeying. Remote, dynamic, agent and X11
@@ -203,9 +203,10 @@ The text console client makes no update requests.
 - MinUX x64 requires the graphical desktop for msssh-gui. The archive
   includes SQLite, the MiniGui bridge, the MiniLang runtime and the MinUX
   CA bundle for disks without a system trust store.
-- The 1.9.0 release builds use MiniLangCompilerML 1.3.49
+- The 1.9.1 release builds use MiniLangCompilerML 1.3.49
   ([source revision](https://github.com/MiniLangProject/MiniLangCompilerML/commit/57ccf4a))
-  and [MiniGui 0.7.0](https://github.com/MiniLangProject/MiniGui/releases/tag/v0.7.0).
+  and [MiniGui at 5e93944](https://github.com/MiniLangProject/MiniGui/commit/5e9394489eb2f4c8cee6a4c58136d4d113c4943b)
+  with the Windows drop-down fix.
 - Use [MiniDoc 0.5.0](https://github.com/MiniLangProject/MiniDoc/releases/tag/v0.5.0) to regenerate the [API reference](#documentation).
 - Building the Windows installer requires Inno Setup 6
   (`winget install --id JRSoftware.InnoSetup`).
@@ -404,9 +405,21 @@ one tab to keep that choice across global changes. **Use global default**
 makes the tab follow the default again.
 
 For a single shared terminal, leave the default **Off** and grant access
-on that tab. Connect your MCP client and approve its request in the app.
-Only the shared tabs are accessible. Profiles, public keys and opening
-new sessions are unavailable in this mode.
+on that tab. Only the shared tabs are accessible. Profiles, public keys
+and opening new sessions are unavailable in this mode.
+
+Under **New AI connections**, **Ask first** is the default at every launch.
+Choose **Allow automatically** to skip the connection prompt for the rest
+of this run. Any local program can then connect within the selected scope.
+A tab can inherit this choice or override it independently of its access
+level. To share just one tab automatically, set that tab to **Read only**
+or **Read/Write** and choose **Allow automatically** in its second row.
+
+When settings differ, an automatically connected client sees only tabs
+that allow it. Select **Allow current client on this tab** to share another
+tab for this connection only. A direct request for a protected tab or for
+protected global tools prompts for approval. **Always ask** still confirms
+individual actions. See [connection approval](docs/MCP.md#connection-approval).
 
 Enable **Typing mode** in **Settings** to watch the client type
 `console.write` input character by character. With typing mode off, the

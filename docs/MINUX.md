@@ -14,7 +14,7 @@ directory and run the bundled installer with explicit paths, for example
 
     sha256sum --check SHA256SUMS
     python3 stage-minux.py --base /path/to/MinUX_disk.img \
-      --bundle ../MiniSecureSSHClient-1.9.0-minux-x64.tar.gz --out MinUX-SSH.img
+      --bundle ../MiniSecureSSHClient-1.9.1-minux-x64.tar.gz --out MinUX-SSH.img
 
 From the source checkout, after building the package, run
 

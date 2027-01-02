@@ -61,6 +61,37 @@ function tabMode(globalMode, choice)
   return "none"
 end function
 
+// Resolve connection approval separately from the permission to use a tool.
+// Only an explicit automatic choice can skip the prompt.
+// @param defaultPrompt Global connection policy, ask or auto.
+// @param choice Tab policy, inherit, ask or auto.
+function automaticConnection(defaultPrompt, choice)
+  return choice == "auto" or (choice == "inherit" and defaultPrompt == "auto")
+end function
+
+// Decide whether initialization can succeed with limited access. No tab is
+// specified at this stage, so each grant must still be checked separately.
+// @param globalMode Application-wide default console access.
+// @param defaultPrompt Global connection policy, ask or auto.
+// @param tabs Terminal tabs with access and connection choices.
+function canAutoConnect(globalMode, defaultPrompt, tabs)
+  if defaultPrompt == "auto" and tabMode(globalMode, "inherit") != "none" then return true end if
+  for each tab in tabs
+    if not tab.closed and tabMode(globalMode, tab.mcpChoice) != "none" and automaticConnection(defaultPrompt, tab.mcpPrompt) then return true end if
+  end for
+  return false
+end function
+
+// Bind a scope to the new client only after manual or automatic approval.
+// @param defaultPrompt Global connection policy, ask or auto.
+// @param choice Use inherit for global tools, otherwise the tab's policy.
+// @param generation Current token generation.
+// @param confirmed Whether the operator approved this scope.
+function connectionGrant(defaultPrompt, choice, generation, confirmed)
+  if confirmed or automaticConnection(defaultPrompt, choice) then return generation end if
+  return 0
+end function
+
 // An exception with the default off shares only that terminal. Each of
 // these tools additionally checks the grant for the requested session.
 // @param name MCP tool name to classify.

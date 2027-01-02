@@ -3,6 +3,36 @@
 The target is specified in `docs/SPEC.md`. This file tracks decisions and
 progress; the spec is authoritative for behaviour.
 
+## 1.9.1 (2027-01-02)
+
+Ship the MiniGui Windows drop-down fix and the AI connection controls
+on the three desktop targets. The two permission dialogs apply changes
+immediately and stay open. See [MCP settings](MCP.md#connection-approval)
+for the scope of automatic approval.
+
+## AI settings dialogs (2027-01-02)
+
+Keep both AI dialogs open as the user changes permissions or connection
+approval. Apply each action immediately and update both selected buttons,
+the effective permission and any pending one-client grant in place.
+Close and Escape dismiss the dialog without undoing the choices.
+
+## Profile drop-downs on Windows (2027-01-02)
+
+Keep the existing field heights and provide enough space for the native
+drop-down list in MiniGui. Verify all four profile selectors and resizing
+with a separate test vault and Windows combo box tests.
+
+## AI connection prompts (2027-01-02)
+
+- Let the user choose whether new local MCP clients require approval.
+  Default to asking at launch. Each tab inherits this choice independently
+  of its read and write settings and can override it for its lifetime.
+- An automatic connection must only see automatically shared tabs and
+  separately authorized resources. Keep other tabs private until approval.
+- Keep the single active client, expiring requests, per-action prompts
+  and existing restrictions. Block all restores the initial settings.
+
 ## 1.9.0 (2027-01-01)
 
 - The key manager generates Ed25519 identities for SSH authentication.

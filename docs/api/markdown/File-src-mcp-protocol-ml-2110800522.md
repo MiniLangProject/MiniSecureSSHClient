@@ -31,7 +31,7 @@ Reads an integer tool argument, or the fallback when it is absent.
 | `fallback` | `dynamic` | — | Value used when the argument is absent. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L264)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L295)
 
 <a id="function-function-mcp-protocol-argumenttext-function-argumenttext-call-key-src-mcp-protocol-ml-325645118"></a>
 ### argumentText
@@ -48,9 +48,63 @@ Reads a string tool argument, or an empty string when it is absent.
 | `key` | `dynamic` | — | The setting name or key material. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L273)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L304)
+
+<a id="function-function-mcp-protocol-automaticconnection-function-automaticconnection-defaultprompt-choice-src-mcp-protocol-ml-1733113585"></a>
+### automaticConnection
+
+```ml
+function automaticConnection(defaultPrompt, choice)
+```
+
+Resolve connection approval separately from the permission to use a tool. Only an explicit automatic choice can skip the prompt.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultPrompt` | `dynamic` | — | Global connection policy, ask or auto. |
+| `choice` | `dynamic` | — | Tab policy, inherit, ask or auto. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L68)
 
 - [mcp.protocol.Call](Type-mcp-protocol-call-538405463.md) — struct
+<a id="function-function-mcp-protocol-canautoconnect-function-canautoconnect-globalmode-defaultprompt-tabs-src-mcp-protocol-ml-636619962"></a>
+### canAutoConnect
+
+```ml
+function canAutoConnect(globalMode, defaultPrompt, tabs)
+```
+
+Decide whether initialization can succeed with limited access. No tab is specified at this stage, so each grant must still be checked separately.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `globalMode` | `dynamic` | — | Application-wide default console access. |
+| `defaultPrompt` | `dynamic` | — | Global connection policy, ask or auto. |
+| `tabs` | `dynamic` | — | Terminal tabs with access and connection choices. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L77)
+
+<a id="function-function-mcp-protocol-connectiongrant-function-connectiongrant-defaultprompt-choice-generation-confirmed-src-mcp-protocol-ml-94534120"></a>
+### connectionGrant
+
+```ml
+function connectionGrant(defaultPrompt, choice, generation, confirmed)
+```
+
+Bind a scope to the new client only after manual or automatic approval.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultPrompt` | `dynamic` | — | Global connection policy, ask or auto. |
+| `choice` | `dynamic` | — | Use inherit for global tools, otherwise the tab's policy. |
+| `generation` | `dynamic` | — | Current token generation. |
+| `confirmed` | `dynamic` | — | Whether the operator approved this scope. |
+
+
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L90)
+
 <a id="function-function-mcp-protocol-failure-function-failure-id-code-message-src-mcp-protocol-ml-1039291810"></a>
 ### failure
 
@@ -67,7 +121,7 @@ Builds a JSON-RPC error response with code and message.
 | `message` | `dynamic` | — | The human-readable message. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L136)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L167)
 
 <a id="function-function-mcp-protocol-initializeresult-function-initializeresult-src-mcp-protocol-ml-756946157"></a>
 ### initializeResult
@@ -79,7 +133,7 @@ function initializeResult()
 Returns the initialize result with protocol version, server info and tool capability.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L146)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L177)
 
 <a id="constant-constant-mcp-protocol-internal-error-const-internal-error-32603-src-mcp-protocol-ml-1373684009"></a>
 ### INTERNAL_ERROR
@@ -120,7 +174,7 @@ Builds a JSON-RPC success response for one id.
 | `result` | `dynamic` | — | The JSON result value. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L126)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L157)
 
 <a id="function-function-mcp-protocol-parse-function-parse-line-src-mcp-protocol-ml-181401385"></a>
 ### parse
@@ -136,7 +190,7 @@ Parses one newline-delimited JSON-RPC message. Notifications (no id) parse as we
 | `line` | `dynamic` | — | The input line or prompt text. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L90)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L121)
 
 <a id="constant-constant-mcp-protocol-parse-error-const-parse-error-32700-src-mcp-protocol-ml-393093537"></a>
 ### PARSE_ERROR
@@ -167,7 +221,7 @@ A grant belongs to one approved connection generation and one live tab.
 | `writing` | `dynamic` | — | True if the requested operation changes console input. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L76)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L107)
 
 <a id="function-function-mcp-protocol-tabmode-function-tabmode-globalmode-choice-src-mcp-protocol-ml-114038044"></a>
 ### tabMode
@@ -200,7 +254,7 @@ An exception with the default off shares only that terminal. Each of these tools
 | `name` | `dynamic` | — | MCP tool name to classify. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L67)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L98)
 
 <a id="function-function-mcp-protocol-textresult-function-textresult-text-iserror-src-mcp-protocol-ml-334853958"></a>
 ### textResult
@@ -217,7 +271,7 @@ MCP tools return content blocks; structured data travels as a JSON string in one
 | `isError` | `dynamic` | — | True for a tool error result. |
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L243)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L274)
 
 <a id="function-function-mcp-protocol-tools-function-tools-src-mcp-protocol-ml-845819639"></a>
 ### tools
@@ -229,7 +283,7 @@ function tools()
 The fixed catalogue. Adding a tool means adding it here and in the UI dispatcher; the negative test asserts that no name suggests a secret.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L184)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L215)
 
 <a id="function-function-mcp-protocol-toolsresult-function-toolsresult-src-mcp-protocol-ml-1505917473"></a>
 ### toolsResult
@@ -241,4 +295,4 @@ function toolsResult()
 Wraps the tool catalogue in its MCP result envelope.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L233)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/mcp/protocol.ml#L264)

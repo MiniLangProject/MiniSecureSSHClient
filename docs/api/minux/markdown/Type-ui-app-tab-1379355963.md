@@ -38,7 +38,7 @@ connectedAt
 Unix time in ms when the shell request succeeded; 0 before that.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L141)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L143)
 
 <a id="field-field-ui-app-tab-connectionprofile-connectionprofile-src-ui-app-ml-183813379"></a>
 ### connectionProfile
@@ -50,7 +50,7 @@ connectionProfile
 Snapshot of the profile used for the authenticated connection.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L135)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L137)
 
 <a id="field-field-ui-app-tab-diagnostic-diagnostic-src-ui-app-ml-35120549"></a>
 ### diagnostic
@@ -62,7 +62,7 @@ diagnostic
 Technical close reason retained after the SSH handle is disposed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L127)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L129)
 
 <a id="field-field-ui-app-tab-index-index-src-ui-app-ml-113212383"></a>
 ### index
@@ -86,7 +86,7 @@ log
 Encrypted audit event log and write failure state.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L129)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L131)
 
 <a id="field-field-ui-app-tab-logfailed-logfailed-src-ui-app-ml-2140726223"></a>
 ### logFailed
@@ -98,7 +98,7 @@ logFailed
 Whether a session log write has already failed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L131)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L133)
 
 <a id="field-field-ui-app-tab-mcpchoice-mcpchoice-src-ui-app-ml-1642255215"></a>
 ### mcpChoice
@@ -122,6 +122,18 @@ mcpGeneration
 Approved client generation associated with the tab's AI grant.
 
 
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L127)
+
+<a id="field-field-ui-app-tab-mcpprompt-mcpprompt-src-ui-app-ml-1350353131"></a>
+### mcpPrompt
+
+```ml
+mcpPrompt
+```
+
+Local connection policy, independent of the read and write settings.
+
+
 [View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L125)
 
 <a id="field-field-ui-app-tab-meter-meter-src-ui-app-ml-788528927"></a>
@@ -134,7 +146,7 @@ meter
 Latency and throughput counters shared with this tab's file transfers.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L165)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L167)
 
 <a id="field-field-ui-app-tab-osdeadline-osdeadline-src-ui-app-ml-1746512891"></a>
 ### osDeadline
@@ -146,7 +158,7 @@ osDeadline
 Deadline in unix ms to refine the OS badge from the MOTD; 0 disables it.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L163)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L165)
 
 <a id="field-field-ui-app-tab-pendingcommand-pendingcommand-src-ui-app-ml-1076014611"></a>
 ### pendingCommand
@@ -158,7 +170,7 @@ pendingCommand
 Characters of the line being typed, kept until Enter arrives.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L145)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L147)
 
 <a id="field-field-ui-app-tab-profileid-profileid-src-ui-app-ml-647868703"></a>
 ### profileId
@@ -170,7 +182,7 @@ profileId
 Database id of the profile this session was opened from.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L133)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L135)
 
 <a id="field-field-ui-app-tab-sess-sess-src-ui-app-ml-1937689139"></a>
 ### sess
@@ -206,7 +218,7 @@ sudoAllowedUntil
 End in unix ms of the approval window for inserting sudo passwords.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L157)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L159)
 
 <a id="field-field-ui-app-tab-sudoexpectat-sudoexpectat-src-ui-app-ml-142986785"></a>
 ### sudoExpectAt
@@ -218,7 +230,7 @@ sudoExpectAt
 Deadline in unix ms for an armed sudo prompt; 0 when not armed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L147)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L149)
 
 <a id="field-field-ui-app-tab-sudoexpectcommand-sudoexpectcommand-src-ui-app-ml-679403639"></a>
 ### sudoExpectCommand
@@ -230,7 +242,7 @@ sudoExpectCommand
 sudo command whose password prompt is expected.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L149)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L151)
 
 <a id="field-field-ui-app-tab-sudoexpectorigin-sudoexpectorigin-src-ui-app-ml-330353627"></a>
 ### sudoExpectOrigin
@@ -242,7 +254,7 @@ sudoExpectOrigin
 Who typed the sudo line: "user" or "ai".
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L151)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L153)
 
 <a id="field-field-ui-app-tab-sudoprivate-sudoprivate-src-ui-app-ml-1556857971"></a>
 ### sudoPrivate
@@ -254,7 +266,7 @@ sudoPrivate
 Keeps console output private from MCP when sudo password assistance is enabled.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L139)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L141)
 
 <a id="field-field-ui-app-tab-sudoprofile-sudoprofile-src-ui-app-ml-1113088547"></a>
 ### sudoProfile
@@ -266,7 +278,7 @@ sudoProfile
 Revocable profile binding for sudo assistance.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L137)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L139)
 
 <a id="field-field-ui-app-tab-sudoseenrow-sudoseenrow-src-ui-app-ml-1448305659"></a>
 ### sudoSeenRow
@@ -278,7 +290,7 @@ sudoSeenRow
 Cursor row of the last handled sudo prompt; -1 when none was seen.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L153)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L155)
 
 <a id="field-field-ui-app-tab-sudoseentext-sudoseentext-src-ui-app-ml-127336741"></a>
 ### sudoSeenText
@@ -290,7 +302,7 @@ sudoSeenText
 Prompt text of the last handled sudo prompt; "" when none was seen.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L155)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L157)
 
 <a id="field-field-ui-app-tab-sudosendat-sudosendat-src-ui-app-ml-2026083351"></a>
 ### sudoSendAt
@@ -302,7 +314,7 @@ sudoSendAt
 Time in unix ms when the queued sudo password may be typed.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L159)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L161)
 
 <a id="field-field-ui-app-tab-sudosendcommand-sudosendcommand-src-ui-app-ml-747330263"></a>
 ### sudoSendCommand
@@ -314,7 +326,7 @@ sudoSendCommand
 sudo command the queued password belongs to.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L161)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L163)
 
 <a id="field-field-ui-app-tab-summary-summary-src-ui-app-ml-1253438219"></a>
 ### summary
@@ -326,7 +338,7 @@ summary
 "user@host:port" text shown in the status line while connected.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L143)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L145)
 
 <a id="field-field-ui-app-tab-term-term-src-ui-app-ml-588883299"></a>
 ### term
@@ -362,7 +374,7 @@ tunnel = void
 Optional local TCP forward stopped when this session ends.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L169)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L171)
 
 <a id="field-field-ui-app-tab-typingbytes-typingbytes-0-src-ui-app-ml-1050258336"></a>
 ### typingBytes
@@ -374,4 +386,4 @@ typingBytes = 0
 Number of bytes queued so far during a simulated AI typing operation.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L167)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L169)

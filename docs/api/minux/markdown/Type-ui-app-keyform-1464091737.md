@@ -12,7 +12,7 @@ struct KeyForm
 Controls of the key manager dialog.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L210)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L228)
 
 ## Members
 
@@ -26,7 +26,7 @@ form
 Handle of the key manager dialog that owns the controls.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L212)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L230)
 
 <a id="field-field-ui-app-keyform-items-items-src-ui-app-ml-128337581"></a>
 ### items
@@ -38,7 +38,7 @@ items
 Key records currently listed, index-aligned with the list box rows.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L216)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L234)
 
 <a id="field-field-ui-app-keyform-list-list-src-ui-app-ml-572593649"></a>
 ### list
@@ -50,7 +50,7 @@ list
 List box showing the stored keys as label plus key type.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L214)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L232)
 
 <a id="field-field-ui-app-keyform-statusindex-statusindex-src-ui-app-ml-1221495425"></a>
 ### statusIndex
@@ -62,4 +62,4 @@ statusIndex
 Label index used for status and error text.
 
 
-[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L218)
+[View source](https://github.com/MiniLangProject/MiniSecureSSHClient/blob/main/src/ui/app.ml#L236)

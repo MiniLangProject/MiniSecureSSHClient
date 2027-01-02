@@ -5988,3 +5988,475 @@ python3 -B "$py/tests/run_minux_guest.py" --minux-root ../MinUX --work "$d/live"
 tail -13 "$d/test-live.log"
 grep -Fq 'live release 1.9.0 asset=MiniSecureSSHClient-1.9.0-minux-x64.tar.gz digest=64 chars' "$d/test-live.log"
 ```
+
+## 2027-01-02 — AI connection prompts, local development build
+
+Working tree based on `9ebac13`. MiniLang 1.3.49 compiled the packed
+Windows, Linux and MinUX desktops. Windows and Linux passed the MCP
+policy, loopback HTTP and language tests. The isolated Windows installer
+test passed initial launch, upgrade, relaunch and removal. MiniDoc 0.5.0
+reported zero warnings and 100% coverage on Windows (3026/3026), Linux
+(3027/3027) and MinUX (2989/2989). The generated preview references stayed
+in the temporary workspace. No MinUX runtime test was performed.
+
+The Linux GUI test used GTK under Xvfb at 1540 by 960, an isolated copy
+of a disposable test vault and two tabs on a local Paramiko test server.
+A temporary xdotool driver and HTTP client exercised the following cases.
+
+- The listener was initially off. With read access and the default prompt,
+  declining initialization issued no token. Approval exposed both tabs.
+- With one automatic tab, new connections saw only that tab. A read
+  succeeded and closing the read-only tab was denied. A replacement client
+  invalidated the previous token. Global tools and the other tab required
+  separate approval. Granting just the tab did not grant global tools.
+- With global automatic approval and one explicit Ask first tab, listing
+  sessions omitted that tab. The local grant button admitted the current
+  client only. Restoring inheritance followed the global setting.
+- Explicit Denied overrode automatic approval. A single shared automatic
+  tab worked with global access off and did not expose profiles or keys.
+  Block all stopped the listener and restored the initial prompt.
+- Always ask continued to prompt for an action on an automatic connection.
+  Restoring Ask first withdrew automatic grants. Declining a replacement
+  client left the current token valid.
+- Both German and English dialogs were inspected. The English run also
+  verified an automatic connection to one tab.
+
+Commands are grouped by shell. The temporary GUI driver `verify.sh`
+starts the local test peer, Xvfb and client and runs the fixture scripts
+`mixed.py`, `more.py` and `last.py` for the German run. The temporary
+directory contained the MiniGui and key format runtimes and test-only
+profile data. The Windows preview was assembled after the GUI checks.
+
+```powershell
+$ErrorActionPreference='Stop'
+$base=Join-Path (Split-Path -Parent $PWD) 'MiniLangCompilerOptimization'
+$gui=Join-Path $base 'MiniGui'
+$std=Join-Path $base 'MiniLangCompilerML'
+$work=Join-Path $env:TEMP 'msssh-prompts-2a7f'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+
+foreach($os in 'linux','windows','minux'){
+  $target="$work/msssh-$os"
+  $extra=@('--target',"$os-x64")
+  if($os -eq 'windows'){$target+='.exe';$extra=@('--subsystem','windows')}
+  & $cc src/app/main.ml $target -I src -I $std -I $gui --pack --no-object-pipeline @extra *> "$target.log"
+  $rc=$LASTEXITCODE
+  Get-Content "$target.log" -Tail 10
+  if ($rc){throw "Build failed on $os"}
+}
+
+Copy-Item lang $work -Recurse -Force
+foreach ($test in 'test_mcp','test_mcp_http','test_i18n'){
+  foreach ($target in 'windows','linux'){
+    $binary="$work/$test-$target"
+    $extra=@()
+    if($target -eq 'windows'){$binary+='.exe'}else{$extra=@('--target','linux-x64')}
+    & $cc "tests/$test.ml" $binary -I src -I $std --no-object-pipeline @extra *> "$binary.log"
+    if($LASTEXITCODE){Get-Content "$binary.log" -Tail 10;throw $test}
+  }
+}
+foreach($test in 'test_mcp','test_i18n'){
+  & "$work/$test-windows.exe" *> "$work/$test-windows.txt"
+  if($LASTEXITCODE -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$work/$test-windows.txt")){Get-Content "$work/$test-windows.txt" -Tail 6;throw $test}
+  Get-Content "$work/$test-windows.txt" -Tail 2
+}
+py -3.14 -X utf8 tests/test_mcp_http.py "$work/test_mcp_http-windows.exe"
+if($LASTEXITCODE){throw 'HTTP'}
+
+$arc=Join-Path $env:TEMP 'msssh-minidoc-181-102a/MiniDoc-0.5.0-windows-x64.zip'
+if ((Get-FileHash $arc).Hash -ne (Get-Content "$arc.sha256").Split(' ')[0]) {throw 'MiniDoc checksum mismatch'}
+tar -xf $arc -C $work minidoc.exe
+if ($LASTEXITCODE) {throw 'MiniDoc extraction failed'}
+foreach($os in 'windows','linux','minux'){
+  & "$work/minidoc.exe" --config minidoc.toml -I $std -I $gui --target "$os-x64" --revision prompt-preview --html-out "$work/api/$os/html" --md-out "$work/api/$os/markdown" *> "$work/$os-doc.log"
+  Get-Content "$work/$os-doc.log" -Tail 4
+  if ($LASTEXITCODE) {throw "MiniDoc failed for $os"}
+  $row=(Get-Content "$work/api/$os/markdown/Metrics.md" | Select-String '\| Overall').Line
+  if ($row -notmatch '^\| Overall \| (\d+) \| (\d+) \| 100% \|' -or $Matches[1] -ne $Matches[2]) {throw $row}
+  Write-Output $row
+}
+
+$preview = Join-Path $PWD 'build/ai-connection-prompts'
+$win = Join-Path $preview 'windows-x64'
+New-Item -ItemType Directory -Path $win -Force | Out-Null
+Copy-Item "$work/msssh-windows.exe" "$win/msssh.exe"
+Copy-Item -LiteralPath 'lang' -Destination $win -Recurse -Force
+Copy-Item -LiteralPath 'VERSION','README.md','LICENSE',"$gui/build/native/windows-x64/minigui_desktop.dll","$gui/build/native/windows-x64/minigui_extra.dll",'build/windows-x64/native/msssh_keys.dll','build/windows-x64/native/KeyFormats-NOTICES.txt' -Destination $win
+Copy-Item "$gui/LICENSE" "$win/MiniGui-LICENSE"
+Copy-Item "$std/THIRD_PARTY_NOTICES.md" "$win/MiniLang-NOTICES.md"
+Copy-Item "$work/global-de.png","$work/tab-de.png","$work/global-en.png","$work/tab-en.png" $preview
+Copy-Item lang $work -Recurse -Force
+& "$work/test_i18n-windows.exe" *> "$work/i18n-final.log"
+if($LASTEXITCODE -or (Select-String -Quiet -SimpleMatch '[FAIL]' "$work/i18n-final.log")){throw 'i18n'}
+Get-Content "$work/i18n-final.log" -Tail 2
+pwsh -NoProfile -File tools/verify-installer.ps1 -PublishDir $win -WorkDir "$work/installer-check" *> "$work/installer-check.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/installer-check.log" -Tail 10
+if($rc){throw 'Installer test failed'}
+git diff --check
+```
+
+```bash
+set -eu
+d=/tmp/msssh-prompts-2a7f
+win=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' </dev/null | tr -d '\r')")/msssh-prompts-2a7f
+cp "$win"/test_*-linux "$d/app/"
+chmod +x "$d"/app/test_*-linux
+"$d/app/test_mcp-linux" > "$d/mcp.log"
+"$d/app/test_i18n-linux" > "$d/i18n.log"
+tail -2 "$d/mcp.log"
+tail -2 "$d/i18n.log"
+python3 tests/test_mcp_http.py "$d/app/test_mcp_http-linux"
+cp "$win/msssh-linux" "$d/app/msssh"
+chmod +x "$d/app/msssh"
+cp -r lang "$d/app/"
+(cd "$d" && bash verify.sh de && bash verify.sh en)
+d=/tmp/msssh-prompts-2a7f
+"$d/app/test_i18n-linux" > "$d/i18n-final.log"
+tail -2 "$d/i18n-final.log"
+cmp lang/english.json "$d/app/lang/english.json"
+cmp lang/german.json "$d/app/lang/german.json"
+cmp "$d/app/msssh" "$win/msssh-linux"
+```
+
+## 2027-01-02 — Windows profile drop-downs
+
+The compact Windows combo boxes in MiniGui at `6a4bbb5` opened a
+visible list window with zero client height. On that revision the new
+MiniGui regression returned exit code 1. Its four test entries were
+present but occupied zero visible pixels, both before and after a resize.
+The same measurement in the previous Windows client preview confirmed
+a zero-height key algorithm list.
+
+With the MiniGui change, the four-entry styled list measured 104 pixels
+and both standard and editable lists measured 64 pixels. All three kept
+their logical 32-pixel field height after resizing. The existing native
+child resize and dialog placement tests also passed.
+
+The Windows client was rebuilt with MiniLang 1.3.49 and the modified
+MiniGui source. The UI test used a new temporary APPDATA directory, a
+disposable key and a loopback profile. It did not connect to a server.
+The test clicked each arrow and selected rows in the actual list windows.
+Login, SSH key, sudo mode and confirmation measured 78, 52, 78 and 104
+pixels respectively. Saving and reopening restored all four choices.
+Escape dismissed the open list without closing the editor. The key
+algorithm picker and all five settings lists also passed, including
+scrolling to the last of nine font sizes.
+
+The first block used a copy of the new MiniGui test before modifying the
+runtime. The DLLs were copied to the executable directory before running
+the test. The second block used the updated runtime.
+
+```powershell
+$base=Join-Path (Split-Path -Parent $PWD) 'MiniLangCompilerOptimization'
+$gui=Join-Path $base 'MiniGui'
+$std=Join-Path $base 'MiniLangCompilerML'
+$work=Join-Path $env:TEMP 'msssh-combo-cc31'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+Copy-Item -LiteralPath "$gui/build/native/windows-x64/minigui_desktop.dll","$gui/build/native/windows-x64/minigui_extra.dll" -Destination $work
+& $cc "$work/combo_dropdown.ml" "$work/before.exe" -I $gui -I $std --no-object-pipeline
+if($LASTEXITCODE){throw 'compile failed'}
+& "$work/before.exe"
+"Exit: $LASTEXITCODE"
+# Temporary client UI driver, prior to adding the Escape check.
+py -3.14 -X utf8 "$work/profile.py" build/ai-connection-prompts/windows-x64/msssh.exe
+```
+
+```powershell
+foreach($test in 'combo_dropdown','native_child_resize_smoke','dialog_placement'){
+  & $cc "$gui/tests/minigui/$test.ml" "$work/$test.exe" -I $gui -I $std --no-object-pipeline
+  if ($LASTEXITCODE){throw "Compilation failed for $test"}
+  & "$work/$test.exe"
+  if ($LASTEXITCODE){throw "$test failed: $LASTEXITCODE"}
+  Write-Output "Pass $test"
+}
+$out=Join-Path $PWD 'build/profile-dropdown/windows-x64'
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+& $cc src/app/main.ml "$out/msssh.exe" -I src -I $std -I $gui --subsystem windows --pack --no-object-pipeline *> "$work/client.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/client.log" -Tail 6
+if ($rc){throw 'Windows build failed'}
+Copy-Item -LiteralPath 'lang' -Destination $out -Recurse -Force
+Copy-Item -LiteralPath 'VERSION','README.md','LICENSE',"$gui/build/native/windows-x64/minigui_desktop.dll","$gui/build/native/windows-x64/minigui_extra.dll",'build/windows-x64/native/msssh_keys.dll','build/windows-x64/native/KeyFormats-NOTICES.txt' -Destination $out
+Copy-Item "$gui/LICENSE" "$out/MiniGui-LICENSE"
+Copy-Item "$std/THIRD_PARTY_NOTICES.md" "$out/MiniLang-NOTICES.md"
+py -3.14 -X utf8 tools/verify-profile-dropdowns.py build/profile-dropdown/windows-x64/msssh.exe
+git -c core.safecrlf=false diff --check
+git -C $gui -c core.safecrlf=false diff --check
+```
+
+## 2027-01-02 — AI settings stay open
+
+Built packed Windows, Linux and MinUX desktops with MiniLang 1.3.49.
+MinUX was compile-only. The Windows preview used a disposable vault.
+The first attempt to enable read access while port 42871 was occupied
+did not change the mode. The normal executable passed the prompt,
+reset, close and Escape checks with AI off. A second build using only
+a different loopback port for testing passed the remaining global
+permission checks, including the subtitle, unchanged window handle,
+reopening and toolbar text. No running client was stopped.
+
+On Linux, two Xvfb runs in German and English used a local test peer,
+a disposable vault and a temporary xdotool driver. The checks compared
+window IDs and both highlighted choices after successive clicks. They
+covered global and tab access, connection choices, the current-client
+grant, restored inheritance, Block all, Close, Escape, and reopening.
+After dismissal the test client received only the expected tab grants.
+The two Windows helpers and Linux driver were temporary test files.
+
+```powershell
+$base=Join-Path (Split-Path -Parent $PWD) 'MiniLangCompilerOptimization'
+$gui=Join-Path $base 'MiniGui'
+$std=Join-Path $base 'MiniLangCompilerML'
+$work=Join-Path $env:TEMP 'msssh-dialog-6fa3'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+$out=Join-Path $PWD 'build/ai-dialog/windows-x64'
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+& $cc src/app/main.ml "$out/msssh.exe" -I src -I $std -I $gui --subsystem windows --pack --no-object-pipeline *> "$work/client.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/client.log" -Tail 6
+if ($rc){throw 'Windows build failed'}
+Copy-Item -LiteralPath 'lang' -Destination $out -Recurse -Force
+Copy-Item -LiteralPath 'VERSION','README.md','LICENSE',"$gui/build/native/windows-x64/minigui_desktop.dll","$gui/build/native/windows-x64/minigui_extra.dll",'build/windows-x64/native/msssh_keys.dll','build/windows-x64/native/KeyFormats-NOTICES.txt' -Destination $out
+Copy-Item "$gui/LICENSE" "$out/MiniGui-LICENSE"
+Copy-Item "$std/THIRD_PARTY_NOTICES.md" "$out/MiniLang-NOTICES.md"
+& $cc src/app/main.ml "$work/msssh-linux" -I src -I $std -I $gui --target linux-x64 --pack --no-object-pipeline *> "$work/linux.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/linux.log" -Tail 6
+if ($rc){throw 'Linux build failed'}
+& $cc src/app/main.ml "$work/msssh-minux" -I src -I $std -I $gui --target minux-x64 --pack --no-object-pipeline *> "$work/minux.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/minux.log" -Tail 6
+if ($rc){throw 'MinUX build failed'}
+py -3.14 -X utf8 "$work/buttons.py" build/ai-dialog/windows-x64/msssh.exe
+$testOut=Join-Path $work 'isolated'
+Copy-Item 'build/ai-dialog/windows-x64' $testOut -Recurse -Force
+Copy-Item 'src' "$work/src" -Recurse -Force
+$http=Join-Path $work 'src/mcp/http.ml'
+if([System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains 42876){throw 'Test port is in use'}
+[IO.File]::WriteAllText($http,[IO.File]::ReadAllText($http).Replace('const PORT = 42871','const PORT = 42876'),[Text.UTF8Encoding]::new($false))
+& $cc "$work/src/app/main.ml" "$testOut/msssh.exe" -I "$work/src" -I $std -I $gui --subsystem windows --no-object-pipeline *> "$work/isolated.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/isolated.log" -Tail 4
+if ($rc){throw 'Windows test build failed'}
+py -3.14 -X utf8 "$work/dialog.py" "$testOut/msssh.exe"
+git diff --check
+```
+
+```bash
+set -eu
+d=/tmp/msssh-dialog-6fa3
+win=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' </dev/null | tr -d '\r')")/msssh-dialog-6fa3
+cp "$win/msssh-linux" "$d/app/msssh"
+chmod +x "$d/app/msssh"
+cd "$d"
+bash verify.sh de && bash verify.sh en
+```
+
+## 2027-01-02 — MiniSecureSSHClient 1.9.1 packages
+
+Built the three x64 packages using MiniLang 1.3.49 and the archived
+standard library at 57ccf4a6. MiniGui source revision 5e939448 fixes
+the Windows drop-down height. The separate MiniGui reference check used
+its CI library revision 0cb0022e. All 621 MiniGui HTML pages and search
+indexes passed. The first client reference check detected absolute
+paths from the temporary library archive. Restored the repository-relative
+dependency paths and checked again. MiniDoc reported zero warnings,
+100% coverage on Windows (3,041 items), Linux (3,042) and MinUX (3,004),
+and the local link and manifest check reported zero errors.
+
+The Windows and Linux MCP, HTTP, language and offline release tests passed.
+MiniGui passed the Windows drop-down, resize and placement tests. The
+isolated Inno Setup rehearsal used the release payload and passed initial
+launch, upgrade and removal. The packaged Windows application passed
+the profile, key and settings drop-down tests and kept its AI dialog
+open as the selection changed. The Linux archive matched the staging
+tree after extraction. Both German and English Xvfb runs passed the
+global and tab dialog checks, including independent inheritance, a
+single-client grant and revocation. The UI drivers used the temporary
+test fixtures from the preceding entries.
+
+All 20 MinUX bundle checksums passed. The bundled installer staged the
+release on a separate disk image and the filesystem check passed.
+All three outer package checksums also matched. Commands ran from the
+client root in PowerShell and Ubuntu under WSL.
+
+```powershell
+$ErrorActionPreference='Stop'
+$base=Join-Path (Split-Path -Parent $PWD) 'MiniLangCompilerOptimization'
+$gui=Join-Path $base 'MiniGui'
+$std=Join-Path $base 'MiniLangCompilerML'
+$work=Join-Path $env:TEMP 'msssh-release-191-8d9f'
+$cc="$base/MiniLangCompilerPy/build/minux-audit/checked.exe"
+$out=Join-Path $PWD 'build/release-191'
+$slug='MiniLangProject/MiniSecureSSHClient'
+$tag='v1.9.1'
+New-Item -ItemType Directory -Path $work,$out | Out-Null
+$arc=Join-Path $env:TEMP 'msssh-minidoc-181-102a/MiniDoc-0.5.0-windows-x64.zip'
+if ((Get-FileHash $arc).Hash -ne '8422bb20e936d2deab4c2959f6e7545b51daeeb8112c531cf600db706a66d527'){throw 'MiniDoc mismatch'}
+tar -xf $arc -C $work minidoc.exe
+if ($LASTEXITCODE) {throw 'MiniDoc extraction failed'}
+& "$work/minidoc.exe" --version
+& $cc --version
+git -C $std rev-parse HEAD
+git -C $std status --short -- std
+git -C $std rev-parse '0cb0022e14bf32a407513b4bfd2b4e463d2e55ce^{commit}'
+foreach($ref in '57ccf4a6ad1574f28f1127feba95377cce3d3e63','0cb0022e14bf32a407513b4bfd2b4e463d2e55ce'){
+  git -C $std archive --format=zip -o "$work/$ref.zip" $ref std THIRD_PARTY_NOTICES.md
+  if ($LASTEXITCODE){throw 'Could not archive std'}
+  py -3.14 -m zipfile -e "$work/$ref.zip" "$work/$ref"
+  if ($LASTEXITCODE){throw 'Extraction failed'}
+}
+$std="$work/57ccf4a6ad1574f28f1127feba95377cce3d3e63"
+$ciStd="$work/0cb0022e14bf32a407513b4bfd2b4e463d2e55ce"
+Push-Location $gui
+try {
+  py -3.14 -B tools/api_docs.py --minidoc "$work/minidoc.exe" --compiler-root $ciStd --target all *> "$work/gui-docs.log"
+  $rc=$LASTEXITCODE
+  Get-Content "$work/gui-docs.log" -Tail 10
+  if ($rc){throw 'Generate MiniGui docs failed'}
+  py -3.14 -B tools/api_docs.py --minidoc "$work/minidoc.exe" --compiler-root $ciStd --target all --check *> "$work/gui-check.log"
+  $rc=$LASTEXITCODE
+  Get-Content "$work/gui-check.log" -Tail 10
+  if ($rc){throw 'Check MiniGui docs failed'}
+  py -3.14 -B tools/build_pages.py "$work/gui-site" *> "$work/pages.log"
+  $rc=$LASTEXITCODE
+  Get-Content "$work/pages.log" -Tail 4
+  if ($rc){throw 'Site check failed'}
+} finally {Pop-Location}
+foreach($os in 'windows','linux','minux'){
+  $extra=@()
+  if($os -ne 'windows'){$extra=@('--html-out',"docs/api/$os/html",'--md-out',"docs/api/$os/markdown")}
+  & "$work/minidoc.exe" --config minidoc.toml -I $std -I $gui --target "$os-x64" --revision $tag @extra *> "$work/doc-$os.log"
+  Get-Content "$work/doc-$os.log" -Tail 4
+  if ($LASTEXITCODE) {throw "MiniDoc failed for $os"}
+}
+@'
+from pathlib import Path
+import os
+std=(Path(os.environ['TEMP'])/'msssh-release-191-8d9f'/'57ccf4a6ad1574f28f1127feba95377cce3d3e63').as_posix().encode()
+for f in Path("docs/api").rglob("*"):
+    if f.is_file():
+        s=f.read_bytes()
+        if std in s: f.write_bytes(s.replace(std,b"../MiniLangCompilerOptimization/MiniLangCompilerML"))
+'@ | py -3.14 -
+(Get-Content -Raw "$env:TEMP/msssh19-c859/check-docs.py").Replace('1.9.0-dev',$tag) | Set-Content -Encoding utf8 "$work/check-docs.py"
+py -3.14 -X utf8 "$work/check-docs.py"
+if($LASTEXITCODE){throw 'Broken local links'}
+foreach($p in 'docs/api/markdown','docs/api/linux/markdown','docs/api/minux/markdown'){
+  $row=(Get-Content "$p/Metrics.md" | Select-String '\| Overall').Line
+  if ($row -notmatch '^\| Overall \| (\d+) \| (\d+) \| 100% \|' -or $Matches[1] -ne $Matches[2]) {throw $row}
+  Write-Output $row
+}
+& $cc src/app/main.ml "$work/msssh.exe" -I src -I $std -I $gui --subsystem windows --pack --no-object-pipeline *> "$work/client.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/client.log" -Tail 6
+if ($rc){throw 'Windows build failed'}
+& $cc src/app/main.ml "$work/msssh-linux" -I src -I $std -I $gui --target linux-x64 --pack --no-object-pipeline *> "$work/linux.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/linux.log" -Tail 6
+if ($rc){throw 'Linux build failed'}
+py -3.14 -B tools/build-minux.py --compiler $cc --stdlib $std --out "$work/minux" *> "$work/pack-minux.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/pack-minux.log" -Tail 8
+if($rc){throw 'MinUX package failed'}
+Copy-Item "$work/minux/MiniSecureSSHClient-minux-x64.tar.gz" "$out/MiniSecureSSHClient-1.9.1-minux-x64.tar.gz"
+Copy-Item -LiteralPath "$gui/build/native/windows-x64/minigui_desktop.dll","$gui/build/native/windows-x64/minigui_extra.dll" -Destination $work
+Copy-Item -LiteralPath 'lang' -Destination $work -Recurse -Force
+foreach($test in 'test_mcp','test_mcp_http','test_i18n','test_update'){
+  & $cc "tests/$test.ml" "$work/$test-windows.exe" -I src -I $std -I $gui --no-object-pipeline
+  if ($LASTEXITCODE){throw "Windows $test"}
+  & $cc "tests/$test.ml" "$work/$test-linux" -I src -I $std -I $gui --target linux-x64 --no-object-pipeline
+  if ($LASTEXITCODE){throw "Linux $test"}
+}
+& $cc tests/test_update.ml "$work/update-minux" -I src -I $gui -I $std --target minux-x64 --pack --no-object-pipeline -DMSSSH_TEST_LIVE
+if ($LASTEXITCODE){throw 'MinUX test build'}
+foreach($test in 'test_mcp','test_i18n','test_update'){
+  & "$work/$test-windows.exe" *> "$work/$test.log"
+  $rc=$LASTEXITCODE
+  Get-Content "$work/$test.log" -Tail 3
+  if ($rc -or (Select-String -Path "$work/$test.log" -SimpleMatch '[FAIL]')){throw "$test failed"}
+}
+py -3.14 -X utf8 tests/test_mcp_http.py "$work/test_mcp_http-windows.exe"
+if ($LASTEXITCODE){throw 'HTTP test failed'}
+foreach($test in 'combo_dropdown','native_child_resize_smoke','dialog_placement'){
+  & $cc "$gui/tests/minigui/$test.ml" "$work/$test.exe" -I $gui -I $std --no-object-pipeline
+  if ($LASTEXITCODE){throw "Compilation failed for $test"}
+  & "$work/$test.exe"
+  if ($LASTEXITCODE){throw "$test failed: $LASTEXITCODE"}
+  Write-Output "Pass $test"
+}
+$win=Join-Path $work 'win-package'
+New-Item -ItemType Directory -Force $win|Out-Null
+Copy-Item "$work/msssh.exe" "$win/msssh.exe"
+Copy-Item -LiteralPath 'lang' -Destination $win -Recurse -Force
+Copy-Item -LiteralPath "VERSION","README.md","$gui/build/native/windows-x64/minigui_desktop.dll","$gui/build/native/windows-x64/minigui_extra.dll","build/windows-x64/native/msssh_keys.dll","build/windows-x64/native/KeyFormats-NOTICES.txt" -Destination $win
+& "$env:LOCALAPPDATA/Programs/Inno Setup 6/ISCC.exe" /Qp /DAppVersion=1.9.1 /DAppVersionInfo=1.9.1.0 "/DSourceDir=$win" "/DOutputDir=$out" installer/MiniSecureSSHClient.iss *> "$work/setup.log"
+if($LASTEXITCODE){throw 'Inno Setup error'}
+(Get-Item "$out/*.exe").VersionInfo | Select-Object ProductName,ProductVersion,FileVersion
+pwsh -NoProfile -File tools/verify-installer.ps1 -PublishDir $win -WorkDir "$work/installer-check" *> "$work/installer.log"
+$rc=$LASTEXITCODE
+Get-Content "$work/installer.log" -Tail 7
+if($rc){throw 'isolated setup failed'}
+py -3.14 -X utf8 tools/verify-profile-dropdowns.py "$win/msssh.exe"
+if($LASTEXITCODE){throw 'dropdown test failed'}
+py -3.14 -X utf8 "$env:TEMP/msssh-dialog-6fa3/buttons.py" "$win/msssh.exe"
+if($LASTEXITCODE){throw 'dialog test failed'}
+```
+
+```bash
+d=/tmp/msssh-release-191-8d9f
+win=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' </dev/null | tr -d '\r')")/msssh-release-191-8d9f
+mkdir -p "$d"
+cp "$win"/test_*-linux "$d/"
+cp -R lang "$d/"
+chmod +x "$d"/test_*-linux
+for t in test_mcp test_i18n test_update; do
+  "$d/$t-linux" > "$d/$t.log"
+  tail -2 "$d/$t.log"
+  if grep -F '[FAIL]' "$d/$t.log"; then exit 1; fi
+done
+python3 tests/test_mcp_http.py "$d/test_mcp_http-linux"
+d=/tmp/msssh-release-191-8d9f
+bundle=build/release-191/MiniSecureSSHClient-1.9.1-minux-x64.tar.gz
+mkdir -p "$d/check-minux"
+tar -xzf "$bundle" -C "$d/check-minux"
+(cd "$d/check-minux" && sha256sum --check SHA256SUMS)
+cmp "$d/check-minux/german.json" lang/german.json
+cmp "$d/check-minux/english.json" lang/english.json
+cmp "$d/check-minux/VERSION" VERSION
+python3 -B "$d/check-minux/stage-minux.py" --base ../MinUX/MinUX_disk.img --bundle "$bundle" --out "$d/release.img"
+d=/tmp/msssh-release-191-8d9f
+win=$(wslpath "$(powershell.exe -NoProfile -Command '$env:TEMP' </dev/null | tr -d '\r')")/msssh-release-191-8d9f
+mkdir -p "$d"
+name=MiniSecureSSHClient-1.9.1-linux-x64
+app="$d/$name"
+mkdir -p "$app"
+cp "$win/msssh-linux" "$app/msssh"
+cp ../MiniLangCompilerOptimization/MiniGui/build/native/linux-x64/libminigui_gtk.so build/linux-x64/native/{libmsssh_keys.so,KeyFormats-NOTICES.txt} "$app/"
+cp README.md LICENSE VERSION "$app/"
+cp ../MiniLangCompilerOptimization/MiniGui/LICENSE "$app/MiniGui-LICENSE"
+cp "$win/57ccf4a6ad1574f28f1127feba95377cce3d3e63/THIRD_PARTY_NOTICES.md" "$app/MiniLang-NOTICES.md"
+cp -R lang "$app/"
+chmod 755 "$app" "$app/lang"
+find "$app" -type f -exec chmod 644 {} +
+chmod 755 "$app/msssh"
+tar --owner=0 --group=0 -czf "build/release-191/$name.tar.gz" -C "$d" "$name"
+mkdir -p "$d/inspect"
+tar -xzf "build/release-191/$name.tar.gz" -C "$d/inspect"
+diff -r "$app" "$d/inspect/$name"
+cp -R "$d/inspect/$name/." /tmp/msssh-dialog-6fa3/app/
+cd /tmp/msssh-dialog-6fa3
+bash verify.sh de
+bash verify.sh en
+```
+
+```powershell
+$packages=Get-ChildItem -LiteralPath $out -File -Filter 'MiniSecureSSHClient-1.9.1-*' | Sort-Object Name
+if($packages.Count -ne 3){throw 'Expected three release packages'}
+$checks=$packages | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.Name }
+[IO.File]::WriteAllText("$out/SHA256SUMS.txt",($checks -join "`n")+"`n",[Text.Encoding]::ASCII)
+Get-Content "$out/SHA256SUMS.txt"
+wsl.exe -d Ubuntu -- bash -c 'cd build/release-191 && sha256sum --check SHA256SUMS.txt'
+if ($LASTEXITCODE){throw 'Digest check failed'}
+```

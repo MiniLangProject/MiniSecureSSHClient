@@ -138,7 +138,7 @@
 | [app.update_linux.openPage](File-src-app-update-linux-ml-426243805.md#function-function-app-update-linux-openpage-function-openpage-url-src-app-update-linux-ml-2134926546) | `function` | <code>function openPage&#40;url&#41;</code> |
 | [app.update_linux.REQUEST_TIMEOUT_MS](File-src-app-update-linux-ml-426243805.md#constant-constant-app-update-linux-request-timeout-ms-const-request-timeout-ms-20000-src-app-update-linux-ml-1798377838) | `constant` | <code>const REQUEST&#95;TIMEOUT&#95;MS &#61; 20000</code> |
 | [app.update_linux.UNBUFFERED](File-src-app-update-linux-ml-426243805.md#constant-constant-app-update-linux-unbuffered-const-unbuffered-2-src-app-update-linux-ml-1337748666) | `constant` | <code>const UNBUFFERED &#61; 2</code> |
-| [app.version.APP_VERSION](File-src-app-version-ml-1578317913.md#constant-constant-app-version-app-version-const-app-version-1-9-0-src-app-version-ml-92692104) | `constant` | <code>const APP&#95;VERSION &#61; &#34;1&#46;9&#46;0&#34;</code> |
+| [app.version.APP_VERSION](File-src-app-version-ml-1578317913.md#constant-constant-app-version-app-version-const-app-version-1-9-1-src-app-version-ml-1832459279) | `constant` | <code>const APP&#95;VERSION &#61; &#34;1&#46;9&#46;1&#34;</code> |
 | [app.version.REPOSITORY](File-src-app-version-ml-1578317913.md#constant-constant-app-version-repository-const-repository-minilangproject-minisecuresshclient-src-app-version-ml-1619441850) | `constant` | <code>const REPOSITORY &#61; &#34;MiniLangProject&#47;MiniSecureSSHClient&#34;</code> |
 | [crypto.cngfile._unsupported](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-unsupported-function-unsupported-src-crypto-cngfile-ml-22569471) | `function` | <code>function &#95;unsupported&#40;&#41;</code> |
 | [crypto.cngfile.aesCbc](File-src-crypto-cngfile-ml-2092990283.md#function-function-crypto-cngfile-aescbc-function-aescbc-encrypting-key-iv-input-src-crypto-cngfile-ml-1667159782) | `function` | <code>function aesCbc&#40;encrypting&#44; key&#44; iv&#44; input&#41;</code> |
@@ -340,11 +340,14 @@
 | [mcp.http.take](File-src-mcp-http-ml-1663551526.md#function-function-mcp-http-take-function-take-server-src-mcp-http-ml-133672708) | `function` | <code>function take&#40;server&#41;</code> |
 | [mcp.protocol.argumentInt](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-argumentint-function-argumentint-call-key-fallback-src-mcp-protocol-ml-1669222584) | `function` | <code>function argumentInt&#40;call&#44; key&#44; fallback&#41;</code> |
 | [mcp.protocol.argumentText](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-argumenttext-function-argumenttext-call-key-src-mcp-protocol-ml-325645118) | `function` | <code>function argumentText&#40;call&#44; key&#41;</code> |
+| [mcp.protocol.automaticConnection](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-automaticconnection-function-automaticconnection-defaultprompt-choice-src-mcp-protocol-ml-1733113585) | `function` | <code>function automaticConnection&#40;defaultPrompt&#44; choice&#41;</code> |
 | [mcp.protocol.Call](Type-mcp-protocol-call-538405463.md) | `struct` | <code>struct Call</code> |
 | [mcp.protocol.Call.arguments](Type-mcp-protocol-call-538405463.md#field-field-mcp-protocol-call-arguments-arguments-src-mcp-protocol-ml-65760362) | `field` | <code>arguments</code> |
 | [mcp.protocol.Call.id](Type-mcp-protocol-call-538405463.md#field-field-mcp-protocol-call-id-id-src-mcp-protocol-ml-623357012) | `field` | <code>id</code> |
 | [mcp.protocol.Call.method](Type-mcp-protocol-call-538405463.md#field-field-mcp-protocol-call-method-method-src-mcp-protocol-ml-1522610420) | `field` | <code>method</code> |
 | [mcp.protocol.Call.name](Type-mcp-protocol-call-538405463.md#field-field-mcp-protocol-call-name-name-src-mcp-protocol-ml-425962888) | `field` | <code>name</code> |
+| [mcp.protocol.canAutoConnect](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-canautoconnect-function-canautoconnect-globalmode-defaultprompt-tabs-src-mcp-protocol-ml-636619962) | `function` | <code>function canAutoConnect&#40;globalMode&#44; defaultPrompt&#44; tabs&#41;</code> |
+| [mcp.protocol.connectionGrant](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-connectiongrant-function-connectiongrant-defaultprompt-choice-generation-confirmed-src-mcp-protocol-ml-94534120) | `function` | <code>function connectionGrant&#40;defaultPrompt&#44; choice&#44; generation&#44; confirmed&#41;</code> |
 | [mcp.protocol.failure](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-failure-function-failure-id-code-message-src-mcp-protocol-ml-1039291810) | `function` | <code>function failure&#40;id&#44; code&#44; message&#41;</code> |
 | [mcp.protocol.initializeResult](File-src-mcp-protocol-ml-2110800522.md#function-function-mcp-protocol-initializeresult-function-initializeresult-src-mcp-protocol-ml-756946157) | `function` | <code>function initializeResult&#40;&#41;</code> |
 | [mcp.protocol.INTERNAL_ERROR](File-src-mcp-protocol-ml-2110800522.md#constant-constant-mcp-protocol-internal-error-const-internal-error-32603-src-mcp-protocol-ml-1373684009) | `constant` | <code>const INTERNAL&#95;ERROR &#61; &#45;32603</code> |
@@ -899,11 +902,14 @@
 | [terminal.vt.WIDE_TAIL](File-src-terminal-vt-ml-1987677264.md#constant-constant-terminal-vt-wide-tail-const-wide-tail-0-src-terminal-vt-ml-1509761674) | `constant` | <code>const WIDE&#95;TAIL &#61; 0</code> |
 | [ui.app._active](File-src-ui-app-ml-813605403.md#global-global-ui-app-active-active-src-ui-app-ml-1165437849) | `global` | <code>&#95;active</code> |
 | [ui.app._agentKeysWorker](File-src-ui-app-ml-813605403.md#function-function-ui-app-agentkeysworker-function-agentkeysworker-ignored-src-ui-app-ml-2141995896) | `function` | <code>function &#95;agentKeysWorker&#40;&#95;ignored&#41;</code> |
-| [ui.app._aiChoice](File-src-ui-app-ml-813605403.md#function-function-ui-app-aichoice-function-aichoice-state-current-choice-key-x-width-src-ui-app-ml-1962893647) | `function` | <code>function &#95;aiChoice&#40;state&#44; current&#44; choice&#44; key&#44; x&#44; width&#41;</code> |
+| [ui.app._aiChoice](File-src-ui-app-ml-813605403.md#function-function-ui-app-aichoice-function-aichoice-state-id-key-x-width-y-114-src-ui-app-ml-1095323338) | `function` | <code>function &#95;aiChoice&#40;state&#44; id&#44; key&#44; x&#44; width&#44; y &#61; 114&#41;</code> |
 | [ui.app._aiConnection](File-src-ui-app-ml-813605403.md#global-global-ui-app-aiconnection-aiconnection-src-ui-app-ml-91947089) | `global` | <code>&#95;aiConnection</code> |
 | [ui.app._aiDeniedConnection](File-src-ui-app-ml-813605403.md#global-global-ui-app-aideniedconnection-aideniedconnection-src-ui-app-ml-99151933) | `global` | <code>&#95;aiDeniedConnection</code> |
+| [ui.app._aiForm](File-src-ui-app-ml-813605403.md#function-function-ui-app-aiform-function-aiform-tab-title-height-src-ui-app-ml-1929928377) | `function` | <code>function &#95;aiForm&#40;tab&#44; title&#44; height&#41;</code> |
+| [ui.app._aiGlobalGrant](File-src-ui-app-ml-813605403.md#global-global-ui-app-aiglobalgrant-aiglobalgrant-src-ui-app-ml-113872569) | `global` | <code>&#95;aiGlobalGrant</code> |
 | [ui.app._aiMode](File-src-ui-app-ml-813605403.md#global-global-ui-app-aimode-aimode-src-ui-app-ml-1836627689) | `global` | <code>&#95;aiMode</code> |
 | [ui.app._aiModeText](File-src-ui-app-ml-813605403.md#function-function-ui-app-aimodetext-function-aimodetext-src-ui-app-ml-1032908149) | `function` | <code>function &#95;aiModeText&#40;&#41;</code> |
+| [ui.app._aiPrompt](File-src-ui-app-ml-813605403.md#global-global-ui-app-aiprompt-aiprompt-src-ui-app-ml-953519497) | `global` | <code>&#95;aiPrompt</code> |
 | [ui.app._aiServer](File-src-ui-app-ml-813605403.md#global-global-ui-app-aiserver-aiserver-src-ui-app-ml-1608011741) | `global` | <code>&#95;aiServer</code> |
 | [ui.app._aiSessionOpen](File-src-ui-app-ml-813605403.md#function-function-ui-app-aisessionopen-function-aisessionopen-call-deadline-src-ui-app-ml-858755127) | `function` | <code>function &#95;aiSessionOpen&#40;call&#44; deadline&#41;</code> |
 | [ui.app._app](File-src-ui-app-ml-813605403.md#global-global-ui-app-app-app-src-ui-app-ml-608757193) | `global` | <code>&#95;app</code> |
@@ -921,13 +927,17 @@
 | [ui.app._bStats](File-src-ui-app-ml-813605403.md#global-global-ui-app-bstats-bstats-src-ui-app-ml-354412129) | `global` | <code>&#95;bStats</code> |
 | [ui.app._bTabAi](File-src-ui-app-ml-813605403.md#global-global-ui-app-btabai-btabai-src-ui-app-ml-776170929) | `global` | <code>&#95;bTabAi</code> |
 | [ui.app._cancelledSftpDial](File-src-ui-app-ml-813605403.md#global-global-ui-app-cancelledsftpdial-cancelledsftpdial-src-ui-app-ml-84184047) | `global` | <code>&#95;cancelledSftpDial</code> |
+| [ui.app._canGrantClient](File-src-ui-app-ml-813605403.md#function-function-ui-app-cangrantclient-function-cangrantclient-tab-src-ui-app-ml-902884642) | `function` | <code>function &#95;canGrantClient&#40;tab&#41;</code> |
 | [ui.app._changeMasterPassword](File-src-ui-app-ml-813605403.md#function-function-ui-app-changemasterpassword-function-changemasterpassword-form-src-ui-app-ml-544041245) | `function` | <code>function &#95;changeMasterPassword&#40;form&#41;</code> |
 | [ui.app._changePasswordWorker](File-src-ui-app-ml-813605403.md#function-function-ui-app-changepasswordworker-function-changepasswordworker-request-src-ui-app-ml-893975544) | `function` | <code>function &#95;changePasswordWorker&#40;request&#41;</code> |
 | [ui.app._chrome](File-src-ui-app-ml-813605403.md#global-global-ui-app-chrome-chrome-src-ui-app-ml-1463881341) | `global` | <code>&#95;chrome</code> |
 | [ui.app._clientWidth](File-src-ui-app-ml-813605403.md#function-function-ui-app-clientwidth-function-clientwidth-src-ui-app-ml-498236211) | `function` | <code>function &#95;clientWidth&#40;&#41;</code> |
 | [ui.app._clockTick](File-src-ui-app-ml-813605403.md#global-global-ui-app-clocktick-clocktick-src-ui-app-ml-1443974241) | `global` | <code>&#95;clockTick</code> |
 | [ui.app._closeLog](File-src-ui-app-ml-813605403.md#function-function-ui-app-closelog-function-closelog-tab-src-ui-app-ml-50728152) | `function` | <code>function &#95;closeLog&#40;tab&#41;</code> |
+| [ui.app._confirmConnection](File-src-ui-app-ml-813605403.md#function-function-ui-app-confirmconnection-function-confirmconnection-scope-src-ui-app-ml-1527437511) | `function` | <code>function &#95;confirmConnection&#40;scope&#41;</code> |
+| [ui.app._confirmConnectionScope](File-src-ui-app-ml-813605403.md#function-function-ui-app-confirmconnectionscope-function-confirmconnectionscope-call-deadline-src-ui-app-ml-2134253309) | `function` | <code>function &#95;confirmConnectionScope&#40;call&#44; deadline&#41;</code> |
 | [ui.app._confirmHostKey](File-src-ui-app-ml-813605403.md#function-function-ui-app-confirmhostkey-function-confirmhostkey-app-transporthandle-host-port-deadline-src-ui-app-ml-71657810) | `function` | <code>function &#95;confirmHostKey&#40;app&#44; transportHandle&#44; host&#44; port&#44; deadline&#41;</code> |
+| [ui.app._connectionChoices](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionchoices-function-connectionchoices-state-tab-top-src-ui-app-ml-483246490) | `function` | <code>function &#95;connectionChoices&#40;state&#44; tab&#44; top&#41;</code> |
 | [ui.app._connectionHost](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionhost-function-connectionhost-t-profile-expected-deadline-src-ui-app-ml-286819846) | `function` | <code>function &#95;connectionHost&#40;t&#44; profile&#44; expected&#44; deadline&#41;</code> |
 | [ui.app._connectionPhase](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionphase-function-connectionphase-request-browser-void-deadline-0-src-ui-app-ml-403265720) | `function` | <code>function &#95;connectionPhase&#40;request&#44; browser &#61; void&#44; deadline &#61; 0&#41;</code> |
 | [ui.app._connectionWorker](File-src-ui-app-ml-813605403.md#function-function-ui-app-connectionworker-function-connectionworker-request-src-ui-app-ml-1174978710) | `function` | <code>function &#95;connectionWorker&#40;request&#41;</code> |
@@ -958,7 +968,7 @@
 | [ui.app._openLogs](File-src-ui-app-ml-813605403.md#function-function-ui-app-openlogs-function-openlogs-src-ui-app-ml-1398659091) | `function` | <code>function &#95;openLogs&#40;&#41;</code> |
 | [ui.app._openSftpForBrowser](File-src-ui-app-ml-813605403.md#function-function-ui-app-opensftpforbrowser-function-opensftpforbrowser-browser-tab-src-ui-app-ml-295063116) | `function` | <code>function &#95;openSftpForBrowser&#40;browser&#44; tab&#41;</code> |
 | [ui.app._passwordForm](File-src-ui-app-ml-813605403.md#global-global-ui-app-passwordform-passwordform-src-ui-app-ml-1589373921) | `global` | <code>&#95;passwordForm</code> |
-| [ui.app._pickAiAction](File-src-ui-app-ml-813605403.md#function-function-ui-app-pickaiaction-function-pickaiaction-ui-id-src-ui-app-ml-972574925) | `function` | <code>function &#95;pickAiAction&#40;&#95;ui&#44; id&#41;</code> |
+| [ui.app._pickAiAction](File-src-ui-app-ml-813605403.md#function-function-ui-app-pickaiaction-function-pickaiaction-state-id-src-ui-app-ml-1358726895) | `function` | <code>function &#95;pickAiAction&#40;state&#44; id&#41;</code> |
 | [ui.app._pollUpdate](File-src-ui-app-ml-813605403.md#function-function-ui-app-pollupdate-function-pollupdate-src-ui-app-ml-2024407417) | `function` | <code>function &#95;pollUpdate&#40;&#41;</code> |
 | [ui.app._profileAgentKeys](File-src-ui-app-ml-813605403.md#function-function-ui-app-profileagentkeys-function-profileagentkeys-src-ui-app-ml-582809821) | `function` | <code>function &#95;profileAgentKeys&#40;&#41;</code> |
 | [ui.app._profileForm](File-src-ui-app-ml-813605403.md#global-global-ui-app-profileform-profileform-src-ui-app-ml-1051879809) | `global` | <code>&#95;profileForm</code> |
@@ -968,11 +978,14 @@
 | [ui.app._reapSftpDial](File-src-ui-app-ml-813605403.md#function-function-ui-app-reapsftpdial-function-reapsftpdial-src-ui-app-ml-627764035) | `function` | <code>function &#95;reapSftpDial&#40;&#41;</code> |
 | [ui.app._recoverLogs](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogs-function-recoverlogs-directory-days-0-src-ui-app-ml-2071857018) | `function` | <code>function &#95;recoverLogs&#40;directory&#44; days &#61; 0&#41;</code> |
 | [ui.app._recoverLogWorker](File-src-ui-app-ml-813605403.md#function-function-ui-app-recoverlogworker-function-recoverlogworker-request-src-ui-app-ml-2012788286) | `function` | <code>function &#95;recoverLogWorker&#40;request&#41;</code> |
+| [ui.app._refreshAiForm](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshaiform-function-refreshaiform-state-src-ui-app-ml-2113328660) | `function` | <code>function &#95;refreshAiForm&#40;state&#41;</code> |
 | [ui.app._refreshConnectedClock](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshconnectedclock-function-refreshconnectedclock-src-ui-app-ml-1389167799) | `function` | <code>function &#95;refreshConnectedClock&#40;&#41;</code> |
 | [ui.app._refreshTabAiCaption](File-src-ui-app-ml-813605403.md#function-function-ui-app-refreshtabaicaption-function-refreshtabaicaption-src-ui-app-ml-1853146711) | `function` | <code>function &#95;refreshTabAiCaption&#40;&#41;</code> |
 | [ui.app._revokeSudo](File-src-ui-app-ml-813605403.md#function-function-ui-app-revokesudo-function-revokesudo-profileid-src-ui-app-ml-1471384931) | `function` | <code>function &#95;revokeSudo&#40;profileId&#41;</code> |
 | [ui.app._run](File-src-ui-app-ml-813605403.md#function-function-ui-app-run-function-run-path-src-ui-app-ml-2024260914) | `function` | <code>function &#95;run&#40;path&#41;</code> |
 | [ui.app._sessions](File-src-ui-app-ml-813605403.md#global-global-ui-app-sessions-sessions-src-ui-app-ml-489967909) | `global` | <code>&#95;sessions</code> |
+| [ui.app._setAiMode](File-src-ui-app-ml-813605403.md#function-function-ui-app-setaimode-function-setaimode-choice-src-ui-app-ml-49508970) | `function` | <code>function &#95;setAiMode&#40;choice&#41;</code> |
+| [ui.app._setConnectionPrompt](File-src-ui-app-ml-813605403.md#function-function-ui-app-setconnectionprompt-function-setconnectionprompt-tab-choice-src-ui-app-ml-1518322115) | `function` | <code>function &#95;setConnectionPrompt&#40;tab&#44; choice&#41;</code> |
 | [ui.app._setTabMcp](File-src-ui-app-ml-813605403.md#function-function-ui-app-settabmcp-function-settabmcp-tab-choice-src-ui-app-ml-1913324087) | `function` | <code>function &#95;setTabMcp&#40;tab&#44; choice&#41;</code> |
 | [ui.app._settingsFontFace](File-src-ui-app-ml-813605403.md#global-global-ui-app-settingsfontface-settingsfontface-src-ui-app-ml-673251241) | `global` | <code>&#95;settingsFontFace</code> |
 | [ui.app._settingsFontSize](File-src-ui-app-ml-813605403.md#global-global-ui-app-settingsfontsize-settingsfontsize-src-ui-app-ml-1614093921) | `global` | <code>&#95;settingsFontSize</code> |
@@ -997,6 +1010,13 @@
 | [ui.app._vault](File-src-ui-app-ml-813605403.md#global-global-ui-app-vault-vault-src-ui-app-ml-373252335) | `global` | <code>&#95;vault</code> |
 | [ui.app._waitWorker](File-src-ui-app-ml-813605403.md#function-function-ui-app-waitworker-function-waitworker-worker-pumpterminals-browser-void-request-void-progress-void-src-ui-app-ml-950315123) | `function` | <code>function &#95;waitWorker&#40;worker&#44; pumpTerminals&#44; browser &#61; void&#44; request &#61; void&#44; progress &#61; void&#41;</code> |
 | [ui.app._win](File-src-ui-app-ml-813605403.md#global-global-ui-app-win-win-src-ui-app-ml-1280105147) | `global` | <code>&#95;win</code> |
+| [ui.app.AiAccessForm](Type-ui-app-aiaccessform-1400869834.md) | `struct` | <code>struct AiAccessForm</code> |
+| [ui.app.AiAccessForm.choices](Type-ui-app-aiaccessform-1400869834.md#field-field-ui-app-aiaccessform-choices-choices-src-ui-app-ml-675255510) | `field` | <code>choices</code> |
+| [ui.app.AiAccessForm.grant](Type-ui-app-aiaccessform-1400869834.md#field-field-ui-app-aiaccessform-grant-grant-src-ui-app-ml-1153902382) | `field` | <code>grant</code> |
+| [ui.app.AiAccessForm.hint](Type-ui-app-aiaccessform-1400869834.md#field-field-ui-app-aiaccessform-hint-hint-src-ui-app-ml-2104331676) | `field` | <code>hint</code> |
+| [ui.app.AiAccessForm.selected](Type-ui-app-aiaccessform-1400869834.md#field-field-ui-app-aiaccessform-selected-selected-src-ui-app-ml-799987072) | `field` | <code>selected</code> |
+| [ui.app.AiAccessForm.subtitle](Type-ui-app-aiaccessform-1400869834.md#field-field-ui-app-aiaccessform-subtitle-subtitle-src-ui-app-ml-1526427650) | `field` | <code>subtitle</code> |
+| [ui.app.AiAccessForm.tab](Type-ui-app-aiaccessform-1400869834.md#field-field-ui-app-aiaccessform-tab-tab-src-ui-app-ml-358194410) | `field` | <code>tab</code> |
 | [ui.app.Authenticated](Type-ui-app-authenticated-2058994079.md) | `struct` | <code>struct Authenticated</code> |
 | [ui.app.Authenticated.method](Type-ui-app-authenticated-2058994079.md#field-field-ui-app-authenticated-method-method-src-ui-app-ml-1101344693) | `field` | <code>method</code> |
 | [ui.app.Authenticated.transport](Type-ui-app-authenticated-2058994079.md#field-field-ui-app-authenticated-transport-transport-src-ui-app-ml-1883597763) | `field` | <code>transport</code> |
@@ -1071,6 +1091,7 @@
 | [ui.app.Tab.logFailed](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-logfailed-logfailed-src-ui-app-ml-2140726223) | `field` | <code>logFailed</code> |
 | [ui.app.Tab.mcpChoice](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-mcpchoice-mcpchoice-src-ui-app-ml-1642255215) | `field` | <code>mcpChoice</code> |
 | [ui.app.Tab.mcpGeneration](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-mcpgeneration-mcpgeneration-src-ui-app-ml-236826779) | `field` | <code>mcpGeneration</code> |
+| [ui.app.Tab.mcpPrompt](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-mcpprompt-mcpprompt-src-ui-app-ml-1350353131) | `field` | <code>mcpPrompt</code> |
 | [ui.app.Tab.meter](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-meter-meter-src-ui-app-ml-788528927) | `field` | <code>meter</code> |
 | [ui.app.Tab.osDeadline](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-osdeadline-osdeadline-src-ui-app-ml-1746512891) | `field` | <code>osDeadline</code> |
 | [ui.app.Tab.pendingCommand](Type-ui-app-tab-1379355963.md#field-field-ui-app-tab-pendingcommand-pendingcommand-src-ui-app-ml-1076014611) | `field` | <code>pendingCommand</code> |

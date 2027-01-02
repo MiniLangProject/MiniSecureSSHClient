@@ -18,6 +18,12 @@ import std.json as json
 import std.string as str
 import mcp.protocol as protocol
 
+struct PromptTab
+  closed,
+  mcpChoice,
+  mcpPrompt
+end struct
+
 function expect(condition, label)
   if condition then
     print "[OK]   " + label
@@ -133,6 +139,25 @@ function main(args)
   expect(protocol.tabAllows("write", 7, 7, true), "write grant permits writing in the selected tab")
   expect(not protocol.tabAllows("write", 7, 8, true), "new MCP interval needs a new tab grant")
   expect(not protocol.tabAllows("write", 0, 0, true), "disabled MCP has no tab grant")
+
+  // A small explicit exception must not approve access to the rest of the app.
+  shared = PromptTab(false, "write", "auto")
+  askTab = PromptTab(false, "read", "ask")
+  follower = PromptTab(false, "inherit", "inherit")
+  expect(not protocol.canAutoConnect("allow-all", "ask", [follower]), "default asks even with read/write access")
+  expect(not protocol.canAutoConnect("disabled", "auto", [follower]), "automatic connections alone never enable access")
+  expect(protocol.canAutoConnect("allow-read", "auto", []), "global auto permits initialization without an open tab")
+  expect(protocol.canAutoConnect("disabled", "ask", [shared, askTab]), "an explicit automatic tab can connect on its own")
+  expect(not protocol.canAutoConnect("disabled", "auto", [askTab]), "a tab can insist on approval against the global choice")
+  expect(not protocol.canAutoConnect("disabled", "ask", [PromptTab(true, "read", "auto"), PromptTab(false, "none", "auto")]), "closed and denied exceptions are ignored")
+  expect(not protocol.automaticConnection("unknown", "inherit") and not protocol.automaticConnection("auto", "unknown"), "unknown policies require approval")
+  expect(protocol.connectionGrant("ask", "inherit", 8, false) == 0, "automatic tab does not approve inherited tabs or global tools")
+  expect(protocol.connectionGrant("ask", "auto", 8, false) == 8, "explicit auto grants just the current generation")
+  expect(protocol.connectionGrant("auto", "ask", 8, false) == 0, "explicit ask overrides global auto")
+  expect(protocol.connectionGrant("auto", "inherit", 8, false) == 8, "inherited policy follows global auto")
+  expect(protocol.connectionGrant("ask", "ask", 8, true) == 8, "manual connection consent grants the current generation")
+  expect(not protocol.tabAllows("read", protocol.connectionGrant("auto", "inherit", 8, false), 8, true), "automatic read-only access cannot write")
+  expect(not protocol.tabAllows("write", protocol.connectionGrant("ask", "ask", 8, true), 9, false), "manual approval is not reused by the next client")
 
   print "mcp: all checks passed"
   return 0
